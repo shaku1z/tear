@@ -60,10 +60,15 @@ withJourney({ name: "C40 Source void Ghost seek", query: { "ghost-v3-profile": "
       if (boss?.mode === "collapse") break;
     }
     const collapse = environment.captureSnapshot("c40-source-seek-collapse");
-    const advances = [];
-    for (let index = 0; index < 6; index += 1) {
-      advances.push(environment.advanceStateSetupCinematicBeat());
+    // The Unmake is a move in the fight (1.6 s, #392): no cinematic beat is left to advance, so frames carry
+    // the Source into its void run before the movement command that causes the fall.
+    const beat = environment.advanceStateSetupCinematicBeat();
+    let voidArrival = null;
+    for (let index = 0; index < 150 && voidArrival === null; index += 1) {
       environment.advanceApplicationFrame(1 / 60);
+      const snapshot = environment.captureSnapshot(`c40-source-seek-unmake-${String(index)}`);
+      if (snapshot.state["tear.boss.v1"].find((entry) => entry.factoryId === "source")?.mode === "void")
+        voidArrival = snapshot;
     }
     let commandId = 1,
       rescueSnapshot = null;
@@ -81,10 +86,11 @@ withJourney({ name: "C40 Source void Ghost seek", query: { "ghost-v3-profile": "
     const voidSnapshot = environment.captureSnapshot("c40-source-seek-post-rescue");
     const events = environment.engineEventProjection();
     environment.terminate();
-    return { launched, collapse, advances, rescueSnapshot, voidSnapshot, events };
+    return { launched, collapse, beat, voidArrival, rescueSnapshot, voidSnapshot, events };
   }, resolved);
   assert.equal(capture.launched.ok, true, JSON.stringify(capture.launched));
-  assert.ok(capture.advances.every((entry) => entry.advanced));
+  assert.equal(capture.beat.advanced, false, "the Unmake plays in the fight, with no cinematic beat to advance");
+  assert.ok(capture.voidArrival, "the Unmake must hand the Source into its void run within 150 frames");
   const collapseBoss = capture.collapse.state["tear.boss.v1"].find((entry) => entry.factoryId === "source");
   const voidBoss = capture.voidSnapshot.state["tear.boss.v1"].find((entry) => entry.factoryId === "source");
   assert.equal(collapseBoss.mode, "collapse");
