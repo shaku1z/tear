@@ -142,14 +142,6 @@
         "src/tearbench/test-environment.ts"
       ]
     },
-    "tearbench.ghost-inspector-adapter": {
-      "purpose": "The browser adapter that owns the Ghost V3 test inspection global.",
-      "include": ["src/tearbench/browser/live-runtime-bridge.ts"]
-    },
-    "replay.ghost-recorder-session-owners": {
-      "purpose": "The Ghost V3 recorder and its typed live recording-session owner.",
-      "include": ["src/ghost/live-recorder.ts", "src/app/replay/ghost-recording-session-state.ts"]
-    },
     "remote.adapters": {
       "purpose": "Remote-service adapters; none exist yet, so game-reference purity guards their future paths.",
       "anticipate": ["src/**/remote/**", "src/**/*remote-*"]
@@ -219,12 +211,6 @@
       "include": [
         "src/presentation/world/index.ts",
         "src/presentation/world/primitives.ts"
-      ]
-    },
-    "replay.live-play-ghost": {
-      "purpose": "Draws a recorded run inside live play (the chase ghost, a player-only layer), not a replay's frame.",
-      "include": [
-        "src/app/replay/ghost-chase-composition.ts"
       ]
     },
     "app.window-owners": {

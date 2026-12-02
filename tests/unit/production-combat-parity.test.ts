@@ -19,12 +19,6 @@ import { createProductionCombatPhases } from "../../src/app/world/detached/comba
 import { environmentHash, environmentSnapshotToObservation } from "../../src/gameplay/snapshot/environment-codec";
 import { RunDnaObserver } from "../../src/gameplay/runtime/run-dna-observer";
 import { UPGRADES, applyUpgrade } from "../../src/gameplay/upgrades";
-import { GhostLiveRecorder } from "../../src/ghost/live-recorder";
-import { GhostLocalVault, createMemoryGhostVaultBackend } from "../../src/ghost/capsule-vault";
-import { GhostCapsuleReader } from "../../src/ghost/capsule-reader";
-import { createGhostReplayRunContext } from "../../src/ghost/replay-admission";
-import { createLiveGhostCausalEvent } from "../../src/ghost/live-causal-events";
-import { projectGhostRunDnaTheater } from "../../src/ghost/run-dna-theater";
 import { scenarioRunSeed } from "../../src/gameplay/run/run-start-choices";
 
 describe("production TearBench combat parity", () => {
@@ -299,7 +293,7 @@ describe("production TearBench combat parity", () => {
     expect(result.capture.invalid).toEqual([]);
     expect(result.capture.successful).toBe(1);
   });
-  it("records native attack outcomes, movement, HP and upgrade capabilities without changing production continuation", async () => {
+  it("records native attack outcomes, movement, HP and upgrade capabilities without changing production continuation", () => {
     // Engineered combat placement, not a natural-run/pacing claim. Both worlds
     // execute identical real commands and native collision/damage owners.
     const runCase = (observed: boolean) => {
@@ -433,63 +427,6 @@ describe("production TearBench combat parity", () => {
     expect(measured.capture.capture.available).toEqual(expect.arrayContaining(["air-dash", "phase-step"]));
     expect(measured.capture.capture.skippedTicks).toBe(0);
     expect(measured.capture.capture.complete).toBe(true);
-    const context = createGhostReplayRunContext({
-      runId: "native-run",
-      seed: "native-dna",
-      mode: "endless",
-      difficulty: "normal",
-      weaponId: "sword",
-      ticksPerSecond: 120,
-      build: {
-        version: "test",
-        revision: "test",
-        target: "test-standalone",
-        rulesetVersion: "test",
-        configHash: "test",
-        contentHash: "test",
-      },
-      rng: { gameplay: { state: 1 } },
-    });
-    const vault = new GhostLocalVault(createMemoryGhostVaultBackend());
-    const recorder = new GhostLiveRecorder({
-      createVault: () => Promise.resolve(vault),
-      now: () => "2026-10-20T00:00:00Z",
-    });
-    recorder.start({
-      sessionId: "native-capsule",
-      createdAt: "2026-10-20T00:00:00Z",
-      provenance: { replayContext: context },
-    });
-    for (const [tick, transition] of [
-      [0, "started"],
-      [measured.capture.capture.terminalTick, "abandoned"],
-    ] as const)
-      recorder.record(
-        "events",
-        tick,
-        createLiveGhostCausalEvent(
-          {
-            kind: "run",
-            tick,
-            transition,
-            runId: "native-run",
-            mode: "endless",
-            difficulty: "normal",
-            weaponId: "sword",
-            wave: 1,
-            score: 0,
-            runTimeSeconds: tick / 120,
-          },
-          tick + 1,
-        ),
-      );
-    recorder.record("results", measured.capture.capture.endTick, measured.capture);
-    expect(await recorder.finish({ abandoned: "engineered unit boundary" })).not.toBeNull();
-    const capsule = await new GhostCapsuleReader(vault).read("native-capsule");
-    const projection = projectGhostRunDnaTheater(capsule);
-    expect(projection.nativePolicy).toBe("native-combat-episodes-v1");
-    expect(projection.sourceMetrics).toEqual(measured.capture.metrics);
-    expect(projection.dimensions?.defense).toBeDefined();
   });
   it("proves non-empty environment parity through supported detached production composition", () => {
     const create = (seed: string) => {

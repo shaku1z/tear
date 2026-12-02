@@ -14,7 +14,6 @@ export type OverlayLayer =
   | "echoFlash"
   | "parryFlash"
   | "screenShake"
-  | "chaseHud"
   | "stageBeat"
   | "cinematic"
   | "rankPopup"
@@ -72,7 +71,6 @@ export const OVERLAY_LAYERS = Object.freeze({
   // on impacts: felt by the one playing. The parry's spark at the clash is a world effect and stays in a replay.
   parryFlash: players("screen"),
   screenShake: players("screen"),
-  chaseHud: players("screen"),
   tutorialCard: players("screen"),
   coachMarks: players("screen"),
   touchControls: players("screen"),

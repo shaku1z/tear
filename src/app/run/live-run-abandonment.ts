@@ -8,8 +8,6 @@ export interface LiveRunAbandonmentOptions {
   readonly world: Pick<LiveWorldComposition, "state" | "lifecycle" | "environment">;
   readonly events: GameRuntimeDependencies["GAMEPLAY_EVENTS"];
   readonly input: Pick<BrowserInput, "stopSemanticRecording">;
-  /** The old recorder's sidecar, stopped with the quit run (replay PR 8b removes it). */
-  readonly ghostRecording?: Readonly<{ stop(meta: Readonly<Record<string, unknown>>): void }>;
   readonly run: () => GameRun;
   /** The quit run's replay record ends here (src/app/replay/live-replay-production.ts). */
   readonly replayRunEnded?: (run: GameRun) => void;
@@ -43,7 +41,6 @@ export function createLiveRunAbandonment(options: LiveRunAbandonmentOptions): Li
         reason,
       });
       options.replayRunEnded?.(run);
-      options.ghostRecording?.stop({ abandoned: reason });
     } finally {
       options.input.stopSemanticRecording();
     }

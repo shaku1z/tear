@@ -1,16 +1,18 @@
 /**
- * Replays recorded before this update: the recordings earlier versions kept in the save, which this version
- * cannot play (src/replay/record.ts reads one as from an earlier version).
+ * Replays recorded before this update: the recordings earlier versions kept, which this version cannot play
+ * (src/replay/record.ts reads one as from an earlier version).
  *
- * - **Where they are:** the old REPLAYS index (`EARLIER_INDEX_KEY`), one key per listed recording (the
- *   recording prefix and its id), and one best per mode and difficulty (`EARLIER_BEST_PREFIX`, written by the
- *   game before the redesign, including the Waves and Boss modes since removed).
+ * - **Where they are:** in the save, the old REPLAYS index (`EARLIER_INDEX_KEY`), one key per listed
+ *   recording (the recording prefix and its id), and one best per mode and difficulty (`EARLIER_BEST_PREFIX`,
+ *   written by the game before the redesign, including the Waves and Boss modes since removed); and the
+ *   recordings in the earlier database (earlier-recording-database.ts).
  * - **What the player is offered:** the REPLAYS list says how many there are and offers DOWNLOAD ALL (one
  *   JSON file of them as kept) and CONTINUE (removes them). Nothing else in the save is read or written.
  */
 import { isRecord } from "../../domain/records";
 import { DIFFICULTY_IDS } from "../../gameplay/run/difficulty-catalog";
 import { MODE_IDS } from "../../gameplay/run/mode-catalog";
+import { EARLIER_DATABASE, type EarlierDatabaseContents } from "./earlier-recording-database";
 
 /** The save's string storage (the platform store), as much of it as this module uses. */
 export interface EarlierReplayStore {
@@ -54,8 +56,15 @@ export function earlierReplayKeys(store: EarlierReplayStore): readonly string[] 
   return Object.freeze([...new Set(keys)].filter((key) => read(store, key) !== null));
 }
 
-/** One file of the recordings under `keys`, each as the save kept it (parsed when it is JSON). */
-export function earlierReplaysFile(store: EarlierReplayStore, keys: readonly string[]): Uint8Array {
+/**
+ * One file of the recordings under `keys`, each as the save kept it (parsed when it is JSON), and the earlier
+ * database's rows when there are any.
+ */
+export function earlierReplaysFile(
+  store: EarlierReplayStore,
+  keys: readonly string[],
+  database: EarlierDatabaseContents | null = null,
+): Uint8Array {
   const recordings: Record<string, unknown> = {};
   for (const key of keys) {
     const value = read(store, key);
@@ -66,7 +75,13 @@ export function earlierReplaysFile(store: EarlierReplayStore, keys: readonly str
       recordings[key] = value;
     }
   }
-  return new TextEncoder().encode(JSON.stringify({ format: EARLIER_REPLAYS_FORMAT, recordings }));
+  return new TextEncoder().encode(
+    JSON.stringify({
+      format: EARLIER_REPLAYS_FORMAT,
+      recordings,
+      ...(database === null ? {} : { database: { name: EARLIER_DATABASE, stores: database } }),
+    }),
+  );
 }
 
 /** Removes the recordings under `keys` and the old index. False when the store refused a write. */

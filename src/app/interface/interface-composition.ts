@@ -155,7 +155,7 @@ export function createLiveInterfaceComposition(
     chooseTier: screens.chooseTier,
     rerollDraft: screens.rerollDraft,
   });
-  const { chase, debug, tutorial, trainingCallouts, ...worldServices } = options.worldServices;
+  const { debug, tutorial, trainingCallouts, ...worldServices } = options.worldServices;
   const worldAdapters = createLiveWorldPresentationAdapters(options.worldState, {
     ...worldServices,
     capturePolicy: capture.policy,
@@ -164,7 +164,6 @@ export function createLiveInterfaceComposition(
     // Live play is drawn for the person playing, with their own devices, aids and toasts.
     player: {
       dependencies: worldServices.dependencies,
-      ...(chase === undefined ? {} : { chase }),
       debug,
       tutorial,
       trainingCallouts,

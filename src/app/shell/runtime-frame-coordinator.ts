@@ -93,12 +93,8 @@ export interface RuntimeFrameCoordinatorOptions {
   readonly handleUi: () => void;
   readonly diagnostics: RuntimeFrameDiagnostics;
   readonly entityCounts: () => Readonly<{ enemies: number; projectiles: number; effects: number }>;
-  /** Passive recording of the already chosen application-frame inputs. */
-  readonly applicationFrameRecording?: Readonly<{
-    begin(seconds: number, confirm: CinemaInputState, cinemaActive: boolean): void;
-    preludeApplied(): void;
-    end(steps: number): void;
-  }>;
+  /** Sees each application frame's already chosen inputs on the playing screen (the replay record's frames). */
+  readonly applicationFrame?: (seconds: number, confirm: CinemaInputState, cinemaActive: boolean) => void;
 }
 
 /** Owns the real-time frame ordering while fixed-step gameplay remains behind its host port. */
@@ -128,7 +124,6 @@ export class RuntimeFrameCoordinator {
     let simulationSteps = 0;
     if (this.#options.state() === "playing") simulationSteps = this.#advancePlaying(deltaSeconds, away);
     else this.#advanceInactive();
-    this.#options.applicationFrameRecording?.end(simulationSteps);
     this.#advanceApplication(deltaSeconds);
 
     const simulationFinished = this.#options.now();
@@ -176,7 +171,7 @@ export class RuntimeFrameCoordinator {
       });
     }
     if (this.#options.state() === "playing") {
-      this.#options.applicationFrameRecording?.begin(deltaSeconds, confirm, cinema.active);
+      this.#options.applicationFrame?.(deltaSeconds, confirm, cinema.active);
       if (cinema.active) {
         cinema.update(deltaSeconds, confirm);
         // The press that ended the scene belongs to the scene: drop it before the next tick seals it.
@@ -190,7 +185,6 @@ export class RuntimeFrameCoordinator {
     const { canvas, input } = this.#options;
     this.#pausedSinceMilliseconds = null;
     this.#options.advancePlayingPrelude(deltaSeconds);
-    this.#options.applicationFrameRecording?.preludeApplied();
     if (input.locked) this.#wasPointerLocked = true;
     const touch = input.touchActive();
     const lostScreen = screenLoss({ ...away, captureLost: this.#wasPointerLocked && !input.locked, touch });

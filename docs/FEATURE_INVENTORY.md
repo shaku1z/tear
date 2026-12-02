@@ -1,13 +1,8 @@
 # Tear Feature Preservation Inventory
 
-Chase Your Best now has a local source-backed implementation through Career's
-recorded-best views: verified production replay supplies immutable player/blade
-poses and native splits to a fresh independent run. Hiding the projection retains
-comparisons and the run's assisted/noncompetitive disposition; ordinary best-score,
-leaderboard submission and automatic publication paths refuse that disposition.
-Focused production replay/state/RNG and lifecycle/fairness controls pass. Normal
-browser acceptance is pending; seed-locked racing and full-Campaign qualification
-are not implied.
+Chase Your Best (a recorded best drawn beside a fresh run) was removed in replay
+PR 8b-1 with the recorder it read; see "Removed: the old recorder and what read
+it" below.
 
 Seed-Locked Race now has a source implementation through explicit Setup creation
 and Career **RACE THIS REFERENCE**. It shares setup/build/seed and common
@@ -1115,10 +1110,26 @@ Removed in replay overhaul PR 2b (decision 2). Profile > VAULT no longer offers
 REPAIR for a damaged saved replay, and the vault no longer writes repaired
 copies, their lineage and quarantine entries, or a record of corrupt capsules.
 `ghost-doctor.ts` and `corrupt-capsule-records.ts` are gone; the health scan
-and the index rebuild moved into `src/ghost/vault-maintenance.ts`. A capsule
+and the index rebuild that replaced them went in replay PR 8b-1. A capsule
 with a missing or damaged chunk is listed as "damaged, can't play" with CAN'T
 PLAY. Repaired copies already in a player's vault stay as they were.
 Deleting a damaged capsule arrives with the new replay store (PR 6).
+
+### Removed: the old recorder and what read it
+
+Removed in replay PR 8b-1 (plans/active/REPLAY_OVERHAUL_PLAN.md). Live play no
+longer records in the old capsule format: that recorder, its opening and frame
+capture, the Run DNA recording and their background workers are gone, and the
+replay record (`src/replay/record.ts`) is the only recording. With them went the
+durable capsule store, its maintenance and the files it downloaded and restored;
+the CAREER archive; Chase Your Best, with the pause menu's HIDE GHOST and STOP
+CHASE; and the test-build inspectors of the old recordings. A seed race no longer
+writes its decisions in the old format. Recordings already in a player's browser
+are kept until the player chooses: the REPLAYS notice counts them, DOWNLOAD ALL
+saves them to a file as they were kept, and CONTINUE deletes them
+([RELEASE_COMPATIBILITY.md](RELEASE_COMPATIBILITY.md), promise 6). The sections
+on Run DNA, capsule store retention, capsule files and the Career Archive in this
+inventory describe those features as they were.
 
 ### Linked scored-run/finale portable files
 

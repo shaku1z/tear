@@ -1,20 +1,19 @@
-import { createSeedRaceDecision } from "../../ghost/seed-race-decisions";
-import type { RewardDecision } from "../../gameplay/run/reward-runtime";
-import type { RewardChoice, RewardSelectionSnapshot } from "../../gameplay/run/reward-selection";
-import type { TearCausalEventV1 } from "../../tearbench/contracts";
 import { SeededRandom } from "../../domain/random";
 import { stableVerificationHash } from "../../domain/hash";
 import { META_RANK_LIMITS } from "../../gameplay/progression/meta";
-import { seedRaceCatalogHash, type SeedRaceRun, type SeedRaceShared } from "../../gameplay/run/seed-locked-draft";
-import { declareSeedRace, readSeedRaceRun, seedRaceInitialBuildHash } from "../../gameplay/run/seed-race-contract";
-import type { GhostLiveReference } from "../../ghost/live-ghost-reference-data";
+import { seedRaceCatalogHash, type SeedRaceShared } from "../../gameplay/run/seed-locked-draft";
+import { declareSeedRace, seedRaceInitialBuildHash } from "../../gameplay/run/seed-race-contract";
 import { injectedBuildIdentity } from "../../gameplay/snapshot/live-capture";
 import { REPLAY_CONTENT_HASH } from "../../gameplay/snapshot/codec-ids";
 import { CURRENT_RULESET_VERSION } from "../../gameplay/run/ruleset-version";
 import type { GameRuntimeDependencies } from "../shell/game-runtime-dependencies";
 import type { GameRun, GamePlayer, GameBlade } from "../../gameplay/runtime/game-runtime-state";
 
-/** A scoped native-start input. It never owns profile persistence or a second simulation. */
+/**
+ * A scoped native-start input. It never owns profile persistence or a second simulation. A race starts as the
+ * reference run on a fresh seed (engineering only, `feature:seed-race`); racing a recorded run comes with replay
+ * PR 9.
+ */
 export function createLiveSeedRace(
   options: Readonly<{
     dependencies: GameRuntimeDependencies;
@@ -24,13 +23,6 @@ export function createLiveSeedRace(
     baseline(): unknown;
     capture(): ReadonlyMap<string, unknown>;
     resetRewards(): void;
-    recording: Readonly<{
-      runId(): string | undefined;
-      active(): boolean;
-      nextSequence(): number;
-      tick(): number;
-      record(event: TearCausalEventV1): void;
-    }>;
     setup(): Pick<SeedRaceShared, "mode" | "difficulty" | "weapon" | "boss">;
   }>,
 ) {
@@ -41,14 +33,7 @@ export function createLiveSeedRace(
     return run;
   };
   let prepared: { ranks: Readonly<Record<string, number>>; headstartId: string | null } | undefined;
-  let pending:
-    | {
-        seed: number;
-        ranks?: Readonly<Record<string, number>>;
-        shared?: SeedRaceShared;
-        source?: NonNullable<SeedRaceRun["source"]>;
-      }
-    | undefined;
+  let pending: { seed: number; ranks: Readonly<Record<string, number>> } | undefined;
   const baselineHash = () =>
     stableVerificationHash({
       configuration: options.baseline(),
@@ -70,16 +55,6 @@ export function createLiveSeedRace(
     }
   };
   return Object.freeze({
-    recordDecision(decision: RewardDecision, before: RewardSelectionSnapshot<RewardChoice>): number {
-      const runId = options.recording.runId(),
-        race = activeRun().seedRace;
-      if (!runId || !race || !options.recording.active()) throw new Error("Race decision recorder unavailable");
-      const sequence = options.recording.nextSequence();
-      options.recording.record(
-        createSeedRaceDecision(sequence, options.recording.tick(), runId, race.sharedHash, before, decision),
-      );
-      return sequence;
-    },
     active: () => pending !== undefined || options.run()?.seedRace !== undefined,
     seed: () => pending?.seed,
     reference(start: () => void): void {
@@ -100,37 +75,17 @@ export function createLiveSeedRace(
         throw new Error("Race requires an identified game build");
       scoped({ seed: d.createRunSeed(), ranks }, start);
     },
-    challenge(reference: GhostLiveReference, start: () => void): void {
-      const race = readSeedRaceRun(reference.seedRace);
-      if (race?.role !== "reference" || race.shared.baselineHash !== baselineHash())
-        throw new Error("Race reference configuration is incompatible");
-      scoped(
-        {
-          seed: race.shared.seed,
-          shared: race.shared,
-          source: {
-            id: reference.assistance.sourceId,
-            root: reference.assistance.sourceRoot,
-            manifestHash: reference.assistance.sourceManifestHash,
-          },
-        },
-        start,
-      );
-    },
-    discovery(ordinary: readonly string[]): readonly string[] {
-      return pending?.shared?.variantDiscovery ?? ordinary;
-    },
     apply(): boolean {
       if (!pending) return false;
       const run = activeRun(),
         context = { player: options.player(), blade: options.blade(), mods: run.mods };
-      const ranks = pending.shared?.metaRanks ?? pending.ranks ?? {};
+      const { ranks } = pending;
       for (const item of d.SHOP)
         if (item.id !== "headstart" && (ranks[item.id] ?? 0) > 0) item.apply(ranks[item.id] ?? 0, context);
-      let headstartId = pending.shared?.headstartId ?? null;
+      let headstartId: string | null = null;
       if ((ranks.headstart ?? 0) > 0) {
         const pool = d.UPGRADES.filter((upgrade) => !upgrade.unique);
-        headstartId ??=
+        headstartId =
           pool[Math.floor(new SeededRandom(`seed-race-headstart.v1:${String(pending.seed)}`).next() * pool.length)]
             ?.id ?? null;
         const upgrade = d.UPGRADES.find((u) => u.id === headstartId);
@@ -145,37 +100,27 @@ export function createLiveSeedRace(
       if (!pending || !prepared) return;
       const state = Object.fromEntries(options.capture()),
         configHash = stableVerificationHash(state["tear.configuration.v1"]);
-      const initialBuildHash = seedRaceInitialBuildHash(state);
       const build = injectedBuildIdentity("standalone", REPLAY_CONTENT_HASH);
       if (!build) throw new Error("Race requires an identified game build");
-      const shared =
-        pending.shared ??
-        ({
-          format: "tear-seed-race",
-          version: 1,
-          ...options.setup(),
-          seed: pending.seed,
-          metaRanks: prepared.ranks,
-          variantDiscovery: [...(activeRun().variantDiscovery ?? [])],
-          headstartId: prepared.headstartId,
-          initialBuildHash,
-          baselineHash: baselineHash(),
-          build: {
-            ...build,
-            rulesetVersion: CURRENT_RULESET_VERSION,
-            contentHash: REPLAY_CONTENT_HASH,
-            configHash,
-          },
-          draft: { policy: "seed-locked-common-offers.v1", seed: pending.seed, catalogHash: seedRaceCatalogHash() },
-        } satisfies SeedRaceShared);
-      if (shared.initialBuildHash !== initialBuildHash || shared.build.configHash !== configHash)
-        throw new Error("Race initial build differs from declared source");
-      const reference = declareSeedRace(shared);
-      const installed = pending.source
-        ? readSeedRaceRun({ ...reference, role: "challenger", source: pending.source })
-        : reference;
-      if (!installed) throw new Error("Race declaration unavailable");
-      activeRun().seedRace = installed;
+      const shared = {
+        format: "tear-seed-race",
+        version: 1,
+        ...options.setup(),
+        seed: pending.seed,
+        metaRanks: prepared.ranks,
+        variantDiscovery: [...(activeRun().variantDiscovery ?? [])],
+        headstartId: prepared.headstartId,
+        initialBuildHash: seedRaceInitialBuildHash(state),
+        baselineHash: baselineHash(),
+        build: {
+          ...build,
+          rulesetVersion: CURRENT_RULESET_VERSION,
+          contentHash: REPLAY_CONTENT_HASH,
+          configHash,
+        },
+        draft: { policy: "seed-locked-common-offers.v1", seed: pending.seed, catalogHash: seedRaceCatalogHash() },
+      } satisfies SeedRaceShared;
+      activeRun().seedRace = declareSeedRace(shared);
       prepared = undefined;
       options.resetRewards();
     },

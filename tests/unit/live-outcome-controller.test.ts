@@ -1,16 +1,8 @@
-import { GhostLiveRecorder } from "../../src/ghost/live-recorder";
-import { GhostLocalVault } from "../../src/ghost/capsule-vault";
-import { createMemoryGhostVaultBackend } from "../../src/ghost/capsule-vault-backend";
-import { GhostCapsuleReader } from "../../src/ghost/capsule-reader";
-import {
-  createProductionGhostReplayComposition,
-  captureProductionReplayCheckpoint,
-} from "../../src/app/world/detached/replay-composition";
+import { createProductionGhostReplayComposition } from "../../src/app/world/detached/replay-composition";
 import { snapshotOutcomeRun } from "../../src/gameplay/run/outcome-planner";
 import { TearGameplayEventBus } from "../../src/gameplay/runtime/gameplay-events";
 import { createTearTerminalRunFactPublisher } from "../../src/gameplay/runtime/gameplay-event-publishers";
 import { createGameplayCausalEvent } from "../../src/tearbench/gameplay-causal-events";
-import { createGhostAuthoritativeReceipt } from "../../src/ghost/authoritative-receipt";
 import { describe, expect, it, vi } from "vitest";
 import {
   LiveRunOutcomeController,
@@ -152,9 +144,9 @@ function createHarness(
 
 describe("LiveRunOutcomeController", () => {
   it.each(["beat", "race"] as const)(
-    "seals a %s native defeat independently of progression after its terminal and receipt",
-    async (category) => {
-      // Constructed outcome dispatch through the real native publisher + durable recorder;
+    "finishes a %s native defeat's recording once, after its terminal, without progression",
+    (category) => {
+      // Constructed outcome dispatch through the real native publisher;
       // actual natural defeat trigger is covered by the retained browser failure.
       const host = createProductionGhostReplayComposition({
         runSeed: scenarioRunSeed("117"),
@@ -163,7 +155,6 @@ describe("LiveRunOutcomeController", () => {
         weaponId: "riftlock",
       }).create(undefined);
       host.simulation.advanceOne([]);
-      const c = captureProductionReplayCheckpoint(host.replay, host.combat, host.waveReward, `terminal-${category}`);
       const run = snapshotOutcomeRun(host.replay.world.state.run() as Parameters<typeof snapshotOutcomeRun>[0]);
       const binding = {
         format: "tear-beat-attempt" as const,
@@ -176,41 +167,25 @@ describe("LiveRunOutcomeController", () => {
         category === "beat"
           ? { ...run, beatThisRun: binding }
           : { ...run, seedRace: {} as NonNullable<OutcomeRunState["seedRace"]> };
-      const vault = new GhostLocalVault(createMemoryGhostVaultBackend()),
-        recorder = new GhostLiveRecorder({
-          createVault: () => Promise.resolve(vault),
-          now: () => "2026-10-20T00:00:01Z",
-        });
-      const id = `terminal-${category}`;
-      recorder.start({ sessionId: id, createdAt: "2026-10-20T00:00:00Z", provenance: {} });
-      recorder.record("keyframes", 1, c.snapshot);
-      recorder.record("results", 1, createGhostAuthoritativeReceipt(1, c.semanticHash, c.input));
       const bus = new TearGameplayEventBus();
       bus.setTickSource(() => 1);
+      const order: string[] = [];
       bus.subscribe((event) => {
-        recorder.record("events", 1, createGameplayCausalEvent(event, 1, "native-terminal", "engine"));
+        order.push(createGameplayCausalEvent(event, 1, "native-terminal", "engine").type);
       });
-      let completion: ReturnType<typeof recorder.finish> | undefined;
       const h = createHarness({
         achievementTracking: false,
         sourceRun,
         publish: createTearTerminalRunFactPublisher(bus, () => "native-run"),
         finishRecording(won) {
           expect(won).toBe(false);
-          completion = recorder.finish({ won });
+          order.push("finish");
         },
       });
       h.controller.defeat();
-      await recorder.drain();
-      await completion;
-      expect((await vault.getManifest(id))?.status).toBe("complete");
-      const saved = await new GhostCapsuleReader(vault).read(id);
-      expect(saved.tracks.events.some((e) => (e.value as { type?: string }).type === "run.defeated")).toBe(true);
-      expect(
-        saved.tracks.results.some(
-          (e) => e.tick === 1 && (e.value as { stateHash?: string }).stateHash === c.semanticHash,
-        ),
-      ).toBe(true);
+      expect(order.filter((entry) => entry === "finish")).toHaveLength(1);
+      expect(order.indexOf("run.defeated")).toBeGreaterThanOrEqual(0);
+      expect(order.indexOf("run.defeated")).toBeLessThan(order.indexOf("finish"));
       expect(h.events).not.toContain("record-defeat");
       expect(h.events).not.toContain("push-cloud");
     },

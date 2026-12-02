@@ -11,7 +11,6 @@ import type { PracticeTab } from "./practice-tab";
 export type RunExitScreen = "menu" | "setup";
 
 export type ScreenAction =
-  | { readonly type: "chase.control"; readonly command: "toggle" | "stop" }
   | { readonly type: "navigate"; readonly to: AppScreen; readonly resetScroll?: boolean; readonly tab?: string }
   /** Return to the screen this one was opened from, at the control the player left (the main menu if none). */
   | { readonly type: "navigate.back" }

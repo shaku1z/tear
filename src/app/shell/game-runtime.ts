@@ -11,7 +11,6 @@ import type { LiveCombatCoordinatorContext } from "../combat/combat-frame-contex
 import { createLiveCanonicalStateCapture, type LiveCanonicalCombatHost } from "../combat/live-canonical-state";
 import { createLiveCombatActionPorts } from "../combat/live-combat-action-ports";
 import { createLiveCombatFramePorts } from "../combat/live-combat-frame-ports";
-import { createGhostV3BrowserTestOptions } from "../engineering/ghost-v3-browser-test-options";
 import { assembleLiveStateSetup } from "../engineering/live-state-setup-assembly";
 import { createLiveTestBuildJournals } from "../engineering/test-build-journals";
 import {
@@ -25,10 +24,7 @@ import { assembleLiveInterface } from "../interface/live-interface-assembly";
 import { createLiveScreenNavigation } from "../interface/live-screen-navigation";
 import { isAppScreen, isMenuScreen } from "../../domain/screen-catalog";
 import { createLiveGhostPracticeSessionState } from "../replay/ghost-practice-session-state";
-import { createLiveGhostCapture } from "../replay/live-ghost-capture";
-import { createLiveGhostChaseRuntime } from "../replay/live-ghost-chase";
 import { createLiveGhostPractice } from "../replay/live-ghost-practice";
-import { createLiveGhostRecording, createLiveGhostRecordingBoundary } from "../replay/live-ghost-recording";
 import { createTearRunScreenFactPublisher } from "../../gameplay/runtime/gameplay-event-publishers";
 import { subscribeLiveGameplayEventFanOut } from "../run/live-gameplay-event-fanout";
 import { createLiveRunAbandonment } from "../run/live-run-abandonment";
@@ -48,12 +44,12 @@ import type { GameBlade, GamePlayer, GameRun } from "../../gameplay/runtime/game
 import { createLiveProductionWorld } from "./production-world";
 import { RuntimeFrameDriver } from "./runtime-frame-driver";
 import { createLiveSessionServices } from "./session-services-composition";
-import { createLiveReplayTapSlot, withReplayTapFrames } from "../replay/live-replay-tap-slot";
+import { createLiveReplayTapSlot } from "../replay/live-replay-tap-slot";
 import { createLiveReplayProduction, keepsReplayRecord, replayRunTotals } from "../replay/live-replay-production";
 import { liveReplayRecorder } from "../replay/live-replay-recorder-slot";
 
 /**
- * Composes the live game: browser surface, Ghost V3 sidecar, session services,
+ * Composes the live game: browser surface, the replay record, session services,
  * the production world, campaign and training, run orchestration, the combat
  * host, State Setup, interface and the frame loop. Each owner is constructed
  * here in a fixed order; collaborators built later are reached through lazy
@@ -88,20 +84,6 @@ export function startLiveGame(
   const { canvas, viewport, requestPointerLock: requestLock } = browserRuntime;
   const inputAuthority = createLiveInputAuthorityState(requestLock);
   const requestOwnedPointerLock = inputAuthority.requestPointerLock;
-  const ghostV3Options =
-    createGhostV3BrowserTestOptions(browserRuntime.testMode, dependencies.engineeringQuery.search) ?? {};
-  const ghostRecording = createLiveGhostRecording({
-    indexedDb: browserIndexedDb,
-    recorderOptions: ghostV3Options,
-    run: liveRun,
-    player: livePlayer,
-    blade: liveBlade,
-    screen: () => navigation.screen(),
-    tick: () => combatHost.simulationRuntime.scheduler.tick,
-    practiceActive: () => ghostPracticeSession.active() !== null,
-    bossIntroActive: () => hostState.bossIntro() !== null,
-  });
-  const { session: ghostV3Session, recorder: ghostV3, frames: ghostFrames } = ghostRecording;
   const replayTap = createLiveReplayTapSlot();
   GAMEPLAY_EVENTS.subscribe(replayTap.observe);
   // Every run is recorded on this device (src/app/replay/live-replay-production.ts).
@@ -115,23 +97,8 @@ export function startLiveGame(
     now: () => new Date().toISOString(),
     indexedDb: () => browserIndexedDb ?? null,
   });
-  // The old recorder's sidecar starts and stops with a recorded run until replay PR 8b removes it.
-  const ghostBoundary = createLiveGhostRecordingBoundary(ghostRecording, {
-    run: liveRun,
-    configurationProjection: () => liveStateSetup.capture().components.get("tear.configuration.v1"),
-    randomSnapshot: () => worldContext.services.random.snapshot(),
-    chaseConfiguration: (configHash) => {
-      chase.configuration(configHash);
-    },
-    sessionNonce: () => browserWindow.crypto.randomUUID(),
-    captureReceipt: (tick) => {
-      ghostCapture.captureReceipt(tick);
-    },
-  });
-  const gameplayEvents = subscribeLiveGameplayEventFanOut({
+  subscribeLiveGameplayEventFanOut({
     events: GAMEPLAY_EVENTS,
-    recorder: ghostV3,
-    nextEventSequence: ghostV3Session.nextEventSequence,
     recordsTelemetry: () => persistentEffects() && tracksAchievements(hostState.run()),
     profileStats: dependencies.profileStatsPersistence,
   });
@@ -156,15 +123,6 @@ export function startLiveGame(
     player: livePlayer,
     blade: liveBlade,
     seedRace: {
-      recording: {
-        runId: () => ghostV3Session.replayContext()?.run.id,
-        active: () => ghostV3?.active === true,
-        nextSequence: ghostV3Session.nextEventSequence,
-        tick: () => combatHost.simulationRuntime.scheduler.tick,
-        record: (event) => {
-          ghostV3?.record("events", event.tick, event);
-        },
-      },
       baseline: () => configuration.baseSnapshot(),
       capture: () => liveStateSetup.capture().components,
       setup: () => ({
@@ -243,7 +201,6 @@ export function startLiveGame(
     events: GAMEPLAY_EVENTS,
     input: Input,
     run: liveRun,
-    ghostRecording: ghostBoundary,
     replayRunEnded: (run) => {
       const keep = keepsReplayRecord(run, ghostPracticeSession.active() !== null);
       void replayProduction.runEnded(() => replayRunTotals(run), keep);
@@ -278,19 +235,6 @@ export function startLiveGame(
   });
   const { stage: stageRuntime, story } = campaignTraining.campaign;
   const TUT = campaignTraining.training.tutorial;
-  const chase = createLiveGhostChaseRuntime({
-    indexedDb: browserIndexedDb,
-    ui: UI,
-    browserWindow,
-    world,
-    stage: stageRuntime,
-    session,
-    services: sessionServices,
-    navigation,
-    gameplayEvents,
-    run: liveRun,
-    player: livePlayer,
-  });
   const attackPresentation = createAttackPresentation({
     scope: liveBlade,
     tick: () => Math.max(0, Math.round(CLOCK.sim * 120)),
@@ -307,10 +251,7 @@ export function startLiveGame(
     surface: browserRuntime,
     navigation,
     practiceStart,
-    ghostRecording,
-    ghostBoundary,
     ghostPractice: ghostPracticeSession,
-    chase,
     attackPresentation,
     hudFeedback,
     journals,
@@ -396,23 +337,18 @@ export function startLiveGame(
     navigation,
     inputAuthority,
     input: liveInputAdapter,
-    ghostRecording,
     ghostPractice: ghostPracticeSession,
-    chase,
     surface: browserRuntime,
     run: liveRun,
     player: livePlayer,
     blade: liveBlade,
-    ghostCapture: () => ghostCapture,
     replayTap,
     stateHash: () => combatHost.authoritativeStep.lastResult?.stateHash ?? "",
   });
   const coordinatorContext = {
-    applicationFrameRecording: withReplayTapFrames(
-      ghostFrames,
-      replayTap,
-      () => combatHost.simulationRuntime.scheduler.tick,
-    ),
+    applicationFrame: (seconds, confirm, cinemaActive) => {
+      replayTap.frame(combatHost.simulationRuntime.scheduler.tick, seconds, confirm, cinemaActive);
+    },
     now: () => performance.now(),
     state: () => navigation.screen(),
     setState: (screen) => {
@@ -539,18 +475,7 @@ export function startLiveGame(
     hudFeedback,
     run: liveRun,
   });
-  const ghostCapture = createLiveGhostCapture({
-    recording: ghostRecording,
-    stateSetup: liveStateSetup,
-    world,
-    combat: combatHost,
-    canonicalState: captureLiveCanonicalState,
-    run: liveRun,
-    player: livePlayer,
-    blade: liveBlade,
-  });
   const ghostPractice = createLiveGhostPractice({
-    capture: ghostCapture,
     stateSetup: liveStateSetup,
     practice: ghostPracticeSession,
     world,
@@ -572,7 +497,6 @@ export function startLiveGame(
     interaction: interfaceInteraction,
     reviveCountdown,
     hudFeedback,
-    chase,
     launchGhostPractice: ghostPractice.launch,
     abandonRun: (reason) => {
       runAbandonment.abandon(reason);
@@ -600,9 +524,6 @@ export function startLiveGame(
     interaction: interfaceInteraction,
     reviveCountdown,
     inputAuthority,
-    recorder: ghostV3,
-    ghostBoundary,
-    ghostPractice: ghostPracticeSession,
     stateSetup: liveStateSetup,
     abandonment: runAbandonment,
     journals,

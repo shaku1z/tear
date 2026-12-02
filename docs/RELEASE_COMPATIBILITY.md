@@ -18,16 +18,16 @@ A build may ship only if, given the browser storage an earlier supported release
    This build cannot play a replay recorded before replay PR 8, so the REPLAYS list's notice counts
    them, DOWNLOAD ALL saves each as it was kept (the same authoritative tick and state hash), and
    CONTINUE removes them and nothing else (`src/app/replay/earlier-replays.ts`).
-6. **Reads every Ghost capsule intact** from the `tear-ghost-v3` database: manifest, every
-   chunk, and the recorded build revision. Replay admission must answer `unavailable`: the
-   shipped app registers no replay runtime, so a capsule is kept and listed but cannot be
-   watched. It must not answer `rejected`, and it must not fail.
+6. **Offers every recording in the `tear-ghost-v3` database to the player.** This build cannot play
+   them either (replay PR 8b). The same notice counts them, one per manifest; DOWNLOAD ALL puts
+   every row of every store in its file as it was kept (each manifest with its build revision, and
+   every chunk); CONTINUE deletes the database. Nothing else opens it, and nothing creates it where
+   it does not exist (`src/app/replay/earlier-recording-database.ts`).
 
 Not promised today:
 
-- **Replaying a Ghost capsule from another build.** No build registers a replay runtime for an
-  earlier build revision, so such capsules are kept and listed but cannot be watched. If that
-  changes, the fixture's `admission` value changes with it, in a reviewed pull request.
+- **Watching a recording made before replay PR 8.** No build can play one; it can only be saved to
+  a file and removed.
 - **Cloud records** (Firebase, CrazyGames, shared cloud). Those have their own contract tests
   under `tests/contract/` and are never exercised against live services.
 - **Downgrades.** An older build reading data written by a newer one is not supported; envelopes

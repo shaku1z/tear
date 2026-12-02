@@ -18,7 +18,6 @@ import {
   ghostCapsuleProtectionKey,
   reviseGhostCapsuleManifest,
 } from "../../src/ghost/capsule-vault";
-import { ghostCapsuleHealthy, maintainGhostVault } from "../../src/ghost/vault-maintenance";
 import { GhostCapsuleReader } from "../../src/ghost/capsule-reader";
 import { GhostStreamingRecorder } from "../../src/ghost/streaming-recorder";
 
@@ -359,35 +358,6 @@ describe("Ghost capsule recorder and local Vault", () => {
     expect(recovered).toMatchObject([{ id: "interrupted-corrupt-run", status: "quarantined" }]);
     expect(await backend.get("quarantine", "recovery:interrupted-corrupt-run")).toContain("checksum mismatch");
     expect(await backend.keys("journals")).toEqual([]);
-  });
-
-  it("reports a corrupt chunk as damaged without preventing Vault startup", async () => {
-    const backend = createMemoryGhostVaultBackend();
-    const vault = new GhostLocalVault(backend);
-    const recorder = new GhostStreamingRecorder({
-      sessionId: "corrupt-run",
-      createdAt: "2026-07-23T00:00:00.000Z",
-      chunkEntries: 2,
-      maxPendingWrites: 1,
-      vault,
-    });
-    await recorder.start();
-    await recorder.append({ kind: "events", tick: 1, value: { type: "run.started" } });
-    await recorder.append({ kind: "events", tick: 2, value: { type: "wave.started" } });
-    const manifest = await recorder.finalize("2026-07-23T00:01:00.000Z");
-    const corruptId = manifest.chunks[0]?.id;
-    if (corruptId === undefined) throw new Error("fixture chunk is missing");
-    await backend.put("chunks", corruptId, '{"corrupt":true}');
-
-    const reopened = new GhostLocalVault(backend);
-    expect(await ghostCapsuleHealthy(reopened, "corrupt-run")).toBe(false);
-    const report = await maintainGhostVault(reopened, { now: () => "2026-07-23T00:02:00.000Z" });
-    expect(report.integrity).toEqual([{ id: "corrupt-run", healthy: false }]);
-    expect(report.rebuiltIndexes).toBe(1);
-    // Damaged capsules are shown, never rewritten: the chunk and the manifest stay as they were.
-    expect(await backend.get("chunks", corruptId)).toContain("corrupt");
-    expect(await vault.getManifest("corrupt-run")).toMatchObject({ id: "corrupt-run" });
-    expect(await backend.keys("lineage")).toEqual([]);
   });
 
   it("stops oversized and decompression-bomb imports", async () => {

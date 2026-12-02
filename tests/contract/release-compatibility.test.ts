@@ -5,10 +5,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { GhostLocalVault } from "../../src/ghost/capsule-vault";
-import { createMemoryGhostVaultBackend } from "../../src/ghost/capsule-vault-backend";
-import { GhostCapsuleReader } from "../../src/ghost/capsule-reader";
-import { assessGhostReplayAdmission, readGhostReplayRunContext } from "../../src/ghost/replay-admission";
 import { createProfileStore } from "../../src/persistence/profile-store";
 import { migrateAudioSettings } from "../../src/persistence/audio-settings";
 import { migrateMetaData } from "../../src/gameplay/progression/meta";
@@ -19,6 +15,8 @@ import {
   earlierReplayKeys,
   earlierReplaysFile,
 } from "../../src/app/replay/earlier-replays";
+import { EARLIER_DATABASE, earlierRecordingDatabase } from "../../src/app/replay/earlier-recording-database";
+import { fakeIndexedDb, type FakeStores } from "../support/fake-indexed-db";
 
 const RELEASES = join(import.meta.dirname, "..", "fixtures", "releases");
 
@@ -30,13 +28,7 @@ interface ReleaseExpectations {
   readonly meta: Readonly<{ lifetimeEarned: number; lifetimeSpent: number }>;
   readonly best: Readonly<{ mode: string; difficulty: string; wave: number; score: number }>;
   readonly localReplays: readonly Readonly<{ id: string; authoritativeTick: number; authoritativeStateHash: string }>[];
-  readonly ghostCapsules: readonly Readonly<{
-    id: string;
-    chunks: number;
-    maxTick: number;
-    buildRevision: string;
-    admission: "unavailable";
-  }>[];
+  readonly ghostCapsules: readonly Readonly<{ id: string; chunks: number; maxTick: number; buildRevision: string }>[];
 }
 
 interface ExportedStorage {
@@ -55,6 +47,15 @@ function memoryStore(initial: Readonly<Record<string, string>>) {
       values.set(key, value);
     },
   };
+}
+
+/** A kept value as the earlier-replays file writes it: JSON text parsed, anything else as it was. */
+function asJson(value: string): string {
+  try {
+    return JSON.stringify(JSON.parse(value));
+  } catch {
+    return JSON.stringify(value);
+  }
 }
 
 const releases = readdirSync(RELEASES, { withFileTypes: true })
@@ -131,23 +132,35 @@ describe("release compatibility fixtures", { timeout: 60_000 }, () => {
           if (!key.startsWith("tear_vault_") && !key.startsWith("tear_ghost_"))
             expect(store.values.get(key), key).toBe(value);
       });
-      it("reads every Ghost capsule intact and reports it unavailable for replay on this build", async () => {
-        const stores = new Map(
-          Object.entries(storage.indexedDB["tear-ghost-v3"]?.stores ?? {}).map(([name, rows]) => [
-            name,
-            new Map(rows.map((row) => [row.key, row.value])),
-          ]),
+      it("offers every recording in the earlier database to save to a file intact, then deletes the database", async () => {
+        const exported = storage.indexedDB[EARLIER_DATABASE]?.stores ?? {};
+        const stores: FakeStores = Object.fromEntries(
+          Object.entries(exported).map(([name, rows]) => [name, new Map(rows.map((row) => [row.key, row.value]))]),
         );
-        const vault = new GhostLocalVault(createMemoryGhostVaultBackend(stores as never));
-        const reader = new GhostCapsuleReader(vault);
+        const databases = new Map([[EARLIER_DATABASE, stores]]);
+        const earlier = earlierRecordingDatabase(fakeIndexedDb(databases).factory);
+        expect(await earlier.count()).toBe(expected.ghostCapsules.length);
+        const contents = await earlier.contents();
+        const file = JSON.parse(
+          new TextDecoder().decode(earlierReplaysFile(memoryStore({}), [], contents)),
+        ) as { database: { name: string; stores: Record<string, Record<string, unknown>> } };
+        expect(file.database.name).toBe(EARLIER_DATABASE);
+        // Every row of every store, as kept: JSON text parsed, everything else (chunk bytes) unchanged.
+        for (const [name, rows] of Object.entries(exported))
+          for (const row of rows) expect(JSON.stringify(file.database.stores[name]?.[row.key]), row.key).toBe(asJson(row.value));
         for (const capsule of expected.ghostCapsules) {
-          const read = await reader.read(capsule.id);
-          expect(read.manifest.chunks).toHaveLength(capsule.chunks);
-          expect(read.maxTick).toBe(capsule.maxTick);
-          expect(readGhostReplayRunContext(read.manifest.provenance)?.build.revision).toBe(capsule.buildRevision);
-          const admission = assessGhostReplayAdmission(read);
-          expect(admission.status, admission.reason).toBe(capsule.admission);
+          const manifest = file.database.stores.manifests?.[capsule.id] as {
+            chunks: readonly { id: string; toTick: number }[];
+            provenance: { build: { revision: string } };
+          };
+          expect(manifest.chunks).toHaveLength(capsule.chunks);
+          expect(Math.max(...manifest.chunks.map((chunk) => chunk.toTick))).toBe(capsule.maxTick);
+          expect(manifest.provenance.build.revision).toBe(capsule.buildRevision);
+          for (const chunk of manifest.chunks) expect(file.database.stores.chunks?.[chunk.id], chunk.id).toBeTypeOf("string");
         }
+        expect(await earlier.remove()).toBe(true);
+        expect(databases.has(EARLIER_DATABASE)).toBe(false);
+        expect(await earlier.count()).toBe(0);
       });
     });
   }

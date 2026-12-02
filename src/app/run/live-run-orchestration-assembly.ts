@@ -6,9 +6,7 @@ import type { LiveTestBuildJournals } from "../engineering/test-build-journals";
 import type { LiveHudFeedbackState } from "../interface/hud-feedback-state";
 import type { LiveInterfaceComposition } from "../interface/interface-composition";
 import type { LiveScreenNavigation } from "../interface/live-screen-navigation";
-import type { LiveGhostChaseRuntime } from "../replay/live-ghost-chase";
 import type { LiveGhostPracticeSessionState } from "../replay/ghost-practice-session-state";
-import type { LiveGhostRecording, LiveGhostRecordingBoundary } from "../replay/live-ghost-recording";
 import type { LiveBrowserRuntime } from "../shell/browser-runtime";
 import type { GameRuntimeDependencies } from "../shell/game-runtime-dependencies";
 import type { GameBlade, GamePlayer, GameRun } from "../../gameplay/runtime/game-runtime-state";
@@ -27,11 +25,7 @@ export interface LiveRunOrchestrationAssemblyOptions {
   readonly surface: Pick<LiveBrowserRuntime, "canvas" | "width" | "height" | "testMode">;
   readonly navigation: Pick<LiveScreenNavigation, "setScreen">;
   readonly practiceStart: LiveTutorialPracticeStart;
-  readonly ghostRecording: Pick<LiveGhostRecording, "frames" | "opening">;
-  /** Starts and stops the old recorder's sidecar with a recorded run (replay PR 8b removes it). */
-  readonly ghostBoundary: Pick<LiveGhostRecordingBoundary, "start" | "stop">;
   readonly ghostPractice: LiveGhostPracticeSessionState;
-  readonly chase: Pick<LiveGhostChaseRuntime, "installed">;
   readonly replayRecorder: Pick<LiveReplayProduction, "runStarted" | "runEnded" | "shared">;
   readonly attackPresentation: AttackPresentationCueSink;
   readonly hudFeedback: Pick<LiveHudFeedbackState, "restore">;
@@ -50,7 +44,7 @@ export interface LiveRunOrchestrationAssemblyOptions {
 
 /** Connects the run transaction, content, wave, terminal and victory controllers to the live runtime. */
 export function assembleLiveRunOrchestration(options: LiveRunOrchestrationAssemblyOptions) {
-  const { dependencies, world, session, services, campaignTraining, surface, navigation, ghostRecording } = options;
+  const { dependencies, world, session, services, campaignTraining, surface, navigation } = options;
   const {
     state: hostState,
     entities: worldEntities,
@@ -66,7 +60,6 @@ export function assembleLiveRunOrchestration(options: LiveRunOrchestrationAssemb
   const { awardCoins, telemetry: economyTelemetry } = services.economy;
   const { openDraft: openRewardDraft, openTier: openRewardTier } = services.reward;
   const { read: getBest, record: saveBest } = services.bestScores.api;
-  const { opening: openingCapture } = ghostRecording;
   const { outcomeChronology } = options.journals;
   return createLiveRunOrchestration({
     dependencies,
@@ -88,17 +81,11 @@ export function assembleLiveRunOrchestration(options: LiveRunOrchestrationAssemb
     blade: options.blade,
     enemies: () => hostState.enemies(),
     actorId: (enemy) => options.combat().combatEntityRuntime.id(enemy, "enemy"),
-    observeBossIntro: (actorId, duration, delay) => {
-      ghostRecording.frames.installed(actorId, duration, delay);
-    },
     setEnemies: (value) => {
       hostState.setEnemies(value);
     },
     setProjectiles: (value) => {
       hostState.setProjectiles(value);
-    },
-    runInstalled: (run) => {
-      options.chase.installed(run);
     },
     runStarted: options.replayRecorder.runStarted,
     replays: options.replayRecorder,
@@ -120,10 +107,6 @@ export function assembleLiveRunOrchestration(options: LiveRunOrchestrationAssemb
     cinematicPreference: () => services.settings.cinematics,
     race: seedRace,
     createRunSeed: () => seedRace.seed() ?? session.takeRunSeed() ?? dependencies.createRunSeed(),
-    ghostRecording: options.ghostBoundary,
-    withOpeningCapture: openingCapture.withCapture,
-    openingExposed: openingCapture.exposed,
-    discardOpeningCapture: openingCapture.discard,
     authoritativeResult: () => options.combat().authoritativeStep.lastResult,
     setScreen: (screen, detail) => {
       navigation.setScreen(screen, detail);

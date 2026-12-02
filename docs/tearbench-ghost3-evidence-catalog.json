@@ -372,9 +372,9 @@
       "sourceSections": [68, 69, 73, 75, 79],
       "textRegex": "(Ghost Vault|capsule|chunk index|journal|quota|Ghost Doctor|quarantine)",
       "excludeTextRegex": "(IndexedDB|browser restart|real worker|cross-session|cloud)",
-      "implementationRefs": ["src/ghost/capsule-vault.ts", "src/ghost/vault-maintenance.ts"],
+      "implementationRefs": ["src/ghost/capsule-vault.ts"],
       "evidenceRefs": ["tests/unit/ghost-capsule-vault.test.ts"],
-      "notes": "Memory-backed capsule/Vault and its health scan exist; durable IndexedDB and worker behavior do not."
+      "notes": "The memory-backed capsule store the detached replay world reads remains; its health scan and the durable IndexedDB store were removed with the old recorder (replay PR 8b)."
     },
     {
       "id": "EVID-GHOST-THEATER-PROTOTYPE",
@@ -386,17 +386,6 @@
       "implementationRefs": ["src/ghost/replay-world.ts"],
       "evidenceRefs": ["tests/unit/ghost-replay-world.test.ts"],
       "notes": "Seek and practice helpers exist; the comparison and lens helpers were removed with the replay overhaul."
-    },
-    {
-      "id": "EVID-PLAYER-EXPERIENCE-CONTRACTS",
-      "priority": 75,
-      "state": "contract",
-      "sourceSections": [71, 72, 79],
-      "textRegex": "(Chase Your Best|Ghost Race|Beat This Run|Boss Memory|Daily Echo|Learning Ghost|Nemesis Ghost|Run DNA|career archive|Ghost Studio)",
-      "excludeTextRegex": "(player can|visible|export.*media|complete UI)",
-      "implementationRefs": ["src/ghost/run-dna-theater.ts"],
-      "evidenceRefs": ["tests/unit/ghost-run-dna-theater.test.ts"],
-      "notes": "The Run DNA calculation remains for CAREER; the challenge proof and other experience helpers were removed with the replay overhaul."
     },
     {
       "id": "EVID-PRESERVATION-CONTRACTS",

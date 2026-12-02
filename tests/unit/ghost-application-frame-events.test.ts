@@ -1,8 +1,4 @@
-import { declareSeedRace, seedRaceInitialBuildHash } from "../../src/gameplay/run/seed-race-contract";
-import { seedRaceCatalogHash } from "../../src/gameplay/run/seed-locked-draft";
-import { createSeedRaceDecision, readSeedRaceDecisions } from "../../src/ghost/seed-race-decisions";
-import { mapGhostCapsuleToReplayEnvelope } from "../../src/ghost/capsule-replay-envelope";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { GhostLocalVault, createMemoryGhostVaultBackend } from "../../src/ghost/capsule-vault";
 import { GhostCapsuleReader } from "../../src/ghost/capsule-reader";
@@ -12,7 +8,6 @@ import {
 } from "../../src/ghost/production-replay-verification";
 import {
   createGhostApplicationClockEvent,
-  GHOST_APPLICATION_FRAMES_V1,
   readGhostApplicationClockSchedule,
   type GhostApplicationFrameCursor,
 } from "../../src/ghost/application-frame-events";
@@ -25,16 +20,6 @@ import { GhostProductionReplayWorld } from "../../src/ghost/replay-world";
 import { createGhostV3, type GhostReplayTrident } from "../../src/ghost/truth-kernel";
 import type { GhostReadCapsule } from "../../src/ghost/capsule-reader";
 import type { TearSnapshotV1 } from "../../src/gameplay/snapshot/snapshot-contract";
-import { createLiveGhostFrameRecording } from "../../src/app/replay/ghost-frame-recording";
-import type { LiveGhostRecordingSessionState } from "../../src/app/replay/ghost-recording-session-state";
-import { GhostLiveRecorder } from "../../src/ghost/live-recorder";
-import { createGhostReplayRunContext } from "../../src/ghost/replay-admission";
-import { ghostLiveBootstrapEventId } from "../../src/ghost/live-causal-events";
-import { TearGameplayEventBus } from "../../src/gameplay/runtime/gameplay-events";
-import { createGameplayCausalEvent } from "../../src/tearbench/gameplay-causal-events";
-import { stableVerificationHash } from "../../src/domain/hash";
-import { prepareGhostLiveReference } from "../../src/ghost/live-ghost-reference";
-import type { ReplayActionEnvelope } from "../../src/replay/envelope";
 import { scenarioRunSeed } from "../../src/gameplay/run/run-start-choices";
 
 const trident: GhostReplayTrident = {
@@ -133,193 +118,6 @@ function fixture() {
 }
 
 describe("Ghost application-frame evidence", () => {
-  it.each(["seek", "reference"] as const)(
-    "keeps the native blocked draft scheduler tail through %s",
-    async (consumer) => {
-      // Source-owned engineered clear at the origin, then real countdown/draft/choice.
-      // The source uses the existing native shouldStep lifecycle; no recorded receipts are injected later.
-      const vault = new GhostLocalVault(createMemoryGhostVaultBackend()),
-        recorder = new GhostLiveRecorder({
-          createVault: () => Promise.resolve(vault),
-          now: () => "2026-10-20T00:00:01Z",
-        });
-      const bus = new TearGameplayEventBus();
-      let nativeTick = 0,
-        sequence = 0;
-      bus.setTickSource(() => nativeTick);
-      bus.subscribe((event) => {
-        if (recorder.active)
-          recorder.record(
-            "events",
-            event.tick,
-            createGameplayCausalEvent(event, ++sequence, `tail-native-${String(sequence)}`, "engine"),
-          );
-      });
-      const source = createProductionGhostReplayComposition({
-        runSeed: scenarioRunSeed("draft-tail-source"),
-        mode: "endless",
-        gameplayEvents: bus,
-      }).create(undefined);
-      const run = source.replay.world.state.run();
-      if (!run) throw new Error("source run missing");
-      run.spawnQueue = [];
-      source.replay.world.state.setEnemies([]);
-      const initial = captureProductionReplayCheckpoint(
-        source.replay,
-        source.combat,
-        source.waveReward,
-        "tail-initial",
-      );
-      run.seedRace = declareSeedRace({
-        format: "tear-seed-race",
-        version: 1,
-        mode: "endless",
-        difficulty: run.diff,
-        weapon: run.weaponId,
-        boss: "shuffle",
-        seed: run.runSeed,
-        metaRanks: {},
-        variantDiscovery: run.variantDiscovery ?? [],
-        headstartId: null,
-        initialBuildHash: seedRaceInitialBuildHash(initial.snapshot.state),
-        baselineHash: stableVerificationHash(source.replay.configuration.baseSnapshot()),
-        build: initial.snapshot.provenance.build,
-        draft: { policy: "seed-locked-common-offers.v1", seed: run.runSeed, catalogHash: seedRaceCatalogHash() },
-      });
-      source.waveReward.reward.reset();
-      const runId = "draft-tail-run",
-        id = "draft-tail-capsule";
-      const context = createGhostReplayRunContext({
-        runId,
-        seed: initial.snapshot.seed,
-        mode: "endless",
-        difficulty: run.diff,
-        weaponId: run.weaponId,
-        ticksPerSecond: 120,
-        initialState: "seeded-run-start",
-        build: initial.snapshot.provenance.build,
-        rng: initial.snapshot.rng,
-      });
-      const capture = () => {
-        const value = captureProductionReplayCheckpoint(
-          source.replay,
-          source.combat,
-          source.waveReward,
-          `tail-${String(nativeTick)}`,
-          context.build,
-        );
-        const snapshot = {
-          ...value.snapshot,
-          provenance: { ...value.snapshot.provenance, sourceId: ghostLiveBootstrapEventId(id) },
-        };
-        recorder.record("keyframes", nativeTick, snapshot);
-        recorder.record("rng", nativeTick, snapshot.rng);
-        recorder.record(
-          "results",
-          nativeTick,
-          createGhostAuthoritativeReceipt(nativeTick, value.semanticHash, value.input),
-        );
-        return { ...value, snapshot };
-      };
-      recorder.start({
-        sessionId: id,
-        createdAt: "2026-10-20T00:00:00Z",
-        provenance: { replayContext: context, seedRace: run.seedRace },
-      });
-      const origin = capture();
-      let opened = 0,
-        selected = 0,
-        drains = 0,
-        afterOpen: string | undefined;
-      for (let tick = 1; tick <= 120; tick++) {
-        nativeTick = tick;
-        const executed = source.simulation.advanceExact(
-          () => {
-            drains++;
-            const actions: ReplayActionEnvelope[] =
-              tick === 1
-                ? [{ kind: "command", tick, id: 1, command: { type: "move", x: 1000, y: 0 } }]
-                : selected && tick === selected + 1
-                  ? [{ kind: "command", tick, id: 2, command: { type: "move", x: 0, y: 0 } }]
-                  : [];
-            actions.forEach((action) => {
-              recorder.record("commands", tick, action);
-            });
-            return actions;
-          },
-          { shouldStep: () => source.waveReward.screen() === "playing" },
-        );
-        if (!opened && source.waveReward.screen() === "draft") {
-          opened = tick;
-          afterOpen = JSON.stringify({
-            input: source.simulation.input.snapshot(),
-            seconds: source.replay.world.context.services.clock.seconds(),
-            runTime: run.runTime,
-          });
-        } else if (opened && !selected) {
-          expect(executed.steps).toBe(0);
-          expect(
-            JSON.stringify({
-              input: source.simulation.input.snapshot(),
-              seconds: source.replay.world.context.services.clock.seconds(),
-              runTime: run.runTime,
-            }),
-          ).toBe(afterOpen);
-        }
-        if (opened && tick === opened + 2) {
-          const before = source.waveReward.reward.snapshot();
-          if (!before) throw new Error("draft missing");
-          const decision = createSeedRaceDecision(++sequence, tick, runId, run.seedRace.sharedHash, before, {
-            kind: "draft",
-            index: 0,
-          });
-          recorder.record("events", tick, decision);
-          source.waveReward.reward.decide({ kind: "draft", index: 0 }, decision.sequence);
-          selected = tick;
-        }
-      }
-      expect(opened).toBeGreaterThan(1);
-      expect(selected).toBe(opened + 2);
-      expect(drains).toBe(118);
-      const expected = capture();
-      await recorder.finish();
-      const capsule = await new GhostCapsuleReader(vault).read(id),
-        raw = await vault.exportCapsule(id);
-      expect(verifyGhostCapsuleProductionReplay(capsule).status).toBe("verified");
-      if (consumer === "reference") {
-        const reference = await prepareGhostLiveReference(capsule, () => Promise.resolve());
-        expect(reference.frames.at(-1)).toMatchObject({ tick: 120, time: run.runTime, wave: 2 });
-      } else {
-        const mapped = mapGhostCapsuleToReplayEnvelope(capsule);
-        const composition = createProductionGhostReplayComposition({
-          runSeed: scenarioRunSeed(origin.snapshot.seed),
-          raceDecisions: readSeedRaceDecisions(capsule, runId),
-          inputSnapshots: new Map([[0, origin.input]]),
-        });
-        let restored: ReturnType<typeof composition.create> | undefined;
-        const replay = new GhostProductionReplayWorld(
-          createGhostV3({ ...mapped.ghost, snapshots: [origin.snapshot] }),
-          {
-            create(snapshot) {
-              restored = composition.create(snapshot);
-              return restored;
-            },
-          },
-        );
-        expect(replay.seek(120).semanticHash).toBe(expected.semanticHash);
-        expect(restored?.simulation.scheduler.tick).toBe(120);
-        expect(restored?.simulation.input.snapshot()).toEqual(expected.input);
-        expect(restored?.replay.world.context.services.clock.seconds()).toBe(
-          source.replay.world.context.services.clock.seconds(),
-        );
-        expect(restored?.waveReward.reward.snapshot()?.decisionSequence).toBe(
-          source.waveReward.reward.snapshot()?.decisionSequence,
-        );
-      }
-      expect(await vault.exportCapsule(id)).toBe(raw);
-    },
-  );
-
   it.skipIf(process.env.TEAR_R07_ORIGINAL_ARCHIVE === undefined)(
     "continues an original normal downloaded intro archive",
     async () => {
@@ -418,86 +216,5 @@ describe("Ghost application-frame evidence", () => {
       ),
     ).toThrow(/unique exact/);
     expect(JSON.stringify(capsule)).toBe(bytes);
-  });
-
-  it("retains a terminal frame end before finish and never finalizes a replacement recorder", () => {
-    let tick = 4,
-      sequence = 0,
-      context = { run: { id: binding.runId }, simulation: { applicationFrames: GHOST_APPLICATION_FRAMES_V1 } };
-    const old = {
-      active: true,
-      activeSessionId: binding.sessionId,
-      record: vi.fn(),
-      finish: vi.fn(() => Promise.resolve(null)),
-    };
-    let recorder = old;
-    const session = {
-      recorder: () => recorder,
-      replayContext: () => context,
-      setReplayContext: vi.fn(),
-      nextEventSequence: () => ++sequence,
-    } as unknown as LiveGhostRecordingSessionState;
-    const frames = createLiveGhostFrameRecording({ session, tick: () => tick, introActive: () => true });
-    frames.begin(0.01, confirm);
-    frames.preludeApplied();
-    frames.finish({ outcome: "defeated" });
-    expect(old.finish).not.toHaveBeenCalled();
-    tick = 5;
-    frames.end(1);
-    expect(old.record.mock.calls.at(-1)?.[2]).toMatchObject({ payload: { kind: "end", afterTick: 5, steps: 1 } });
-    expect(old.finish).toHaveBeenCalledOnce();
-    frames.reset();
-    frames.begin(0.01, confirm);
-    frames.finish({ outcome: "defeated" });
-    const replacement = {
-      ...old,
-      activeSessionId: "replacement",
-      record: vi.fn(),
-      finish: vi.fn(() => Promise.resolve(null)),
-    };
-    recorder = replacement;
-    context = { ...context, run: { id: "replacement-run" } };
-    frames.reset();
-    expect(replacement.finish).not.toHaveBeenCalled();
-  });
-
-  it("records actual chosen frame inputs for cinema installation before prelude, without retroactive simulation advancement", () => {
-    let sequence = 0,
-      active = false;
-    const recorder = { active: true, activeSessionId: binding.sessionId, record: vi.fn() };
-    const session = {
-      recorder: () => recorder,
-      replayContext: () => ({
-        run: { id: binding.runId },
-        simulation: { applicationFrames: GHOST_APPLICATION_FRAMES_V1 },
-      }),
-      nextEventSequence: () => ++sequence,
-    } as unknown as LiveGhostRecordingSessionState;
-    const frames = createLiveGhostFrameRecording({ session, tick: () => 4, introActive: () => active });
-    frames.begin(0.037, { ...confirm, click: true });
-    active = true;
-    frames.installed("boss-1", 1.4, 0.12);
-    frames.preludeApplied();
-    frames.end(0);
-    expect(recorder.record.mock.calls.map((call) => (call[2] as { payload: unknown }).payload)).toMatchObject([
-      { kind: "begin", seconds: 0.037, confirm: { click: true } },
-      { actorId: "boss-1", delay: 0.12 },
-      { kind: "end", steps: 0 },
-    ]);
-    active = false;
-    recorder.record.mockClear();
-    frames.begin(0.023, confirm);
-    frames.preludeApplied();
-    active = true;
-    frames.installed("boss-2", 1.4, 0);
-    frames.end(0);
-    expect(recorder.record.mock.calls).toHaveLength(1);
-    expect(recorder.record.mock.calls[0]?.[2]).toMatchObject({
-      payload: { format: "tearghost-intro-install", actorId: "boss-2" },
-    });
-    // A raw fixed tick outside any application frame records no clock witness.
-    recorder.record.mockClear();
-    frames.installed("boss-3", 1.4, 0);
-    expect(recorder.record).not.toHaveBeenCalled();
   });
 });

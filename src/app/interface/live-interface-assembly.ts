@@ -4,7 +4,6 @@ import type { LiveCampaignTrainingAssembly } from "../campaign/live-campaign-tra
 import type { LiveCanonicalCombatHost } from "../combat/live-canonical-state";
 import type { GhostPracticeLaunchResult } from "../replay/ghost-practice-launch";
 import type { GhostPracticeChild } from "../../ghost/replay-world";
-import type { LiveGhostChaseRuntime } from "../replay/live-ghost-chase";
 import type { RunResultInfo } from "../../gameplay/run/outcome-planner";
 import type { LiveReviveCountdownState } from "../run/revive-countdown-state";
 import type { LiveRunOrchestration } from "../run/run-orchestration-composition";
@@ -45,7 +44,6 @@ export interface LiveInterfaceAssemblyOptions {
   readonly interaction: LiveInterfaceInteractionState;
   readonly reviveCountdown: LiveReviveCountdownState;
   readonly hudFeedback: LiveHudFeedbackState;
-  readonly chase: LiveGhostChaseRuntime;
   readonly launchGhostPractice: (child: GhostPracticeChild) => GhostPracticeLaunchResult;
   readonly abandonRun: (reason: string) => void;
   readonly persistentEffects: () => boolean;
@@ -69,7 +67,6 @@ export function assembleLiveInterface(options: LiveInterfaceAssemblyOptions) {
     services,
     campaignTraining,
     navigation,
-    chase,
     run: liveRun,
     player: livePlayer,
   } = options;
@@ -134,7 +131,6 @@ export function assembleLiveInterface(options: LiveInterfaceAssemblyOptions) {
     campaignTraining,
     navigation,
     interaction: interfaceInteraction,
-    chase,
     run: liveRun,
     requestPointerLock: requestLock,
   });
@@ -259,7 +255,6 @@ export function assembleLiveInterface(options: LiveInterfaceAssemblyOptions) {
           outcome: options.currentOutcome,
         },
         runServices: {
-          ghostChase: chase.snapshot,
           dependencies,
           reward: rewardRuntime,
           formatTime: fmtTime,
@@ -407,7 +402,6 @@ export function assembleLiveInterface(options: LiveInterfaceAssemblyOptions) {
         advanceHud: hudFeedback.advance,
       },
       worldServices: {
-        chase,
         dependencies,
         canvas: ctx,
         width: W,

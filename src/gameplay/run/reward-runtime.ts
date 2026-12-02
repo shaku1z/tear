@@ -106,7 +106,6 @@ export interface RewardRuntime<TChoice extends RewardChoice> {
 }
 
 export interface RewardRuntimeOptions<TChoice extends RewardChoice> {
-  readonly beforeDecision?: (decision: RewardDecision, before: RewardSelectionSnapshot<TChoice>) => number;
   /** Sees every decision that changes the reward, before it applies (the live replay tap records it). */
   readonly observeDecision?: (decision: RewardDecision, before: RewardSelectionSnapshot<TChoice>) => void;
   readonly run: () => RewardRuntimeRun<TChoice>;
@@ -158,7 +157,7 @@ export function createRewardRuntime<TChoice extends RewardChoice>(
     if (result.snapshot === before) return;
     options.observeDecision?.(decision, before);
     if (before.seedLocked !== undefined || options.run().beatThisRun !== undefined) {
-      const next = recordedSequence ?? options.beforeDecision?.(decision, before) ?? decisionSequence + 1;
+      const next = recordedSequence ?? decisionSequence + 1;
       if (!Number.isSafeInteger(next) || next <= decisionSequence)
         throw new TypeError("Race decision frontier must advance");
       decisionSequence = next;

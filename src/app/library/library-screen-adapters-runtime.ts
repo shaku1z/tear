@@ -47,6 +47,7 @@ import {
   replayListState,
 } from "../../presentation/screens/profile-replay-list";
 import { createReplayListController } from "../replay/replay-list-controller";
+import { earlierRecordingDatabase } from "../replay/earlier-recording-database";
 import { REPLAY_LIST_FILTERS, type ReplayListFilter } from "../replay/replay-list";
 import { liveReplayRecorder } from "../replay/live-replay-recorder-slot";
 import { rulesetRefusal } from "../../gameplay/run/ruleset-version";
@@ -216,6 +217,7 @@ export function createLiveLibraryScreenAdaptersRuntime(services: LibraryScreenSe
     canShare: () => d.Cloud.hasLeaderboards(),
     share: (record) => shareReplay(d.Cloud, record),
     earlier: d.CG.store,
+    earlierDatabase: earlierRecordingDatabase(services.browserIndexedDb),
   });
   /** The list is read again each time the REPLAYS tab is shown or the profile entered, so a run kept since is in it. */
   let replaysShown = false,

@@ -66,14 +66,6 @@ export function createLiveSessionServices(options: LiveSessionServicesOptions) {
     addProfileStat: d.profileStatsPersistence.add,
   });
   const reward = createRewardRuntime({
-    ...(options.seedRace === undefined
-      ? {}
-      : {
-          beforeDecision: (
-            decision: Parameters<ReturnType<typeof createLiveSeedRace>["recordDecision"]>[0],
-            before: Parameters<ReturnType<typeof createLiveSeedRace>["recordDecision"]>[1],
-          ) => seedRace.recordDecision(decision, before),
-        }),
     observeDecision: options.replayTap.decision,
     run: options.run,
     roll: (request) =>
@@ -127,13 +119,6 @@ export function createLiveSessionServices(options: LiveSessionServicesOptions) {
       baseline: unavailable,
       capture: unavailable,
       setup: unavailable,
-      recording: {
-        runId: unavailable,
-        active: () => false,
-        nextSequence: unavailable,
-        tick: unavailable,
-        record: unavailable,
-      },
     }),
     dependencies: d,
     run: options.run,

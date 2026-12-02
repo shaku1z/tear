@@ -93,8 +93,6 @@ export interface RunStartWorldContext {
     resetTransient?(): void;
     /** After the world reset. */
     reset?(): void;
-    /** After the run is installed in the world. */
-    runInstalled?(run: GameRun): void;
   }>;
 }
 
@@ -186,7 +184,6 @@ export function createRunStartWorldPort(context: RunStartWorldContext): RunStart
         reservedUpgrade: null,
       };
       state.setRun(run);
-      context.hooks?.runInstalled?.(run);
     },
     startLifecycle: (sessionId) => {
       world.lifecycle.start(sessionId);

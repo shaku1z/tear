@@ -236,18 +236,14 @@ export default defineConfig(({ mode, command }) => {
                 globPatterns: ["**/*.{html,js,css,woff2,png,webmanifest}"],
                 // The tutorial corpus is fetched on demand (training preflight), not at
                 // install: it is runtime-cached on first use so it then works offline.
-                // Workers bundle a lazy copy they never request; it is not precached.
-                // The two ~1 MB workers (career archive, live ghost reference) and the two large install icons are not needed to start
-                // the game: the workers are runtime-cached on first use, and the browser
-                // fetches install icons from the network when it installs the app.
+                // The two large install icons are not needed to start the game: the browser
+                // fetches them from the network when it installs the app.
                 // Firebase (accounts, leaderboards, shared replays) needs the network anyway:
                 // its on-demand SDK chunk is runtime-cached on first use, not precached.
                 globIgnores: [
                   "**/node_modules/**/*",
                   "assets/tutorial-gold-reference-*.js",
                   "assets/tutorial-gold-corpus-*.js",
-                  "assets/worker-tutorial-gold-*.js",
-                  "assets/live-ghost-reference-worker-*.js",
                   "assets/firebase-sdk-*.js",
                   ...definition.staticPages.map((page) => `${page}.html`),
                   "branding/icons/icon-512.png",
@@ -259,11 +255,6 @@ export default defineConfig(({ mode, command }) => {
                     urlPattern: /\/assets\/tutorial-gold-(?:reference|corpus)-[\w-]+\.js$/u,
                     handler: "CacheFirst",
                     options: { cacheName: "tear-tutorial-gold", expiration: { maxEntries: 6 } },
-                  },
-                  {
-                    urlPattern: /\/assets\/live-ghost-reference-worker-[\w-]+\.js$/u,
-                    handler: "CacheFirst",
-                    options: { cacheName: "tear-workers", expiration: { maxEntries: 6 } },
                   },
                   {
                     urlPattern: /\/assets\/firebase-sdk-[\w-]+\.js$/u,
@@ -290,29 +281,6 @@ export default defineConfig(({ mode, command }) => {
     },
     // Build outputs must not reload the preview or hold Windows staging folders open.
     server: { watch: { ignored: ["**/artifacts/**", "**/dist/**"] } },
-    // Both worker consumers use module workers. Keep the shipping gold data in
-    // an imported ES chunk so every worker asset fits the ordinary PWA cache.
-    // Workers never run a tutorial, so they never request that lazy chunk.
-    worker: {
-      format: "es",
-      plugins: () => [
-        ...(testBuild ? [] : [developerCodeBoundary(target)]),
-        ...(mobile ? [] : [mobileCodeBoundary(target)]),
-      ],
-      rolldownOptions: {
-        output: {
-          codeSplitting: {
-            groups: [
-              {
-                name: "worker-tutorial-gold",
-                test: (id) =>
-                  id.replaceAll("\\", "/").endsWith("/src/gameplay/training/tutorial-gold-reference-data.json"),
-              },
-            ],
-          },
-        },
-      },
-    },
     build: {
       outDir: testBuild ? `dist/test-${target}` : `dist/${target}`,
       emptyOutDir: true,

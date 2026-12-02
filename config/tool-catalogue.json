@@ -401,20 +401,6 @@
       ],
       "duration": "under-a-minute"
     },
-    "test:browser:ghost-v3-physical-capture": {
-      "purpose": "Browser check of Ghost v3 physical capture",
-      "effects": [
-        "launches-browser"
-      ],
-      "duration": "under-a-minute"
-    },
-    "test:browser:ghost-v3-dynamic-config": {
-      "purpose": "Browser check of Ghost v3 dynamic capture config",
-      "effects": [
-        "launches-browser"
-      ],
-      "duration": "under-a-minute"
-    },
     "test:browser:current-live-detached-parity": {
       "purpose": "Live browser parity trace then detached-world parity Vitest for one scenario",
       "effects": [
@@ -422,27 +408,6 @@
         "launches-browser"
       ],
       "duration": "minutes"
-    },
-    "test:browser:ghost-v3-interrupted-recovery": {
-      "purpose": "Browser check of Ghost v3 recovery after an interrupted capture",
-      "effects": [
-        "launches-browser"
-      ],
-      "duration": "under-a-minute"
-    },
-    "test:browser:ghost-v3-corrupt-recovery": {
-      "purpose": "Browser check of Ghost v3 recovery from corrupt storage",
-      "effects": [
-        "launches-browser"
-      ],
-      "duration": "under-a-minute"
-    },
-    "test:browser:ghost-v3-storage-fault": {
-      "purpose": "Browser check of Ghost v3 behaviour under storage faults",
-      "effects": [
-        "launches-browser"
-      ],
-      "duration": "under-a-minute"
     },
     "test:browser:replay-engine-cold": {
       "purpose": "Browser check that a replay opened on a cold page waits for its code, reports a failed fetch plainly and opens on retry",
@@ -478,34 +443,6 @@
         "launches-browser"
       ],
       "duration": "minutes"
-    },
-    "test:browser:ghost-vault-conditional-commit": {
-      "purpose": "Browser check of Ghost Vault conditional commits",
-      "effects": [
-        "launches-browser"
-      ],
-      "duration": "under-a-minute"
-    },
-    "test:browser:ghost-vault-interrupted-recovery": {
-      "purpose": "Browser check of Ghost Vault interrupted-write recovery",
-      "effects": [
-        "launches-browser"
-      ],
-      "duration": "under-a-minute"
-    },
-    "test:browser:ghost-vault-physical-quota": {
-      "purpose": "Browser check of Ghost Vault under a physical storage quota",
-      "effects": [
-        "launches-browser"
-      ],
-      "duration": "under-a-minute"
-    },
-    "test:browser:ghost-vault-schema-migration": {
-      "purpose": "Browser check of Ghost Vault schema migration",
-      "effects": [
-        "launches-browser"
-      ],
-      "duration": "under-a-minute"
     },
     "test:browser:state-setup": {
       "purpose": "Browser State Setup runtime, State Editor and exit-matrix journeys",

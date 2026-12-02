@@ -111,10 +111,6 @@ const NOTHING_HIDDEN: ReadonlySet<WorldFrameLayer> = new Set();
 /** The person playing: their devices, aids and toasts, which the player's own layers draw from. */
 export interface PlayerPresentationServices {
   readonly dependencies: PlayerDependencies;
-  readonly chase?: Readonly<{
-    draw(canvas: CanvasRenderingContext2D): void;
-    hud(canvas: CanvasRenderingContext2D, width: number): void;
-  }>;
   /** Whether this build has the boss debug overlay. */
   readonly debug: boolean;
   readonly tutorial: LiveTutorialRuntime;
@@ -404,7 +400,6 @@ export function createLiveWorldPresentationAdapters(
       tutorialActive: actorsIncluded && run.mode === "tutorial" && own("tutorialCard")?.tutorial.active === true,
       drawTutorialGhost: () => {
         own("tutorialCard")?.tutorial.drawGhost();
-        if (actorsIncluded && state.screen() === "playing") own("chaseHud")?.chase?.draw(canvas);
       },
       drawPlayer: () => {
         player?.draw(canvas);
@@ -484,7 +479,6 @@ export function createLiveWorldPresentationAdapters(
     if (!state.player() || !shows("indicators")) return;
     indicators.lowHealthScreen();
     indicators.hud();
-    if (state.screen() === "playing") own("chaseHud")?.chase?.hud(canvas, width);
     drawTraining();
   };
 

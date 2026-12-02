@@ -2,17 +2,6 @@ import type { LiveReplayTapSlot } from "../replay/live-replay-tap-slot";
 import type { LiveReplayProduction } from "../replay/live-replay-production";
 import type { CommandEnvelope } from "../../domain/envelopes";
 import type { TearWorldConfiguration } from "../../gameplay/runtime/tear-world-configuration";
-import {
-  forkBrowserGhostCapsulePractice,
-  listBrowserGhostCapsuleManifests,
-  readBrowserGhostCapsule,
-  readBrowserGhostCapsuleReplay,
-  readBrowserGhostCapsuleReplayAdmission,
-  seekBrowserGhostCapsuleProductionReplay,
-  verifyBrowserGhostCapsuleProductionReplay,
-} from "../../ghost/browser-capsule-vault";
-import type { GhostLiveRecorder } from "../../ghost/live-recorder";
-import { verifyGhostCapsuleOpeningContinuation } from "../../ghost/production-replay-verification";
 import { replayEngine } from "../../ghost/replay-engine";
 import type { GameAction } from "../../input/game-action";
 import { emitLiveTearBenchPhysicalInput } from "../../tearbench/browser/live-physical-input";
@@ -22,7 +11,6 @@ import type { LiveCanonicalCombatHost, LiveCanonicalStateCapture } from "../comb
 import type { LiveInterfaceComposition } from "../interface/interface-composition";
 import type { LiveInterfaceInteractionState } from "../interface/interface-interaction-state";
 import type { LiveScreenNavigation } from "../interface/live-screen-navigation";
-import type { LiveGhostPracticeSessionState } from "../replay/ghost-practice-session-state";
 import type { LiveReviveCountdownState } from "../run/revive-countdown-state";
 import type { LiveRunAbandonment } from "../run/live-run-abandonment";
 import type { LiveRunOrchestration } from "../run/run-orchestration-composition";
@@ -61,10 +49,6 @@ export interface LiveTestBuildHookSources {
   readonly interaction: LiveInterfaceInteractionState;
   readonly reviveCountdown: LiveReviveCountdownState;
   readonly inputAuthority: LiveInputAuthorityState;
-  readonly recorder: GhostLiveRecorder | null;
-  /** The old recorder's sidecar boundary (replay PR 8b removes it). */
-  readonly ghostBoundary: Readonly<{ stop(meta: Readonly<Record<string, unknown>>): void }>;
-  readonly ghostPractice: LiveGhostPracticeSessionState;
   readonly stateSetup: LiveStateSetup;
   readonly abandonment: LiveRunAbandonment;
   readonly journals: LiveTestBuildJournals;
@@ -77,7 +61,7 @@ export interface LiveTestBuildHookSources {
 
 /**
  * Test builds only, when `?test=1` or `?watchagent=1` is admitted: loads the
- * TearBench runtime bridge and Ghost V3 inspectors. Release builds drop the branch.
+ * TearBench runtime bridge and the replay inspector. Release builds drop the branch.
  */
 export function installLiveTearBenchBridgeWhenRequested(sources: LiveTestBuildHookSources): void {
   const { dependencies, browser } = sources;
@@ -100,9 +84,8 @@ function installTearBenchBridge(sources: LiveTestBuildHookSources, bridge: typeo
     orchestration,
     navigation,
   } = sources;
-  const { installGhostV3BrowserInspector, installGhostVaultConditionalCommitInspector, installLiveTearRuntimeBridge } =
-    bridge;
-  const { CONFIG, GAMEPLAY_EVENTS, Input, browserIndexedDb, browserWindow } = dependencies;
+  const { installLiveTearRuntimeBridge } = bridge;
+  const { CONFIG, GAMEPLAY_EVENTS, Input, browserWindow } = dependencies;
   const { canvas, width: W, height: H } = browser;
   const { state: hostState, lifecycle: RUN_LIFECYCLE, environment } = world;
   const { impact, feel } = world.context.transient;
@@ -124,36 +107,11 @@ function installTearBenchBridge(sources: LiveTestBuildHookSources, bridge: typeo
     authoritativeStep,
   } = combatHost;
   const {
-    recorder: ghostV3,
-    ghostPractice: ghostPracticeSession,
     frameDriver,
     journals,
     canonicalState,
     run: liveRun,
   } = sources;
-  installGhostV3BrowserInspector(browserWindow, {
-    manifest: () => ghostV3?.lastManifest ?? null,
-    manifests: () => listBrowserGhostCapsuleManifests(browserIndexedDb),
-    read: (id: string) => readBrowserGhostCapsule(browserIndexedDb, id),
-    replay: (id: string) => readBrowserGhostCapsuleReplay(browserIndexedDb, id),
-    admission: (id: string) => readBrowserGhostCapsuleReplayAdmission(browserIndexedDb, id),
-    // Test-only observation seam; an unknown mode must never fall back to weaker verification.
-    verify: (id: string, mode?: string) => {
-      if (mode !== undefined && mode !== "opening-continuation")
-        return Promise.reject(new RangeError("unsupported Ghost verification mode"));
-      return mode === "opening-continuation"
-        ? readBrowserGhostCapsule(browserIndexedDb, id).then((capsule) =>
-            capsule === undefined ? undefined : verifyGhostCapsuleOpeningContinuation(capsule),
-          )
-        : verifyBrowserGhostCapsuleProductionReplay(browserIndexedDb, id);
-    },
-    seek: (id: string, tick: number) => seekBrowserGhostCapsuleProductionReplay(browserIndexedDb, id, tick),
-    practice: (id: string, tick: number, mode) => forkBrowserGhostCapsulePractice(browserIndexedDb, id, tick, mode),
-    active: () => ghostV3?.active === true,
-    activePractice: ghostPracticeSession.active,
-    failure: () => ghostV3?.failure ?? null,
-  });
-  installGhostVaultConditionalCommitInspector(browserWindow);
   // The inspector carries the recorder and the detached replay world, which live startup must not
   // (src/app/shell/deferred-modules.ts), so it loads on its own.
   let replayStage = 0;
@@ -255,7 +213,6 @@ function installTearBenchBridge(sources: LiveTestBuildHookSources, bridge: typeo
       startRun: (mode, difficulty) => {
         startRunImmediate(mode, difficulty);
       },
-      drainRecording: () => ghostV3?.drain() ?? Promise.resolve(),
       stopFrameLoop: () => {
         frameDriver.stop();
       },
@@ -498,9 +455,6 @@ function installBossDebug(
     authoritative: () => authoritativeStep.lastResult,
     startFinale: startAdventureFinale,
     severFinale: () => severFinaleAnchor(false),
-    stopGhostRecording: () => {
-      sources.ghostBoundary.stop({ debugFinale: true });
-    },
   });
   Object.defineProperty(dependencies.browserWindow, "__TEAR_STAGE_REST_FRAME__", {
     configurable: true,
