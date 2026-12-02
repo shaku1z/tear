@@ -83,7 +83,7 @@ export function batchedArguments(fixed, items, budget = COMMAND_ARGUMENT_BUDGET)
  * The files among `files` that hold any of `patterns` (`git grep -l <mode> -e …`), run in batches of
  * patterns and of files that fit the command line together, and joined.
  */
-function grepFiles(git, mode, patterns, files) {
+export function grepFiles(git, mode, patterns, files) {
   const half = Math.floor(COMMAND_ARGUMENT_BUDGET / 2);
   const hits = new Set();
   for (const someFiles of argumentBatches(files, half))
