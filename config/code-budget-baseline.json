@@ -15,7 +15,7 @@
       "chars": 29400
     },
     "src/app/world/detached/replay-composition.ts": {
-      "chars": 33314
+      "chars": 29022
     },
     "src/audio/stems/validate.ts": {
       "largestFunctionStatements": 83
@@ -83,9 +83,6 @@
     },
     "src/gameplay/voidgen-inspection.ts": {
       "largestFunctionStatements": 111
-    },
-    "src/ghost/replay-admission.ts": {
-      "chars": 26426
     },
     "src/input/browser-gamepad.ts": {
       "largestFunctionStatements": 122

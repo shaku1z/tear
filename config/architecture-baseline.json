@@ -28,56 +28,6 @@
       "kind": "type"
     },
     {
-      "from": "src/ghost/application-frame-events.ts",
-      "to": "src/tearbench/contracts.ts",
-      "kind": "type"
-    },
-    {
-      "from": "src/ghost/capsule-replay-envelope.ts",
-      "to": "src/tearbench/contracts.ts",
-      "kind": "type"
-    },
-    {
-      "from": "src/ghost/capsule-replay-envelope.ts",
-      "to": "src/tearbench/validation.ts",
-      "kind": "value"
-    },
-    {
-      "from": "src/ghost/live-causal-events.ts",
-      "to": "src/tearbench/contracts.ts",
-      "kind": "type"
-    },
-    {
-      "from": "src/ghost/live-causal-events.ts",
-      "to": "src/tearbench/gameplay-causal-events.ts",
-      "kind": "value"
-    },
-    {
-      "from": "src/ghost/replay-admission.ts",
-      "to": "src/tearbench/contracts.ts",
-      "kind": "type"
-    },
-    {
-      "from": "src/ghost/replay-admission.ts",
-      "to": "src/tearbench/validation.ts",
-      "kind": "value"
-    },
-    {
-      "from": "src/ghost/seed-race-decisions.ts",
-      "to": "src/tearbench/contracts.ts",
-      "kind": "type"
-    },
-    {
-      "from": "src/ghost/truth-kernel.ts",
-      "to": "src/tearbench/contracts.ts",
-      "kind": "type"
-    },
-    {
-      "from": "src/ghost/truth-kernel.ts",
-      "to": "src/tearbench/registries.ts",
-      "kind": "value"
-    },
-    {
       "from": "src/persistence/profile-store.ts",
       "to": "src/platform/contracts.ts",
       "kind": "type"
@@ -93,15 +43,5 @@
       "kind": "type"
     }
   ],
-  "cycles": [
-    [
-      "src/ghost/application-frame-events.ts",
-      "src/ghost/authoritative-receipt.ts",
-      "src/ghost/fork-origin.ts",
-      "src/ghost/live-causal-events.ts",
-      "src/ghost/production-replay-session.ts",
-      "src/ghost/production-replay-verification.ts",
-      "src/ghost/replay-admission.ts"
-    ]
-  ]
+  "cycles": []
 }

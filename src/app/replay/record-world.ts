@@ -1,8 +1,8 @@
 import { TearGameplayEventBus } from "../../gameplay/runtime/gameplay-events";
 import type { AuthoritativeStepResult } from "../../gameplay/runtime/authoritative-step";
 import { canonicalReplayTotals, type CanonicalGameplayState } from "../../gameplay/runtime/canonical-state";
-import type { GhostReplayRenderView } from "../../ghost/replay-world";
-import type { ReplayEngine } from "../../ghost/replay-engine";
+import type { ReplayRenderView } from "../../replay/render-view";
+import type { ReplayEngine } from "../../replay/replay-engine";
 import {
   replayStartChoices,
   type ReplayAction,
@@ -51,7 +51,7 @@ export interface RecordWorld {
   readonly loadout: () => ReturnType<typeof ownedLoadout>;
   readonly terminated: () => boolean;
   /** The world drawn through the game's own frame builder; only when the world was given a renderer. */
-  readonly renderView: () => GhostReplayRenderView | undefined;
+  readonly renderView: () => ReplayRenderView | undefined;
   /** The world as it is now, for a later world to start from (watch's seek cache). */
   readonly checkpoint: () => RecordCheckpoint;
   /** Dresses the world's player blade in a recorded look; presentation only, so the run and its hashes are unchanged. */
@@ -139,8 +139,7 @@ export function recordReplayWorld(engine: RecordWorldEngine): ReplayWorld {
   });
 }
 /** A recorded run's world as watch steps it: the record world, dressed in the record's look. */
-export type RecordWatchWorld = WatchWorld<RecordCheckpoint, GhostReplayRenderView> &
-  Pick<RecordWorld, "stage" | "loadout">;
+export type RecordWatchWorld = WatchWorld<RecordCheckpoint, ReplayRenderView> & Pick<RecordWorld, "stage" | "loadout">;
 
 /**
  * Watches a kept record: the run re-simulated in the detached production world and drawn through the game's

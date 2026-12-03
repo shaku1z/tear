@@ -503,10 +503,6 @@
         "run": "node node_modules/vitest/vitest.mjs run --config vitest.endurance.config.ts"
       },
       {
-        "id": "replay-world-and-vault",
-        "run": "node node_modules/vitest/vitest.mjs run tests/unit/ghost-replay-world.test.ts tests/unit/ghost-capsule-vault.test.ts"
-      },
-      {
         "id": "build-test-standalone",
         "run": "node scripts/build-target.mjs test-standalone"
       },

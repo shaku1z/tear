@@ -3,7 +3,7 @@ import {
   replayTransportScrub,
   type ReplayNativeTransport,
 } from "../library/replay-transport-controller";
-import { replayEngine } from "../../ghost/replay-engine";
+import { replayEngine } from "../../replay/replay-engine";
 import { findKeptRecord, readKeptRecord, type KeptRecord } from "./kept-record-lookup";
 import {
   watchRecord,
@@ -26,7 +26,8 @@ import type { GameRuntimeDependencies } from "../shell/game-runtime-dependencies
 import type { createLiveScreenRenderers } from "../../presentation/screens/live-screen-renderers";
 import type { CardView, ReplayScreenView } from "../../presentation/screens/contracts";
 import type { AppScreen } from "../../domain/screen-catalog";
-import type { GhostPracticeChild, GhostReplayRenderView } from "../../ghost/replay-world";
+import type { ReplayPracticeChild } from "../../replay/practice-child";
+import type { ReplayRenderView } from "../../replay/render-view";
 import type { GhostPracticeLaunchResult } from "./ghost-practice-launch";
 
 type Dependencies = Pick<GameRuntimeDependencies, "APP" | "Input" | "SAFE" | "UI" | "UPGRADES" | "COSMETICS">;
@@ -53,7 +54,7 @@ export interface ReplayScreenServices {
   readonly specialColor: () => string;
   readonly document: Document;
   readonly browserIndexedDb: IDBFactory | undefined;
-  readonly launchGhostPractice: (child: GhostPracticeChild) => GhostPracticeLaunchResult;
+  readonly launchGhostPractice: (child: ReplayPracticeChild) => GhostPracticeLaunchResult;
 }
 export interface ReplayScreenAdapter {
   readonly cancelPendingOpen: () => void;
@@ -93,10 +94,10 @@ export interface ReplayScreenAdapter {
 /** How the replay screen shows a kept record: the world, the INFO panel's cards and where they are drawn. */
 export interface KeptRunScreenServices {
   readonly render: (view: ReplayScreenView) => void;
-  readonly drawWorld?: (frame: GhostReplayRenderView) => void;
+  readonly drawWorld?: (frame: ReplayRenderView) => void;
   readonly deltaSeconds: () => number;
   readonly nativeTransport?: () => ReplayNativeTransport;
-  readonly launchPractice: (child: GhostPracticeChild) => GhostPracticeLaunchResult;
+  readonly launchPractice: (child: ReplayPracticeChild) => GhostPracticeLaunchResult;
   /** The INFO panel's cards for a run's upgrades. */
   readonly loadoutCards?: (items: ReturnType<RecordWatchWorld["loadout"]>) => readonly CardView[];
   readonly clipExport?: ReplayClipExportPort;
@@ -110,7 +111,7 @@ interface Watching {
   readonly editor: ReplayClipEditor | undefined;
   infoVisible: boolean;
   message?: string;
-  frame: Readonly<{ world: RecordWatchWorld; tick: number; view: GhostReplayRenderView | undefined }> | undefined;
+  frame: Readonly<{ world: RecordWatchWorld; tick: number; view: ReplayRenderView | undefined }> | undefined;
 }
 
 const RESULT_WORDS = Object.freeze({ victory: "VICTORY", defeat: "FELL ON WAVE", quit: "LEFT ON WAVE" });
@@ -143,7 +144,7 @@ function keptInfo(
  * An unranked practice run from the watched world at the shown tick. It keeps the record it came from, so
  * the run-end rules keep it off the leaderboards, the profile and the replay store.
  */
-export function keptRunPracticeChild(key: string, record: ReplayRecord, at: RecordCheckpoint): GhostPracticeChild {
+export function keptRunPracticeChild(key: string, record: ReplayRecord, at: RecordCheckpoint): ReplayPracticeChild {
   return Object.freeze({
     id: `${key}:practice:${String(at.tick)}`,
     sourceGhostId: key,
@@ -189,7 +190,7 @@ export function createKeptRunScreen(services: KeptRunScreenServices) {
     }
   };
   /** The world drawn at the shown tick, built again only when the tick or the world changes. */
-  const shownFrame = (current: Watching): GhostReplayRenderView | undefined => {
+  const shownFrame = (current: Watching): ReplayRenderView | undefined => {
     const world = current.watch.world(),
       tick = current.watch.state().tick;
     if (current.frame?.world !== world || current.frame.tick !== tick)

@@ -26,7 +26,7 @@ import { createReplayIndicatorClock } from "./replay-indicator-clock";
 import { UPGRADES } from "../../gameplay/upgrades";
 import { isBiomeRunMode } from "../../gameplay/run/session";
 import { formatRunClock, trickColor } from "../../gameplay/scoring/style-runtime";
-import type { GhostReplayRenderView } from "../../ghost/replay-world";
+import type { ReplayRenderView } from "../../replay/render-view";
 import type { RecordWorldPresentation } from "./record-world";
 
 type Ui = ReturnType<typeof createUi>;
@@ -119,7 +119,7 @@ export function createReplayFrames(
     renderView: (replay, tick, screen) => replayView(replay, tick, screen),
   };
 
-  function replayView(replay: ReplayWorld, tick: number, screen: string): GhostReplayRenderView {
+  function replayView(replay: ReplayWorld, tick: number, screen: string): ReplayRenderView {
     const look = looks.get(replay.clock);
     if (look === undefined) throw new Error("replay renderer is unavailable");
     const config = replay.configuration.value,

@@ -355,39 +355,6 @@
       "notes": "A generic DOM-free environment abstraction exists; it is not the production Tear simulation."
     },
     {
-      "id": "EVID-GHOST-TRUTH-CONTRACTS",
-      "priority": 80,
-      "state": "contract",
-      "sourceSections": [65, 66, 67, 68, 69, 78, 79],
-      "textRegex": "(Replay Trident|GhostTimeline|quality card|recording profile|event ontology|causal graph|GhostEnvelopeV3)",
-      "excludeTextRegex": "(authoritative boundary|real run|worker encoding|player can)",
-      "implementationRefs": ["src/ghost/truth-kernel.ts"],
-      "evidenceRefs": ["tests/unit/ghost-truth-kernel.test.ts"],
-      "notes": "Pure Ghost 3 truth contracts exist; the live recorder and full replay truth path are absent."
-    },
-    {
-      "id": "EVID-GHOST-VAULT-PROTOTYPE",
-      "priority": 80,
-      "state": "prototype",
-      "sourceSections": [68, 69, 73, 75, 79],
-      "textRegex": "(Ghost Vault|capsule|chunk index|journal|quota|Ghost Doctor|quarantine)",
-      "excludeTextRegex": "(IndexedDB|browser restart|real worker|cross-session|cloud)",
-      "implementationRefs": ["src/ghost/capsule-vault.ts"],
-      "evidenceRefs": ["tests/unit/ghost-capsule-vault.test.ts"],
-      "notes": "The memory-backed capsule store the detached replay world reads remains; its health scan and the durable IndexedDB store were removed with the old recorder (replay PR 8b)."
-    },
-    {
-      "id": "EVID-GHOST-THEATER-PROTOTYPE",
-      "priority": 80,
-      "state": "prototype",
-      "sourceSections": [70, 72, 79],
-      "textRegex": "(Ghost Theater|replay world|seek|Ghost Lens|event-aligned|trajectory diff|Practice from here)",
-      "excludeTextRegex": "(player can|accessible|mobile|real capsule|browser)",
-      "implementationRefs": ["src/ghost/replay-world.ts"],
-      "evidenceRefs": ["tests/unit/ghost-replay-world.test.ts"],
-      "notes": "Seek and practice helpers exist; the comparison and lens helpers were removed with the replay overhaul."
-    },
-    {
       "id": "EVID-PRESERVATION-CONTRACTS",
       "priority": 75,
       "state": "contract",

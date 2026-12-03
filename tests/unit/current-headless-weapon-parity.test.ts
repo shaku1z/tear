@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { CommandEnvelope } from "../../src/domain/envelopes";
-import { GhostProductionReplayWorld } from "../../src/ghost/replay-world";
-import { createGhostV3, type GhostReplayTrident } from "../../src/ghost/truth-kernel";
+import { advanceCompositionSession } from "../support/composition-replay";
 import type { GameAction } from "../../src/input/game-action";
 import { TearGameplayEventBus, type TearGameplayEvent } from "../../src/gameplay/runtime/gameplay-events";
 import { WEAPON_IDS, type WeaponId } from "../../src/gameplay/weapon-selection";
@@ -16,33 +15,6 @@ import {
 import { createProductionGhostReplayComposition } from "../../src/app/world/detached/replay-composition";
 import { createProductionHeadlessEnvironment } from "../../src/playtest/headless/production-headless-environment";
 import { scenarioRunSeed } from "../../src/gameplay/run/run-start-choices";
-
-const REPLAY_TRIDENT: GhostReplayTrident = {
-  command: {
-    kind: "command",
-    status: "verified",
-    available: true,
-    resumable: true,
-    seekable: false,
-    reason: "source-owned headless semantic command trace",
-  },
-  state: {
-    kind: "state",
-    status: "verified",
-    available: true,
-    resumable: true,
-    seekable: true,
-    reason: "source-owned lawful State Setup checkpoint",
-  },
-  visual: {
-    kind: "visual",
-    status: "absent",
-    available: false,
-    resumable: false,
-    seekable: false,
-    reason: "ordinary headless execution has no renderer",
-  },
-};
 
 function canonicalWeaponScenario(weaponId: WeaponId) {
   const matching = CANONICAL_ENGINEERING_SCENARIOS.filter(
@@ -134,26 +106,14 @@ function exerciseCurrentHeadlessWeapon(weaponId: WeaponId) {
     gameplayEvents.subscribe((event) => {
       replayEvents.push(event);
     });
-    const ghost = createGhostV3({
-      id: `current-headless-${weaponId}-independent-ghost`,
-      rulesetVersion: builtSnapshot.provenance.build.rulesetVersion,
-      sourceClassification: "native-v3",
-      trident: REPLAY_TRIDENT,
-      actions: commands,
-      snapshots: [builtSnapshot],
-      events: [],
-    });
-    const replay = new GhostProductionReplayWorld(
-      ghost,
-      createProductionGhostReplayComposition({
-        runSeed: scenarioRunSeed(builtSnapshot.seed),
-        weaponId,
-        inputSnapshots: new Map([[builtSnapshot.tick, source.input]]),
-        gameplayEvents,
-      }),
-    );
-    replayClock.current = () => replay.simulation()?.scheduler.tick ?? builtSnapshot.tick;
-    const replayResult = replay.seek(terminal.tick);
+    const replay = createProductionGhostReplayComposition({
+      runSeed: scenarioRunSeed(builtSnapshot.seed),
+      weaponId,
+      inputSnapshots: new Map([[builtSnapshot.tick, source.input]]),
+      gameplayEvents,
+    }).create(builtSnapshot);
+    replayClock.current = () => replay.simulation.scheduler.tick;
+    const replayResult = advanceCompositionSession(replay, commands, terminal.tick);
     // A State Setup suffix continues the source run's global causal sequence
     // (6dfd99c7): its first fact is numbered after every source-delivered fact.
     return {
@@ -165,7 +125,7 @@ function exerciseCurrentHeadlessWeapon(weaponId: WeaponId) {
       nativeEvents: environment.sourceTracks().nativeEvents,
       replayEvents,
       replayResult,
-      replayTerminal: replay.simulation()?.lastResult?.state,
+      replayTerminal: replay.simulation.lastResult?.state,
       terminal,
     };
   } finally {

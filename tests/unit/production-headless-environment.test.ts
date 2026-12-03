@@ -2,8 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
-import { createGhostV3, type GhostReplayTrident } from "../../src/ghost/truth-kernel";
-import { GhostProductionReplayWorld } from "../../src/ghost/replay-world";
+import { advanceCompositionSession } from "../support/composition-replay";
 import { stableVerificationHash } from "../../src/domain/hash";
 import { captureProductionReplayCheckpoint } from "../../src/app/world/detached/replay-composition";
 import type { GameAction } from "../../src/input/game-action";
@@ -39,33 +38,6 @@ const scenario = Object.freeze({
   assertions: Object.freeze(["runtime.finite-state"] as const),
   tags: Object.freeze(["c30", "headless", "production-composition"] as const),
 } as const) satisfies TearScenarioV1;
-
-const trident: GhostReplayTrident = Object.freeze({
-  command: Object.freeze({
-    kind: "command",
-    status: "verified",
-    available: true,
-    resumable: true,
-    seekable: false,
-    reason: "C30 test",
-  }),
-  state: Object.freeze({
-    kind: "state",
-    status: "absent",
-    available: false,
-    resumable: false,
-    seekable: false,
-    reason: "C30 test",
-  }),
-  visual: Object.freeze({
-    kind: "visual",
-    status: "absent",
-    available: false,
-    resumable: false,
-    seekable: false,
-    reason: "C30 test",
-  }),
-});
 
 function actionsAt(tick: number) {
   if (tick === 1) return Object.freeze([{ type: "move" as const, x: 1_000, y: 0 }]);
@@ -638,20 +610,13 @@ describe("C30 production headless environment", () => {
     }
     environment.dispose();
 
-    const ghost = createGhostV3({
-      id: "c30-production-headless",
-      rulesetVersion: "tear-rules-2026.07",
-      sourceClassification: "native-v3",
-      trident,
-      actions: Object.freeze(recordedActions),
-      snapshots: Object.freeze([]),
-      events: Object.freeze([]),
-    });
-    const replay = new GhostProductionReplayWorld(
-      ghost,
-      createProductionGhostReplayComposition({ runSeed: scenarioRunSeed(scenario.seed), mode: scenario.start.mode }),
+    const replay = createProductionGhostReplayComposition({
+      runSeed: scenarioRunSeed(scenario.seed),
+      mode: scenario.start.mode,
+    }).create(undefined);
+    expect(advanceCompositionSession(replay, recordedActions, scenario.maxTicks).semanticHash).toBe(
+      stableVerificationHash(final),
     );
-    expect(replay.seek(scenario.maxTicks).semanticHash).toBe(stableVerificationHash(final));
   });
 
   it("constructs independent worlds and refuses surgical state masquerading as a natural episode", () => {

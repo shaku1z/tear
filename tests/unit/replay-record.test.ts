@@ -222,20 +222,7 @@ describe("the replay record", () => {
   });
 });
 
-/**
- * One record format: only src/replay/record.ts names the `tear-replay` format. The Ghost V3 files below
- * still name their own `tearghost-*` formats; each leaves with its module (replay PR 8b), and this list
- * only shrinks. A new file that names a replay format fails here.
- */
-const GHOST_V3_FORMAT_FILES = Object.freeze([
-  "src/ghost/application-frame-events.ts",
-  "src/ghost/authoritative-receipt.ts",
-  "src/ghost/capsule-contract.ts",
-  "src/ghost/capsule-paired-archive.ts",
-  "src/ghost/fork-origin.ts",
-  "src/ghost/production-replay-verification.ts",
-]);
-
+/** One record format: only src/replay/record.ts names the `tear-replay` format. A new file that names a replay format fails here. */
 describe("one replay format", () => {
   /** The tracked src TypeScript files other than record.ts that hold `pattern`, by one native git grep. */
   const naming = (pattern: string): string[] => {
@@ -254,7 +241,7 @@ describe("one replay format", () => {
     expect(naming("[\"'`]tear-replay[\"'`]")).toEqual([]);
   });
 
-  it("leaves the Ghost V3 format names only in modules that are still to be replaced", () => {
-    expect(naming("[\"'`]tearghost-[a-z-]+[\"'`]").sort()).toEqual([...GHOST_V3_FORMAT_FILES]);
+  it("leaves no Ghost V3 format name in the source", () => {
+    expect(naming("[\"'`]tearghost-[a-z-]+[\"'`]")).toEqual([]);
   });
 });

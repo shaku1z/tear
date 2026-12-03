@@ -10,7 +10,7 @@ vi.mock("../../src/app/replay/kept-record-lookup", () => ({
 vi.mock("../../src/app/replay/live-replay-recorder-slot", () => ({
   liveReplayRecorder: { ensure: () => Promise.resolve({ openReplayRecordStore: vi.fn() }) },
 }));
-vi.mock("../../src/ghost/replay-engine", () => ({ replayEngine: { ensure: () => Promise.resolve({}) } }));
+vi.mock("../../src/replay/replay-engine", () => ({ replayEngine: { ensure: () => Promise.resolve({}) } }));
 vi.mock("../../src/app/replay/record-world", () => ({ watchRecord: ports.openRecord }));
 vi.mock("../../src/app/replay/browser-replay-clip-export", () => ({ createBrowserReplayClipExport: vi.fn() }));
 vi.mock("../../src/app/replay/replay-frame", () => ({ createReplayFrames: vi.fn() }));

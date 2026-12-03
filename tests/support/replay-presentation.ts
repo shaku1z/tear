@@ -1,6 +1,6 @@
 /**
  * The replay presentation over recording canvases, with a stub UI kit, for tests that draw a real replay frame
- * (tests/unit/ghost-production-replay-world.test.ts, tests/unit/replay-screen-layers.test.ts).
+ * (tests/unit/replay-screen-layers.test.ts).
  */
 import { createReplayFrames, type ReplayFrameOptions } from "../../src/app/replay/replay-frame";
 

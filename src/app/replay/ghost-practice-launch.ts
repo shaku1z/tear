@@ -1,4 +1,4 @@
-import type { GhostPracticeChild } from "../../ghost/replay-world";
+import type { ReplayPracticeChild } from "../../replay/practice-child";
 import { createLiveStateSetupRestoreFactory } from "../../gameplay/snapshot/live-capture";
 import { restoreSnapshotIntoLiveWorld, type TearLiveWorldAdapter } from "../../gameplay/snapshot/live-restore";
 import type { TearStateCodecRegistry } from "../../gameplay/snapshot/state-codec";
@@ -16,10 +16,10 @@ export interface GhostPracticeLaunchPort {
 }
 
 export type GhostPracticeLaunchResult =
-  | Readonly<{ ok: true; child: GhostPracticeChild; semanticHash: string }>
+  | Readonly<{ ok: true; child: ReplayPracticeChild; semanticHash: string }>
   | Readonly<{ ok: false; message: string; completion?: Promise<GhostPracticeLaunchResult> }>;
 
-function validPracticeChild(child: GhostPracticeChild): boolean {
+function validPracticeChild(child: ReplayPracticeChild): boolean {
   const raw = child as unknown as Readonly<Record<string, unknown>>;
   const lineage = child.lineage as unknown as Readonly<Record<string, unknown>>;
   return (
@@ -40,7 +40,7 @@ function validPracticeChild(child: GhostPracticeChild): boolean {
  * an outward-effect policy before exposing ordinary player controls.
  */
 export function launchGhostPracticeChild(
-  child: GhostPracticeChild,
+  child: ReplayPracticeChild,
   port: GhostPracticeLaunchPort,
 ): GhostPracticeLaunchResult {
   if (!validPracticeChild(child))

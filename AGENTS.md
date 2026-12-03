@@ -25,8 +25,7 @@ merged.
   module size rule, which counts characters, not lines, and is stated once in
   [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#code-budget-and-refactor-safety-nets).
 - `src/agents/` (the scripted test player) and `src/tearbench/` (TearBench, the
-  verification system) are tooling, not game features. `src/ghost/` mixes the
-  player's replay system with unfinished replay features.
+  verification system) are tooling, not game features.
 - Every package script and every `scripts/` entry point is listed in
   `config/tool-catalogue.json` with its purpose, side effects (read-only, writes
   files, network, deploys, starts a server) and typical duration. Check it before

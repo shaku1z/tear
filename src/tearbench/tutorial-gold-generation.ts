@@ -15,7 +15,7 @@ import {
   type TutorialGoldFrame,
 } from "../gameplay/training/tutorial-gold-reference";
 import { projectTutorialGoldFrame, type TutorialGoldFrameSource } from "../gameplay/training/tutorial-gold-frame";
-import { replayEngine, type ReplayEngine } from "../ghost/replay-engine";
+import { replayEngine, type ReplayEngine } from "../replay/replay-engine";
 import { applyWeapon } from "../gameplay/weapons";
 import { driveTutorialCourse, type TutorialDriverObservation, type TutorialDriverPort } from "./tutorial-course-driver";
 import type { TearSnapshotV1 } from "../gameplay/snapshot/snapshot-contract";

@@ -1,5 +1,5 @@
-// `tear/replay-engine-loaded` (scripts/eslint-rules/replay-engine-loaded.mjs): only the modules that work
-// on a read capsule call replayEngine.loaded(), and no spelling of the call gets past the rule. ESLint
+// `tear/replay-engine-loaded` (scripts/eslint-rules/replay-engine-loaded.mjs): release code never calls
+// replayEngine.loaded(), and no spelling of the call gets past the rule. ESLint
 // runs it over every source file in `pnpm lint`; this replaces a unit test that searched the tree with
 // git, whose process start alone timed it out on a loaded machine.
 import { readFileSync } from "node:fs";
@@ -14,14 +14,13 @@ RuleTester.itOnly = it.only;
 
 const tester = new RuleTester({ languageOptions: { ecmaVersion: 2024, sourceType: "module" } });
 const elsewhere = "C:/repo/src/app/replay/library.ts";
-const flagged = (code, filename = elsewhere) => ({ code, filename, errors: [{ messageId: "onlyCapsuleModules" }] });
+const flagged = (code, filename = elsewhere) => ({ code, filename, errors: [{ messageId: "awaitTheEngine" }] });
 const call = "const composition = replayEngine.loaded().createProductionGhostReplayComposition({});";
 
 tester.run("tear/replay-engine-loaded", replayEngineLoaded, {
   valid: [
-    { code: call, filename: "C:/repo/src/ghost/production-replay-session.ts" },
-    { code: call, filename: "C:\\repo\\src\\ghost\\production-replay-verification.ts" },
-    { code: "export const loaded = () => replayEngine.loaded();", filename: "C:/repo/src/ghost/replay-engine.ts" },
+    { code: call, filename: "C:\\repo\\src\\tearbench\\live-detached-parity-matrix.ts" },
+    { code: "export const loaded = () => replayEngine.loaded();", filename: "C:/repo/src/replay/replay-engine.ts" },
     { code: call, filename: "C:/repo/src/tearbench/tutorial-gold-generation.ts" },
     { code: call, filename: "C:/repo/src/tearbench/live-detached-parity-matrix.ts" },
     { code: "await replayEngine.ensure();", filename: elsewhere },
@@ -33,18 +32,19 @@ tester.run("tear/replay-engine-loaded", replayEngineLoaded, {
     flagged('replayEngine["loaded"]();'),
     flagged("const { loaded } = replayEngine;"),
     flagged("const run = replayEngine.loaded;"),
-    flagged(call, "C:/repo/src/ghost/capsule-reader.ts"),
+    flagged(call, "C:/repo/src/app/replay/record-world.ts"),
   ],
 });
 
-// The users outside src/ghost run only under vitest, where the slot is the eager engine. Release code may
-// not import them: the release.developer-only role makes the architecture gate and the release build fail.
-describe("replay engine users outside the capsule modules", () => {
+// The users other than the slot itself run only under vitest, where the slot is the eager engine. Release
+// code may not import them: the release.developer-only role makes the architecture gate and the release
+// build fail.
+describe("replay engine users other than the slot", () => {
   it("are developer-only modules", () => {
     const roles = JSON.parse(readFileSync("config/architecture-roles.json", "utf8")).roles;
     const developerOnly = roles["release.developer-only"].include;
-    const outsideGhost = REPLAY_ENGINE_USERS.filter((path) => !path.startsWith("/src/ghost/"));
-    expect(outsideGhost.length).toBeGreaterThan(0);
-    for (const path of outsideGhost) expect(developerOnly).toContain(path.slice(1));
+    const users = REPLAY_ENGINE_USERS.filter((path) => path !== "/src/replay/replay-engine.ts");
+    expect(users.length).toBeGreaterThan(0);
+    for (const path of users) expect(developerOnly).toContain(path.slice(1));
   });
 });

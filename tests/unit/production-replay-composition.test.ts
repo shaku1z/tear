@@ -25,8 +25,7 @@ import {
 } from "../../src/app/world/detached/replay-composition";
 import { createProductionReplayWorld } from "../../src/app/world/detached/world-factory";
 import { environmentHash, environmentSnapshotToObservation } from "../../src/gameplay/snapshot/environment-codec";
-import { GhostProductionReplayWorld } from "../../src/ghost/replay-world";
-import { createGhostV3, type GhostReplayTrident } from "../../src/ghost/truth-kernel";
+import { advanceCompositionSession } from "../support/composition-replay";
 import { compileResolvedTearSdlSnapshot } from "../../src/tearbench/state-setup-live-compiler";
 import { resolveTearSdl, type TearSdlDocumentV1 } from "../../src/tearbench/tearsdl";
 import type { ProductionReplayWorld } from "../../src/app/world/detached/world-factory";
@@ -625,7 +624,7 @@ describe("production replay composition", () => {
     unchanged();
     expect(target.world.context.services.clock.seconds()).toBe(0.75);
   });
-  it("retains raw Campaign opening UI without treating raw restoration as completed-start permission", () => {
+  it("retains raw Campaign opening UI", () => {
     const fixture = activeChapterCheckpoint(false, true);
     const snapshot: TearSnapshotV1 = {
       ...fixture.snapshot,
@@ -634,9 +633,6 @@ describe("production replay composition", () => {
     const before = structuredClone(snapshot);
     const restored = fixture.composition.create(snapshot);
     expect(restored.waveReward.screen()).toBe("menu");
-    expect(() => {
-      restored.completeRecordedOpening();
-    }).toThrow(/capsule linkage permit/);
     const recaptured = captureProductionReplayCheckpoint(
       restored.replay,
       restored.combat,
@@ -1146,19 +1142,9 @@ describe("production replay composition", () => {
     };
     expect(() => composition.create(malformed)).toThrow(/Last Spring use count/u);
 
-    const ghost = createGhostV3({
-      id: "rootbound-last-spring-seek",
-      rulesetVersion: "live",
-      sourceClassification: "native-v3",
-      trident: replayTrident,
-      actions: [],
-      snapshots: [spring.snapshot],
-      events: [],
-    });
-    const replay = new GhostProductionReplayWorld(ghost, composition);
-    const firstSeek = replay.seek(spring.snapshot.tick);
-    const repeatedSeek = replay.seek(spring.snapshot.tick);
-    expect(repeatedSeek).toMatchObject({ usedSnapshotId: spring.snapshot.id, semanticHash: firstSeek.semanticHash });
+    const firstSeek = advanceCompositionSession(composition.create(spring.snapshot), [], spring.snapshot.tick);
+    const repeatedSeek = advanceCompositionSession(composition.create(spring.snapshot), [], spring.snapshot.tick);
+    expect(repeatedSeek.semanticHash).toBe(firstSeek.semanticHash);
 
     const forkDocument: TearSdlDocumentV1 = {
       format: "tearsdl",
@@ -1288,29 +1274,3 @@ describe("production replay composition", () => {
     expect(target.world.context.environment.snapshot()).toEqual(targetBeforeMalformed);
   });
 });
-const replayTrident = Object.freeze({
-  command: {
-    kind: "command",
-    status: "verified",
-    available: true,
-    resumable: true,
-    seekable: false,
-    reason: "Rootbound S9 proof",
-  },
-  state: {
-    kind: "state",
-    status: "verified",
-    available: true,
-    resumable: true,
-    seekable: true,
-    reason: "Rootbound S9 proof",
-  },
-  visual: {
-    kind: "visual",
-    status: "absent",
-    available: false,
-    resumable: false,
-    seekable: false,
-    reason: "not required",
-  },
-} satisfies GhostReplayTrident);
