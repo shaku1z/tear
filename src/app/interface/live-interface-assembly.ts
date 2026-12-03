@@ -2,7 +2,7 @@ import { NO_POINTER } from "../../domain/pointer-ownership";
 import { blendHex as blendCol, easeOut as ez } from "../../presentation/world/primitives";
 import type { LiveCampaignTrainingAssembly } from "../campaign/live-campaign-training-assembly";
 import type { LiveCanonicalCombatHost } from "../combat/live-canonical-state";
-import type { GhostPracticeLaunchResult } from "../replay/ghost-practice-launch";
+import type { ReplayPracticeLaunchResult } from "../replay/practice-launch";
 import type { ReplayPracticeChild } from "../../replay/practice-child";
 import type { RunResultInfo } from "../../gameplay/run/outcome-planner";
 import type { LiveReviveCountdownState } from "../run/revive-countdown-state";
@@ -44,7 +44,7 @@ export interface LiveInterfaceAssemblyOptions {
   readonly interaction: LiveInterfaceInteractionState;
   readonly reviveCountdown: LiveReviveCountdownState;
   readonly hudFeedback: LiveHudFeedbackState;
-  readonly launchGhostPractice: (child: ReplayPracticeChild) => GhostPracticeLaunchResult;
+  readonly launchReplayPractice: (child: ReplayPracticeChild) => ReplayPracticeLaunchResult;
   readonly abandonRun: (reason: string) => void;
   readonly persistentEffects: () => boolean;
   readonly currentOutcome: () => RunResultInfo;
@@ -206,7 +206,7 @@ export function assembleLiveInterface(options: LiveInterfaceAssemblyOptions) {
           setScreen: (next, context) => setScreen(next, context),
           document: browserDocument,
           browserIndexedDb,
-          launchGhostPractice: options.launchGhostPractice,
+          launchReplayPractice: options.launchReplayPractice,
         },
         library: {
           dependencies,

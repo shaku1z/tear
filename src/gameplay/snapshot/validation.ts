@@ -1,6 +1,5 @@
 import { isRecord } from "../../domain/records";
 import { isBossDefinitionId } from "../run/boss-definitions";
-import { readBeatRunBinding } from "../run/beat-run";
 import type { TearCodecId } from "./codec-ids";
 import type { TearCodecIssue } from "./state-codec";
 import { findVariant } from "../variants";
@@ -264,11 +263,6 @@ export function validateLiveCodecPayload(codecId: TearCodecId, payload: unknown)
     }
     if (typeof payload.weaponId !== "string") issues.push(issue(codecId, "$.weaponId", "blade requires weaponId"));
   } else if (codecId === "tear.run.v1") {
-    try {
-      readBeatRunBinding(payload.beatThisRun);
-    } catch (error) {
-      issues.push(issue(codecId, "$.beatThisRun", error instanceof Error ? error.message : "invalid Beat binding"));
-    }
     try {
       readSeedRaceRun(payload.seedRace);
     } catch (error) {

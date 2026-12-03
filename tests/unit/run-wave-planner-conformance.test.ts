@@ -96,7 +96,7 @@ describe("wave planning conformance", () => {
       "load-stage",
       "set-stage-banner",
       "begin-campaign-chapter",
-      "ghost-wave",
+      "wave-mark",
       "prepare-wave",
       "activate-wave",
       "show-wave-banner",

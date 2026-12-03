@@ -91,10 +91,10 @@ export function createLiveSessionServices(options: LiveSessionServicesOptions) {
           mods: options.run().mods,
         });
       },
-      ghostLoadout: (choiceId, tier, wave) => {
+      emitLoadout: (choiceId, tier, wave) => {
         d.GAMEPLAY_EVENTS.emit({ kind: "loadout", choiceId, tier, wave });
       },
-      ghostEvent: (event) => {
+      rewardEffect: (event) => {
         d.GAMEPLAY_EVENTS.emit({
           kind: "effect",
           effect: event,

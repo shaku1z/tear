@@ -12,10 +12,10 @@
       "chars": 28547
     },
     "src/app/world/detached/combat-phases.ts": {
-      "chars": 29400
+      "chars": 29393
     },
     "src/app/world/detached/replay-composition.ts": {
-      "chars": 29022
+      "chars": 28979
     },
     "src/audio/stems/validate.ts": {
       "largestFunctionStatements": 83
@@ -27,10 +27,7 @@
       "chars": 30503
     },
     "src/gameplay/combat/held-blade-collision-runtime.ts": {
-      "largestFunctionStatements": 167
-    },
-    "src/gameplay/entities/blade.ts": {
-      "chars": 25484
+      "largestFunctionStatements": 162
     },
     "src/gameplay/entities/enemy-types/air-enemies.ts": {
       "maxLineLength": 236
@@ -60,13 +57,13 @@
       "largestFunctionStatements": 118
     },
     "src/gameplay/entities/player.ts": {
-      "largestFunctionStatements": 128
+      "largestFunctionStatements": 124
     },
     "src/gameplay/entities/projectile.ts": {
       "largestFunctionStatements": 98
     },
     "src/gameplay/snapshot/validation.ts": {
-      "largestFunctionStatements": 93
+      "largestFunctionStatements": 85
     },
     "src/gameplay/training/arena-rules.ts": {
       "chars": 26712

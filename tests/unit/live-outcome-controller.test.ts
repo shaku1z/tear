@@ -1,4 +1,4 @@
-import { createProductionGhostReplayComposition } from "../../src/app/world/detached/replay-composition";
+import { createProductionReplayComposition } from "../../src/app/world/detached/replay-composition";
 import { snapshotOutcomeRun } from "../../src/gameplay/run/outcome-planner";
 import { TearGameplayEventBus } from "../../src/gameplay/runtime/gameplay-events";
 import { createTearTerminalRunFactPublisher } from "../../src/gameplay/runtime/gameplay-event-publishers";
@@ -143,53 +143,40 @@ function createHarness(
 }
 
 describe("LiveRunOutcomeController", () => {
-  it.each(["beat", "race"] as const)(
-    "finishes a %s native defeat's recording once, after its terminal, without progression",
-    (category) => {
-      // Constructed outcome dispatch through the real native publisher;
-      // actual natural defeat trigger is covered by the retained browser failure.
-      const host = createProductionGhostReplayComposition({
-        runSeed: scenarioRunSeed("117"),
-        mode: "endless",
-        difficulty: "easy",
-        weaponId: "riftlock",
-      }).create(undefined);
-      host.simulation.advanceOne([]);
-      const run = snapshotOutcomeRun(host.replay.world.state.run() as Parameters<typeof snapshotOutcomeRun>[0]);
-      const binding = {
-        format: "tear-beat-attempt" as const,
-        version: 1 as const,
-        codeHash: "a".repeat(16),
-        source: { capsule: "source", root: "b".repeat(16), manifest: "c".repeat(16) },
-      };
-      // Category existence is this controller's contract; Race declaration parsing has its own controls.
-      const sourceRun: OutcomeRunState =
-        category === "beat"
-          ? { ...run, beatThisRun: binding }
-          : { ...run, seedRace: {} as NonNullable<OutcomeRunState["seedRace"]> };
-      const bus = new TearGameplayEventBus();
-      bus.setTickSource(() => 1);
-      const order: string[] = [];
-      bus.subscribe((event) => {
-        order.push(createGameplayCausalEvent(event, 1, "native-terminal", "engine").type);
-      });
-      const h = createHarness({
-        achievementTracking: false,
-        sourceRun,
-        publish: createTearTerminalRunFactPublisher(bus, () => "native-run"),
-        finishRecording(won) {
-          expect(won).toBe(false);
-          order.push("finish");
-        },
-      });
-      h.controller.defeat();
-      expect(order.filter((entry) => entry === "finish")).toHaveLength(1);
-      expect(order.indexOf("run.defeated")).toBeGreaterThanOrEqual(0);
-      expect(order.indexOf("run.defeated")).toBeLessThan(order.indexOf("finish"));
-      expect(h.events).not.toContain("record-defeat");
-      expect(h.events).not.toContain("push-cloud");
-    },
-  );
+  it("finishes a race native defeat's recording once, after its terminal, without progression", () => {
+    // Constructed outcome dispatch through the real native publisher;
+    // actual natural defeat trigger is covered by the retained browser failure.
+    const host = createProductionReplayComposition({
+      runSeed: scenarioRunSeed("117"),
+      mode: "endless",
+      difficulty: "easy",
+      weaponId: "riftlock",
+    }).create(undefined);
+    host.simulation.advanceOne([]);
+    const run = snapshotOutcomeRun(host.replay.world.state.run() as Parameters<typeof snapshotOutcomeRun>[0]);
+    const sourceRun: OutcomeRunState = { ...run, seedRace: {} as NonNullable<OutcomeRunState["seedRace"]> };
+    const bus = new TearGameplayEventBus();
+    bus.setTickSource(() => 1);
+    const order: string[] = [];
+    bus.subscribe((event) => {
+      order.push(createGameplayCausalEvent(event, 1, "native-terminal", "engine").type);
+    });
+    const h = createHarness({
+      achievementTracking: false,
+      sourceRun,
+      publish: createTearTerminalRunFactPublisher(bus, () => "native-run"),
+      finishRecording(won) {
+        expect(won).toBe(false);
+        order.push("finish");
+      },
+    });
+    h.controller.defeat();
+    expect(order.filter((entry) => entry === "finish")).toHaveLength(1);
+    expect(order.indexOf("run.defeated")).toBeGreaterThanOrEqual(0);
+    expect(order.indexOf("run.defeated")).toBeLessThan(order.indexOf("finish"));
+    expect(h.events).not.toContain("record-defeat");
+    expect(h.events).not.toContain("push-cloud");
+  });
   it("finishes an untracked victory once at its scored boundary before cached finale presentation", () => {
     const finishes: boolean[] = [],
       h = createHarness({
@@ -206,12 +193,7 @@ describe("LiveRunOutcomeController", () => {
           waveLog: [],
           weaponId: "sword",
           damagedThisRun: false,
-          beatThisRun: {
-            format: "tear-beat-attempt",
-            version: 1,
-            codeHash: "a".repeat(16),
-            source: { capsule: "source", root: "b".repeat(16), manifest: "c".repeat(16) },
-          },
+          seedRace: {} as never,
         },
         finishRecording: (won) => {
           expect(h.events).toContain("event:victory");
@@ -226,7 +208,7 @@ describe("LiveRunOutcomeController", () => {
     expect(h.events).not.toContain("push-cloud");
   });
 
-  it("exposes Career defeat before native cleanup, once at the real endpoint", () => {
+  it("exposes defeat before native cleanup, once at the real endpoint", () => {
     const timeline: string[] = [];
     const h = createHarness({ timeline, terminal: (outcome) => timeline.push(`career:${outcome}`) });
     h.controller.defeat();

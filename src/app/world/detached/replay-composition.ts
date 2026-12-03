@@ -89,7 +89,7 @@ function frameDebtOf(replay: ProductionReplayWorld): DetachedFrameDebt {
 export type { ProductionApplicationFrameConfirm } from "./application-frame";
 export { stepDetachedWorld } from "./detached-step";
 
-export interface ProductionGhostReplayCompositionOptions {
+export interface ProductionReplayCompositionOptions {
   readonly observeStyle?: ProductionCombatPhaseOptions["observeStyle"];
   readonly observeTerminal?: (outcome: "defeat" | "victory") => void;
   readonly presentation?: ProductionReplayWorldOptions["presentation"];
@@ -474,7 +474,7 @@ export function restoreProductionReplaySnapshot(replay: ProductionReplayWorld, s
       return hydrateTearCodecWorld(
         {
           ...replay.world.entities,
-          hydrateReward: (payload, run) => hydrateRewardCodecPayload(UPGRADES, payload, run),
+          hydrateReward: (payload) => hydrateRewardCodecPayload(UPGRADES, payload),
         },
         decoded,
         { requireIdentity: (id: string) => id },
@@ -649,11 +649,10 @@ export function restoreProductionReplaySnapshot(replay: ProductionReplayWorld, s
 }
 
 /**
- * Rebuilds a V3 keyframe through the same source-owned world and combat graph
- * used by the C29 replay path. It owns no Vault access and never mutates the
- * source snapshot; Vault/admission adapters remain responsible for custody.
+ * Builds the headless production world that re-runs a record (WATCH, verify, race, practice) through the
+ * same world and combat graph live play uses. It reads no storage and never mutates a source snapshot.
  */
-export function createProductionGhostReplayComposition(options: ProductionGhostReplayCompositionOptions) {
+export function createProductionReplayComposition(options: ProductionReplayCompositionOptions) {
   return Object.freeze({
     create(snapshot: TearSnapshotV1 | undefined) {
       let waveReward: ProductionWaveRewardRuntime | null = null;

@@ -798,7 +798,7 @@ export function createDetachedCombatPhases(detached: DetachedWorld, options: Det
       if (options.gameplayEvents === undefined || actorId === null) return;
       options.gameplayEvents.emit({ kind: "death", actorId: actorId(enemy), cause: "combat" });
     },
-    ghostRevive: note("ghostRevive"),
+    reviveEffect: note("reviveEffect"),
     updateTrick: (seconds: number) => {
       style.update(seconds);
     },
@@ -840,8 +840,8 @@ export function createDetachedCombatPhases(detached: DetachedWorld, options: Det
     bossKillAchievement: note("bossKillAchievement"),
     killAchievement: note("killAchievement"),
     checkAchievements: () => undefined,
-    bossGhostMoment: (enemy: Readonly<{ x: number; y: number }>) => {
-      outward.push("bossGhostMoment");
+    bossKillEffect: (enemy: Readonly<{ x: number; y: number }>) => {
+      outward.push("bossKillEffect");
       options.gameplayEvents?.emit({ kind: "effect", effect: "bossKill", x: enemy.x, y: enemy.y });
     },
     deathEffect: note("deathEffect"),

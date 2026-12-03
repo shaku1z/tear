@@ -710,24 +710,6 @@
         }
       },
       {
-        "id": "compat-audio-replay",
-        "pathPattern": "src/replay/*.ts",
-        "termIds": [
-          "tear-music",
-          "adaptive-soundtrack"
-        ],
-        "owner": "Replay-envelope owner",
-        "reason": "Replay metadata readers must accept legacy audio names without rewriting historical semantics.",
-        "testEvidence": [
-          "tests/unit/replay-envelope.test.ts",
-          "tests/contract/replay-round-trip.test.ts"
-        ],
-        "expiry": {
-          "checkpoint": "G4-B-MUSIC",
-          "condition": "Remove after old replay envelopes and visual provenance round-trip."
-        }
-      },
-      {
         "id": "compat-audio-public-catalog",
         "pathPattern": "public/audio/music.json",
         "termIds": [
@@ -1324,8 +1306,7 @@
         "owner": "Weapon selection/save/replay migration owner",
         "reason": "The only active migration map accepts retired saved selections and maps them to the final five.",
         "testEvidence": [
-          "tests/unit/weapon-selection.test.ts",
-          "tests/unit/replay-envelope.test.ts"
+          "tests/unit/weapon-selection.test.ts"
         ],
         "expiry": {
           "checkpoint": "G4-B-WEAPON-ROSTER",

@@ -566,7 +566,7 @@ function createCollision(
       ports.tutorial.mark(name);
     },
     enemyDefeated: f.enemyDefeated,
-    ghostRevive: () => {
+    reviveEffect: () => {
       d.GAMEPLAY_EVENTS.emit({ kind: "effect", effect: "revive", x: live.player().x, y: live.player().y });
     },
     updateTrick: f.updateTrick,
@@ -619,7 +619,7 @@ function createKill(context: LiveCombatActionContext): LiveKillHost {
       ports.achievement.onKill(enemy);
     },
     checkAchievements: f.checkAchievements,
-    bossGhostMoment: (enemy) => {
+    bossKillEffect: (enemy) => {
       d.GAMEPLAY_EVENTS.emit({ kind: "effect", effect: "bossKill", x: enemy.x, y: enemy.y });
     },
     deathEffect: (enemy, shards) => {

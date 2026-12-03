@@ -11,7 +11,7 @@ describe("live wave intent coordinator", () => {
       { type: "load-stage", stageIndex: 2 },
       { type: "set-stage-banner", name: "Ash", duration: 3 },
       { type: "begin-campaign-chapter", stageIndex: 2, priorBossOutro: "outro" },
-      { type: "ghost-wave", wave: 11, marker: "boss" },
+      { type: "wave-mark", wave: 11, marker: "boss" },
       { type: "prepare-wave", wave: 11, boss: true, deferred: true },
       { type: "activate-wave" },
       { type: "show-wave-banner" },
@@ -69,7 +69,7 @@ describe("live wave intent coordinator", () => {
     const intents: WaveClearIntent[] = [
       { type: "clear-wave-lifecycle" },
       { type: "backdrop-bloom", color: "red", strength: 0.2, duration: 1 },
-      { type: "ghost-wave", wave: 3, marker: "clear" },
+      { type: "wave-mark", wave: 3, marker: "clear" },
       { type: "profile-max", stat: "best", value: 3 },
       { type: "profile-add", stat: "waves", value: 1 },
       { type: "daily-bump", challenge: "wave", value: 3, operation: "max" },

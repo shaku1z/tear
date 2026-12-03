@@ -3,7 +3,6 @@ import { hasMonotonicEnvelopes } from "../domain/envelopes";
 import { normalizeGameAction } from "../input/game-action";
 import { bossDefinition } from "../gameplay/run/boss-definitions";
 import type {
-  GhostRangeV1,
   TearContractValidationIssue,
   TearContractValidationResult,
   TearFailureArtifactV1,
@@ -578,15 +577,6 @@ function parseFailure(
     : undefined;
 }
 
-function parseRange(value: Record<string, unknown>, issues: TearContractValidationIssue[]): GhostRangeV1 | undefined {
-  if (!stringValue(value.ghostId)) issue(issues, "ghostId", "must be a bounded identifier");
-  if (!safeInteger(value.fromTick) || !safeInteger(value.toTick) || value.toTick < value.fromTick)
-    issue(issues, "$", "range ticks are invalid");
-  if (!safeInteger(value.preRollTicks) || !safeInteger(value.postRollTicks))
-    issue(issues, "$", "roll ticks must be non-negative");
-  return issues.length === 0 ? (value as unknown as GhostRangeV1) : undefined;
-}
-
 export function validateTearContract(input: unknown): TearContractValidationResult {
   let value: unknown = input;
   if (typeof input === "string") {
@@ -619,9 +609,6 @@ export function validateTearContract(input: unknown): TearContractValidationResu
         break;
       case "failure":
         parsed = parseFailure(value, issues);
-        break;
-      case "ghost-range":
-        parsed = parseRange(value, issues);
         break;
       default:
         issue(issues, "kind", "is not a recognized Tear contract kind");

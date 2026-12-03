@@ -12,7 +12,7 @@ import {
   type TearCausalEventV1,
   type TearObservationV1,
 } from "../../src/tearbench";
-import { createProductionGhostReplayComposition } from "../../src/app/world/detached/replay-composition";
+import { createProductionReplayComposition } from "../../src/app/world/detached/replay-composition";
 import { createProductionHeadlessEnvironment } from "../../src/playtest/headless/production-headless-environment";
 import { scenarioRunSeed } from "../../src/gameplay/run/run-start-choices";
 
@@ -106,7 +106,7 @@ function exerciseCurrentHeadlessWeapon(weaponId: WeaponId) {
     gameplayEvents.subscribe((event) => {
       replayEvents.push(event);
     });
-    const replay = createProductionGhostReplayComposition({
+    const replay = createProductionReplayComposition({
       runSeed: scenarioRunSeed(builtSnapshot.seed),
       weaponId,
       inputSnapshots: new Map([[builtSnapshot.tick, source.input]]),

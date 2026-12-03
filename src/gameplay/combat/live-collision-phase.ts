@@ -164,7 +164,7 @@ export interface LiveCollisionPhaseHost {
   checkAchievements: () => void;
   tutorialMark: (name: "strike" | "airHit") => void;
   enemyDefeated: (enemy: LiveEnemy) => void;
-  ghostRevive: () => void;
+  reviveEffect: () => void;
   updateTrick: (dt: number) => void;
   achievementTick: (dt: number) => void;
   updateTutorial: (dt: number) => void;
@@ -621,7 +621,7 @@ function revive(host: LiveCollisionPhaseHost, target: TailPlayer, ability: boole
   if (host.achievementsEnabled()) {
     host.profileAdd("revivesUsed", 1);
     host.achievement("revive");
-    host.ghostRevive();
+    host.reviveEffect();
     host.checkAchievements();
   }
 }

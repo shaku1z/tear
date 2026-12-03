@@ -19,8 +19,8 @@ describe("live reward runtime", () => {
       transitionPorts: {
         applyUpgrade,
         tierUp: vi.fn(),
-        ghostLoadout: vi.fn(),
-        ghostEvent: vi.fn(),
+        emitLoadout: vi.fn(),
+        rewardEffect: vi.fn(),
         consumeInput: vi.fn(),
         resetUi: vi.fn(),
         setScreen,
@@ -58,8 +58,8 @@ describe("live reward runtime", () => {
       transitionPorts: {
         applyUpgrade: vi.fn(),
         tierUp: vi.fn(),
-        ghostLoadout: vi.fn(),
-        ghostEvent: vi.fn(),
+        emitLoadout: vi.fn(),
+        rewardEffect: vi.fn(),
         consumeInput,
         resetUi: vi.fn(),
         setScreen: vi.fn(),

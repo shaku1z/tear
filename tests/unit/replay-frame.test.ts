@@ -6,7 +6,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import type { WorldFrameLayer } from "../../src/app/world/world-presentation-adapters";
-import { createProductionGhostReplayComposition } from "../../src/app/world/detached/replay-composition";
+import { createProductionReplayComposition } from "../../src/app/world/detached/replay-composition";
 import { scenarioRunSeed } from "../../src/gameplay/run/run-start-choices";
 import { recordingCanvas, replayPresentation } from "../support/replay-presentation";
 
@@ -28,7 +28,7 @@ const EVERYTHING: ReadonlySet<WorldFrameLayer> = new Set([
 
 function framed() {
   const calls: string[] = [];
-  const session = createProductionGhostReplayComposition({
+  const session = createProductionReplayComposition({
     runSeed: scenarioRunSeed("replay-frame"),
     ...replayPresentation(calls, { hidden: () => EVERYTHING }),
   }).create(undefined);

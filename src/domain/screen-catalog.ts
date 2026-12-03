@@ -8,8 +8,8 @@
  * screens that interrupt play. Adding a screen is one entry here; the compiler
  * then asks for its renderer.
  *
- * It lives in the domain layer so the application shell, presentation, Ghost
- * replay admission and the surface policy can all read it.
+ * It lives in the domain layer so the application shell, presentation, replay and the surface policy
+ * can all read it.
  */
 
 /** Release screens ship to players; engineering screens exist only where the engineering surfaces are admitted. */

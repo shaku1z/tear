@@ -7,7 +7,7 @@ import { ROOTBOUND_HEALING } from "../../src/gameplay/entities/enemy-types/rootb
 import { ROOTBOUND_MOVES } from "../../src/gameplay/entities/enemy-types/rootbound-moves";
 import {
   captureProductionReplayCheckpoint,
-  createProductionGhostReplayComposition,
+  createProductionReplayComposition,
 } from "../../src/app/world/detached/replay-composition";
 import { compileResolvedTearSdlSnapshot } from "../../src/tearbench/state-setup-live-compiler";
 import { buildBloomWellCycleState } from "../../src/tearbench/state-setup-factories";
@@ -136,7 +136,7 @@ describe("Verdant gameplay regressions", () => {
   });
 
   it("applies Bloom lift in the production replay world, as live play does", () => {
-    const source = createProductionGhostReplayComposition({
+    const source = createProductionReplayComposition({
       runSeed: scenarioRunSeed("verdant-replay-lift"),
       mode: "campaign",
     }).create(undefined);
@@ -164,7 +164,7 @@ describe("Verdant gameplay regressions", () => {
       checkpoint.snapshot,
       resolveTearSdl(buildBloomWellCycleState(base, well)),
     );
-    const detached = createProductionGhostReplayComposition({
+    const detached = createProductionReplayComposition({
       runSeed: scenarioRunSeed("verdant-replay-lift"),
       mode: "campaign",
     }).create(snapshot);

@@ -41,7 +41,7 @@ const DROPPED_KEY = "dropped";
  * Runs averaging under about 85 seconds reach the count cap first; longer ones reach the byte cap. The
  * list is the index alone, a few hundred bytes a record, so 300 records list without reading one. 25 MB is a small share of the origin quota browsers grant
  * (Chrome gives an origin a share of free disk measured in GB; Safari asks past 1 GB), and leaves room for
- * the player's save and the V3 vault until PR 8 removes it.
+ * the player's save.
  */
 export const REPLAY_RECORD_LIMITS = Object.freeze({ count: 300, bytes: 25 * 1024 * 1024, pinned: 10 });
 

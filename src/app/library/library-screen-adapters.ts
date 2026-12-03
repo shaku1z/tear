@@ -143,7 +143,7 @@ export function createLiveLibraryScreenAdapters(services: LibraryScreenServices)
       ensureLoaded();
     }
   }
-  /** Replaying, verifying or opening a ghost needs the replay engine: wait line, then run (or one retryable message). */
+  /** Replaying, verifying or opening a replay needs the replay engine: wait line, then run (or one retryable message). */
   function invokeReplay(action: DeferredAction): void {
     const announce = (message: string): void => {
       invoke((value) => {

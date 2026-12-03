@@ -44,7 +44,7 @@ interface RunStartHostContext extends Omit<RunStartWorldContext, "dependencies" 
   readonly selectedBoss: () => string;
   readonly achievementTracking: () => boolean;
   readonly achievementCheck: () => void;
-  /** A new ordinary run must never inherit Ghost practice's non-persistent disposition. */
+  /** A new ordinary run must never inherit replay practice's non-persistent disposition. */
   readonly clearPracticeSession?: () => void;
   readonly music: MusicDirector;
   readonly requestPointerLock: () => void;

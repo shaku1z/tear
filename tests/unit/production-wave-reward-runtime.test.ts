@@ -2,7 +2,7 @@ import { startDetachedTestRun } from "../support/detached-run-start";
 import { WEAPONS } from "../../src/gameplay/weapons";
 import { STAGES } from "../../src/gameplay/stages";
 import {
-  createProductionGhostReplayComposition,
+  createProductionReplayComposition,
   captureProductionReplayCheckpoint,
 } from "../../src/app/world/detached/replay-composition";
 import { createGameplayCausalEvent } from "../../src/tearbench/gameplay-causal-events";
@@ -52,7 +52,7 @@ describe("production wave and reward runtime", () => {
   });
 
   it("keeps spent Riftlock state on reward-owner construction and midwave snapshot hydration", () => {
-    const composition = createProductionGhostReplayComposition({
+    const composition = createProductionReplayComposition({
       runSeed: scenarioRunSeed("midwave-rift-reset"),
       mode: "endless",
       weaponId: "riftlock",

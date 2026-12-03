@@ -22,7 +22,6 @@ export interface RewardTransitionRun<TChoice extends RewardChoice> {
 }
 
 export interface RewardRuntimeRun<TChoice extends RewardChoice> extends RewardTransitionRun<TChoice> {
-  readonly beatThisRun?: Readonly<{ codeHash: string }>;
   readonly seedRace?: SeedRaceRun;
   readonly mode: RunMode;
   readonly mods: RewardTransitionRun<TChoice>["mods"] & {
@@ -35,8 +34,8 @@ export interface RewardRuntimeRun<TChoice extends RewardChoice> extends RewardTr
 export interface RewardTransitionPorts<TChoice extends RewardChoice> {
   applyUpgrade(choice: TChoice): void;
   tierUp(choice: TChoice): void;
-  ghostLoadout(choiceId: string, tier: number, wave: number): void;
-  ghostEvent(event: "pickup" | "tierup"): void;
+  emitLoadout(choiceId: string, tier: number, wave: number): void;
+  rewardEffect(event: "pickup" | "tierup"): void;
   consumeInput(): void;
   resetUi(intent: Extract<RewardSelectionIntent<TChoice>, { type: "reset-ui" }>): void;
   setScreen(screen: "draft" | "reserve" | "tierup" | "playing"): void;
@@ -62,11 +61,11 @@ export function executeRewardTransition<TChoice extends RewardChoice>(
       case "tier-up":
         ports.tierUp(intent.choice);
         break;
-      case "ghost-loadout":
-        ports.ghostLoadout(intent.choiceId, run.mods.tier[intent.choiceId] ?? 1, run.wave);
+      case "loadout-event":
+        ports.emitLoadout(intent.choiceId, run.mods.tier[intent.choiceId] ?? 1, run.wave);
         break;
-      case "ghost-event":
-        ports.ghostEvent(intent.event);
+      case "reward-effect":
+        ports.rewardEffect(intent.event);
         break;
       case "consume-input":
         ports.consumeInput();
@@ -131,8 +130,7 @@ export function createRewardRuntime<TChoice extends RewardChoice>(
       specialsOffered: run.specialsOffered,
       reservedChoice: run.reservedUpgrade,
     });
-    if (run.seedRace !== undefined || run.beatThisRun !== undefined)
-      controller.restore({ ...controller.snapshot(), decisionSequence });
+    if (run.seedRace !== undefined) controller.restore({ ...controller.snapshot(), decisionSequence });
     return controller;
   };
   const execute = (transition: ReturnType<RewardSelectionController<TChoice>["dispatch"]>): void => {
@@ -156,7 +154,7 @@ export function createRewardRuntime<TChoice extends RewardChoice>(
     const result = transitionRewardSelection(before, event);
     if (result.snapshot === before) return;
     options.observeDecision?.(decision, before);
-    if (before.seedLocked !== undefined || options.run().beatThisRun !== undefined) {
+    if (before.seedLocked !== undefined) {
       const next = recordedSequence ?? decisionSequence + 1;
       if (!Number.isSafeInteger(next) || next <= decisionSequence)
         throw new TypeError("Race decision frontier must advance");

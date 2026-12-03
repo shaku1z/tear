@@ -13,7 +13,7 @@ import {
   type ProductionHeadlessCheckpoint,
   type ProductionHeadlessTerminalArtifact,
 } from "../../src/playtest/headless/production-headless-environment";
-import { createProductionGhostReplayComposition } from "../../src/app/world/detached/replay-composition";
+import { createProductionReplayComposition } from "../../src/app/world/detached/replay-composition";
 import {
   BoundedArtifactSampler,
   createOneFrameBoundaryLaunchMatrix,
@@ -321,15 +321,13 @@ describe("C30 production headless environment", () => {
       rulesetVersion: "tear-rules-test",
       contentHash: "source-content-test",
     };
-    const bound = createProductionGhostReplayComposition({
+    const bound = createProductionReplayComposition({
       runSeed: scenarioRunSeed(scenario.seed),
       buildIdentity: injected,
     }).create(undefined);
     expect(bound.bootstrap.build).toMatchObject(injected);
 
-    const unbound = createProductionGhostReplayComposition({ runSeed: scenarioRunSeed(scenario.seed) }).create(
-      undefined,
-    );
+    const unbound = createProductionReplayComposition({ runSeed: scenarioRunSeed(scenario.seed) }).create(undefined);
     expect(unbound.bootstrap.build.revision).toBe("unbound");
     expect(unbound.bootstrap.build.revision).not.toBe("working-tree");
   });
@@ -511,7 +509,7 @@ describe("C30 production headless environment", () => {
 
   it("checkpoint frontier admits a source-owned pending draft without rerolling it", () => {
     // Boundary fixture: clear the source queue, then use the real wave-clear/reward owner.
-    const source = createProductionGhostReplayComposition({
+    const source = createProductionReplayComposition({
       runSeed: scenarioRunSeed(scenario.seed),
       mode: "endless",
     }).create(undefined);
@@ -610,7 +608,7 @@ describe("C30 production headless environment", () => {
     }
     environment.dispose();
 
-    const replay = createProductionGhostReplayComposition({
+    const replay = createProductionReplayComposition({
       runSeed: scenarioRunSeed(scenario.seed),
       mode: scenario.start.mode,
     }).create(undefined);

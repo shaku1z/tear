@@ -30,7 +30,7 @@ export function dispatchWavePlanIntents(intents: readonly WavePlanIntent[], port
       case "begin-campaign-chapter":
         port.beginCampaignChapter(intent.stageIndex, intent.priorBossOutro);
         break;
-      case "ghost-wave":
+      case "wave-mark":
         port.recordWave(intent.wave, intent.marker);
         break;
       case "prepare-wave":
@@ -85,7 +85,7 @@ export function dispatchWaveClearIntents(intents: readonly WaveClearIntent[], po
       case "backdrop-bloom":
         port.bloom(intent.color, intent.strength, intent.duration);
         break;
-      case "ghost-wave":
+      case "wave-mark":
         port.recordWave(intent.wave, intent.marker);
         break;
       case "profile-max":

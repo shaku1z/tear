@@ -9,8 +9,8 @@ import type { createProductionCombatSimulation } from "../../app/world/detached/
 import {
   captureProductionReplayCheckpoint,
   captureProductionRewardSelection,
-  createProductionGhostReplayComposition,
-  type ProductionGhostReplayCompositionOptions,
+  createProductionReplayComposition,
+  type ProductionReplayCompositionOptions,
   projectProductionReplayCanonicalState,
   type ProductionApplicationFrameConfirm,
 } from "../../app/world/detached/replay-composition";
@@ -90,9 +90,9 @@ export interface ProductionHeadlessEnvironmentOptions {
   /** The build a run opened on a later wave gives its player; see `ProductionRunOpening`. */
   readonly build?: ProductionRunOpening["build"];
   /** Who wears which cosmetics; the game's own look when absent. The simulation never reads it. */
-  readonly looks?: ProductionGhostReplayCompositionOptions["looks"];
+  readonly looks?: ProductionReplayCompositionOptions["looks"];
   /** The saved progress a fresh run starts from (permanent upgrades, discoveries), as a record's start holds it. */
-  readonly saved?: ProductionGhostReplayCompositionOptions["saved"];
+  readonly saved?: ProductionReplayCompositionOptions["saved"];
 }
 
 export interface ProductionHeadlessTerminalArtifact {
@@ -282,7 +282,7 @@ export function createProductionHeadlessEnvironment(
     gameplayEvents.subscribe((event) => {
       nativeEvents.push(event);
     });
-    const composed = createProductionGhostReplayComposition({
+    const composed = createProductionReplayComposition({
       runSeed: scenarioRunSeed(scenario.seed),
       mode: scenario.start.mode,
       weaponId: scenario.start.weapon,

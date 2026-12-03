@@ -1,4 +1,3 @@
-import { readBeatRunBinding } from "../../gameplay/run/beat-run";
 import { seedRaceLegality } from "../../gameplay/run/seed-locked-draft";
 import { readSeedRaceRun, validateSeedRaceState } from "../../gameplay/run/seed-race-contract";
 import { hydrateRewardCodecPayload } from "../world/detached/reward-hydrator";
@@ -236,9 +235,6 @@ function captureWorld(options: LiveStateSetupAdapterOptions): TearCodecWorld {
     Object.freeze({
       ...(encode(run, identities) as Readonly<Record<string, TearCodecValue>>),
       // The canonical declaration contains a weapon ID, unlike excluded executable actor weapon ports.
-      ...(run.beatThisRun === undefined
-        ? {}
-        : { beatThisRun: readBeatRunBinding(run.beatThisRun) as unknown as TearCodecValue }),
       ...(run.seedRace === undefined ? {} : { seedRace: readSeedRaceRun(run.seedRace) as unknown as TearCodecValue }),
       mode: run.mode,
       difficulty: run.diff,
@@ -340,8 +336,7 @@ function createWorldConstructionPort(
 > {
   return Object.freeze({
     ...entities,
-    hydrateReward: (payload: TearCodecValue, run: GameRun) =>
-      hydrateRewardCodecPayload(dependencies.UPGRADES, payload, run),
+    hydrateReward: (payload: TearCodecValue) => hydrateRewardCodecPayload(dependencies.UPGRADES, payload),
   });
 }
 

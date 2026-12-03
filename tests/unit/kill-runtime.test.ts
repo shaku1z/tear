@@ -43,7 +43,7 @@ function options(target: KillEnemy): KillRuntimeOptions {
     bossKillAchievement: vi.fn(),
     killAchievement: vi.fn(),
     checkAchievements: vi.fn(),
-    bossGhostMoment: vi.fn(),
+    bossKillEffect: vi.fn(),
     deathEffect: vi.fn(),
     deathSound: vi.fn(),
     makeDeathEvent: vi.fn(() => ({})),

@@ -212,7 +212,7 @@ export function createLeaderboardReplayRenderers(context: ScreenRenderContext) {
     );
     ui.text(
       canvas,
-      `SOURCE ${cut.sourceGhostId ?? "current verified capsule"} · ${media?.status ?? "unavailable"}`,
+      `SOURCE ${cut.sourceReplayId ?? "this replay"} · ${media?.status ?? "unavailable"}`,
       x + 24,
       y + 116,
       ui.t.type.micro,

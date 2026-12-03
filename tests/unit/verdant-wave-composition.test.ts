@@ -116,7 +116,7 @@ describe("Verdant wave composition budget", () => {
     expect(STAGES[3]).toMatchObject({ id: "verdant-sanctum", boss: "rootbound" });
     expect(planned.state).toMatchObject({ wave: 40, stage: 3, currentStageIndex: 3, isBossWave: true });
     expect(planned.state.spawnQueue).toEqual([{ type: "boss" }]);
-    expect(planned.intents).toContainEqual({ type: "ghost-wave", wave: 40, marker: "boss" });
+    expect(planned.intents).toContainEqual({ type: "wave-mark", wave: 40, marker: "boss" });
   });
 
   it("applies each production difficulty exactly once across Verdant planning and player damage", () => {

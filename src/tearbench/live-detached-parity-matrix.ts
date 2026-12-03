@@ -72,9 +72,7 @@ function fallbackSegments(trace: LiveDetachedParityTrace): readonly LiveDetached
   });
 }
 
-function routeProjection(
-  result: ReturnType<ReturnType<ReplayEngine["createProductionGhostReplayComposition"]>["create"]>,
-) {
+function routeProjection(result: ReturnType<ReturnType<ReplayEngine["createProductionReplayComposition"]>["create"]>) {
   const run = result.replay.world.state.run() as never as { wave: number; mods: { owned: Record<string, number> } };
   const selection = result.waveReward.reward.snapshot();
   return Object.freeze({
@@ -109,7 +107,7 @@ export function replayLiveDetachedParityTrace(trace: LiveDetachedParityTrace): L
   });
   const composed = replayEngine
     .loaded()
-    .createProductionGhostReplayComposition({
+    .createProductionReplayComposition({
       runSeed: scenarioRunSeed(trace.origin.seed),
       mode: trace.scenario.start.mode,
       weaponId: trace.scenario.start.weapon,

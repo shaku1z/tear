@@ -12,7 +12,7 @@ import { createWorldRenderers } from "../../presentation/world";
 import { blendHex, easeOut } from "../../presentation/world/primitives";
 import { createLiveWorldSimulationPresentationAdapter } from "../world/world-simulation-factories";
 import type { ProductionReplayPresentationContext } from "../world/detached/world-factory";
-import type { ProductionGhostReplayCompositionOptions } from "../world/detached/replay-composition";
+import type { ProductionReplayCompositionOptions } from "../world/detached/replay-composition";
 import {
   createLiveWorldPresentationAdapters,
   type LiveWorldPresentationAdapters,
@@ -30,7 +30,7 @@ import type { ReplayRenderView } from "../../replay/render-view";
 import type { RecordWorldPresentation } from "./record-world";
 
 type Ui = ReturnType<typeof createUi>;
-type ReplayWorld = Parameters<NonNullable<ProductionGhostReplayCompositionOptions["renderView"]>>[0];
+type ReplayWorld = Parameters<NonNullable<ProductionReplayCompositionOptions["renderView"]>>[0];
 type ViewRectangle = Readonly<{ x: number; y: number; w: number; h: number }>;
 type Platforms = WorldPresentationServices["stage"]["platforms"];
 

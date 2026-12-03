@@ -951,7 +951,7 @@ export function createProductionCombatPhases(
       if (options.gameplayEvents === undefined || actorId === null) return;
       options.gameplayEvents.emit({ kind: "death", actorId: actorId(enemy), cause: "combat" });
     },
-    ghostRevive: note("ghostRevive"),
+    reviveEffect: note("reviveEffect"),
     updateTrick: (seconds: number) => {
       style.update(seconds);
     },
@@ -995,8 +995,8 @@ export function createProductionCombatPhases(
     bossKillAchievement: note("bossKillAchievement"),
     killAchievement: note("killAchievement"),
     checkAchievements: () => undefined,
-    bossGhostMoment: (enemy: Readonly<{ x: number; y: number }>) => {
-      outward.push("bossGhostMoment");
+    bossKillEffect: (enemy: Readonly<{ x: number; y: number }>) => {
+      outward.push("bossKillEffect");
       options.gameplayEvents?.emit({ kind: "effect", effect: "bossKill", x: enemy.x, y: enemy.y });
     },
     deathEffect: (enemy: { x: number; y: number; color: string }, shards: number) => {

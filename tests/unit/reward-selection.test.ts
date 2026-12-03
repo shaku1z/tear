@@ -182,8 +182,8 @@ describe("draft and reserve selection transitions", () => {
     expect(result.snapshot.reserveChoices.map((choice) => choice.id)).toEqual(["a", "c"]);
     expect(intentTypes(result)).toEqual([
       "apply-upgrade",
-      "ghost-loadout",
-      "ghost-event",
+      "loadout-event",
+      "reward-effect",
       "consume-input",
       "set-screen",
       "reset-ui",
@@ -200,8 +200,8 @@ describe("draft and reserve selection transitions", () => {
     expect(result.snapshot.phase).toBe("complete");
     expect(intentTypes(result)).toEqual([
       "apply-upgrade",
-      "ghost-loadout",
-      "ghost-event",
+      "loadout-event",
+      "reward-effect",
       "consume-input",
       "start-next-wave",
       "set-screen",
@@ -296,8 +296,8 @@ describe("tier eligibility and selection", () => {
     const selected = controller.selectTierUp(0);
     expect(intentTypes(selected)).toEqual([
       "tier-up",
-      "ghost-loadout",
-      "ghost-event",
+      "loadout-event",
+      "reward-effect",
       "consume-input",
       "start-next-wave",
       "set-screen",
@@ -323,8 +323,8 @@ describe("tier eligibility and selection", () => {
     const result = training.selectTierUp(0);
     expect(intentTypes(result)).toEqual([
       "tier-up",
-      "ghost-loadout",
-      "ghost-event",
+      "loadout-event",
+      "reward-effect",
       "consume-input",
       "set-screen",
       "request-pointer",

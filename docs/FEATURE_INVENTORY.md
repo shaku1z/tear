@@ -828,8 +828,8 @@ frozen evidence record.
 - [x] Legacy settings migrate without losing choices — `persistence-envelopes.test.ts`, `settings-controller.test.ts`, `audio-settings.test.ts`, and `audio-live-legacy.test.ts`.
 - [x] Profile, currency, upgrades, achievements and challenge progress persist — `progression-persistence-round-trip.test.ts` rehydrates currency, a purchased shop level, achievements, shards, profile stats/modes and completed daily-challenge progress from one shared store, alongside the envelope and corruption-recovery suites.
 - [x] Leaderboard submission, identity and failure/offline behavior — `platform-shared-cloud.test.ts`, `platform-cloud.test.ts`, `platform-browser.test.ts`, and `platform-firebase-cloud.test.ts`.
-- [x] Replay recording, vault, publication, loading and legacy migration — replay visual/vault/envelope suites, `replay-round-trip.test.ts`, platform publication contracts, and the replay browser journey.
-- [x] Deterministic replay verification across render rates — `authoritative-replay.test.ts` verifies JSON-round-tripped actions at 30/60/144 Hz; replay hash/envelope/round-trip suites cover verification and serialization.
+- [x] Replay recording, publication and loading — the record, recorder, verify and store suites, `replay-round-trip.test.ts`, platform publication contracts, and the replay browser journey; a recording from an earlier version is refused with one message and deleted on CONTINUE.
+- [x] Deterministic replay verification across render rates — `authoritative-replay.test.ts` verifies JSON-round-tripped actions at 30/60/144 Hz; the record and verify suites cover verification and serialization.
 - Ghost 3.0 durable Vault: removed. The old recorder, its capsule store and the Vault went in replay PR 8b-1 and `src/ghost/` in PR 8b-2 (plans/active/REPLAY_OVERHAUL_PLAN.md); kept runs are records in `src/replay/`, covered by the replay item above.
 
 ## Accessibility and settings

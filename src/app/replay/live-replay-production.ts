@@ -79,11 +79,8 @@ export interface LiveReplayProduction {
  * Practice children, beat-this-run attempts, seed races (their start is the race's shared draft and
  * headstart, replay PR 8) start otherwise.
  */
-export function keepsReplayRecord(
-  run: Readonly<{ beatThisRun?: unknown; seedRace?: unknown }>,
-  practice: boolean,
-): boolean {
-  return !practice && run.beatThisRun === undefined && run.seedRace === undefined;
+export function keepsReplayRecord(run: Readonly<{ seedRace?: unknown }>, practice: boolean): boolean {
+  return !practice && run.seedRace === undefined;
 }
 
 /** A live run's totals as its replay record ends with them. */

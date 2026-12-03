@@ -1,7 +1,7 @@
 import { stepDetachedWorld } from "../world/detached/detached-step";
 import {
   captureProductionReplayCheckpoint,
-  createProductionGhostReplayComposition,
+  createProductionReplayComposition,
 } from "../world/detached/replay-composition";
 import type { ReplayWorld } from "../../replay/verify";
 import { recordReplayWorld, type RecordWorldEngine } from "./record-world";
@@ -12,7 +12,7 @@ import { recordReplayWorld, type RecordWorldEngine } from "./record-world";
  * (`replayEngine.ensure()`) and calls `recordReplayWorld` with it, so the engine stays one on-demand chunk.
  */
 const STATIC_ENGINE: RecordWorldEngine = Object.freeze({
-  createProductionGhostReplayComposition,
+  createProductionReplayComposition,
   stepDetachedWorld,
   captureProductionReplayCheckpoint,
 });

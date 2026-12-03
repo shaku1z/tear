@@ -32,7 +32,7 @@ export class LiveRecordingController<TKept> {
     this.#port.recordEnded(kept);
 
     // Validate the captured run, not current visibility or a later replacement.
-    if (run.beatThisRun !== undefined || run.seedRace !== undefined) return kept;
+    if (run.seedRace !== undefined) return kept;
     // Each board the run beats gets its own published replay (one per board per player), so a
     // later best on one board never swaps the replay another board links to.
     for (const { board, entry, keptShare } of runLeaderboardEntries(run))

@@ -32,8 +32,8 @@ import cosmeticSlots from "../gameplay/progression/cosmetics/slots.json";
 
 export const REPLAY_FORMAT = "tear-replay";
 /**
- * Version 2 is the Ghost 2 packet (src/replay/envelope.ts), which goes with Ghost 2. A record starts at 3,
- * so a Ghost 2 file or upload is read as a replay from an earlier version.
+ * Version 2 was the earlier replay packet. A record starts at 3, so a version 2 file or upload is read as a
+ * replay from an earlier version.
  */
 export const REPLAY_VERSION = 3;
 export const REPLAY_TICKS_PER_SECOND = 120;
@@ -181,7 +181,7 @@ export const EARLIER_VERSION_MESSAGE = "This replay is from an earlier version o
 /** Shown for data that is not a replay or is damaged. */
 export const MALFORMED_MESSAGE = "This replay is damaged or is not a Tear replay.";
 
-/** Ghost V3 files and capsules; this build reads them only to say they are from an earlier version. */
+/** Earlier recorder files and archives; this build reads them only to say they are from an earlier version. */
 const EARLIER_FORMATS: readonly string[] = Object.freeze(["tearghost-capsule", "tearghost-linked-archive"]);
 
 class RecordIssue extends Error {}

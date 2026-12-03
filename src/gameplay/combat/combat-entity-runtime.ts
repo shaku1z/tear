@@ -692,8 +692,7 @@ export class CombatEntityRuntime {
     else if (intent.type === "weapon-projectile-hit") {
       const enemy = objects.get(intent.enemyId);
       if (projectile && enemy && !enemy.dead && !enemy.dying) {
-        if (h.weaponProjectileHit)
-          h.weaponProjectileHit?.(projectile, enemy, intent);
+        if (h.weaponProjectileHit) h.weaponProjectileHit(projectile, enemy, intent);
         else enemy.hit?.(intent.damage, intent.dx, intent.dy);
       }
     } else if (intent.type === "damage-enemy-aoe") this.#damageArea(intent, objects);

@@ -11,7 +11,7 @@ import type { BatonSegment } from "../../src/gameplay/combat/held-blade-collisio
 import { createBossArena, type ArenaPlatform } from "../../src/gameplay/training/arena-rules";
 import {
   captureProductionReplayCheckpoint,
-  createProductionGhostReplayComposition,
+  createProductionReplayComposition,
 } from "../../src/app/world/detached/replay-composition";
 import { createProductionCombatSimulation } from "../../src/app/world/detached/combat-simulation";
 import { createProductionReplayWorld } from "../../src/app/world/detached/world-factory";
@@ -115,7 +115,7 @@ describe("production TearBench combat parity", () => {
 
   it("aims a real perfect parry from the projectile rather than the blade origin", () => {
     // Engineered settled collision boundary, composed from actual production actors.
-    const source = createProductionGhostReplayComposition({
+    const source = createProductionReplayComposition({
       runSeed: scenarioRunSeed("projectile-origin-parry"),
       mode: "endless",
     }).create(undefined);
@@ -156,7 +156,7 @@ describe("production TearBench combat parity", () => {
   });
 
   it("applies native Riftlock recoil after movement and preserves restored chamber state", () => {
-    const composition = createProductionGhostReplayComposition({
+    const composition = createProductionReplayComposition({
       runSeed: scenarioRunSeed("riftlock-native-shot-phase"),
       mode: "endless",
       weaponId: "riftlock",
@@ -182,7 +182,7 @@ describe("production TearBench combat parity", () => {
       source.waveReward,
       "riftlock-shot-restoration",
     );
-    const restored = createProductionGhostReplayComposition({
+    const restored = createProductionReplayComposition({
       runSeed: scenarioRunSeed(checkpoint.snapshot.seed),
       inputSnapshots: new Map([[checkpoint.snapshot.tick, checkpoint.input]]),
     }).create(checkpoint.snapshot);
@@ -526,7 +526,7 @@ describe("production TearBench combat parity", () => {
 });
 
 function semanticBindingFixture() {
-  const host = createProductionGhostReplayComposition({
+  const host = createProductionReplayComposition({
     runSeed: scenarioRunSeed("semantic-collision-bindings"),
     mode: "endless",
   }).create(undefined);

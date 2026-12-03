@@ -358,10 +358,10 @@ export function createProductionWaveRewardRuntime(
           mods: run().mods,
         });
       },
-      ghostLoadout: (choiceId, tier, wave) => {
+      emitLoadout: (choiceId, tier, wave) => {
         options.gameplayEvents?.emit({ kind: "loadout", choiceId, tier, wave });
       },
-      ghostEvent: (effect) => {
+      rewardEffect: (effect) => {
         const player = world.state.player() as never as { x: number; y: number };
         options.gameplayEvents?.emit({ kind: "effect", effect, x: player.x, y: player.y });
       },

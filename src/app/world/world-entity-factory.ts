@@ -81,7 +81,7 @@ export function createLiveWorldEntityFactory(
       rootboundRebuild: (x, y) => enemy(new dependencies.RootboundRebuild(x, y)),
       whiteHart: (x, y) => enemy(new dependencies.WhiteHart(x, y)),
       rimehound: (x, y) => enemy(new dependencies.Rimehound(x, y)),
-      // Echo must use the live Mirror host, not the visual Ghost 2 Echo puppet.
+      // Echo must use the live Mirror host, not a visual puppet.
       echo: (x, y, mods) => enemy(new dependencies.MirrorHost(x, y, mods)),
       source: (x, y) => enemy(new dependencies.Source(x, y)),
       voidWisp: (x, y) => enemy(new dependencies.VoidWisp(x, y)),

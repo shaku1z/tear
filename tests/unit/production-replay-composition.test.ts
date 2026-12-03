@@ -19,7 +19,7 @@ import { stageAt } from "../../src/gameplay/stages";
 import { stableVerificationHash } from "../../src/domain/hash";
 import {
   captureProductionReplayCheckpoint,
-  createProductionGhostReplayComposition,
+  createProductionReplayComposition,
   restoreProductionReplayChapterBinding,
   restoreProductionReplaySnapshot,
 } from "../../src/app/world/detached/replay-composition";
@@ -48,7 +48,7 @@ const timing: CampaignChapterTiming = Object.freeze({
 });
 
 function activeChapterCheckpoint(slowText = false, opening = false) {
-  const composition = createProductionGhostReplayComposition({
+  const composition = createProductionReplayComposition({
     runSeed: scenarioRunSeed("runtime-atomic-chapter"),
     mode: "campaign",
   });
@@ -168,7 +168,7 @@ function withoutPresentation(snapshot: TearSnapshotV1): TearSnapshotV1 {
 }
 
 function rewardDelayCheckpoint(completedSelection = false) {
-  const source = createProductionGhostReplayComposition({
+  const source = createProductionReplayComposition({
     runSeed: scenarioRunSeed("reward-clear-delay"),
     mode: "endless",
   }).create(undefined);
@@ -204,7 +204,7 @@ describe("production replay composition", () => {
       const source = rewardDelayCheckpoint(completed);
       if (paused) expect(source.waveReward.routeAction({ type: "pause" })).toBe(true);
       const saved = captureProductionReplayCheckpoint(source.replay, source.combat, source.waveReward, "reward-delay");
-      const restored = createProductionGhostReplayComposition({
+      const restored = createProductionReplayComposition({
         runSeed: scenarioRunSeed(saved.snapshot.seed),
         inputSnapshots: new Map([[saved.snapshot.tick, saved.input]]),
       }).create(saved.snapshot);
@@ -275,12 +275,12 @@ describe("production replay composition", () => {
     "retains held aim magnitude %s through an input keyframe and its next command-free tick",
     (magnitude) => {
       const options = { runSeed: scenarioRunSeed("held-aim-frontier"), mode: "endless" };
-      const source = createProductionGhostReplayComposition(options).create(undefined);
+      const source = createProductionReplayComposition(options).create(undefined);
       source.simulation.advanceOne([
         { kind: "command", id: 1, tick: 1, command: { type: "aim", turn: 125000, magnitude } },
       ]);
       const saved = captureProductionReplayCheckpoint(source.replay, source.combat, source.waveReward, "held-aim");
-      const restored = createProductionGhostReplayComposition({
+      const restored = createProductionReplayComposition({
         ...options,
         inputSnapshots: new Map([[saved.snapshot.tick, saved.input]]),
       }).create(saved.snapshot);
@@ -294,7 +294,7 @@ describe("production replay composition", () => {
   it.each(["reservePick", "expandedDraft", "reservedChoice", "unowned-tier"] as const)(
     "refuses reward/run coherence drift %s before replacement",
     (field) => {
-      const source = createProductionGhostReplayComposition({
+      const source = createProductionReplayComposition({
         runSeed: scenarioRunSeed(`reward-incoherent-${field}`),
         mode: "endless",
       }).create(undefined);
@@ -326,7 +326,7 @@ describe("production replay composition", () => {
   it.each(["draft", "reserve", "tierup"] as const)(
     "continues a constructed %s boundary through the real reward owner without hydration effects",
     (phase) => {
-      const composition = createProductionGhostReplayComposition({
+      const composition = createProductionReplayComposition({
         runSeed: scenarioRunSeed(`reward-boundary-${phase}`),
         mode: "endless",
       });
@@ -410,7 +410,7 @@ describe("production replay composition", () => {
     },
   );
   it("launches the natural chapter and advances only explicit application frames and confirm inputs", () => {
-    const composition = createProductionGhostReplayComposition({
+    const composition = createProductionReplayComposition({
       runSeed: scenarioRunSeed("natural-explicit-chapter"),
       mode: "campaign",
     });
@@ -470,7 +470,7 @@ describe("production replay composition", () => {
     expect(cinema.captureState()).toEqual(stopped);
   });
   it("derives legacy v1 entropy only from staged run/tick and never claims old exact protocol identity", () => {
-    const composition = createProductionGhostReplayComposition({ runSeed: scenarioRunSeed("legacy-emission-custody") }),
+    const composition = createProductionReplayComposition({ runSeed: scenarioRunSeed("legacy-emission-custody") }),
       source = composition.create(undefined);
     source.replay.effects.spark(800, 775, 1, 0);
     const checkpoint = captureProductionReplayCheckpoint(
@@ -507,7 +507,7 @@ describe("production replay composition", () => {
     expect(current).not.toEqual(payload);
   });
   it("captures, stages and recaptures actual particles using candidate tuning without changing replay semantics", () => {
-    const composition = createProductionGhostReplayComposition({
+    const composition = createProductionReplayComposition({
       runSeed: scenarioRunSeed("particle-presentation-portability"),
     });
     const source = composition.create(undefined),
@@ -565,7 +565,7 @@ describe("production replay composition", () => {
     expect(target.effects._replacementCursor).toBe(0);
   });
   it("accepts a portable live HUD checkpoint without changing replay semantics", () => {
-    const composition = createProductionGhostReplayComposition({
+    const composition = createProductionReplayComposition({
       runSeed: scenarioRunSeed("presentation-portability"),
     });
     const source = composition.create(undefined);
@@ -590,7 +590,7 @@ describe("production replay composition", () => {
   });
 
   it("restores exact checkpoint seconds without inferring historical time", () => {
-    const composition = createProductionGhostReplayComposition({ runSeed: scenarioRunSeed("checkpoint-clock") });
+    const composition = createProductionReplayComposition({ runSeed: scenarioRunSeed("checkpoint-clock") });
     const source = composition.create(undefined);
     source.replay.world.context.services.clock.set(0.173456789);
     const checkpoint = captureProductionReplayCheckpoint(source.replay, source.combat, source.waveReward, "clock");
@@ -606,9 +606,7 @@ describe("production replay composition", () => {
   });
 
   it.each([-1, "12", null])("rejects invalid checkpoint seconds %s before clock or world mutation", (seconds) => {
-    const source = createProductionGhostReplayComposition({ runSeed: scenarioRunSeed("invalid-clock") }).create(
-      undefined,
-    );
+    const source = createProductionReplayComposition({ runSeed: scenarioRunSeed("invalid-clock") }).create(undefined);
     const { snapshot } = captureProductionReplayCheckpoint(
       source.replay,
       source.combat,
@@ -879,7 +877,7 @@ describe("production replay composition", () => {
   });
 
   it("does not carry an outgoing non-chapter callback context into a replaced world", () => {
-    const composition = createProductionGhostReplayComposition({ runSeed: scenarioRunSeed("non-chapter-replacement") });
+    const composition = createProductionReplayComposition({ runSeed: scenarioRunSeed("non-chapter-replacement") });
     const source = composition.create(undefined),
       target = createProductionReplayWorld({ runSeed: scenarioRunSeed("outgoing-cinema") });
     const script = { id: "same-script-different-world", revision: "1", beats: [{ id: "held", duration: 3 }] };
@@ -897,7 +895,7 @@ describe("production replay composition", () => {
   });
 
   it("continues a restored boss intro on simulation ticks and resumes real boss AI", () => {
-    const composition = createProductionGhostReplayComposition({
+    const composition = createProductionReplayComposition({
       runSeed: scenarioRunSeed("replay-boss-intro"),
       mode: "bossonly",
     });
@@ -999,7 +997,7 @@ describe("production replay composition", () => {
   });
 
   it("captures and restores active Rootbound Regrowth and Last Spring state through the shared transaction", () => {
-    const composition = createProductionGhostReplayComposition({
+    const composition = createProductionReplayComposition({
       runSeed: scenarioRunSeed("rootbound-phase-three-transaction"),
       mode: "bossonly",
     });
@@ -1209,7 +1207,7 @@ describe("production replay composition", () => {
   });
 
   it("rebases non-empty foreign environment state and rejects malformed post-rebase state atomically", () => {
-    const composition = createProductionGhostReplayComposition({
+    const composition = createProductionReplayComposition({
       runSeed: scenarioRunSeed("production-replay-environment"),
     });
     const source = composition.create(undefined);

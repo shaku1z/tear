@@ -14,7 +14,7 @@ import { projectCanonicalGameplayState } from "../../src/gameplay/runtime/canoni
 import { stableVerificationHash } from "../../src/domain/hash";
 import {
   captureProductionReplayCheckpoint,
-  createProductionGhostReplayComposition,
+  createProductionReplayComposition,
 } from "../../src/app/world/detached/replay-composition";
 import {
   createProductionHeadlessEnvironment,
@@ -55,7 +55,7 @@ const scenario: TearScenarioV1 = {
   tags: ["tutorial", "continuation"],
 };
 const composition = () =>
-  createProductionGhostReplayComposition({
+  createProductionReplayComposition({
     runSeed: scenarioRunSeed(scenario.seed),
     mode: "tutorial",
     weaponId: "sword",
@@ -606,7 +606,7 @@ describe("production tutorial reconstructed-byte continuation", () => {
   it.each(WEAPON_IDS)(
     "advances the %s annex through actual baseline weapon effects and continues its v4 bytes",
     (weaponId) => {
-      const owner = createProductionGhostReplayComposition({
+      const owner = createProductionReplayComposition({
         runSeed: scenarioRunSeed(`annex-${weaponId}`),
         mode: "tutorial",
         weaponId,
@@ -837,7 +837,7 @@ describe("production tutorial reconstructed-byte continuation", () => {
       createTutorialArena("vertical-gate", CONFIG.view.w, CONFIG.view.h, CONFIG.world.groundY),
     );
     expect(restored.replay.world.lifecycle.phase).toBe("training-active");
-    const ordinary = createProductionGhostReplayComposition({ runSeed: scenarioRunSeed("ordinary-unchanged") }).create(
+    const ordinary = createProductionReplayComposition({ runSeed: scenarioRunSeed("ordinary-unchanged") }).create(
       undefined,
     );
     const state = ordinary.semanticProjection();

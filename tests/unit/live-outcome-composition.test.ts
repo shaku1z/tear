@@ -239,7 +239,6 @@ describe("live outcome composition pending-finale persistence", () => {
     ["a plain Endless run", { mode: "endless" }, {}, false, true],
     ["a campaign run (its defeat or final win)", { mode: "campaign" }, {}, false, true],
     ["a seed race", { mode: "endless" }, { seedRace: {} }, false, false],
-    ["a beat-this-run attempt", { mode: "endless" }, { beatThisRun: {} }, false, false],
     ["a Ghost practice child", { mode: "endless" }, {}, true, false],
   ] as const)(
     "ends the replay record of %s, keeping it only for a plain start",

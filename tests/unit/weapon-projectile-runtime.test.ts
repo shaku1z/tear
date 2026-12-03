@@ -1,4 +1,4 @@
-import { createProductionGhostReplayComposition } from "../../src/app/world/detached/replay-composition";
+import { createProductionReplayComposition } from "../../src/app/world/detached/replay-composition";
 import { createLiveCombatActions } from "../../src/app/combat/combat-actions";
 import { createLiveWeaponRuntime } from "../../src/gameplay/combat/live-weapon-runtime";
 import { applyUpgrade, tierUp, UPGRADES, type UpgradeMods } from "../../src/gameplay/upgrades";
@@ -18,7 +18,7 @@ import { scenarioRunSeed } from "../../src/gameplay/run/run-start-choices";
 describe("weapon projectile collision", () => {
   it("matches the upstream live remote hit body on resistant targets and preserves resolve/ramp/proc order", () => {
     const make = () => {
-      const host = createProductionGhostReplayComposition({
+      const host = createProductionReplayComposition({
         runSeed: scenarioRunSeed("native-projectile-binding"),
         mode: "endless",
         weaponId: "riftlock",

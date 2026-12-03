@@ -55,7 +55,7 @@ export interface Wave99HammerExitCertificate {
   readonly progressionHash: string;
   readonly configurationHash: string;
   readonly snapshotId: "wave99-start";
-  readonly ghostSeed: string;
+  readonly replaySeed: string;
   readonly metrics: TearSynthesizedProgression["statistics"];
   readonly liveReplay?: TearProgressionReplayResult;
 }
@@ -81,7 +81,7 @@ function eventsOfType<TType extends TearProgressionEvent["type"]>(
 export function certifyWave99HammerProgression(
   progression: TearSynthesizedProgression,
   snapshotId = "wave99-start",
-  ghostSeed = "990099",
+  replaySeed = "990099",
 ): Wave99HammerExitCertificate {
   if (!progression.reachable || progression.ledger.targetWave !== 99) {
     throw new TypeError("wave-99 progression must be reachable and target exactly wave 99");
@@ -112,7 +112,7 @@ export function certifyWave99HammerProgression(
     progressionHash: progression.ledger.progressionHash,
     configurationHash: progression.configurationHash,
     snapshotId,
-    ghostSeed,
+    replaySeed,
     metrics: progression.statistics,
   });
 }

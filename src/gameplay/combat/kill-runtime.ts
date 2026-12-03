@@ -85,7 +85,7 @@ export interface KillRuntimeOptions {
   bossKillAchievement(enemy: KillEnemy): void;
   killAchievement(enemy: KillEnemy): void;
   checkAchievements(): void;
-  bossGhostMoment(enemy: KillEnemy): void;
+  bossKillEffect(enemy: KillEnemy): void;
   deathEffect(enemy: KillEnemy, shards: number): void;
   deathSound(): void;
   makeDeathEvent(enemy: KillEnemy, cause: string | undefined, cleanElimination: boolean): unknown;
@@ -145,7 +145,7 @@ function trackKillAchievements(options: KillRuntimeOptions): void {
     }
     if (player.hp > 0 && player.hp <= player.maxHp * 0.1) options.maxStat("bossKillsLowHP", 1);
     options.bossKillAchievement(enemy);
-    options.bossGhostMoment(enemy);
+    options.bossKillEffect(enemy);
   }
   options.killAchievement(enemy);
   options.checkAchievements();

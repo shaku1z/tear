@@ -8,7 +8,7 @@ import { UPGRADES } from "../../src/gameplay/upgrades";
 import { captureLiveRewardSelection } from "../../src/app/engineering/state-setup-adapter";
 import { hydrateRewardCodecPayload } from "../../src/app/world/detached/reward-hydrator";
 import {
-  createProductionGhostReplayComposition,
+  createProductionReplayComposition,
   captureProductionReplayCheckpoint,
   restoreProductionReplaySnapshot,
 } from "../../src/app/world/detached/replay-composition";
@@ -103,7 +103,7 @@ describe("Seed-Locked Race", () => {
     expect(controller.snapshot().reservedChoice).toBeNull();
   });
   it("captures a real production mid-draft and preserves subsequent common offers, personal reserve and RNG", () => {
-    const composition = createProductionGhostReplayComposition({
+    const composition = createProductionReplayComposition({
       runSeed: scenarioRunSeed("race-portable"),
       mode: "endless",
     });
@@ -201,8 +201,8 @@ describe("Seed-Locked Race", () => {
       transitionPorts: {
         applyUpgrade: (choice) => applied.push(choice.id),
         tierUp: () => undefined,
-        ghostLoadout: () => undefined,
-        ghostEvent: () => undefined,
+        emitLoadout: () => undefined,
+        rewardEffect: () => undefined,
         consumeInput: () => undefined,
         resetUi: () => undefined,
         setScreen: () => undefined,

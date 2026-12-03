@@ -1,8 +1,6 @@
-import { hydrateRewardCodecPayload } from "../../src/app/world/detached/reward-hydrator";
-import type { TearCodecValue } from "../../src/gameplay/snapshot/state-codec";
 import { describe, expect, it } from "vitest";
 import {
-  createProductionGhostReplayComposition,
+  createProductionReplayComposition,
   captureProductionReplayCheckpoint,
   restoreProductionReplaySnapshot,
 } from "../../src/app/world/detached/replay-composition";
@@ -21,54 +19,8 @@ function upgradeContext(replay: ProductionReplayWorld) {
 }
 
 describe("runtime recovery reward checkpoints", () => {
-  it("restores a declared Beat private draft frontier without inventing shared offers", () => {
-    const composition = createProductionGhostReplayComposition({
-        runSeed: scenarioRunSeed("beat-private-frontier"),
-        mode: "endless",
-      }),
-      source = composition.create(undefined);
-    const run = source.replay.world.state.run();
-    if (!run) throw new Error("Missing run");
-    run.beatThisRun = {
-      format: "tear-beat-attempt",
-      version: 1,
-      codeHash: "a".repeat(16),
-      source: { capsule: "source", root: "b".repeat(16), manifest: "c".repeat(16) },
-    };
-    run.spawnQueue = [];
-    source.replay.world.state.setEnemies([]);
-    source.waveReward.update(1.5);
-    const checkpoint = captureProductionReplayCheckpoint(
-        source.replay,
-        source.combat,
-        source.waveReward,
-        "beat-private-frontier",
-      ),
-      reward = source.waveReward.reward.snapshot();
-    expect(reward?.decisionSequence).toBe(0);
-    expect(reward?.seedLocked).toBeUndefined();
-    const restored = composition.create(checkpoint.snapshot);
-    expect(restored.waveReward.reward.snapshot()).toEqual(reward);
-    const choiceId = reward?.choices[0]?.id;
-    if (!choiceId) throw new Error("Missing private choice");
-    for (const world of [source, restored]) expect(world.routeAction({ type: "draft-choice", choiceId })).toBe(true);
-    expect(restored.replay.configuration.snapshot()).toEqual(source.replay.configuration.snapshot());
-    expect(restored.replay.random.streams.snapshot()).toEqual(source.replay.random.streams.snapshot());
-    const payload = checkpoint.snapshot.state["tear.reward.v1"] as Record<string, TearCodecValue>;
-    const selection = payload.selection as Record<string, TearCodecValue>;
-    expect(() => hydrateRewardCodecPayload(UPGRADES, payload)).toThrow(/declared/);
-    expect(() => hydrateRewardCodecPayload(UPGRADES, { selection: { ...selection, rerollOrdinal: 0 } }, run)).toThrow(
-      /shared draft/,
-    );
-    expect(() =>
-      hydrateRewardCodecPayload(UPGRADES, { selection: { ...selection, decisionSequence: -1 } }, run),
-    ).toThrow(/frontier/);
-    expect(() =>
-      hydrateRewardCodecPayload(UPGRADES, payload, { beatThisRun: { ...run.beatThisRun, codeHash: "invalid" } }),
-    ).toThrow(/Beat/);
-  });
   it("preserves interleaved acquisition and tier callback order without repeating numeric effects", () => {
-    const composition = createProductionGhostReplayComposition({
+    const composition = createProductionReplayComposition({
       runSeed: scenarioRunSeed("interleaved-tier-hooks"),
       mode: "endless",
     });
@@ -108,7 +60,7 @@ describe("runtime recovery reward checkpoints", () => {
     expect(order).toEqual(["tempo", "riposte"]);
   });
   it("restores production draft choices and resumes the same reward without rerolling", () => {
-    const composition = createProductionGhostReplayComposition({
+    const composition = createProductionReplayComposition({
       runSeed: scenarioRunSeed("runtime-recovery-draft"),
       mode: "endless",
     });
@@ -151,7 +103,7 @@ describe("runtime recovery reward checkpoints", () => {
   });
 
   it("rejects incompatible configuration before replacing any destination world state", () => {
-    const composition = createProductionGhostReplayComposition({
+    const composition = createProductionReplayComposition({
       runSeed: scenarioRunSeed("runtime-recovery-atomicity"),
       mode: "endless",
     });
@@ -198,7 +150,7 @@ describe("runtime recovery reward checkpoints", () => {
   });
 
   it("resumes reserve selection and rebinds a reserved upgrade in the following draft", () => {
-    const composition = createProductionGhostReplayComposition({
+    const composition = createProductionReplayComposition({
       runSeed: scenarioRunSeed("runtime-recovery-reserve"),
       mode: "endless",
     });
@@ -239,7 +191,7 @@ describe("runtime recovery reward checkpoints", () => {
   });
 
   it("resumes a tier-up with production upgrade functions and the same resulting state", () => {
-    const composition = createProductionGhostReplayComposition({
+    const composition = createProductionReplayComposition({
       runSeed: scenarioRunSeed("runtime-recovery-tierup"),
       mode: "endless",
     });
@@ -295,7 +247,7 @@ describe("runtime recovery reward checkpoints", () => {
     "tempo",
     "backlash",
   ])("preserves canonical callback identities for owned %s without applying its effects twice", (id) => {
-    const composition = createProductionGhostReplayComposition({
+    const composition = createProductionReplayComposition({
       runSeed: scenarioRunSeed(`runtime-recovery-hook-${id}`),
       mode: "endless",
     });
@@ -329,7 +281,7 @@ describe("runtime recovery reward checkpoints", () => {
       error: /Legacy upgrade callback payload.*unsupported.*discarded its binding identity/,
     },
   ])("rejects $label before mutating the destination", ({ callback, error }) => {
-    const composition = createProductionGhostReplayComposition({
+    const composition = createProductionReplayComposition({
       runSeed: scenarioRunSeed("runtime-recovery-hostile-hook"),
       mode: "endless",
     });

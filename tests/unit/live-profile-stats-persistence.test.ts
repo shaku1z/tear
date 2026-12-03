@@ -56,7 +56,7 @@ function encounterBacking() {
     playing: true,
     waveActive: true,
     blockingCinema: false,
-    ghostPractice: false,
+    replayPractice: false,
     width: 1600,
     height: 900,
   };
@@ -175,7 +175,7 @@ describe("live profile stats persistence adapter", () => {
     const ranged = fixture.replay.world.entities.createEnemy("ranged", 600, 700, fixture.run);
     Object.assign(ranged, { spawnT: 0 });
     authority.trackSpawn(ranged, fixture.run);
-    expect(authority.observe({ ...context, actors: [ranged], ghostPractice: true })).toBeUndefined();
+    expect(authority.observe({ ...context, actors: [ranged], replayPractice: true })).toBeUndefined();
     expect(authority.observe({ ...context, actors: [ranged], run: { mode: "tutorial" } })).toBeUndefined();
     expect(authority.observe({ ...context, actors: [ranged], run: { mode: "playground" } })).toBeUndefined();
     expect(authority.observe({ ...context, actors: [ranged], run: { mode: "endless" } })).toBeUndefined(); // replacement run identity

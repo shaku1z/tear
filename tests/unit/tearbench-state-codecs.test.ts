@@ -513,4 +513,3 @@ describe("TearBench shared state codec registry", () => {
     expect(commit).toHaveBeenCalledOnce();
   });
 });
-

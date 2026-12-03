@@ -16,7 +16,7 @@ import { describe, expect, it } from "vitest";
 
 import { createDetachedReplayWorld } from "../../src/app/replay/detached-replay-world";
 import { stepDetachedWorld, type DetachedSceneFrame } from "../../src/app/world/detached/detached-step";
-import { createProductionGhostReplayComposition } from "../../src/app/world/detached/replay-composition";
+import { createProductionReplayComposition } from "../../src/app/world/detached/replay-composition";
 import { CURRENT_RULESET_VERSION } from "../../src/gameplay/run/ruleset-version";
 import { scenarioRunSeed } from "../../src/gameplay/run/run-start-choices";
 import { canonicalReplayTotals } from "../../src/gameplay/runtime/canonical-state";
@@ -54,7 +54,7 @@ function recordLiveLike(holdFromFrame: number): Readonly<{ record: ReplayRecord;
   });
   events.subscribe(recorder.observe);
   const choices = replayStartChoices({ seed: SEED, start: START });
-  const session = createProductionGhostReplayComposition({
+  const session = createProductionReplayComposition({
     runSeed: choices.runSeed,
     mode: choices.mode,
     weaponId: choices.weapon,

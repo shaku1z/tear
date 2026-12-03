@@ -13,7 +13,7 @@ import { createTearWorldClock } from "../../src/gameplay/runtime/tear-world-cloc
 import { stableVerificationHash } from "../../src/domain/hash";
 import {
   captureProductionReplayCheckpoint,
-  createProductionGhostReplayComposition,
+  createProductionReplayComposition,
 } from "../../src/app/world/detached/replay-composition";
 import { scenarioRunSeed } from "../../src/gameplay/run/run-start-choices";
 
@@ -405,7 +405,7 @@ describe("Rimehound", () => {
   });
 
   it("round-trips committed Rimehound state through the production State Setup transaction", () => {
-    const composition = createProductionGhostReplayComposition({
+    const composition = createProductionReplayComposition({
       runSeed: scenarioRunSeed("pale-rimehound-restore"),
       mode: "endless",
     });
