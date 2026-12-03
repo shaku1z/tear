@@ -24,7 +24,12 @@ describe("C40 Source one-HP void rescue evidence registry", () => {
     );
     // The browser check asserts what the artifact names.
     const check = readFileSync(resolve(root, "tests/browser-state-setup-source-void.js"), "utf8");
-    for (const needle of ["playerHp: 1", '"world.void-rescue"', "voidTransferT > 0", "platform.voidLane === rescue.payload.lane"])
+    for (const needle of [
+      "playerHp: 1",
+      '"world.void-rescue"',
+      "voidTransferT > 0",
+      "platform.voidLane === rescue.payload.lane",
+    ])
       expect(check).toContain(needle);
     expect(String((scenario?.evidence as Record<string, unknown>).artifactRetention)).toMatch(
       /does not retain a checked-in release artifact/iu,

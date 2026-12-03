@@ -63,7 +63,10 @@ function openExisting(factory: EarlierDatabaseFactory): Promise<IDBDatabase | nu
   });
 }
 
-async function withDatabase<T>(factory: EarlierDatabaseFactory, read: (database: IDBDatabase) => Promise<T>): Promise<T | null> {
+async function withDatabase<T>(
+  factory: EarlierDatabaseFactory,
+  read: (database: IDBDatabase) => Promise<T>,
+): Promise<T | null> {
   const database = await openExisting(factory);
   if (database === null) return null;
   try {

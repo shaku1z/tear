@@ -151,7 +151,8 @@ withJourney(
                 : new Response(new Blob([value]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
             const records = [];
             for (const row of rows)
-              if (row.key !== "index" && row.key !== "dropped") records.push({ key: row.key, json: await text(row.value) });
+              if (row.key !== "index" && row.key !== "dropped")
+                records.push({ key: row.key, json: await text(row.value) });
             return records;
           } finally {
             database.close();

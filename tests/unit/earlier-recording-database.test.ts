@@ -70,7 +70,12 @@ describe("the earlier recordings' database", () => {
 
   it("deletes only the earlier database: the replay records survive, and deleting again changes nothing", async () => {
     // Plan decision 3: the earlier database goes on CONTINUE, after DOWNLOAD ALL; the records are kept.
-    const records: FakeStores = { records: new Map<string, unknown>([["index", "[]"], ["r1", "gzip"]]) };
+    const records: FakeStores = {
+      records: new Map<string, unknown>([
+        ["index", "[]"],
+        ["r1", "gzip"],
+      ]),
+    };
     const databases = new Map<string, FakeStores>([
       [EARLIER_DATABASE, kept()],
       [REPLAY_RECORD_DATABASE, records],

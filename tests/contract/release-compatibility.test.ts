@@ -141,13 +141,14 @@ describe("release compatibility fixtures", { timeout: 60_000 }, () => {
         const earlier = earlierRecordingDatabase(fakeIndexedDb(databases).factory);
         expect(await earlier.count()).toBe(expected.ghostCapsules.length);
         const contents = await earlier.contents();
-        const file = JSON.parse(
-          new TextDecoder().decode(earlierReplaysFile(memoryStore({}), [], contents)),
-        ) as { database: { name: string; stores: Record<string, Record<string, unknown>> } };
+        const file = JSON.parse(new TextDecoder().decode(earlierReplaysFile(memoryStore({}), [], contents))) as {
+          database: { name: string; stores: Record<string, Record<string, unknown>> };
+        };
         expect(file.database.name).toBe(EARLIER_DATABASE);
         // Every row of every store, as kept: JSON text parsed, everything else (chunk bytes) unchanged.
         for (const [name, rows] of Object.entries(exported))
-          for (const row of rows) expect(JSON.stringify(file.database.stores[name]?.[row.key]), row.key).toBe(asJson(row.value));
+          for (const row of rows)
+            expect(JSON.stringify(file.database.stores[name]?.[row.key]), row.key).toBe(asJson(row.value));
         for (const capsule of expected.ghostCapsules) {
           const manifest = file.database.stores.manifests?.[capsule.id] as {
             chunks: readonly { id: string; toTick: number }[];
@@ -156,7 +157,8 @@ describe("release compatibility fixtures", { timeout: 60_000 }, () => {
           expect(manifest.chunks).toHaveLength(capsule.chunks);
           expect(Math.max(...manifest.chunks.map((chunk) => chunk.toTick))).toBe(capsule.maxTick);
           expect(manifest.provenance.build.revision).toBe(capsule.buildRevision);
-          for (const chunk of manifest.chunks) expect(file.database.stores.chunks?.[chunk.id], chunk.id).toBeTypeOf("string");
+          for (const chunk of manifest.chunks)
+            expect(file.database.stores.chunks?.[chunk.id], chunk.id).toBeTypeOf("string");
         }
         expect(await earlier.remove()).toBe(true);
         expect(databases.has(EARLIER_DATABASE)).toBe(false);

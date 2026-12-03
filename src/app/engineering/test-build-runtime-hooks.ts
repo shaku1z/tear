@@ -106,12 +106,7 @@ function installTearBenchBridge(sources: LiveTestBuildHookSources, bridge: typeo
     frameRuntime: liveFrameRuntime,
     authoritativeStep,
   } = combatHost;
-  const {
-    frameDriver,
-    journals,
-    canonicalState,
-    run: liveRun,
-  } = sources;
+  const { frameDriver, journals, canonicalState, run: liveRun } = sources;
   // The inspector carries the recorder and the detached replay world, which live startup must not
   // (src/app/shell/deferred-modules.ts), so it loads on its own.
   let replayStage = 0;
