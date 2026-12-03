@@ -13,6 +13,7 @@ import {
   type BossHitShape,
 } from "./boss-attacks";
 import type { BossTell, BossTellStage } from "./boss-tells";
+import { GameMath } from "../../domain/geometry";
 
 export type BossAttackStage = "tell" | "active" | "recover" | "punish";
 
@@ -472,7 +473,7 @@ export function bossHitTouches(area: BossHitArea, target: Box): boolean {
     return Math.abs(area.x - target.x) <= area.hw + target.hw && Math.abs(area.y - target.y) <= area.hh + target.hh;
   const nearestX = Math.max(target.x - target.hw, Math.min(area.x, target.x + target.hw));
   const nearestY = Math.max(target.y - target.hh, Math.min(area.y, target.y + target.hh));
-  return Math.hypot(area.x - nearestX, area.y - nearestY) <= area.r;
+  return GameMath.hypot(area.x - nearestX, area.y - nearestY) <= area.r;
 }
 
 /** What a renderer needs to draw a move: which move, its stage, how far through it, and where it reaches now. */

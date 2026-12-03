@@ -1,6 +1,7 @@
 import type { EnemyDependencies, EnemyPlatform, EnemyPlayerPort, EnemyProjectile } from "../enemy-contracts";
 import type { ProjectileEntity } from "../projectile";
 import type { EnemyBaseConstructor } from "./enemy-base";
+import { GameMath } from "../../../domain/geometry";
 
 export function createGroundEnemyTypes(dependencies: EnemyDependencies, Enemy: EnemyBaseConstructor) {
   const { CONFIG, FX, GAME_RANDOM, Projectile, SFX, clamp, len, lerp } = dependencies;
@@ -488,10 +489,10 @@ export function createGroundEnemyTypes(dependencies: EnemyDependencies, Enemy: E
       const dmg = CONFIG.proj.dmg * this.auraDmg; // War Priest empowers shots
       if (this.volley > 1) {
         // Volley affix: wide spread
-        const base = Math.atan2(player.y - this.y, player.x - this.x);
+        const base = GameMath.atan2(player.y - this.y, player.x - this.x);
         for (let i = 0; i < this.volley; i++) {
           const a = base + (i - (this.volley - 1) / 2) * 0.22;
-          const p = new Projectile(this.x, this.y, Math.cos(a) * C.projSpeed, Math.sin(a) * C.projSpeed);
+          const p = new Projectile(this.x, this.y, GameMath.cos(a) * C.projSpeed, GameMath.sin(a) * C.projSpeed);
           this.ownProjectile(p);
           p.dmg = dmg;
           p.tint = this.color;
@@ -556,14 +557,14 @@ export function createGroundEnemyTypes(dependencies: EnemyDependencies, Enemy: E
         // Pale prism: two readable, independently parryable shards
         const dx = player.x - this.x,
           dy = player.y - this.y,
-          base = Math.atan2(dy, dx);
+          base = GameMath.atan2(dy, dx);
         const pair: EnemyProjectile[] = [];
         for (const offset of [-0.11, 0.11]) {
           const p = new Projectile(
             this.x,
             this.y,
-            Math.cos(base + offset) * C.projSpeed * 0.86,
-            Math.sin(base + offset) * C.projSpeed * 0.86,
+            GameMath.cos(base + offset) * C.projSpeed * 0.86,
+            GameMath.sin(base + offset) * C.projSpeed * 0.86,
           );
           this.ownProjectile(p);
           p.dmg = dmg * 0.62;
@@ -604,8 +605,8 @@ export function createGroundEnemyTypes(dependencies: EnemyDependencies, Enemy: E
           ty = player.y + player.vy * lead * 0.5;
         const dx = tx - this.x,
           dy = ty - this.y;
-        const a = Math.atan2(dy, dx) + (i - 0.5) * (b === "rifleman" ? 0.0 : 0.07);
-        const p = new Projectile(this.x, this.y, Math.cos(a) * sp, Math.sin(a) * sp);
+        const a = GameMath.atan2(dy, dx) + (i - 0.5) * (b === "rifleman" ? 0.0 : 0.07);
+        const p = new Projectile(this.x, this.y, GameMath.cos(a) * sp, GameMath.sin(a) * sp);
         this.ownProjectile(p);
         p.dmg = dmg;
         p.tint = this.color;

@@ -1,4 +1,4 @@
-import { segCircle, segPointDist, segSegmentDist } from "../../domain/geometry";
+import { segCircle, segPointDist, segSegmentDist, GameMath } from "../../domain/geometry";
 import type { EnvironmentCombatObjectState, EnvironmentGeometry } from "../environment/environment-contracts";
 import type { EnvironmentDamageResult, EnvironmentCounterplayResolution } from "../environment/combat-object-runtime";
 import type { EnvironmentCounterplayTag } from "../environment/environment-definitions";
@@ -229,13 +229,13 @@ function intersectsCircle(x: number, y: number, radius: number, geometry: Enviro
         return true;
     }
   }
-  if (geometry.radius !== undefined) return Math.hypot(x - geometry.x, y - geometry.y) <= radius + geometry.radius;
+  if (geometry.radius !== undefined) return GameMath.hypot(x - geometry.x, y - geometry.y) <= radius + geometry.radius;
   const width = geometry.w ?? 0,
     height = geometry.h ?? 0;
   if (!(width > 0) || !(height > 0)) return false;
   const closestX = Math.max(geometry.x, Math.min(x, geometry.x + width));
   const closestY = Math.max(geometry.y, Math.min(y, geometry.y + height));
-  return Math.hypot(x - closestX, y - closestY) <= radius;
+  return GameMath.hypot(x - closestX, y - closestY) <= radius;
 }
 
 function inside(x: number, y: number, left: number, top: number, right: number, bottom: number): boolean {

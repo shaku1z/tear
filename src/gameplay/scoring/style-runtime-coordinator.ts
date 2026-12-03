@@ -1,5 +1,6 @@
 import type { StyleIntent, StyleState } from "./style-runtime";
 import type { AchievementIntent } from "../progression/achievement-runtime";
+import { GameMath } from "../../domain/geometry";
 
 export interface MutableStyleRun {
   combo: number;
@@ -114,20 +115,20 @@ export function splitParryProjectile<T extends SplitProjectile>(
   create: (x: number, y: number, vx: number, vy: number) => T,
   add: (projectile: T) => void,
 ): void {
-  const speed = Math.min(Math.hypot(parent.vx, parent.vy) || projectileSpeed, projectileSpeed * 1.3);
-  const baseAngle = Math.atan2(parent.vy, parent.vx);
+  const speed = Math.min(GameMath.hypot(parent.vx, parent.vy) || projectileSpeed, projectileSpeed * 1.3);
+  const baseAngle = GameMath.atan2(parent.vy, parent.vx);
   parent.deflectDmg = Math.max(6, Math.round(parent.deflectDmg * 0.4));
   parent.bounces = 2;
-  parent.vx = Math.cos(baseAngle) * speed;
-  parent.vy = Math.sin(baseAngle) * speed;
+  parent.vx = GameMath.cos(baseAngle) * speed;
+  parent.vy = GameMath.sin(baseAngle) * speed;
   for (const offset of [-0.34, 0.34]) {
     const angle = baseAngle + offset;
-    const shard = create(parent.x, parent.y, Math.cos(angle) * speed, Math.sin(angle) * speed);
+    const shard = create(parent.x, parent.y, GameMath.cos(angle) * speed, GameMath.sin(angle) * speed);
     shard.owner = parent.owner;
     shard.sourceEnemy = parent.sourceEnemy ?? parent.owner;
-    shard.deflect(Math.cos(angle), Math.sin(angle), speed, parent.perfect);
-    shard.vx = Math.cos(angle) * speed;
-    shard.vy = Math.sin(angle) * speed;
+    shard.deflect(GameMath.cos(angle), GameMath.sin(angle), speed, parent.perfect);
+    shard.vx = GameMath.cos(angle) * speed;
+    shard.vy = GameMath.sin(angle) * speed;
     shard.deflectDmg = parent.deflectDmg;
     shard.bounces = 2;
     if (parent.pierce) {

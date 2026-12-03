@@ -9,6 +9,7 @@ import type {
   BladeWeaponEvent,
   BladePlayerPort,
 } from "./blade-contracts";
+import { GameMath } from "../../domain/geometry";
 
 export type {
   BladeActionResult,
@@ -214,8 +215,8 @@ function createBlade(dependencies: BladeDependencies) {
       const existing = this.reversals.findIndex((entry) => entry.target === target);
       if (existing >= 0) this.reversals.splice(existing, 1);
       const speed = len(this.tipVX, this.tipVY);
-      const directionX = speed > 0 ? this.tipVX / speed : Math.cos(this.angle);
-      const directionY = speed > 0 ? this.tipVY / speed : Math.sin(this.angle);
+      const directionX = speed > 0 ? this.tipVX / speed : GameMath.cos(this.angle);
+      const directionY = speed > 0 ? this.tipVY / speed : GameMath.sin(this.angle);
       this.reversals.push({
         target,
         x: this.tipX,
@@ -306,7 +307,7 @@ function createBlade(dependencies: BladeDependencies) {
           return;
         }
         const travelD = len(dx, dy) || 1;
-        this.angle = Math.atan2(dy, dx);
+        this.angle = GameMath.atan2(dy, dx);
         this.vx = (dx / travelD) * returnSpeed;
         this.vy = (dy / travelD) * returnSpeed;
         this.x += this.vx * dt;
@@ -346,7 +347,7 @@ function createBlade(dependencies: BladeDependencies) {
     _updateBallisticThrown(dt: number, player: BladePlayerPort, platforms: readonly BladePlatformPort[]): void {
       if (this.state === "flying") {
         this.vy += (this.throwGravity ?? CONFIG.weapons.hammer.meteorGravity) * dt;
-        this.angle = Math.atan2(this.vy, this.vx);
+        this.angle = GameMath.atan2(this.vy, this.vx);
       }
       this._updateStandardThrown(dt, player, platforms, false);
     }
@@ -357,8 +358,8 @@ function createBlade(dependencies: BladeDependencies) {
 
     _updateWheelCut(dt: number, player: BladePlayerPort, platforms: readonly BladePlatformPort[]): void {
       const length = this.curLength;
-      const centerX = this.x + Math.cos(this.angle) * length * 0.5;
-      const centerY = this.y + Math.sin(this.angle) * length * 0.5;
+      const centerX = this.x + GameMath.cos(this.angle) * length * 0.5;
+      const centerY = this.y + GameMath.sin(this.angle) * length * 0.5;
       const previousX = this.x,
         previousY = this.y,
         previousAngle = this.angle;
@@ -372,8 +373,11 @@ function createBlade(dependencies: BladeDependencies) {
         const translatedCenterY = centerY + (this.y - previousY);
         let nextAngle = previousAngle + spin * dt;
         if (this.state === "returning") {
-          const targetAngle = Math.atan2(this.vy, this.vx) + Math.PI / 2;
-          const delta = Math.atan2(Math.sin(targetAngle - previousAngle), Math.cos(targetAngle - previousAngle));
+          const targetAngle = GameMath.atan2(this.vy, this.vx) + Math.PI / 2;
+          const delta = GameMath.atan2(
+            GameMath.sin(targetAngle - previousAngle),
+            GameMath.cos(targetAngle - previousAngle),
+          );
           nextAngle = previousAngle + delta * clamp(CONFIG.weapons.greatsword.wheelReturnAlign * dt, 0, 1);
         }
         if (this.state === "flying") {
@@ -388,8 +392,8 @@ function createBlade(dependencies: BladeDependencies) {
               const safeCenterX = lerp(centerX, translatedCenterX, safeAmount);
               const safeCenterY = lerp(centerY, translatedCenterY, safeAmount);
               this.angle = previousAngle + spin * dt * safeAmount;
-              this.x = safeCenterX - Math.cos(this.angle) * length * 0.5;
-              this.y = safeCenterY - Math.sin(this.angle) * length * 0.5;
+              this.x = safeCenterX - GameMath.cos(this.angle) * length * 0.5;
+              this.y = safeCenterY - GameMath.sin(this.angle) * length * 0.5;
               this._recomputeTip(dt);
               this.impactVX = this.vx;
               this.impactVY = this.vy;
@@ -403,8 +407,8 @@ function createBlade(dependencies: BladeDependencies) {
           }
         }
         this.angle = nextAngle;
-        this.x = translatedCenterX - Math.cos(this.angle) * length * 0.5;
-        this.y = translatedCenterY - Math.sin(this.angle) * length * 0.5;
+        this.x = translatedCenterX - GameMath.cos(this.angle) * length * 0.5;
+        this.y = translatedCenterY - GameMath.sin(this.angle) * length * 0.5;
         this._recomputeTip(dt);
       }
     }
@@ -417,8 +421,8 @@ function createBlade(dependencies: BladeDependencies) {
       platforms: readonly BladePlatformPort[],
     ): boolean {
       const half = length * 0.5;
-      const cos = Math.cos(angle),
-        sin = Math.sin(angle);
+      const cos = GameMath.cos(angle),
+        sin = GameMath.sin(angle);
       const samples = Math.max(8, Math.ceil(length / 12));
       const pad = 8;
       for (let index = 0; index <= samples; index++) {
@@ -467,16 +471,16 @@ function createBlade(dependencies: BladeDependencies) {
           const distance = len(dx, dy) || 1;
           if (this.slingRadius <= 0) {
             this.slingRadius = clamp(distance, W.minRadius, W.maxRadius);
-            this.slingAngle = Math.atan2(dy, dx);
+            this.slingAngle = GameMath.atan2(dy, dx);
           }
           const aimLength = len(this.aimX, this.aimY);
-          const targetAngle = aimLength > 1 ? Math.atan2(this.aimY, this.aimX) : this.slingAngle;
-          const angleDelta = Math.atan2(
-            Math.sin(targetAngle - this.slingAngle),
-            Math.cos(targetAngle - this.slingAngle),
+          const targetAngle = aimLength > 1 ? GameMath.atan2(this.aimY, this.aimX) : this.slingAngle;
+          const angleDelta = GameMath.atan2(
+            GameMath.sin(targetAngle - this.slingAngle),
+            GameMath.cos(targetAngle - this.slingAngle),
           );
           this.slingAngularVelocity += angleDelta * W.angularAcceleration * dt;
-          this.slingAngularVelocity *= Math.exp(-W.angularDamping * dt);
+          this.slingAngularVelocity *= GameMath.exp(-W.angularDamping * dt);
           this.slingAngularVelocity = clamp(this.slingAngularVelocity, -W.maxAngularSpeed, W.maxAngularSpeed);
           this.slingAngle += this.slingAngularVelocity * dt;
           const aimRadius = clamp(aimLength, W.minRadius, W.maxRadius);
@@ -491,12 +495,12 @@ function createBlade(dependencies: BladeDependencies) {
               W.maxAngularSpeed,
             );
           }
-          const tangentX = -Math.sin(this.slingAngle),
-            tangentY = Math.cos(this.slingAngle);
-          const desiredX = hand.x + Math.cos(this.slingAngle) * this.slingRadius;
-          const desiredY = hand.y + Math.sin(this.slingAngle) * this.slingRadius;
+          const tangentX = -GameMath.sin(this.slingAngle),
+            tangentY = GameMath.cos(this.slingAngle);
+          const desiredX = hand.x + GameMath.cos(this.slingAngle) * this.slingRadius;
+          const desiredY = hand.y + GameMath.sin(this.slingAngle) * this.slingRadius;
           const resistance = this._chainMassResponse(e);
-          const follow = 1 - Math.exp(-W.orbitFollow * resistance * dt);
+          const follow = 1 - GameMath.exp(-W.orbitFollow * resistance * dt);
           const targetVX =
             player.vx + tangentX * this.slingRadius * this.slingAngularVelocity + (desiredX - e.x) * W.orbitSpring;
           const targetVY =
@@ -504,8 +508,8 @@ function createBlade(dependencies: BladeDependencies) {
           e.vx = lerp(e.vx, targetVX, follow);
           e.vy = lerp(e.vy, targetVY, follow);
           if (resistance < 0.6) {
-            const desiredPlayerX = e.x - Math.cos(this.slingAngle) * this.slingRadius;
-            const desiredPlayerY = e.y - Math.sin(this.slingAngle) * this.slingRadius;
+            const desiredPlayerX = e.x - GameMath.cos(this.slingAngle) * this.slingRadius;
+            const desiredPlayerY = e.y - GameMath.sin(this.slingAngle) * this.slingRadius;
             player.vx += clamp((desiredPlayerX - player.x) * W.anchorPull * dt, -W.anchorMaxSpeed, W.anchorMaxSpeed);
             player.vy += clamp((desiredPlayerY - player.y) * W.anchorPull * dt, -W.anchorMaxSpeed, W.anchorMaxSpeed);
           }
@@ -588,8 +592,8 @@ function createBlade(dependencies: BladeDependencies) {
         if (!this._linkInRange(player)) return "toofar";
         const W = CONFIG.weapons.chainblade;
         const direction = Math.sign(this.slingAngularVelocity) || 1;
-        const tangentX = -Math.sin(this.slingAngle) * direction,
-          tangentY = Math.cos(this.slingAngle) * direction;
+        const tangentX = -GameMath.sin(this.slingAngle) * direction,
+          tangentY = GameMath.cos(this.slingAngle) * direction;
         const resistance = this._chainMassResponse(e);
         const knockbackTaken = Math.max(0.01, e.cfg?.knockbackTaken ?? W.knockbackReference);
         const knockbackResponse = clamp(Math.sqrt(knockbackTaken / W.knockbackReference), 0.35, 1.4);
@@ -692,8 +696,8 @@ function createBlade(dependencies: BladeDependencies) {
         this.y = ny;
         g++;
       }
-      this.tipX = this.x + Math.cos(this.angle) * L;
-      this.tipY = this.y + Math.sin(this.angle) * L;
+      this.tipX = this.x + GameMath.cos(this.angle) * L;
+      this.tipY = this.y + GameMath.sin(this.angle) * L;
       return true;
     }
 
@@ -709,8 +713,8 @@ function createBlade(dependencies: BladeDependencies) {
         dirY = this.aimY;
       const am = len(dirX, dirY);
       if (am < 1) {
-        dirX = Math.cos(this.angle);
-        dirY = Math.sin(this.angle);
+        dirX = GameMath.cos(this.angle);
+        dirY = GameMath.sin(this.angle);
       } else {
         dirX /= am;
         dirY /= am;
@@ -718,7 +722,7 @@ function createBlade(dependencies: BladeDependencies) {
       // Wheel Cut preserves the released pose and immediately begins rotating about
       // the blade's center. Snapping a long Greatsword to its travel vector makes the
       // visible weapon jump before the first flight step.
-      if (this.weapon?.id !== "greatsword") this.angle = Math.atan2(dirY, dirX);
+      if (this.weapon?.id !== "greatsword") this.angle = GameMath.atan2(dirY, dirX);
       const channelSpeed = this.channel("throwSpeed");
       const sp = clamp(
         (T.speed + this.tipSpeed * T.speedFromSwing) * channelSpeed,
@@ -781,15 +785,15 @@ function createBlade(dependencies: BladeDependencies) {
     // (the perpendicular component of tip velocity relative to the blade's own axis)
     sliceQuality(): number {
       if (this.tipSpeed < 1) return 0;
-      const perpX = -Math.sin(this.angle),
-        perpY = Math.cos(this.angle);
+      const perpX = -GameMath.sin(this.angle),
+        perpY = GameMath.cos(this.angle);
       return clamp(Math.abs((this.tipVX * perpX + this.tipVY * perpY) / this.tipSpeed), 0, 1);
     }
 
     axialQuality(): number {
       if (this.tipSpeed < 1) return 0;
-      const ax = Math.cos(this.angle),
-        ay = Math.sin(this.angle);
+      const ax = GameMath.cos(this.angle),
+        ay = GameMath.sin(this.angle);
       return clamp(Math.abs((this.tipVX * ax + this.tipVY * ay) / this.tipSpeed), 0, 1);
     }
 
@@ -815,8 +819,8 @@ function createBlade(dependencies: BladeDependencies) {
       if (this.weapon?.id === "chainblade") {
         const headLength = 28;
         return {
-          x1: this.tipX - Math.cos(this.angle) * headLength,
-          y1: this.tipY - Math.sin(this.angle) * headLength,
+          x1: this.tipX - GameMath.cos(this.angle) * headLength,
+          y1: this.tipY - GameMath.sin(this.angle) * headLength,
           x2: this.tipX,
           y2: this.tipY,
           pad: 7,

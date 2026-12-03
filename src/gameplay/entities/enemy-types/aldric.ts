@@ -12,6 +12,7 @@ import type { EnemyBaseConstructor } from "./enemy-base";
 import type { BossRuntime } from "./boss-runtime";
 import type { ThroneFireRuntime } from "./throne-fire";
 import { bossPhaseMarks } from "../../run/boss-definitions";
+import { GameMath } from "../../../domain/geometry";
 
 export function createAldricType(
   dependencies: EnemyDependencies,
@@ -441,7 +442,7 @@ export function createAldricType(
         this.x = lerp(this.verticalStartX, this.verticalTargetX, smooth);
         this.y =
           lerp(this.verticalStartY, this.verticalTargetY, smooth) -
-          (this.state === "royalvault" ? Math.sin(k * Math.PI) * C.vaultArc : Math.sin(k * Math.PI) * 34);
+          (this.state === "royalvault" ? GameMath.sin(k * Math.PI) * C.vaultArc : GameMath.sin(k * Math.PI) * 34);
         if (
           this.state === "ascend" &&
           !this.verticalHitSpent &&
@@ -576,7 +577,7 @@ export function createAldricType(
         const k = 1 - clamp(this.stateT / C.crownfireWindup, 0, 1),
           gy = CONFIG.world.groundY - this.hh;
         this.x = lerp(this.x, CONFIG.view.w / 2, clamp(6 * dt, 0, 1));
-        this.y = gy - Math.sin(k * Math.PI) * 190;
+        this.y = gy - GameMath.sin(k * Math.PI) * 190;
         if (this.stateT <= 0) {
           this.x = CONFIG.view.w / 2;
           this.y = gy;
@@ -584,7 +585,12 @@ export function createAldricType(
           this._shock(projectiles, -1, true);
           for (let i = 0; i < 7; i++) {
             const a = Math.PI + (i / 6) * Math.PI,
-              p = new Projectile(this.x, this.y - 35, Math.cos(a) * C.emberSpeed, Math.sin(a) * C.emberSpeed - 120);
+              p = new Projectile(
+                this.x,
+                this.y - 35,
+                GameMath.cos(a) * C.emberSpeed,
+                GameMath.sin(a) * C.emberSpeed - 120,
+              );
             p.gravity = 520;
             p.dmg = C.emberDmg;
             p.r = 10;
@@ -921,7 +927,7 @@ export function createAldricType(
       }
       if (this.weaponImpactT > 0) {
         this.weaponImpactT = Math.max(0, this.weaponImpactT - dt);
-        wt += Math.sin(this.weaponImpactT * 95) * this.weaponImpactT * 0.32;
+        wt += GameMath.sin(this.weaponImpactT * 95) * this.weaponImpactT * 0.32;
       }
       if (this.weaponBuriedT > 0) this.weaponBuriedT = Math.max(0, this.weaponBuriedT - dt);
       if (this.weaponReclaimT > 0) this.weaponReclaimT = Math.max(0, this.weaponReclaimT - dt);

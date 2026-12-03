@@ -6,6 +6,7 @@ import type {
 } from "./environment-contracts";
 import type { TearGameplayEventPort } from "../runtime/gameplay-events";
 import { publishEnvironmentEvent } from "./environment-events";
+import { GameMath } from "../../domain/geometry";
 
 export interface EnvironmentFieldTransition {
   readonly previousState: EnvironmentObjectState;
@@ -25,7 +26,7 @@ function finite(value: number): boolean {
 function insideGeometry(geometry: EnvironmentGeometry, x: number, y: number): boolean {
   if (!finite(x) || !finite(y)) return false;
   if (geometry.radius !== undefined) {
-    return Math.hypot(x - geometry.x, y - geometry.y) <= geometry.radius;
+    return GameMath.hypot(x - geometry.x, y - geometry.y) <= geometry.radius;
   }
   return (
     x >= geometry.x && x <= geometry.x + (geometry.w ?? 0) && y >= geometry.y && y <= geometry.y + (geometry.h ?? 0)

@@ -3,6 +3,7 @@ import type { EnvironmentCombatObjectState } from "./environment-contracts";
 import { environmentObjectDefinition } from "./environment-definitions";
 import type { EnvironmentFeatureContext } from "./environment-feature-ports";
 import { rootLinkGeometry } from "../entities/rootbinder-runtime";
+import { GameMath } from "../../domain/geometry";
 
 /**
  * The root snare: a planted enemy marks the ground where the player stands, the mark closes, and roots come
@@ -257,7 +258,7 @@ export class RootSnares {
     for (const source of sources) {
       const player = source.player;
       if (!source.planted || !source.snareReady || player === undefined || !player.alive || !player.onGround) continue;
-      if (Math.hypot(player.x - source.x, player.y - source.y) > ROOT_SNARE_RULES.reach) continue;
+      if (GameMath.hypot(player.x - source.x, player.y - source.y) > ROOT_SNARE_RULES.reach) continue;
       const snare = createRootSnare({
         id: `${source.id}:snare:t${String(tick)}`,
         ownerId: source.id,

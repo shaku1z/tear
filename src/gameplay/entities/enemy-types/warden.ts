@@ -11,6 +11,7 @@ import type {
 import type { EnemyBaseConstructor } from "./enemy-base";
 import type { BossRuntime } from "./boss-runtime";
 import { bossPhaseMarks } from "../../run/boss-definitions";
+import { GameMath } from "../../../domain/geometry";
 
 /** UNCHAINED: how long the staff is raised before the slam that starts the lockdown. */
 const PHASE_SLAM_WIND = 0.3;
@@ -367,7 +368,7 @@ export function createWardenType(
           const z = this.searchlights[i];
           if (!z) continue;
           z.x = clamp(
-            CONFIG.view.w * 0.5 + Math.sin(this.aliveT * (0.48 + i * 0.07) + (z.phase ?? 0)) * CONFIG.view.w * 0.34,
+            CONFIG.view.w * 0.5 + GameMath.sin(this.aliveT * (0.48 + i * 0.07) + (z.phase ?? 0)) * CONFIG.view.w * 0.34,
             z.w / 2,
             CONFIG.view.w - z.w / 2,
           );

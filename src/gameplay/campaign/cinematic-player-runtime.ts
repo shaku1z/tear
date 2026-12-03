@@ -1,3 +1,5 @@
+import { GameMath } from "../../domain/geometry";
+
 export type CinematicPlayerMode = string;
 
 export interface CinematicRuntimePlayer {
@@ -64,17 +66,17 @@ export interface CinematicPlayerRuntimeOptions {
 export function stepCinematicPlayer(options: CinematicPlayerRuntimeOptions): void {
   const { player, mode, dt } = options;
   if (mode === "locked") {
-    player.vx *= Math.exp(-10 * dt);
+    player.vx *= GameMath.exp(-10 * dt);
     player.vy = 0;
   } else if (mode === "float") {
     player.onGround = false;
-    player.vx *= Math.exp(-5 * dt);
+    player.vx *= GameMath.exp(-5 * dt);
     player.vy = options.lerp(player.vy, options.descentLiftVelocity, options.clamp(3.5 * dt, 0, 1));
     player.x = options.clamp(player.x + player.vx * dt, player.hw, options.viewportWidth - player.hw);
     player.y = Math.max(player.hh + 50, player.y + player.vy * dt);
   } else if (mode === "landing" || mode === "finalLanding") {
     const priorBottom = player.y + player.hh;
-    player.vx *= Math.exp(-7 * dt);
+    player.vx *= GameMath.exp(-7 * dt);
     player.x = options.clamp(player.x + player.vx * dt, player.hw, options.viewportWidth - player.hw);
     player.vy = Math.min(options.maxFall, player.vy + options.gravity * dt);
     player.y += player.vy * dt;

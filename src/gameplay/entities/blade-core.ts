@@ -10,6 +10,7 @@ import type {
   BladeChannels,
   GameConfig,
 } from "./blade-contracts";
+import { GameMath } from "../../domain/geometry";
 
 export function createBladeCore(dependencies: BladeDependencies) {
   const { CONFIG, Input, clamp, len, lerp, lerpAngle } = dependencies;
@@ -269,9 +270,9 @@ export function createBladeCore(dependencies: BladeDependencies) {
       this.vy = 0;
       const outX = this.x - hand.x,
         outY = this.y - hand.y;
-      this.angle = len(outX, outY) > 8 ? Math.atan2(outY, outX) : Math.atan2(this.aimY, this.aimX);
-      this.tipX = this.x + Math.cos(this.angle) * this.curLength;
-      this.tipY = this.y + Math.sin(this.angle) * this.curLength;
+      this.angle = len(outX, outY) > 8 ? GameMath.atan2(outY, outX) : GameMath.atan2(this.aimY, this.aimX);
+      this.tipX = this.x + GameMath.cos(this.angle) * this.curLength;
+      this.tipY = this.y + GameMath.sin(this.angle) * this.curLength;
       this.prevTipX = this.tipX;
       this.prevTipY = this.tipY;
       this.tipVX = 0;
@@ -310,8 +311,8 @@ export function createBladeCore(dependencies: BladeDependencies) {
       const L = this.curLength;
       this.prevTipX = this.tipX;
       this.prevTipY = this.tipY;
-      this.tipX = this.x + Math.cos(this.angle) * L;
-      this.tipY = this.y + Math.sin(this.angle) * L;
+      this.tipX = this.x + GameMath.cos(this.angle) * L;
+      this.tipY = this.y + GameMath.sin(this.angle) * L;
       this.tipVX = (this.tipX - this.prevTipX) / dt;
       this.tipVY = (this.tipY - this.prevTipY) / dt;
       this.tipSpeed = len(this.tipVX, this.tipVY);
@@ -398,13 +399,13 @@ export function createBladeCore(dependencies: BladeDependencies) {
         dy = ty - hand.y;
       const d = len(dx, dy);
       if (d < 1) {
-        dx = Math.cos(this.angle);
-        dy = Math.sin(this.angle);
+        dx = GameMath.cos(this.angle);
+        dy = GameMath.sin(this.angle);
       } else {
         dx /= d;
         dy /= d;
       }
-      this.angle = Math.atan2(dy, dx);
+      this.angle = GameMath.atan2(dy, dx);
       this.x = tx - dx * this.curLength;
       this.y = ty - dy * this.curLength;
     }
@@ -439,7 +440,7 @@ export function createBladeCore(dependencies: BladeDependencies) {
 
       this.vx += ax * dt;
       this.vy += ay * dt;
-      const damp = Math.exp(-B.damping * dt);
+      const damp = GameMath.exp(-B.damping * dt);
       this.vx *= damp;
       this.vy *= damp;
 
@@ -468,9 +469,9 @@ export function createBladeCore(dependencies: BladeDependencies) {
       const hhx = this.x - hand.x,
         hhy = this.y - hand.y;
       const hd = len(hhx, hhy);
-      let aimAngle = hd > 8 ? Math.atan2(hhy, hhx) : Math.atan2(this.aimY, this.aimX);
+      let aimAngle = hd > 8 ? GameMath.atan2(hhy, hhx) : GameMath.atan2(this.aimY, this.aimX);
       if (sp > 40) {
-        const velAngle = Math.atan2(this.vy, this.vx);
+        const velAngle = GameMath.atan2(this.vy, this.vx);
         const lead = clamp(sp / B.leadSpeedRef, 0, 1) * B.leadAmount;
         aimAngle = lerpAngle(aimAngle, velAngle, lead);
       }

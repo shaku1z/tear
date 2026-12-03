@@ -2,6 +2,7 @@ import type { EnemyDependencies, EnemyPlatform, EnemyPlayerPort, EnemyProjectile
 import type { EnemyBaseConstructor } from "./enemy-base";
 import type { BossRuntime } from "./boss-runtime";
 import { bossPhaseMarks } from "../../run/boss-definitions";
+import { GameMath } from "../../../domain/geometry";
 
 export function createEchoEnemyTypes(
   dependencies: EnemyDependencies,
@@ -333,7 +334,11 @@ export function createEchoEnemyTypes(
         this.passCd -= dt;
         this.vx = lerp(this.vx, -C.scrollSpeed * 0.42, clamp(1.6 * dt, 0, 1));
         this.vy += CONFIG.world.gravity * 0.22 * dt;
-        this.vy = lerp(this.vy, (this.baseY + Math.sin(this.aliveT * 2.2) * 55 - this.y) * 2.1, clamp(1.3 * dt, 0, 1));
+        this.vy = lerp(
+          this.vy,
+          (this.baseY + GameMath.sin(this.aliveT * 2.2) * 55 - this.y) * 2.1,
+          clamp(1.3 * dt, 0, 1),
+        );
         this.x += this.vx * dt;
         this.y += this.vy * dt;
         if (this.passCd <= 0 && player.voidLane === this.voidLane && player.voidTransferT <= 0) {

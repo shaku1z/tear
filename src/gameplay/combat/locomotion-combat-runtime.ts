@@ -1,3 +1,5 @@
+import { GameMath } from "../../domain/geometry";
+
 export interface LocomotionEnemy {
   x: number;
   y: number;
@@ -88,7 +90,7 @@ export function stepLocomotionCombat(options: LocomotionOptions): void {
       if (options.concussiveStun && !enemy.isBoss) enemy.stun = Math.max(enemy.stun, 0.5);
       const dx = enemy.x - player.x,
         dy = enemy.y - player.y,
-        magnitude = Math.hypot(dx, dy),
+        magnitude = GameMath.hypot(dx, dy),
         divisor = magnitude === 0 ? 1 : magnitude;
       enemy.vx += ((dx / divisor) * 520) / enemy.weight;
       enemy.vy += ((dy / divisor) * 300) / enemy.weight - 110;

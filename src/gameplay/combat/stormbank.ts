@@ -1,3 +1,5 @@
+import { GameMath } from "../../domain/geometry";
+
 export interface StormEcho {
   x: number;
   y: number;
@@ -42,7 +44,7 @@ export interface StormbankDischarge<TTarget extends StormbankTarget> {
   readonly label: string;
 }
 
-const distance = (ax: number, ay: number, bx: number, by: number): number => Math.hypot(ax - bx, ay - by);
+const distance = (ax: number, ay: number, bx: number, by: number): number => GameMath.hypot(ax - bx, ay - by);
 
 export function dischargeStormbank<TTarget extends StormbankTarget>(
   state: StormbankState,

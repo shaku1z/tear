@@ -1,5 +1,6 @@
 import { bossKillStat } from "../../domain/progress-facts";
 import { cleanupBossEncounterActors } from "../run/boss-encounter";
+import { GameMath } from "../../domain/geometry";
 
 export interface KillEnemy {
   readonly x: number;
@@ -156,7 +157,11 @@ function spreadDeathStatuses(options: KillRuntimeOptions): void {
   if ((run.mods.sever ?? 0) >= 3 && enemy.severT > 0 && !run.mods.severPulseLock) {
     run.mods.severPulseLock = true;
     for (const other of options.enemies) {
-      if (other === enemy || other.dead || Math.hypot(other.x - enemy.x, other.y - enemy.y) > options.severPulseRadius)
+      if (
+        other === enemy ||
+        other.dead ||
+        GameMath.hypot(other.x - enemy.x, other.y - enemy.y) > options.severPulseRadius
+      )
         continue;
       options.applySever(other, other.severT > 0 ? Math.max(1, other.severTier) : 1);
     }
@@ -165,13 +170,14 @@ function spreadDeathStatuses(options: KillRuntimeOptions): void {
   }
   if (run.mods.bleedNova && enemy.bleedStacks > 0) {
     for (const other of options.enemies)
-      if (other !== enemy && !other.dead && Math.hypot(other.x - enemy.x, other.y - enemy.y) < 150)
+      if (other !== enemy && !other.dead && GameMath.hypot(other.x - enemy.x, other.y - enemy.y) < 150)
         other.applyBleed?.(3);
     options.ring(enemy.x, enemy.y, 12, options.colors.charger);
   }
   if (run.mods.cinderNova && enemy.burnT > 0) {
     for (const other of options.enemies)
-      if (other !== enemy && !other.dead && Math.hypot(other.x - enemy.x, other.y - enemy.y) < 150) other.applyBurn?.();
+      if (other !== enemy && !other.dead && GameMath.hypot(other.x - enemy.x, other.y - enemy.y) < 150)
+        other.applyBurn?.();
     options.ring(enemy.x, enemy.y, 12, options.colors.slam);
   }
 }

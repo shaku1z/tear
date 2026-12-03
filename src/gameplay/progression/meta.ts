@@ -7,6 +7,7 @@ import {
 } from "../../domain/reward-receipts";
 import { asRecord } from "../../domain/records";
 import type { SaveProblemReporter } from "../../domain/save-problems";
+import { GameMath } from "../../domain/geometry";
 /** The key the coins and upgrades are stored under. */
 export const META_STORE_KEY = "tear_meta";
 export const META_RANK_LIMITS = Object.freeze({
@@ -228,10 +229,10 @@ export function createMetaShop<Upgrade extends UpgradeDefinition, ApplyContext e
       maxLevel: META_RANK_LIMITS.sharp,
       cat: "blade",
       glyph: "⚔",
-      now: (level) => `+${String(Math.round((1.06 ** level - 1) * 100))}% dmg`,
+      now: (level) => `+${String(Math.round((GameMath.powInt(1.06, level) - 1) * 100))}% dmg`,
       apply: (level) => {
-        config.blade.damageScale *= 1.06 ** level;
-        config.blade.maxDamage = Math.round(config.blade.maxDamage * 1.05 ** level);
+        config.blade.damageScale *= GameMath.powInt(1.06, level);
+        config.blade.maxDamage = Math.round(config.blade.maxDamage * GameMath.powInt(1.05, level));
       },
     },
     {
@@ -242,9 +243,9 @@ export function createMetaShop<Upgrade extends UpgradeDefinition, ApplyContext e
       maxLevel: META_RANK_LIMITS.swift,
       cat: "tempo",
       glyph: "≫",
-      now: (level) => `+${String(Math.round((1.04 ** level - 1) * 100))}% speed`,
+      now: (level) => `+${String(Math.round((GameMath.powInt(1.04, level) - 1) * 100))}% speed`,
       apply: (level) => {
-        config.player.moveSpeed *= 1.04 ** level;
+        config.player.moveSpeed *= GameMath.powInt(1.04, level);
       },
     },
     {
@@ -255,9 +256,9 @@ export function createMetaShop<Upgrade extends UpgradeDefinition, ApplyContext e
       maxLevel: META_RANK_LIMITS.recovery,
       cat: "tempo",
       glyph: "↯",
-      now: (level) => `−${String(Math.round((1 - 0.94 ** level) * 100))}% dash cd`,
+      now: (level) => `−${String(Math.round((1 - GameMath.powInt(0.94, level)) * 100))}% dash cd`,
       apply: (level) => {
-        config.dash.cooldown *= 0.94 ** level;
+        config.dash.cooldown *= GameMath.powInt(0.94, level);
       },
     },
     {
@@ -311,10 +312,10 @@ export function createMetaShop<Upgrade extends UpgradeDefinition, ApplyContext e
       maxLevel: META_RANK_LIMITS.throwarm,
       cat: "blade",
       glyph: "➹",
-      now: (level) => `+${String(Math.round((1.08 ** level - 1) * 100))}% throw dmg`,
+      now: (level) => `+${String(Math.round((GameMath.powInt(1.08, level) - 1) * 100))}% throw dmg`,
       apply: (level) => {
-        config.blade.throw.damage *= 1.08 ** level;
-        config.blade.throw.damageFromSpeed *= 1.08 ** level;
+        config.blade.throw.damage *= GameMath.powInt(1.08, level);
+        config.blade.throw.damageFromSpeed *= GameMath.powInt(1.08, level);
       },
     },
     {
@@ -325,9 +326,9 @@ export function createMetaShop<Upgrade extends UpgradeDefinition, ApplyContext e
       maxLevel: META_RANK_LIMITS.thickskin,
       cat: "vit",
       glyph: "▣",
-      now: (level) => `−${String(Math.round((1 - 0.96 ** level) * 100))}% dmg taken`,
+      now: (level) => `−${String(Math.round((1 - GameMath.powInt(0.96, level)) * 100))}% dmg taken`,
       apply: (level) => {
-        config.player.dmgTakenMult *= 0.96 ** level;
+        config.player.dmgTakenMult *= GameMath.powInt(0.96, level);
       },
     },
     {
@@ -392,9 +393,9 @@ export function createMetaShop<Upgrade extends UpgradeDefinition, ApplyContext e
       maxLevel: META_RANK_LIMITS.momentum,
       cat: "tempo",
       glyph: "↠",
-      now: (level) => `+${String(Math.round((1.06 ** level - 1) * 100))}% dash carry`,
+      now: (level) => `+${String(Math.round((GameMath.powInt(1.06, level) - 1) * 100))}% dash carry`,
       apply: (level, { player }) => {
-        player.dashMomentumMult *= 1.06 ** level;
+        player.dashMomentumMult *= GameMath.powInt(1.06, level);
       },
     },
     {
@@ -405,9 +406,9 @@ export function createMetaShop<Upgrade extends UpgradeDefinition, ApplyContext e
       maxLevel: META_RANK_LIMITS.aerialbracing,
       cat: "vit",
       glyph: "△",
-      now: (level) => `−${String(Math.round((1 - 0.97 ** level) * 100))}% air damage`,
+      now: (level) => `−${String(Math.round((1 - GameMath.powInt(0.97, level)) * 100))}% air damage`,
       apply: (level, { player }) => {
-        player.airborneDmgMult *= 0.97 ** level;
+        player.airborneDmgMult *= GameMath.powInt(0.97, level);
       },
     },
     {
@@ -418,9 +419,9 @@ export function createMetaShop<Upgrade extends UpgradeDefinition, ApplyContext e
       maxLevel: META_RANK_LIMITS.slinggrip,
       cat: "blade",
       glyph: "➶",
-      now: (level) => `−${String(Math.round((1 - 0.96 ** level) * 100))}% release recovery`,
+      now: (level) => `−${String(Math.round((1 - GameMath.powInt(0.96, level)) * 100))}% release recovery`,
       apply: (level, { blade }) => {
-        blade.throwCooldownMult *= 0.96 ** level;
+        blade.throwCooldownMult *= GameMath.powInt(0.96, level);
       },
     },
     {
@@ -444,9 +445,9 @@ export function createMetaShop<Upgrade extends UpgradeDefinition, ApplyContext e
       maxLevel: META_RANK_LIMITS.hazardboots,
       cat: "vit",
       glyph: "▱",
-      now: (level) => `−${String(Math.round((1 - 0.94 ** level) * 100))}% hazard damage`,
+      now: (level) => `−${String(Math.round((1 - GameMath.powInt(0.94, level)) * 100))}% hazard damage`,
       apply: (level, { player }) => {
-        player.hazardDmgMult *= 0.94 ** level;
+        player.hazardDmgMult *= GameMath.powInt(0.94, level);
       },
     },
     {

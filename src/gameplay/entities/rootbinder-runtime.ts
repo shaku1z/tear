@@ -1,5 +1,6 @@
 import type { EnvironmentCombatObjectState } from "../environment/environment-contracts";
 import { environmentObjectDefinition } from "../environment/environment-definitions";
+import { GameMath } from "../../domain/geometry";
 
 /**
  * The Rootbinder: a support that walks away from the player, plants itself and roots allies in reach. A
@@ -150,7 +151,7 @@ export function chooseRootTargets(
   if (free <= 0) return [];
   return allies
     .filter((ally) => ally.rootable && !held.has(ally.id))
-    .map((ally) => ({ ally, distance: Math.hypot(ally.x - source.x, ally.y - source.y) }))
+    .map((ally) => ({ ally, distance: GameMath.hypot(ally.x - source.x, ally.y - source.y) }))
     .filter((entry) => entry.distance <= ROOTBINDER_RULES.linkReach)
     .sort((a, b) => a.distance - b.distance || (a.ally.id < b.ally.id ? -1 : 1))
     .slice(0, free)

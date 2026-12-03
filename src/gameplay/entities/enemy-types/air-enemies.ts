@@ -7,6 +7,7 @@ import type {
 } from "../enemy-contracts";
 import type { ProjectileEntity } from "../projectile";
 import type { EnemyBaseConstructor } from "./enemy-base";
+import { GameMath } from "../../../domain/geometry";
 
 export function createAirEnemyTypes(dependencies: EnemyDependencies, Enemy: EnemyBaseConstructor) {
   const { CONFIG, FX, GAME_RANDOM, Projectile, SFX, clamp, len, lerp } = dependencies;
@@ -300,7 +301,7 @@ export function createAirEnemyTypes(dependencies: EnemyDependencies, Enemy: Enem
       for (const burst of this.hailBursts.splice(0)) {
         for (let index = 0; index < 6; index += 1) {
           const angle = (index / 6) * Math.PI * 2;
-          const shard = new Projectile(burst.x, burst.y, Math.cos(angle) * 340, Math.sin(angle) * 340 - 80);
+          const shard = new Projectile(burst.x, burst.y, GameMath.cos(angle) * 340, GameMath.sin(angle) * 340 - 80);
           this.ownProjectile(shard);
           shard.r = 5;
           shard.dmg = CONFIG.proj.dmg * 0.38;

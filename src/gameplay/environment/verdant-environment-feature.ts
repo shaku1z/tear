@@ -31,6 +31,7 @@ import { advanceRootCage, installRootCage, isRootCageState, type RootCagePlaceme
 import { createRootboundRegrowthConnections, type RootboundRegrowthState } from "./regrowth-link";
 import { publishEnvironmentEvent } from "./environment-events";
 import type { EnvironmentCombatObjectState } from "./environment-contracts";
+import { GameMath } from "../../domain/geometry";
 
 /** Verdant-only environment behavior, late-bound behind the neutral kernel port. */
 export class VerdantEnvironmentFeature implements EnvironmentFeature {
@@ -278,7 +279,7 @@ export class VerdantEnvironmentFeature implements EnvironmentFeature {
         const held =
           planted &&
           ally?.rootable === true &&
-          Math.hypot(ally.x - actor.x, ally.y - actor.y) <= ROOTBINDER_RULES.linkMaxLength;
+          GameMath.hypot(ally.x - actor.x, ally.y - actor.y) <= ROOTBINDER_RULES.linkMaxLength;
         if (!held) {
           environment.cleanupCombatObject(id, "natural-expiry", tick);
           continue;
