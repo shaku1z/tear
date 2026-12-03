@@ -5,24 +5,24 @@ import { describe, expect, it } from "vitest";
 const root = resolve(import.meta.dirname, "..", "..");
 const readJson = (relativePath: string): unknown => JSON.parse(readFileSync(resolve(root, relativePath), "utf8"));
 
-describe("C40 Sword Reversal/Threadcut/catch seek evidence registry", () => {
+describe("C40 Sword Reversal/Threadcut evidence registry", () => {
   it("names the narrow non-certifying browser proof", () => {
     const catalog = readJson("src/tearbench/canonical-scenarios.json") as readonly Record<string, unknown>[];
-    expect(catalog.find((entry) => entry.id === "sword-reversal-threadcut-catch-seek")).toMatchObject({
+    expect(catalog.find((entry) => entry.id === "sword-reversal-threadcut")).toMatchObject({
       maxTicks: 720,
       testFiles: ["tests/unit/c40-sword-evidence-registry.test.ts"],
       evidence: {
-        command: "pnpm build:test:standalone && node tests/browser-c40-sword-crosscut-ghost-seek.js",
+        command: "pnpm build:test:standalone && node tests/browser-replay-matches-live.js",
         executionClass: "engineering",
         certification: "non-certifying",
       },
     });
   });
-  it("routes only Sword transport and V3 seek proof without fabricated graveyard coverage", () => {
+  it("routes only Sword transport and replay-matches-live proof", () => {
     const routes = readJson("src/tearbench/evidence-routes.json") as readonly Record<string, unknown>[];
     expect(routes.find((entry) => entry.id === "sword-reversal-threadcut-replay")).toMatchObject({
-      scenarios: ["sword-reversal-threadcut-catch-seek"],
-      journeyCheckpoint: "sword-reversal-threadcut-catch-seek-engineering-proof",
+      scenarios: ["sword-reversal-threadcut"],
+      journeyCheckpoint: "sword-reversal-threadcut-engineering-proof",
       baseComparison: "not-run-by-this-scenario",
       interactionMatrices: ["browser"],
     });

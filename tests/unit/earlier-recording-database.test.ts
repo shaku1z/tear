@@ -7,6 +7,7 @@
 import { describe, expect, it } from "vitest";
 
 import { EARLIER_DATABASE, earlierRecordingDatabase } from "../../src/app/replay/earlier-recording-database";
+import { REPLAY_RECORD_DATABASE } from "../../src/replay/record-store";
 import { fakeIndexedDb, type FakeIndexedDbOptions, type FakeStores } from "../support/fake-indexed-db";
 
 const kept = (): FakeStores => ({
@@ -65,6 +66,25 @@ describe("the earlier recordings' database", () => {
     await expect(earlier.remove()).resolves.toBe(removed);
     expect(calls.deleted).toEqual([EARLIER_DATABASE]);
     expect(databases.has(EARLIER_DATABASE)).toBe(!removed);
+  });
+
+  it("deletes only the earlier database: the replay records survive, and deleting again changes nothing", async () => {
+    // Plan decision 3: the earlier database goes on CONTINUE, after DOWNLOAD ALL; the records are kept.
+    const records: FakeStores = { records: new Map<string, unknown>([["index", "[]"], ["r1", "gzip"]]) };
+    const databases = new Map<string, FakeStores>([
+      [EARLIER_DATABASE, kept()],
+      [REPLAY_RECORD_DATABASE, records],
+    ]);
+    const { factory, calls } = fakeIndexedDb(databases);
+    const earlier = earlierRecordingDatabase(factory);
+    await expect(earlier.remove()).resolves.toBe(true);
+    await expect(earlier.remove()).resolves.toBe(true);
+    expect(calls.deleted).toEqual([EARLIER_DATABASE, EARLIER_DATABASE]);
+    expect([...databases.keys()]).toEqual([REPLAY_RECORD_DATABASE]);
+    expect(databases.get(REPLAY_RECORD_DATABASE)).toBe(records);
+    expect([...records.records.keys()]).toEqual(["index", "r1"]);
+    await expect(earlier.count()).resolves.toBe(0);
+    expect(calls.created).toEqual([]);
   });
 
   it("holds nothing where the browser has no IndexedDB", async () => {

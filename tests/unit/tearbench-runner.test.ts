@@ -172,23 +172,23 @@ describe("TearBench engineering runner", () => {
     const registry = createCanonicalScenarioRegistry();
     expect(registry.list()).toHaveLength(CANONICAL_ENGINEERING_SCENARIOS.length);
     expect(registry.get("projectile-parry-basic").tags).toContain("parry");
-    expect(registry.get("source-void-low-hp-rescue-seek").tags).toEqual(
-      expect.arrayContaining(["source", "void", "hazard", "rescue", "seek"]),
+    expect(registry.get("source-void-low-hp-rescue").tags).toEqual(
+      expect.arrayContaining(["source", "void", "hazard", "rescue", "one-hit"]),
     );
-    expect(registry.get("chainblade-hook-sling-catch-seek").tags).toEqual(
-      expect.arrayContaining(["chainblade", "hook", "sling", "catch", "seek"]),
+    expect(registry.get("chainblade-hook-sling").tags).toEqual(
+      expect.arrayContaining(["chainblade", "hook", "sling", "catch", "replay"]),
     );
-    expect(registry.get("hammer-meteor-terrain-catch-seek").tags).toEqual(
-      expect.arrayContaining(["hammer", "meteor", "terrain", "catch", "seek"]),
+    expect(registry.get("hammer-meteor-terrain").tags).toEqual(
+      expect.arrayContaining(["hammer", "meteor", "terrain", "catch", "replay"]),
     );
-    expect(registry.get("greatsword-wheelcut-catch-seek").tags).toEqual(
-      expect.arrayContaining(["greatsword", "wheelcut", "catch", "seek"]),
+    expect(registry.get("greatsword-wheelcut").tags).toEqual(
+      expect.arrayContaining(["greatsword", "wheelcut", "catch", "replay"]),
     );
-    expect(registry.get("riftlock-loose-cannon-catch-seek").tags).toEqual(
-      expect.arrayContaining(["riftlock", "capture", "backblast", "catch", "seek"]),
+    expect(registry.get("riftlock-loose-cannon").tags).toEqual(
+      expect.arrayContaining(["riftlock", "capture", "backblast", "catch", "replay"]),
     );
-    expect(registry.get("sword-reversal-threadcut-catch-seek").tags).toEqual(
-      expect.arrayContaining(["sword", "reversal", "threadcut", "catch", "seek"]),
+    expect(registry.get("sword-reversal-threadcut").tags).toEqual(
+      expect.arrayContaining(["sword", "reversal", "threadcut", "catch", "replay"]),
     );
     const firstScenario = registry.get(CANONICAL_ENGINEERING_SCENARIOS[0]?.id ?? "");
     expect(() => {
@@ -207,7 +207,7 @@ describe("TearBench engineering runner", () => {
       const scenario = CANONICAL_ENGINEERING_SCENARIOS.find((entry) => entry.id.startsWith(`${weapon}-`));
       expect(scenario?.start.weapon, weapon).toBe(weapon);
     }
-    expect(registry.get("source-void-low-hp-rescue-seek").start).toMatchObject({
+    expect(registry.get("source-void-low-hp-rescue").start).toMatchObject({
       mode: "bossonly",
       boss: "source",
       weapon: "sword",

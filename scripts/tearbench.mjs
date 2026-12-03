@@ -279,6 +279,15 @@ function currentStageBossPairs() {
   return Object.freeze(pairs);
 }
 
+const REPLAY_MATCHES_LIVE = "tests/browser-replay-matches-live.js";
+
+/** The weapons the shared live-to-replay proof plays: its `WEAPONS` list, as written in its source. */
+function replayMatchesLiveWeapons(source) {
+  const listed = /const WEAPONS = Object\.freeze\(\[([^\]]*)\]\)/u.exec(source)?.[1];
+  if (listed === undefined) throw new TypeError(`${REPLAY_MATCHES_LIVE} has no inspectable WEAPONS list`);
+  return [...listed.matchAll(/"([a-z]+)"/gu)].map((match) => match[1]);
+}
+
 function sharedBossProofIds(source) {
   if (
     !source.includes('require("../src/tearbench/canonical-scenarios.json")') ||
@@ -572,6 +581,14 @@ function validateScenarioMetadata(scenario) {
   if (subject.kind === "boss" && relative(root, proof.file).replaceAll("\\", "/") === "tests/browser-boss-parity.js") {
     if (!sharedBossProofIds(source).includes(subject.id)) {
       throw new RangeError(`scenario ${scenario.id} shared boss evidence does not execute ${subject.id}`);
+    }
+    return;
+  }
+  // The shared live-to-replay proof plays each weapon from its own Endless start; the scenario's start is
+  // proved by its headless backend.
+  if (subject.kind === "weapon" && relative(root, proof.file).replaceAll("\\", "/") === REPLAY_MATCHES_LIVE) {
+    if (!replayMatchesLiveWeapons(source).includes(subject.id)) {
+      throw new RangeError(`scenario ${scenario.id} shared replay evidence does not play ${subject.id}`);
     }
     return;
   }
@@ -1136,15 +1153,14 @@ function currentWeaponParityPlan(routes, scenarioIds) {
     );
     const source = browser === undefined ? "" : readFileSync(browser.file, "utf8");
     const browserPath = browser === undefined ? "" : relative(root, browser.file).replaceAll("\\", "/");
-    const expectedProof = new RegExp(`^tests/browser-c40-${weapon}-[A-Za-z0-9._-]+-ghost-seek\\.js$`, "u");
+    // The live-to-replay proof: a recorded run of the weapon replays frame for frame (replay overhaul 7c-3).
     if (
       browser === undefined ||
-      !expectedProof.test(browserPath) ||
-      !source.includes(".seek(") ||
-      !source.includes('entry.value.kind === "authoritative-hash"') ||
-      !/assert\.equal\(\s*seeks\[0\]\.semanticHash\s*,\s*receipt\.value\.stateHash\s*,/u.test(source)
+      browserPath !== REPLAY_MATCHES_LIVE ||
+      !replayMatchesLiveWeapons(source).includes(weapon) ||
+      !/assert\.deepEqual\(\s*failures\s*,\s*\[\]\s*,/u.test(source)
     ) {
-      throw new TypeError(`active weapon ${weapon} requires a source-bound live-to-detached browser proof`);
+      throw new TypeError(`active weapon ${weapon} requires the live-to-replay frame proof for its weapon`);
     }
     return scenario.id;
   });

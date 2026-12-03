@@ -370,7 +370,7 @@ test("current weapon parity rejects a unit-only downgrade or unsupported detache
   });
   const downgraded = rejected(["src/gameplay/weapon-selection.ts"], { catalog: unitOnly });
   assert.notEqual(downgraded.status, 0);
-  assert.match(`${downgraded.stderr}\n${downgraded.stdout}`, /requires a source-bound live-to-detached browser proof/u);
+  assert.match(`${downgraded.stderr}\n${downgraded.stdout}`, /requires the live-to-replay frame proof for its weapon/u);
 
   const liveOnly = mutatedCatalog("live-only-weapon-parity", (entries) => {
     entries.find((entry) => entry.subject?.id === "hammer").backends = ["live"];
@@ -505,7 +505,7 @@ test("boss, stage, progression, event, and player owners receive current mapped 
   }
   const event = select(["src/gameplay/runtime/gameplay-events.ts"]);
   assert.ok(event.routes.includes("current-event-runtime"));
-  assert.ok(event.scenarios.includes("source-void-low-hp-rescue-seek"));
+  assert.ok(event.scenarios.includes("source-void-low-hp-rescue"));
   assert.ok(event.authorityCommands.includes("pnpm exec vitest run tests/unit/gameplay-causal-events.test.ts"));
   for (const file of [
     "src/agents/live-watch-agent-host.ts",
@@ -537,7 +537,7 @@ test("published stages select exactly six live boss encounters without preview l
     "aldric-crimson-fields-live-encounter",
     "rootbound-verdant-sanctum-live-encounter",
     "echo-voidspire-live-encounter",
-    "source-void-low-hp-rescue-seek",
+    "source-void-low-hp-rescue",
   ]) {
     assert.ok(selection.scenarios.includes(id), id);
   }
@@ -641,16 +641,16 @@ test("published music changes select the existing audio lifecycle route", () => 
 test("unclassified shared runtime conservatively retains current weapon coverage", () => {
   const selection = select(["src/simulation/new-runtime-boundary.ts"]);
   assert.deepEqual(selection.routes, ["shared-runtime"]);
-  assert.ok(selection.scenarios.includes("sword-reversal-threadcut-catch-seek"));
-  assert.ok(selection.scenarios.includes("riftlock-loose-cannon-catch-seek"));
+  assert.ok(selection.scenarios.includes("sword-reversal-threadcut"));
+  assert.ok(selection.scenarios.includes("riftlock-loose-cannon"));
 });
 
 test("mixed mapped and unmapped changes retain conservative shared-runtime evidence", () => {
   const selection = select(["src/gameplay/weapon-selection.ts", "src/unmapped/new-runtime-boundary.ts"]);
   assert.ok(selection.routes.includes("current-game-authority"));
   assert.ok(selection.routes.includes("shared-runtime"));
-  assert.ok(selection.scenarios.includes("sword-reversal-threadcut-catch-seek"));
-  assert.ok(selection.scenarios.includes("riftlock-loose-cannon-catch-seek"));
+  assert.ok(selection.scenarios.includes("sword-reversal-threadcut"));
+  assert.ok(selection.scenarios.includes("riftlock-loose-cannon"));
 });
 
 test("documentation plus an unmapped change cannot masquerade as documentation-only", () => {
@@ -704,9 +704,9 @@ test("retired weapon-mechanic terminology fails when the current production iden
 
 test("catalog starts cannot drift from the executable current browser proof", () => {
   const catalog = mutatedCatalog("stale-browser-start", (entries) => {
-    entries.find((entry) => entry.subject?.id === "sword").start.mode = "campaign";
+    entries.find((entry) => entry.id === "source-void-low-hp-rescue").start.difficulty = "hard";
   });
-  const result = rejected(["src/gameplay/weapon-selection.ts"], { catalog });
+  const result = rejected(["src/app/run/source-void-controller.ts"], { catalog });
   assert.notEqual(result.status, 0);
   assert.match(`${result.stderr}\n${result.stdout}`, /browser evidence start disagrees with its catalog start/u);
 });
@@ -744,14 +744,14 @@ test("wrong subject, retired content, missing backend, and impossible boss start
     [
       "wrong-subject",
       (entries) => {
-        entries.find((entry) => entry.id === "hammer-meteor-terrain-catch-seek").tags.push("sword");
+        entries.find((entry) => entry.id === "hammer-meteor-terrain").tags.push("sword");
       },
       /wrong weapon subject: expected sword/u,
     ],
     [
       "retired-weapon",
       (entries) => {
-        entries.find((entry) => entry.id === "sword-reversal-threadcut-catch-seek").tags.push("spear");
+        entries.find((entry) => entry.id === "sword-reversal-threadcut").tags.push("spear");
       },
       /references retired weapon: spear/u,
     ],
@@ -767,14 +767,14 @@ test("wrong subject, retired content, missing backend, and impossible boss start
     [
       "wrong-boss",
       (entries) => {
-        entries.find((entry) => entry.id === "source-void-low-hp-rescue-seek").start.boss = "warden";
+        entries.find((entry) => entry.id === "source-void-low-hp-rescue").start.boss = "warden";
       },
       /boss start requires its matching authoritative boss subject/u,
     ],
     [
       "disguised-boss",
       (entries) => {
-        const boss = entries.find((entry) => entry.id === "source-void-low-hp-rescue-seek");
+        const boss = entries.find((entry) => entry.id === "source-void-low-hp-rescue");
         boss.subject = { kind: "gameplay", id: "boss-disguise" };
         boss.backends = ["live", "headless"];
       },
@@ -910,7 +910,7 @@ test("served build identity refuses stale revision and source fingerprint", asyn
 
   const selection = {
     source,
-    currentWeaponParity: { required: true, weapons: ["sword"], scenarios: ["sword-reversal-threadcut-catch-seek"] },
+    currentWeaponParity: { required: true, weapons: ["sword"], scenarios: ["sword-reversal-threadcut"] },
   };
   const receipt = { kind: "node", status: "passed", source };
   const execution = { id: selection.currentWeaponParity.scenarios[0], status: "passed", build, receipts: [receipt] };
@@ -961,7 +961,7 @@ test("served build identity refuses stale revision and source fingerprint", asyn
     kind: "diff",
     changedFiles: ["src/gameplay/weapon-selection.ts"],
     routes: ["current-game-authority"],
-    scenarios: ["sword-reversal-threadcut-catch-seek"],
+    scenarios: ["sword-reversal-threadcut"],
     journeyCheckpoints: ["current-game-authority"],
     buildTargets: ["test-standalone"],
     journeyCommands: [],
@@ -1006,6 +1006,6 @@ test("served build identity refuses stale revision and source fingerprint", asyn
     false,
   );
 
-  const broaderRequestedScope = { ...scope, scenarios: [...scope.scenarios, "hammer-meteor-terrain-catch-seek"] };
+  const broaderRequestedScope = { ...scope, scenarios: [...scope.scenarios, "hammer-meteor-terrain"] };
   assert.equal(canReuseDiffCapabilityReport({ ...reusableSelection, scope: broaderRequestedScope }, report), false);
 });

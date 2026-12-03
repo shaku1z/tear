@@ -208,13 +208,13 @@
       "replicaGroup": "evidence.browser-pale-white-hart-phases"
     },
     {
-      "taskId": "evidence.browser-c40-source-void-ghost-seek",
+      "taskId": "evidence.browser-state-setup-source-void",
       "version": 1,
       "runner": {
         "kind": "node",
         "executable": "node",
         "args": [
-          "tests/browser-c40-source-void-ghost-seek.js"
+          "tests/browser-state-setup-source-void.js"
         ]
       },
       "claimIds": [
@@ -233,16 +233,16 @@
       "outputs": [],
       "timeoutMs": 180000,
       "intentionalReplica": "backend-live",
-      "replicaGroup": "evidence.browser-c40-source-void-ghost-seek"
+      "replicaGroup": "evidence.browser-state-setup-source-void"
     },
     {
-      "taskId": "evidence.browser-c40-chainblade-bind-yank-ghost-seek",
+      "taskId": "evidence.browser-replay-matches-live",
       "version": 1,
       "runner": {
         "kind": "node",
         "executable": "node",
         "args": [
-          "tests/browser-c40-chainblade-bind-yank-ghost-seek.js"
+          "tests/browser-replay-matches-live.js"
         ]
       },
       "claimIds": [
@@ -259,9 +259,9 @@
         "resources/browser"
       ],
       "outputs": [],
-      "timeoutMs": 180000,
+      "timeoutMs": 600000,
       "intentionalReplica": "backend-live",
-      "replicaGroup": "evidence.browser-c40-chainblade-bind-yank-ghost-seek"
+      "replicaGroup": "evidence.browser-replay-matches-live"
     },
     {
       "taskId": "evidence.vitest.3",
@@ -286,34 +286,6 @@
       "replicaGroup": "evidence.vitest.3"
     },
     {
-      "taskId": "evidence.browser-c40-hammer-meteor-ghost-seek",
-      "version": 1,
-      "runner": {
-        "kind": "node",
-        "executable": "node",
-        "args": [
-          "tests/browser-c40-hammer-meteor-ghost-seek.js"
-        ]
-      },
-      "claimIds": [
-        "scenario-live"
-      ],
-      "dependencies": [
-        {
-          "taskId": "build.test-standalone",
-          "outputId": "build-artifact"
-        }
-      ],
-      "resourceClass": "browser",
-      "resourceKeys": [
-        "resources/browser"
-      ],
-      "outputs": [],
-      "timeoutMs": 180000,
-      "intentionalReplica": "backend-live",
-      "replicaGroup": "evidence.browser-c40-hammer-meteor-ghost-seek"
-    },
-    {
       "taskId": "evidence.vitest.4",
       "version": 1,
       "runner": {
@@ -334,34 +306,6 @@
       "timeoutMs": 120000,
       "intentionalReplica": "backend-headless",
       "replicaGroup": "evidence.vitest.4"
-    },
-    {
-      "taskId": "evidence.browser-c40-greatsword-wheelcut-ghost-seek",
-      "version": 1,
-      "runner": {
-        "kind": "node",
-        "executable": "node",
-        "args": [
-          "tests/browser-c40-greatsword-wheelcut-ghost-seek.js"
-        ]
-      },
-      "claimIds": [
-        "scenario-live"
-      ],
-      "dependencies": [
-        {
-          "taskId": "build.test-standalone",
-          "outputId": "build-artifact"
-        }
-      ],
-      "resourceClass": "browser",
-      "resourceKeys": [
-        "resources/browser"
-      ],
-      "outputs": [],
-      "timeoutMs": 180000,
-      "intentionalReplica": "backend-live",
-      "replicaGroup": "evidence.browser-c40-greatsword-wheelcut-ghost-seek"
     },
     {
       "taskId": "evidence.vitest.5",
@@ -386,34 +330,6 @@
       "replicaGroup": "evidence.vitest.5"
     },
     {
-      "taskId": "evidence.browser-c40-sword-crosscut-ghost-seek",
-      "version": 1,
-      "runner": {
-        "kind": "node",
-        "executable": "node",
-        "args": [
-          "tests/browser-c40-sword-crosscut-ghost-seek.js"
-        ]
-      },
-      "claimIds": [
-        "scenario-live"
-      ],
-      "dependencies": [
-        {
-          "taskId": "build.test-standalone",
-          "outputId": "build-artifact"
-        }
-      ],
-      "resourceClass": "browser",
-      "resourceKeys": [
-        "resources/browser"
-      ],
-      "outputs": [],
-      "timeoutMs": 180000,
-      "intentionalReplica": "backend-live",
-      "replicaGroup": "evidence.browser-c40-sword-crosscut-ghost-seek"
-    },
-    {
       "taskId": "evidence.vitest.6",
       "version": 1,
       "runner": {
@@ -434,34 +350,6 @@
       "timeoutMs": 120000,
       "intentionalReplica": "backend-headless",
       "replicaGroup": "evidence.vitest.6"
-    },
-    {
-      "taskId": "evidence.browser-c40-riftlock-loose-cannon-ghost-seek",
-      "version": 1,
-      "runner": {
-        "kind": "node",
-        "executable": "node",
-        "args": [
-          "tests/browser-c40-riftlock-loose-cannon-ghost-seek.js"
-        ]
-      },
-      "claimIds": [
-        "scenario-live"
-      ],
-      "dependencies": [
-        {
-          "taskId": "build.test-standalone",
-          "outputId": "build-artifact"
-        }
-      ],
-      "resourceClass": "browser",
-      "resourceKeys": [
-        "resources/browser"
-      ],
-      "outputs": [],
-      "timeoutMs": 180000,
-      "intentionalReplica": "backend-live",
-      "replicaGroup": "evidence.browser-c40-riftlock-loose-cannon-ghost-seek"
     },
     {
       "taskId": "evidence.vitest.7",

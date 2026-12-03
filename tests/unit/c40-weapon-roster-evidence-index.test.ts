@@ -11,7 +11,7 @@ type RosterProof = Readonly<{
   scenarioId: string;
   routeId: string;
   command: string;
-  receiptLabels: readonly string[];
+  matchedMoments: readonly string[];
 }>;
 
 describe("C40 weapon-roster engineering evidence index", () => {
@@ -55,8 +55,14 @@ describe("C40 weapon-roster engineering evidence index", () => {
         baseComparison: "not-run-by-this-scenario",
         interactionMatrices: ["browser"],
       });
-      expect(proof.receiptLabels.length).toBeGreaterThanOrEqual(3);
+      // One live proof for every weapon: the replay of its recorded run matches live play frame for frame.
+      expect(proof.command).toBe("pnpm build:test:standalone && node tests/browser-replay-matches-live.js");
+      expect(proof.matchedMoments).toEqual(["tether held", "throw", "ability", "throw down"]);
     }
+    const matchesLive = readFileSync(resolve(root, "tests/browser-replay-matches-live.js"), "utf8");
+    for (const proof of index.proofs) expect(matchesLive).toContain(`"${proof.weapon}"`);
+    for (const moment of ["tether held", "throw", "ability", "throw down"])
+      expect(matchesLive).toContain(`moment: "${moment}"`);
   });
 
   it("does not overclaim C40 completion or create generated certification coverage", () => {
