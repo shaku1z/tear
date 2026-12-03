@@ -33,8 +33,12 @@ const isEngineChunk = (url) => new URL(url).pathname.endsWith(`/assets/${ENGINE_
 const SEED = 707_402;
 const BATCH_TICKS = 60;
 const MAX_BATCHES = 300;
-/** What the REPLAYS list says when a replay cannot be opened (src/app/replay/replay-list-controller.ts). */
-const NOT_OPENED = "That replay couldn't be opened.";
+/**
+ * What the REPLAYS list says when the engine's code could not be fetched: the engine slot's own message
+ * (src/ghost/replay-engine.ts), shown by the Profile's replay actions (src/app/library/library-screen-adapters.ts
+ * `invokeReplay`) in place of running WATCH.
+ */
+const NOT_OPENED = "Replay needs one online visit to download its code. Check the connection and try again.";
 
 withJourney(
   {
