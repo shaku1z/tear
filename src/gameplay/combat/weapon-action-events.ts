@@ -1,5 +1,4 @@
 import type { BladeWeaponEvent } from "../entities/blade-contracts";
-import { bindRunDnaShot, runDnaObserver } from "../runtime/run-dna-observer";
 import { riftlockRoundCue, slingReleaseCue, type AttackPresentationCue } from "./attack-presentation-cue";
 
 /** The fields a Riftlock round is given when it is fired. */
@@ -50,7 +49,6 @@ export function weaponActionTuning(
 }
 
 export interface WeaponActionPorts {
-  readonly blade: () => object;
   readonly tuning: () => WeaponActionTuning;
   readonly createRound: (x: number, y: number, vx: number, vy: number) => WeaponRound;
   readonly addRound: (round: WeaponRound) => void;
@@ -73,13 +71,10 @@ export function applyWeaponActionEvents(events: readonly BladeWeaponEvent[], por
       ports.log(event.type, { attackId: event.attackId, throwId: event.throwId });
       continue;
     }
-    const blade = ports.blade();
     const round = ports.createRound(event.x, event.y, event.vx, event.vy);
     round.setFamily("weaponProjectile");
     round.playerOwned = true;
     round.weaponId = "riftlock";
-    bindRunDnaShot(round, blade, event.attackId, event.secondary, event.throwId);
-    if (!event.secondary) runDnaObserver(blade)?.end(`shot:${String(event.attackId)}`);
     round.attackId = event.attackId;
     round.throwId = event.throwId;
     round.remote = event.remote;

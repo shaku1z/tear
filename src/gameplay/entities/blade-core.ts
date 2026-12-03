@@ -1,4 +1,3 @@
-import { runDnaObserver } from "../runtime/run-dna-observer";
 import type {
   BladeDependencies,
   BladeEnemyPort,
@@ -490,7 +489,6 @@ export function createBladeCore(dependencies: BladeDependencies) {
       } else if (this.tipSpeed < threshold * 0.45 && this.swingActive) {
         this.swingActive = false;
       }
-      runDnaObserver(this)?.heldSwing(this.swingId, this.swingActive);
     }
 
     claimAttack(): number {

@@ -513,7 +513,6 @@ export function createProductionCombatPhases(
     },
     flushWeaponActions: (events: readonly BladeWeaponEvent[]) => {
       applyWeaponActionEvents(events, {
-        blade,
         tuning: () => weaponActionTuning(config),
         createRound: (x, y, vx, vy) => world.entities.createProjectile(x, y, vx, vy) as never,
         addRound: (round) => {

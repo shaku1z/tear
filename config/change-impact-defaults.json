@@ -37,7 +37,6 @@
         "src/gameplay/runtime/authoritative-input.ts",
         "src/gameplay/runtime/cinematic-director.ts",
         "src/gameplay/runtime/game-runtime-state.ts",
-        "src/gameplay/runtime/run-dna-observer.ts",
         "src/gameplay/runtime/tear-combat-simulation.ts",
         "src/gameplay/runtime/tear-world-bootstrap.ts",
         "src/gameplay/runtime/tear-world-clock.ts",

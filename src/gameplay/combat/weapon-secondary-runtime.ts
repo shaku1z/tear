@@ -1,4 +1,3 @@
-import { runDnaObserver } from "../runtime/run-dna-observer";
 export interface SecondaryEnemy {
   x: number;
   y: number;
@@ -82,13 +81,8 @@ export function stepWeaponSecondary(options: WeaponSecondaryOptions): void {
       blade.slingCollided?.add(other);
       const damage =
         options.collisionDamage * blade.channel("secondaryPower") * options.secondPass * options.damageMultiplier;
-      const beforeOther = other.hp,
-        beforeDragged = dragged.hp;
       other.hit(damage, dragged.vx, dragged.vy);
       dragged.hit(damage * 0.35, -dragged.vx, -dragged.vy);
-      runDnaObserver(blade)?.derivativeDamage(
-        Math.max(0, beforeOther - other.hp) + Math.max(0, beforeDragged - dragged.hp),
-      );
       options.burst(other, dragged.vx, dragged.vy);
       options.floater(other, `COLLISION ${String(Math.round(damage))}`);
       if (options.didDie(other)) options.onKill(other);
@@ -144,9 +138,7 @@ export function stepWeaponSecondary(options: WeaponSecondaryOptions): void {
           blade.channel("secondaryPower") *
           options.secondPass *
           options.damageMultiplier;
-        const beforeHp = dragged.hp;
         dragged.hit(damage, normalX * speed, normalY * speed);
-        runDnaObserver(blade)?.derivativeDamage(Math.max(0, beforeHp - dragged.hp));
         const dot = dragged.vx * normalX + dragged.vy * normalY;
         dragged.vx = (dragged.vx - 1.6 * dot * normalX) * 0.58;
         dragged.vy = (dragged.vy - 1.6 * dot * normalY) * 0.58;
@@ -166,7 +158,6 @@ export function stepWeaponSecondary(options: WeaponSecondaryOptions): void {
   blade.embeddedNew = false;
   const impact = options.worldImpact();
   if (impact?.mechanic === "meteor" && blade.claimImpact()) {
-    runDnaObserver(blade)?.maneuver("meteor");
     options.lobExplode();
     options.emitThrowResolve();
   }

@@ -165,7 +165,6 @@ export function createLiveCombatActions<
     updateWeaponAbilities: f.updateWeaponAbilities,
     flushWeaponActions(events) {
       applyWeaponActionEvents(events, {
-        blade,
         tuning: () => weaponActionTuning(d.CONFIG),
         createRound: (x, y, vx, vy) => new d.Projectile(x, y, vx, vy) as unknown as WeaponRound,
         addRound: (round) => {

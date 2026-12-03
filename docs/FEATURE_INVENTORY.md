@@ -865,37 +865,7 @@ No feature-preservation evidence gaps remain in this inventory. Release readines
 
 ### C37 recorded Run DNA projection
 
-The Theater's `RUN DNA` panel was removed with the replay overhaul
-(plans/active/REPLAY_OVERHAUL_PLAN.md, PR 2); CAREER still reads the same
-projection until PR 8. The projection is immutable and comes from an
-already-verified durable capsule. `run-dna-v1` is calculated
-only from exactly one complete declared `run-dna-metrics-v1` result; absent,
-incomplete, or ambiguous metrics render as unavailable. The visible panel
-names the formula, custody label, source metrics, and dimensions. It neither
-writes storage nor draws from profile/career/challenge/export state, hidden
-events, or player-behavior inference.
-
-Fresh ordinary whole-run captures additionally produce a versioned
-`native-combat-episodes-v1` basis from actual accepted attack episodes/contact
-outcomes, eligible combat/moving steps, mitigated HP loss/peak HP and the union
-of executable maneuver capabilities. Real weapon/upgrade transitions supply
-usage; derivatives remain grouped with their initiating attack. Formula v1 and
-historical declarations are unchanged. Interrupted/zero-attack precision is
-unavailable, while valid other dimensions remain visible. Exact run/session,
-terminal and committed/skipped coverage are checked before projection; malformed
-fresh declarations never fall back to legacy acceptance. The normal panel says
-`RECORDED METRICS`, exposes capture policy/refusal reasons, and has panel-relative
-columns. Focused production controls cover actual multi-target damage, resolved
-miss/return, capability/HP upgrades, observer-inert state/RNG equality, durable
-seal/read, catch-tick contact, terminal-inside-frame and projection refusal.
-Normal browser acceptance passed on clean `3af84eae`: real 300-tick recording,
-ordinary storage, Profile/Vault/Theater navigation, all eight values compared
-with the durable native declaration, desktop/800×450 captures, and reload/reopen
-with exact source custody preserved. See the C37 checkpoint for source/build
-identity and evidence. No historical skill, native counter re-execution, full-run
-or physical-device qualification claim is made.
-
-The inventory is reviewed at every phase gate. New features added during the redesign must be appended here and implemented through the target boundaries; they may not add new shared globals or direct platform dependencies to domain code.
+Removed. The RUN DNA panel went in replay PR 2, CAREER and the recording it read in PR 8b-1, and the combat hooks that fed it in PR 8b-3 (plans/active/REPLAY_OVERHAUL_PLAN.md).
 
 ### Replay editor: clip export from the Theater
 
