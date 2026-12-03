@@ -27,11 +27,12 @@ describe("live outcome composition pending-finale persistence", () => {
           },
         },
       } as never,
-      replays: { runEnded: () => Promise.resolve(null), shared: () => undefined },
-      ghostRecording: {
-        stop: () => {
-          order.push("sidecar-closed");
+      replays: {
+        runEnded: () => {
+          order.push("record-ended");
+          return Promise.resolve(null);
         },
+        shared: () => undefined,
       },
       run: () => run,
       cleanupBossActors: () => undefined,
@@ -43,12 +44,12 @@ describe("live outcome composition pending-finale persistence", () => {
       terminate(outcome: "victory"): void;
     };
     void context.endRecord(true);
-    expect(order).toEqual(["sidecar-closed"]);
+    expect(order).toEqual(["record-ended"]);
     context.terminate("victory");
-    expect(order).toEqual(["sidecar-closed", "input-stopped"]);
+    expect(order).toEqual(["record-ended", "input-stopped"]);
     run.mode = "endless";
     void context.endRecord(true);
-    expect(order.slice(-2)).toEqual(["sidecar-closed", "input-stopped"]);
+    expect(order.slice(-2)).toEqual(["record-ended", "input-stopped"]);
   });
   it.each([
     ["defeat", "defeat"],

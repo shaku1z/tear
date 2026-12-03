@@ -89,10 +89,11 @@ describe("bundle budget gate", () => {
   });
 
   it("holds a worker to its budget and passes a build with no worker", async () => {
-    const heavy = await measureBundleTarget(await target({ workerBytes: 30_000 }));
-    expect(failures(evaluateBundleBudgets("standalone", heavy, BUDGETS, { pwa: true }))).toEqual([
-      "standalone largest worker",
-    ]);
+    // The noise compresses well (2,000 characters gzip to about 530 bytes), so a lower budget makes it too heavy.
+    const heavy = await measureBundleTarget(await target());
+    expect(
+      failures(evaluateBundleBudgets("standalone", heavy, { ...BUDGETS, workerGzipBytes: 100 }, { pwa: true })),
+    ).toEqual(["standalone largest worker"]);
     const none = await measureBundleTarget(await target({ workerBytes: 0 }));
     expect(none.worker).toBeUndefined();
     expect(failures(evaluateBundleBudgets("standalone", none, BUDGETS, { pwa: true }))).toEqual([]);

@@ -548,7 +548,8 @@
    "legacy": [],
    "file": "src/tearbench/browser/live-runtime-bridge.ts",
    "text": "Object.defineProperty(target, \"__TEAR_GHOST_V3__\", {});",
-   "reject": false
+   "reject": true,
+   "note": "replay PR 8b removed the inspector adapter with the recorder; no file may install the global"
   },
   {
    "legacy": [

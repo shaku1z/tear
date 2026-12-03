@@ -224,16 +224,14 @@ describe("Seed-Locked Race", () => {
         roll: roller,
         ...(record
           ? {
-              beforeDecision: (
+              // The live replay tap's hook: it sees each decision before it applies, numbered in order.
+              observeDecision: (
                 decision: Parameters<typeof createSeedRaceDecision>[5],
                 before: Parameters<typeof createSeedRaceDecision>[4],
               ) => {
                 expect(source.snapshot()).toBe(before);
                 expect(run.mods.owned).toEqual({});
-                events.push(
-                  createSeedRaceDecision(events.length + 10, 12, "run", "1111111111111111", before, decision),
-                );
-                return requireRaceValue(events.at(-1)).sequence;
+                events.push(createSeedRaceDecision(events.length + 1, 12, "run", "1111111111111111", before, decision));
               },
             }
           : {}),
@@ -253,6 +251,8 @@ describe("Seed-Locked Race", () => {
     source.openDraft();
     const before = source.snapshot();
     source.reroll();
+    // A second decision, so a replay that made a different first decision meets a frontier it cannot match.
+    source.selectDraft(0);
     const after = source.snapshot(),
       target = make();
     target.restore(before);

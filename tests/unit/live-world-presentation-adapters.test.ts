@@ -16,9 +16,8 @@ describe("live world capture layers", () => {
     feedback.set({ lagHp: 0.9, multiplier: 2, multiplierPop: 0.5 });
     const boss = { isBoss: true, hp: 100, maxHp: 100, _phaseFlashT: 0.5 };
     const worldHud = vi.fn(),
-      lowHealthScreen = vi.fn(),
-      chaseHud = vi.fn();
-    let screen = "playing";
+      lowHealthScreen = vi.fn();
+    const screen = "playing";
     const state = {
       run: () => ({
         mode: "endless",
@@ -40,7 +39,7 @@ describe("live world capture layers", () => {
       lastUiDelta: () => 1 / 60,
     } as unknown as WorldPresentationState;
     const services = {
-      player: { chase: { hud: chaseHud } },
+      player: {},
       dependencies: { CONFIG, A11Y: { flashScale: 1 }, UPGRADES: [], UI: { t: { color: { accent: "#abc" } } } },
       world: { hud: worldHud, lowHealthScreen },
       stage: { current: { accent: "#abc" } },
@@ -67,17 +66,8 @@ describe("live world capture layers", () => {
     expect(boss._phaseFlashT).toBe(0.5);
     adapter.drawHud();
     expect(worldHud.mock.calls[2]?.[0]).toMatchObject({ boss: { phaseFlash: 0.5 } });
-    expect(chaseHud).toHaveBeenCalledTimes(3);
     // Live play is the player's view: it draws the low-health layer (which draws nothing above a quarter).
     expect(lowHealthScreen).toHaveBeenCalledTimes(3);
-    for (const menu of ["draft", "reserve", "tierup", "paused"]) {
-      screen = menu;
-      adapter.drawHud();
-    }
-    expect(chaseHud).toHaveBeenCalledTimes(3);
-    screen = "playing";
-    adapter.drawHud();
-    expect(chaseHud).toHaveBeenCalledTimes(4);
     adapter.completeHudFrame(1 / 60);
     expect(boss._phaseFlashT).toBe(0.5 - 1 / 60);
   });
@@ -155,7 +145,6 @@ describe("live world capture layers", () => {
     const frame = (forPlayer: boolean) => {
       const lowHealthScreen = vi.fn(),
         hud = vi.fn(),
-        chaseHud = vi.fn(),
         achievementToast = vi.fn(),
         touchControls = vi.fn();
       const state = {
@@ -176,7 +165,7 @@ describe("live world capture layers", () => {
         shake: () => 12,
       } as unknown as WorldPresentationState;
       const services = {
-        ...(forPlayer ? { player: { chase: { hud: chaseHud }, debug: false } } : {}),
+        ...(forPlayer ? { player: { debug: false } } : {}),
         dependencies: {
           CONFIG,
           CLOCK: { sim: 1 },
@@ -217,15 +206,14 @@ describe("live world capture layers", () => {
       return {
         hud: hud.mock.calls.length,
         lowHealth: lowHealthScreen.mock.calls.length,
-        chase: chaseHud.mock.calls.length,
         toast: achievementToast.mock.calls.length,
         touch: touchControls.mock.calls.length,
         shake,
       };
     };
-    expect(frame(true)).toEqual({ hud: 1, lowHealth: 1, chase: 1, toast: 0, touch: 0, shake: 12 });
-    // The run's HUD stays; the red screen, the chase panel and the camera's shake are the player's.
-    expect(frame(false)).toEqual({ hud: 1, lowHealth: 0, chase: 0, toast: 0, touch: 0, shake: 0 });
+    expect(frame(true)).toEqual({ hud: 1, lowHealth: 1, toast: 0, touch: 0, shake: 12 });
+    // The run's HUD stays; the red screen and the camera's shake are the player's.
+    expect(frame(false)).toEqual({ hud: 1, lowHealth: 0, toast: 0, touch: 0, shake: 0 });
   });
   it("builds the boss debug snapshot only when it will be drawn", () => {
     const frame = (debug: boolean, policy: "include" | "exclude") => {

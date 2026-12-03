@@ -22,11 +22,6 @@ function harness(phase: "playing" | "terminated") {
       environment: { clear: () => undefined },
     },
     events: { emit: () => undefined },
-    ghostRecording: {
-      stop: () => {
-        order.push("sidecar-closed");
-      },
-    },
     input: { stopSemanticRecording: () => undefined },
     run: () => run,
     replayRunEnded: (value: unknown) => {
@@ -42,7 +37,7 @@ describe("quitting a run", () => {
     const { abandonment, ended, order, run } = harness("playing");
     abandonment.abandon("menu");
     expect(ended).toEqual([run]);
-    expect(order).toEqual(["terminated", "replay-ended", "sidecar-closed"]);
+    expect(order).toEqual(["terminated", "replay-ended"]);
   });
 
   it("does not end the record of a run that has already ended", () => {
