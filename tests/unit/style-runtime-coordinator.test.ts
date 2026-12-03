@@ -24,7 +24,7 @@ describe("style runtime coordinator", () => {
       ],
       {
         tutorialMark: () => order.push("tutorial"),
-        ghostCapture: vi.fn(),
+        trickEffect: vi.fn(),
         playerTrick: vi.fn(),
         rankUp: () => order.push("rank"),
         musicRankChanged: vi.fn(),

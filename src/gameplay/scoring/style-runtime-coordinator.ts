@@ -34,7 +34,7 @@ export function applyStyleSnapshot(run: MutableStyleRun, state: StyleState): voi
 
 export interface StyleIntentPorts {
   tutorialMark(kind: string): void;
-  ghostCapture(kind: string, x: number, y: number): void;
+  trickEffect(kind: string, x: number, y: number): void;
   playerTrick(kind: string, at: number): void;
   rankUp(rank: string): void;
   musicRankChanged(rank: string): void;
@@ -51,8 +51,8 @@ export function executeStyleIntents(intents: readonly StyleIntent[], ports: Styl
       case "tutorial-mark":
         ports.tutorialMark(intent.kind);
         break;
-      case "ghost-capture":
-        ports.ghostCapture(intent.kind, intent.x, intent.y);
+      case "trick-effect":
+        ports.trickEffect(intent.kind, intent.x, intent.y);
         break;
       case "player-trick":
         ports.playerTrick(intent.kind, intent.at);

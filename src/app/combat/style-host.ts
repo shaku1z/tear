@@ -13,7 +13,7 @@ export interface LiveStyleHostServices {
   readonly entities: Pick<LiveWorldEntityConstructionPort, "createProjectile">;
   readonly state: LiveGameHostState;
   readonly tutorial: LiveTutorialRuntime;
-  readonly captureGhost: (trick: string, x: number, y: number) => void;
+  readonly emitTrickEffect: (trick: string, x: number, y: number) => void;
   readonly rankUp: (rank: string) => void;
   readonly musicRankChanged: (rank: string) => void;
   readonly addProjectile: (projectile: InstanceType<GameRuntimeDependencies["Projectile"]>) => void;
@@ -48,7 +48,7 @@ export function createLiveStyleHost(services: LiveStyleHostServices) {
       tutorialMark: (trick) => {
         if (isTutorialMark(trick)) services.tutorial.mark(trick);
       },
-      ghostCapture: services.captureGhost,
+      trickEffect: services.emitTrickEffect,
       playerTrick: (trick, at) => {
         player().lastTrickKind = trick;
         player().lastTrickT = at;

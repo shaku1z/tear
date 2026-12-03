@@ -51,7 +51,6 @@ function sourceWorld(): TearCodecWorld {
   components.set("tear.world.v1", {
     clock: 0,
     floaters: [],
-    ghost: { recording: null },
     identityState: { nextEntityId: 1, claimedIds: [] },
     runtime: {
       lifecycle: {

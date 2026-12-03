@@ -55,13 +55,6 @@ interface Platform {
   readonly floor?: boolean;
   readonly oneway?: boolean;
 }
-/**
- * The world component's `ghost` field held the old recording's state. Nothing records there now, so a
- * snapshot writes it empty, as the detached world does, and a restore ignores it; replay PR 8b removes
- * the field with the old recorder's fork origin, which also writes it.
- */
-type RetiredRecordingState = Readonly<{ recording: null }>;
-const RETIRED_RECORDING: RetiredRecordingState = Object.freeze({ recording: null });
 
 type Candidate = TearStagedWorld<
   GameRun,
@@ -75,8 +68,7 @@ type Candidate = TearStagedWorld<
   GameTemporaryWall,
   Platform,
   RunRandomStreamsSnapshot,
-  CombatEntityIdentityState,
-  unknown
+  CombatEntityIdentityState
 > & { readonly particleRestore?: PreparedParticlePresentationRestore };
 type StateSetupWorldServices = Pick<
   TearWorldServices<RunRandomStreamsSnapshot, RunRandomStreamName, RandomSource, GameRuntimeDependencies["CONFIG"]>,
@@ -263,7 +255,6 @@ function captureWorld(options: LiveStateSetupAdapterOptions): TearCodecWorld {
       runtime: encode(options.runtimeState(), identities),
       simulationSeconds: options.worldServices.clock.seconds(),
       floaters: encode(options.state.floaters(), identities),
-      ghost: encode(RETIRED_RECORDING, identities),
       identityState: encode(options.captureIdentityState(), identities),
     }),
   );
@@ -387,8 +378,7 @@ function stageWorld(
     GameTemporaryWall,
     Platform,
     RunRandomStreamsSnapshot,
-    CombatEntityIdentityState,
-    unknown
+    CombatEntityIdentityState
   >(createWorldConstructionPort(options.dependencies, options.entities), world, context);
   restoreUpgradeHooks({ mods: candidate.run.mods, config: options.worldServices.configuration.value });
   // A snapshot taken in another world (practice from a watched replay takes the detached world's) restores

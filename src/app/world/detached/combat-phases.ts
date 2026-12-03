@@ -125,7 +125,7 @@ export function createProductionCombatPhases(
         if (isTutorialMark(kind)) replay.tutorial.mark(kind);
         outward.push(`tutorial:${kind}`);
       },
-      ghostCapture: (kind, x, y) => {
+      trickEffect: (kind, x, y) => {
         options.gameplayEvents?.emit({ kind: "effect", effect: kind, x, y });
       },
       playerTrick: (kind, at) => {

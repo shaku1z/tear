@@ -137,7 +137,6 @@ function liveStart(start: StartCase, runSeed: number) {
       },
       META: { level: (id: string) => start.ranks[id] ?? 0 },
       COSMETICS: createCosmeticWardrobe(COSMETIC_CATALOG, () => false),
-      GHOST: { recording: () => false, startRec: nothing, stopRec: nothing },
       Input: { startSemanticRecording: nothing, syncSemanticMovement: nothing, stopSemanticRecording: nothing },
       SFX: { setVoidDescent: nothing, setMusicDuck: nothing, musicScoreVersion: () => "parity" },
     },

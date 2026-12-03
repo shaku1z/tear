@@ -26,7 +26,7 @@ export interface StyleState {
 export type StyleIntent =
   | Readonly<{ type: "tutorial-mark"; kind: string }>
   /** A style beat's presentation effect event (src/gameplay/runtime/gameplay-events.ts), for its readers. */
-  | Readonly<{ type: "ghost-capture"; kind: string; x: number; y: number }>
+  | Readonly<{ type: "trick-effect"; kind: string; x: number; y: number }>
   | Readonly<{ type: "player-trick"; kind: string; at: number }>
   | Readonly<{ type: "rank-up"; rank: string }>
   | Readonly<{ type: "music-rank-changed"; rank: string }>
@@ -49,7 +49,7 @@ export interface StyleTransition {
   readonly intents: readonly StyleIntent[];
 }
 
-const GHOST_BEATS = new Set(["parry", "superslam", "updraft", "slam"]);
+const EFFECT_TRICKS = new Set(["parry", "superslam", "updraft", "slam"]);
 
 export function rankForCombo(combo: number, tiers: readonly TrickTier[]): Readonly<{ mult: number; rank: string }> {
   let mult = 1;
@@ -92,8 +92,8 @@ function trackedStyleIntents(kind: string): StyleIntent[] {
 
 export function addStyle(input: AddStyleInput): StyleTransition {
   const intents: StyleIntent[] = [{ type: "tutorial-mark", kind: input.kind }];
-  if (GHOST_BEATS.has(input.kind))
-    intents.push({ type: "ghost-capture", kind: input.kind, x: input.player?.x ?? 0, y: input.player?.y ?? 0 });
+  if (EFFECT_TRICKS.has(input.kind))
+    intents.push({ type: "trick-effect", kind: input.kind, x: input.player?.x ?? 0, y: input.player?.y ?? 0 });
 
   // Preserve the authored fallback: missing and zero-point entries both use the
   // default trick value. The legacy runtime intentionally treated zero as absent.
