@@ -2,13 +2,13 @@
 // vitest's import graph cannot see. #418 went red on main after a green local run: it moved
 // src/app/replay/browser-replay-clip-export.ts off the replay format, and tests/unit/replay-record.test.ts
 // pinned that path in a list without importing it.
-import { execFileSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
 import {
   argumentBatches,
   batchedArguments,
   COMMAND_ARGUMENT_BUDGET,
   folders,
+  grepFiles,
   mentions,
   nodeTestFiles,
   relatedTests,
@@ -96,17 +96,33 @@ describe("test:related", () => {
     expect(argumentBatches(["a", "x".repeat(50), "b"], 20)).toEqual([["a"], ["x".repeat(50)], ["b"]]);
   });
 
-  it("in this repository, selects for a change whose paths alone fill more than one command line", () => {
-    const tracked = execFileSync("git", ["ls-files", "src"], { encoding: "utf8" }).split(/\r?\n/u).filter(Boolean);
-    const changed = [];
-    for (const file of tracked) {
-      changed.push(file);
-      if (changed.join(" ").length > COMMAND_ARGUMENT_BUDGET + 1_000) break;
+  it("greps patterns and files longer than one command line in calls that each fit, and joins the hits", () => {
+    // A fake `git grep -l -F`: a file is a hit when its name is a pattern. No call may pass the budget.
+    const files = Array.from({ length: 1_500 }, (_, index) => `src/a-long-folder/file-${String(index)}.ts`);
+    const patterns = Array.from({ length: 1_500 }, (_, index) => `file-${String(index * 7)}.ts`);
+    const calls = [];
+    const git = (args) => {
+      calls.push(args);
+      const dash = args.indexOf("--");
+      const wanted = new Set(args.slice(0, dash).filter((_, at, list) => list[at - 1] === "-e"));
+      const hits = args.slice(dash + 1).filter((file) => wanted.has(file.slice(file.lastIndexOf("/") + 1)));
+      if (hits.length === 0) throw Object.assign(new Error("no match"), { status: 1 });
+      return `${hits.join("\n")}\n`;
+    };
+    expect(files.join(" ").length + patterns.join(" ").length).toBeGreaterThan(2 * COMMAND_ARGUMENT_BUDGET);
+    const hits = grepFiles(git, "-F", patterns, files);
+    expect(calls.length).toBeGreaterThan(2);
+    for (const args of calls) {
+      expect(args.slice(0, 3)).toEqual(["grep", "-l", "-F"]);
+      expect(args.reduce((total, argument) => total + argument.length + 3, 0)).toBeLessThanOrEqual(
+        COMMAND_ARGUMENT_BUDGET,
+      );
     }
-    expect(changed.join(" ").length).toBeGreaterThan(COMMAND_ARGUMENT_BUDGET);
-    const { picked, node } = relatedTests(changed);
-    expect(picked.size).toBeGreaterThan(0);
-    expect(node).toContain("tests/source-architecture.test.mjs");
+    expect(hits).toEqual(files.filter((_, index) => index % 7 === 0).sort());
+    const broken = () => {
+      throw Object.assign(new Error("bad pathspec"), { status: 128 });
+    };
+    expect(() => grepFiles(broken, "-F", ["x"], ["y"])).toThrow("bad pathspec");
   });
 
   it("indexes what a test names in one pass, as the path rules read it", () => {
