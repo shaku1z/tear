@@ -135,7 +135,9 @@ withJourney(
     await page.unroute(isEngineChunk, handler);
     await click("▶  WATCH");
     await waitScreen("replay");
-    const shown = await page.waitForFunction(() => window.__TEAR_REPLAY_TAP__.shown(), undefined, {
+    // The tap inspector is not on this page: it loads after the engine, and the first fetch failed
+    // (src/app/engineering/test-build-runtime-hooks.ts). The game's own state says what the replay screen shows.
+    const shown = await page.waitForFunction(() => window.__PANTHEON_TEST.state().replay, undefined, {
       timeout: STATE_WAIT_MS,
     });
     assert.ok(await shown.jsonValue(), "the retry must show the replay");
