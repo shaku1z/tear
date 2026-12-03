@@ -11,6 +11,7 @@ import { WHITE_HART_DEFINITION } from "../../run/boss-definitions";
 import type { BossEncounterCleanupReason } from "../../run/boss-encounter";
 import type { EnvironmentPoint, EnvironmentTrackDirection } from "../../environment/environment-contracts";
 import type { WhiteHartEnvironmentRequest } from "../../environment/white-hart-route-runtime";
+import { GameMath } from "../../../domain/geometry";
 
 export const WHITE_HART_FOUNDATION_CADENCE = Object.freeze({ openingDelay: 0.9, recovery: 0.55 } as const);
 export const WHITE_HART_PHASE_TAGS = Object.freeze([
@@ -451,13 +452,13 @@ export function createWhiteHartType(dependencies: EnemyDependencies, Enemy: Enem
     private fireAuroraVolley(player: EnemyPlayerPort, projectiles: EnemyProjectile[]): void {
       const dx = player.x - this.x,
         dy = player.y - this.y,
-        base = Math.atan2(dy, dx);
+        base = GameMath.atan2(dy, dx);
       for (const offset of [-0.19, 0, 0.19]) {
         const shot = new Projectile(
           this.x + this.facing * this.hw * 0.72,
           this.y - this.hh,
-          Math.cos(base + offset) * WHITE_HART_COMBAT_TUNING.auroraVolley.speed,
-          Math.sin(base + offset) * WHITE_HART_COMBAT_TUNING.auroraVolley.speed,
+          GameMath.cos(base + offset) * WHITE_HART_COMBAT_TUNING.auroraVolley.speed,
+          GameMath.sin(base + offset) * WHITE_HART_COMBAT_TUNING.auroraVolley.speed,
         );
         this.registerAttackProjectile(shot);
         shot.dmg = WHITE_HART_COMBAT_TUNING.auroraVolley.damage;

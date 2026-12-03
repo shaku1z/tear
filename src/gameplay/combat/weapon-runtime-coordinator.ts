@@ -1,5 +1,6 @@
 import { advanceOverrun, type OverrunConfig, type OverrunState } from "./overrun";
 import { advanceStormEchoes, type StormbankConfig, type StormbankState, type StormbankTarget } from "./stormbank";
+import { GameMath } from "../../domain/geometry";
 
 export interface WeaponRuntimeTarget extends StormbankTarget {
   readonly radius: number;
@@ -60,7 +61,7 @@ export function nearestLivingTarget<T extends Readonly<{ x: number; y: number; d
   let distance = Number.POSITIVE_INFINITY;
   for (const target of targets) {
     if (target.dead) continue;
-    const candidate = Math.hypot(target.x - x, target.y - y);
+    const candidate = GameMath.hypot(target.x - x, target.y - y);
     if (candidate < distance) {
       distance = candidate;
       best = target;
@@ -76,10 +77,10 @@ type CollapsibleTarget = Pick<
 
 export function collapseTargets(targets: readonly CollapsibleTarget[], x: number, y: number, radius = 190): void {
   for (const target of targets) {
-    if (target.dead || target.anchored || Math.hypot(target.x - x, target.y - y) > radius + target.radius) continue;
+    if (target.dead || target.anchored || GameMath.hypot(target.x - x, target.y - y) > radius + target.radius) continue;
     const dx = x - target.x;
     const dy = y - target.y;
-    const magnitude = Math.hypot(dx, dy) || 1;
+    const magnitude = GameMath.hypot(dx, dy) || 1;
     const resistance = target.isBoss ? 0.12 : 1 / target.weight;
     target.vx += (dx / magnitude) * 640 * resistance;
     target.vy += (dy / magnitude) * 420 * resistance;

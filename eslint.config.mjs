@@ -3,6 +3,7 @@ import globals from "globals";
 import path from "node:path";
 import tseslint from "typescript-eslint";
 
+import { exactMath } from "./scripts/eslint-rules/exact-math.mjs";
 import { oneRecordGuard } from "./scripts/eslint-rules/one-record-guard.mjs";
 import { replayEngineLoaded } from "./scripts/eslint-rules/replay-engine-loaded.mjs";
 
@@ -24,6 +25,7 @@ const inwardLayers = Object.freeze({
 
 const tearArchitecture = {
   rules: {
+    "exact-math": exactMath,
     "one-record-guard": oneRecordGuard,
     "replay-engine-loaded": replayEngineLoaded,
     "inward-imports": {
@@ -298,6 +300,8 @@ export default tseslint.config(
     files: ["src/domain/**/*.ts", "src/simulation/**/*.ts", "src/gameplay/**/*.ts"],
     plugins: { tear: tearArchitecture },
     rules: {
+      // A run re-plays alike in every browser engine only on math they all round alike (GameMath).
+      "tear/exact-math": "error",
       "tear/inward-imports": "error",
       "no-restricted-globals": ["error", "window", "document", "localStorage", "AudioContext", "performance"],
       "no-restricted-imports": [
@@ -307,5 +311,10 @@ export default tseslint.config(
         },
       ],
     },
+  },
+  {
+    // Colour contrast of cosmetic looks: checked when the catalogue loads, never part of a run's state.
+    files: ["src/domain/cosmetic-readability.ts"],
+    rules: { "tear/exact-math": "off" },
   },
 );

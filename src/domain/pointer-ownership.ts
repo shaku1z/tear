@@ -1,3 +1,5 @@
+import { GameMath } from "./geometry";
+
 /**
  * The one rule for who owns the pointer (docs/CURSOR_INPUT_CONTRACT.md).
  *
@@ -75,7 +77,7 @@ export function accumulateRelativeTravel(
   now: number,
 ): Readonly<{ travel: RelativeTravel; meaningful: boolean }> {
   const carried = now - previous.at > POINTER_GESTURE_GAP_MS ? 0 : previous.distance;
-  const distance = carried + Math.hypot(movementX, movementY);
+  const distance = carried + GameMath.hypot(movementX, movementY);
   const meaningful = distance > MEANINGFUL_POINTER_TRAVEL;
   return { travel: { distance: meaningful ? 0 : distance, at: now }, meaningful };
 }

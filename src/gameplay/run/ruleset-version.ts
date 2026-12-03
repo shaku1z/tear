@@ -34,9 +34,14 @@
  * per tick (plans/active/CINEMATICS_OVERHAUL.md, PR 6). v25: the state a replay checks holds each actor's status
  * effects (burn, bleed, mark, stun, root, slow and the others in `ENEMY_STATUS_FIELDS` and
  * `PLAYER_STATUS_FIELDS`), so a replay that drifts on one is caught at its next checkpoint
- * (plans/active/REPLAY_OVERHAUL_PLAN.md, step 5).
+ * (plans/active/REPLAY_OVERHAUL_PLAN.md, step 5). v26: game rules compute sin, cos, atan2, exp, hypot and
+ * powers with `GameMath` (src/domain/geometry.ts), which every browser engine rounds alike, so a run re-plays
+ * the same in Chromium, Firefox and WebKit (plans/active/MULTIPLAYER_PLAN.md, step 1).
  */
-export const CURRENT_RULESET_VERSION = "tear-rules-six-biome-verdant-r3-pale-preview-v25";
+export const CURRENT_RULESET_VERSION = "tear-rules-six-biome-verdant-r3-pale-preview-v26";
+
+/** The identity while game rules used each engine's own Math functions; historical replays only. */
+export const SIX_BIOME_PALE_PREVIEW_V25_RULESET_VERSION = "tear-rules-six-biome-verdant-r3-pale-preview-v25";
 
 /** The identity while a replay's checkpoints left out status effects; historical replays only. */
 export const SIX_BIOME_PALE_PREVIEW_V24_RULESET_VERSION = "tear-rules-six-biome-verdant-r3-pale-preview-v24";
@@ -195,7 +200,11 @@ export const RULESET_STEPS: readonly RulesetStep[] = Object.freeze(
       change: "the Source began its Unmake and true form in the fight",
     },
     { version: SIX_BIOME_PALE_PREVIEW_V24_RULESET_VERSION, change: "the boss arrival began running at full speed" },
-    { version: CURRENT_RULESET_VERSION, change: "replays began checking status effects such as burn" },
+    {
+      version: SIX_BIOME_PALE_PREVIEW_V25_RULESET_VERSION,
+      change: "replays began checking status effects such as burn",
+    },
+    { version: CURRENT_RULESET_VERSION, change: "the game's math became the same in every browser" },
   ].map((step) => Object.freeze(step)),
 );
 

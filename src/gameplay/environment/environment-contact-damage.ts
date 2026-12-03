@@ -1,4 +1,5 @@
 import type { EnvironmentGeometry, EnvironmentObjectState, EnvironmentPoint } from "./environment-contracts";
+import { GameMath } from "../../domain/geometry";
 
 /**
  * Damage a stage object deals by touch, declared on the object itself. The environment runtime is the
@@ -47,9 +48,9 @@ function pointSegmentDistance(x: number, y: number, start: EnvironmentPoint, end
   const dx = end.x - start.x,
     dy = end.y - start.y;
   const lengthSquared = dx * dx + dy * dy;
-  if (lengthSquared === 0) return Math.hypot(x - start.x, y - start.y);
+  if (lengthSquared === 0) return GameMath.hypot(x - start.x, y - start.y);
   const amount = Math.max(0, Math.min(1, ((x - start.x) * dx + (y - start.y) * dy) / lengthSquared));
-  return Math.hypot(x - (start.x + dx * amount), y - (start.y + dy * amount));
+  return GameMath.hypot(x - (start.x + dx * amount), y - (start.y + dy * amount));
 }
 
 /** A route touches within half its width of its path; anything else by its box. */

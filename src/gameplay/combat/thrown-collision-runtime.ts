@@ -442,7 +442,7 @@ function redirectBlade(
     magnitude = hooks.distance(dx, dy) || 1;
   blade.vx = (dx / magnitude) * speed;
   blade.vy = (dy / magnitude) * speed;
-  if (!blade.preserveRedirectAngle) blade.angle = Math.atan2(dy, dx);
+  if (!blade.preserveRedirectAngle) blade.angle = GameMath.atan2(dy, dx);
   hooks.burst(blade.x, blade.y, dx, dy, 3, t.colors.bladeTrail);
 }
 
@@ -451,3 +451,4 @@ function projectileIsDead(projectile: SweeperProjectile): boolean {
 }
 import type { BurstSource } from "../../domain/cosmetic-types";
 import type { AttackPresentationCue } from "./attack-presentation-cue";
+import { GameMath } from "../../domain/geometry";

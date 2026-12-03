@@ -11,6 +11,7 @@ import type {
   MirrorProjectilePort,
 } from "./mirror-contracts";
 import { bossPhaseMarks } from "../run/boss-definitions";
+import { GameMath } from "../../domain/geometry";
 
 export * from "./mirror-contracts";
 
@@ -91,7 +92,7 @@ export function createMirrorTypes(dependencies: MirrorDependencies) {
         dy = by - ay,
         l2 = dx * dx + dy * dy || 1;
       const t = clamp(((px - ax) * dx + (py - ay) * dy) / l2, 0, 1);
-      return Math.hypot(px - (ax + dx * t), py - (ay + dy * t)) <= r;
+      return GameMath.hypot(px - (ax + dx * t), py - (ay + dy * t)) <= r;
     },
     _dirAng(a) {
       return this.facing > 0 ? a : Math.PI - a;
@@ -230,10 +231,10 @@ export function createMirrorTypes(dependencies: MirrorDependencies) {
           hand = { x: this.actor.x, y: this.actor.y - this.actor.hh * 0.2 };
         this.actor.vx = lerp(this.actor.vx, (L.x - this.actor.x) * 2.6, clamp(9 * dt, 0, 1));
         this.actor.vy = lerp(this.actor.vy, 0, clamp(9 * dt, 0, 1));
-        this._aimAng = Math.atan2(L.y - hand.y, L.x - hand.x);
+        this._aimAng = GameMath.atan2(L.y - hand.y, L.x - hand.x);
         const aimOverride = this.blade.aimOverridePoint();
-        aimOverride.x = hand.x + Math.cos(this._aimAng) * CONFIG.blade.aimRadius;
-        aimOverride.y = hand.y + Math.sin(this._aimAng) * CONFIG.blade.aimRadius;
+        aimOverride.x = hand.x + GameMath.cos(this._aimAng) * CONFIG.blade.aimRadius;
+        aimOverride.y = hand.y + GameMath.sin(this._aimAng) * CONFIG.blade.aimRadius;
         this.facing = Math.sign(player.x - this.actor.x) || this.facing;
         this.actor.update(dt, platforms);
         this.actor.facing = this.facing;
@@ -398,7 +399,7 @@ export function createMirrorTypes(dependencies: MirrorDependencies) {
       R.aggression += (swinging - R.aggression) * clamp(1.8 * dt, 0, 1);
       if (player.dashTimer > 0 && this._pDashPrev <= 0) R.dashHeat = Math.min(1, R.dashHeat + 0.34);
       this._pDashPrev = player.dashTimer;
-      R.dashHeat *= Math.exp(-0.5 * dt);
+      R.dashHeat *= GameMath.exp(-0.5 * dt);
       R.pBladeSpeed = playerBlade.tipSpeed;
     },
 
@@ -620,9 +621,9 @@ export function createMirrorTypes(dependencies: MirrorDependencies) {
       // spring toward the corner + integrate, so a hit visibly SHOVES it and it recovers
       const c = this._corner;
       this.vx += (c.x - this.x) * 6 * dt;
-      this.vy += (c.y + Math.sin(this._bob) * 10 - this.y) * 6 * dt;
-      this.vx *= Math.exp(-3.2 * dt);
-      this.vy *= Math.exp(-3.2 * dt);
+      this.vy += (c.y + GameMath.sin(this._bob) * 10 - this.y) * 6 * dt;
+      this.vx *= GameMath.exp(-3.2 * dt);
+      this.vy *= GameMath.exp(-3.2 * dt);
       this.x += this.vx * dt;
       this.y += this.vy * dt;
       this.x = clamp(this.x, this.hw, CONFIG.view.w - this.hw);
@@ -642,7 +643,7 @@ export function createMirrorTypes(dependencies: MirrorDependencies) {
     }
     _shoot(ang: number, sp: number, dmg: number, r: number): void {
       if (this._proj && typeof Projectile !== "undefined") {
-        const p = new Projectile(this.x, this.y, Math.cos(ang) * sp, Math.sin(ang) * sp);
+        const p = new Projectile(this.x, this.y, GameMath.cos(ang) * sp, GameMath.sin(ang) * sp);
         p.crescent = true;
         p.kind = "crescent";
         p.tint = this.color;
@@ -655,7 +656,7 @@ export function createMirrorTypes(dependencies: MirrorDependencies) {
       try {
         if (typeof SFX !== "undefined") SFX.crescent();
         FX.flash(this.x, this.y, 24, "#c98cff");
-        FX.burst(this.x, this.y, Math.cos(ang), Math.sin(ang), 6, this.color);
+        FX.burst(this.x, this.y, GameMath.cos(ang), GameMath.sin(ang), 6, this.color);
       } catch {
         /* feedback is best-effort */
       }
@@ -664,7 +665,7 @@ export function createMirrorTypes(dependencies: MirrorDependencies) {
       // QUALITY over quantity — few, big, FAST crescents
       this._patT -= dt;
       if (this._patT > 0) return;
-      const toP = Math.atan2(player.y - this.y, player.x - this.x);
+      const toP = GameMath.atan2(player.y - this.y, player.x - this.x);
       if (this._pat === "fan") {
         // a clean 3-wide spread
         for (let i = 0; i < 3; i++) this._shoot(toP + (i - 1) * 0.26, 660, 15, 30);

@@ -1,4 +1,4 @@
-import { clamp } from "../../domain/geometry";
+import { clamp, GameMath } from "../../domain/geometry";
 import type { BladeSlingReleaseEvent, BladeWeaponProjectileEvent } from "../entities/blade-contracts";
 import type { WeaponId } from "../weapon-selection";
 
@@ -59,7 +59,7 @@ export function slingReleaseCue(event: BladeSlingReleaseEvent, maximumReleaseSpe
     normalX: -event.vy,
     normalY: event.vx,
     material: "air",
-    intensity: clamp(Math.hypot(event.vx, event.vy) / Math.max(1, maximumReleaseSpeed), 0, 1),
+    intensity: clamp(GameMath.hypot(event.vx, event.vy) / Math.max(1, maximumReleaseSpeed), 0, 1),
   };
 }
 
@@ -79,7 +79,7 @@ export function riftlockRoundCue(event: BladeWeaponProjectileEvent, projectileSp
     directionX: event.vx,
     directionY: event.vy,
     material: "air",
-    intensity: clamp(Math.hypot(event.vx, event.vy) / Math.max(1, projectileSpeed), 0, 1),
+    intensity: clamp(GameMath.hypot(event.vx, event.vy) / Math.max(1, projectileSpeed), 0, 1),
   };
 }
 
@@ -130,6 +130,6 @@ export function worldImpactCue(
     normalX: 0,
     normalY: -1,
     material: "stone",
-    intensity: clamp(Math.hypot(directionX, directionY) / Math.max(1, maximumThrowSpeed), 0, 1),
+    intensity: clamp(GameMath.hypot(directionX, directionY) / Math.max(1, maximumThrowSpeed), 0, 1),
   };
 }

@@ -11,6 +11,7 @@ import type {
 import type { EnemyBaseConstructor } from "./enemy-base";
 import type { BossRuntime } from "./boss-runtime";
 import { bossPhaseMarks } from "../../run/boss-definitions";
+import { GameMath } from "../../../domain/geometry";
 
 /** BREACHED: how long the arm is drawn back before the torn-off shield is thrown as the saw. */
 const SAW_WINDUP = 0.45;
@@ -399,7 +400,7 @@ export function createColossusType(
         const k = 1 - clamp(this.stateT / C.meltdownWindup, 0, 1),
           gy = CONFIG.world.groundY - this.hh;
         this.x = lerp(this.x, CONFIG.view.w / 2, clamp(5 * dt, 0, 1));
-        this.y = gy - Math.sin(k * Math.PI) * 220;
+        this.y = gy - GameMath.sin(k * Math.PI) * 220;
         this.onGround = false;
         if (this.stateT <= 0) {
           this.x = CONFIG.view.w / 2;

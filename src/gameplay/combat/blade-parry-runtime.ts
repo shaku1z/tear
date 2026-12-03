@@ -1,3 +1,5 @@
+import { GameMath } from "../../domain/geometry";
+
 export interface ParryBlade {
   readonly state: string;
   readonly tipSpeed: number;
@@ -111,7 +113,7 @@ export function resolveHeldBladeParries(
 }
 
 function counterAlignment(shot: ParryProjectile, blade: ParryBlade, hooks: BladeParryHooks): number {
-  const projectileSpeed = Math.hypot(shot.vx, shot.vy) || 1,
+  const projectileSpeed = GameMath.hypot(shot.vx, shot.vy) || 1,
     swingSpeed = blade.tipSpeed || 1;
   return hooks.clamp(
     (blade.tipVX / swingSpeed) * (-shot.vx / projectileSpeed) +

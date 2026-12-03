@@ -1,5 +1,6 @@
 import type { CONFIG as GameConfiguration } from "../../config/game-config";
 import { createPlayer, type PlayerInputPort, type PlayerPlatformPort } from "../entities/player";
+import { GameMath } from "../../domain/geometry";
 
 export type TutorialGhostFrame = readonly [time: number, x: number, y: number];
 
@@ -48,7 +49,7 @@ export function recordProductionGhostTrace(
     presentation: { draw: () => undefined },
     aabbOverlap: (ax, ay, ahw, ahh, bx, by, bhw, bhh) => Math.abs(ax - bx) < ahw + bhw && Math.abs(ay - by) < ahh + bhh,
     clamp: (value, min, max) => Math.max(min, Math.min(max, value)),
-    len: (x, y) => Math.hypot(x, y),
+    len: (x, y) => GameMath.hypot(x, y),
   });
   const startX = config.view.w * 0.2;
   const player = new Player(startX, config.world.groundY - config.player.h / 2);

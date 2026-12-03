@@ -1,3 +1,5 @@
+import { GameMath } from "../../domain/geometry";
+
 export const CAMPAIGN_ENDING =
   "The Tear closes behind you like a held breath let go. Every guardian, every echo of the ones who came before — all of it was the long way of asking whether you'd still be going somewhere when you arrived. You are. Whatever waits on the other side, you walked the whole length of someone else's ending to reach your own beginning. Go finish it.";
 
@@ -278,7 +280,7 @@ export class FinaleController {
     const amount = lengthSquared <= 0 ? 0 : Math.max(0, Math.min((wx * vx + wy * vy) / lengthSquared, 1));
     const dx = anchor.x - (blade.previousX + vx * amount),
       dy = anchor.y - (blade.previousY + vy * amount);
-    return Math.hypot(dx, dy) <= anchor.r
+    return GameMath.hypot(dx, dy) <= anchor.r
       ? this.sever(false, { x: vx, y: vy }, perfectColor, reducedMotion, lowGraphics)
       : [];
   }

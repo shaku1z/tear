@@ -1,4 +1,4 @@
-import { aabbOverlap } from "../../domain/geometry";
+import { aabbOverlap, GameMath } from "../../domain/geometry";
 import type {
   CombatActorState,
   CombatEntityIntent,
@@ -12,7 +12,7 @@ import type {
 } from "./combat-entity-contracts";
 
 function distance(ax: number, ay: number, bx: number, by: number): number {
-  return Math.hypot(ax - bx, ay - by);
+  return GameMath.hypot(ax - bx, ay - by);
 }
 
 function sourceId(projectile: ProjectileState): EntityId | null {
@@ -65,7 +65,7 @@ function planSweeperCollision(
     return [];
   if (input.tuning.phaseStep && input.player.dashTimer > 0) {
     const speed =
-      Math.max(Math.hypot(projectile.vx, projectile.vy), input.tuning.projectileSpeed) * input.tuning.deflectBoost;
+      Math.max(GameMath.hypot(projectile.vx, projectile.vy), input.tuning.projectileSpeed) * input.tuning.deflectBoost;
     const dx = input.player.dashX || input.player.facing;
     const dy = input.player.dashY || 0;
     return [
@@ -205,7 +205,7 @@ function planHostileCollision(
     return [];
   if (input.tuning.phaseStep && input.player.dashTimer > 0 && !projectile.unparryable) {
     const speed =
-      Math.max(Math.hypot(projectile.vx, projectile.vy), input.tuning.projectileSpeed) * input.tuning.deflectBoost;
+      Math.max(GameMath.hypot(projectile.vx, projectile.vy), input.tuning.projectileSpeed) * input.tuning.deflectBoost;
     const dx = input.player.dashX || input.player.facing;
     const dy = input.player.dashY || 0;
     return [
@@ -293,10 +293,10 @@ export function resolveProjectileCurves(input: CurveResolutionInput): readonly C
       intents.push(projectilePatch(projectile.id, { curveT }));
       continue;
     }
-    const speed = Math.hypot(projectile.vx, projectile.vy) || input.defaultSpeed;
+    const speed = GameMath.hypot(projectile.vx, projectile.vy) || input.defaultSpeed;
     const dx = input.player.x - projectile.x;
     const dy = input.player.y - projectile.y;
-    const magnitude = Math.hypot(dx, dy) || 1;
+    const magnitude = GameMath.hypot(dx, dy) || 1;
     const vx = (dx / magnitude) * speed;
     const vy = (dy / magnitude) * speed;
     intents.push(projectilePatch(projectile.id, { curveT, vx, vy, curved: true }), {

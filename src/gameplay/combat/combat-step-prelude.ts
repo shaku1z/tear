@@ -1,5 +1,6 @@
 import type { BladePlatformPort } from "../entities/blade-contracts";
 import type { BladeWeaponEvent } from "../entities/blade-contracts";
+import { GameMath } from "../../domain/geometry";
 
 export interface CombatPreludePlayer {
   cinematicProtected: boolean;
@@ -116,7 +117,7 @@ export function stepCombatPrelude(options: CombatStepPreludeOptions): CombatStep
     (player.tempoT > 0 ? 1.18 : 1) *
     (player.afterimageT > 0 ? player.afterimageSpeedMult : 1);
   player.update(dt, options.platforms);
-  run.weaponStats.distanceMoved += Math.hypot(player.vx, player.vy) * dt;
+  run.weaponStats.distanceMoved += GameMath.hypot(player.vx, player.vy) * dt;
   if (run.voidScroll) options.syncVoidSupport();
   else {
     player.supportPlatform = null;

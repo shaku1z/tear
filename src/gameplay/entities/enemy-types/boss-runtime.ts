@@ -10,6 +10,7 @@ import type {
   WeaponSegment,
 } from "../enemy-contracts";
 import { phaseNumeral } from "../../stage-beat";
+import { GameMath } from "../../../domain/geometry";
 
 /** The Verdant boss's feedback, shared by the Rootbound and its rebuild until the switch. */
 const ROOTBOUND_FEEDBACK: Readonly<Record<string, BossFxEvent>> = {
@@ -243,7 +244,14 @@ export function createBossRuntime(dependencies: EnemyDependencies) {
   type WeaponVelocityKey = "batonAV" | "weaponAV";
 
   function weaponBasis(x: number, y: number, a: number, facing: number): WeaponBasis {
-    return { x, y, ux: facing * Math.cos(a), uy: Math.sin(a), px: -Math.sin(a) * facing, py: Math.cos(a) };
+    return {
+      x,
+      y,
+      ux: facing * GameMath.cos(a),
+      uy: GameMath.sin(a),
+      px: -GameMath.sin(a) * facing,
+      py: GameMath.cos(a),
+    };
   }
   function weaponPoint(b: WeaponBasis, along: number, side: number): Point {
     return { x: b.x + b.ux * along + b.px * side, y: b.y + b.uy * along + b.py * side };
@@ -288,7 +296,7 @@ export function createBossRuntime(dependencies: EnemyDependencies) {
   ) {
     const a = actor[angleKey],
       v = actor[velocityKey] || 0;
-    const nv = (v + (target - a) * stiffness * dt) * Math.exp(-damping * dt);
+    const nv = (v + (target - a) * stiffness * dt) * GameMath.exp(-damping * dt);
     actor[velocityKey] = nv;
     actor[angleKey] = a + nv * dt;
   }

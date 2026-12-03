@@ -3,6 +3,7 @@ import type { ArenaZone, EnemyDependencies, EnemyPlatform, EnemyPlayerPort, Enem
 import type { EnemyBaseConstructor } from "./enemy-base";
 import type { BossRuntime } from "./boss-runtime";
 import { bossPhaseMarks } from "../../run/boss-definitions";
+import { GameMath } from "../../../domain/geometry";
 
 export function createSourceCore(
   dependencies: EnemyDependencies,
@@ -382,7 +383,7 @@ export function createSourceCore(
         clamp(CONFIG.view.w * 0.72 + (player.x - CONFIG.view.w / 2) * 0.14, 260, CONFIG.view.w - 190),
         clamp(1.8 * dt, 0, 1),
       );
-      this.rearY = lerp(this.rearY, 205 + Math.sin(CLOCK.sim * 0.72) * 28, clamp(1.6 * dt, 0, 1));
+      this.rearY = lerp(this.rearY, 205 + GameMath.sin(CLOCK.sim * 0.72) * 28, clamp(1.6 * dt, 0, 1));
       if (this.depthState === "rearIdle") {
         this.depthPlane = "rear";
         this.x = this.rearX;
@@ -589,7 +590,7 @@ export function createSourceCore(
       }
       this.x += this.breachNudgeVX * dt;
       this.y += this.breachNudgeVY * dt;
-      const damp = Math.exp(-16 * dt);
+      const damp = GameMath.exp(-16 * dt);
       this.breachNudgeVX *= damp;
       this.breachNudgeVY *= damp;
     }
@@ -626,7 +627,7 @@ export function createSourceCore(
         this.x += this.breachRecoilVX * dt;
         this.y += this.breachRecoilVY * dt;
         this._applyBreachNudge(dt);
-        const damp = Math.exp(-C.breachRecoilDrag * dt);
+        const damp = GameMath.exp(-C.breachRecoilDrag * dt);
         this.breachRecoilVX *= damp;
         this.breachRecoilVY *= damp;
         this.vx = this.breachRecoilVX;

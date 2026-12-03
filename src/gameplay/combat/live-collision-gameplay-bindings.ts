@@ -1,5 +1,6 @@
 import type { CombatEntityRuntimeHooks } from "./combat-entity-runtime";
 import type { AttackPresentationCueSink } from "./attack-presentation-cue";
+import { GameMath } from "../../domain/geometry";
 
 interface CollisionEnemy {
   x: number;
@@ -131,7 +132,7 @@ export function createLiveCollisionGameplayBindings<Enemy extends CollisionEnemy
           const scale = 1 + ramp,
             weapon = ports.blade();
           weapon.throwDmg = Math.min(weapon.throwDmg * scale, (weapon.throwBaseDmg ?? weapon.throwDmg) * 2);
-          const speed = Math.hypot(weapon.vx, weapon.vy),
+          const speed = GameMath.hypot(weapon.vx, weapon.vy),
             cap = ports.maximumThrowSpeed() * 1.2;
           if (speed > 0) {
             const next = Math.min(cap, speed * scale);
@@ -157,7 +158,7 @@ export function createLiveCollisionGameplayBindings<Enemy extends CollisionEnemy
         normalX: -hit.dx,
         normalY: -hit.dy,
         material: "flesh",
-        intensity: ports.clamp(Math.hypot(hit.dx, hit.dy) / Math.max(1, ports.projectileSpeed()), 0, 1),
+        intensity: ports.clamp(GameMath.hypot(hit.dx, hit.dy) / Math.max(1, ports.projectileSpeed()), 0, 1),
       });
       ports.floater(enemy.x, enemy.y - 28, String(Math.round(damage)), true, ports.perfectColor());
       ports.log(hit.secondary ? "backblastRoundHit" : "razorRoundHit", {

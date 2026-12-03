@@ -4,6 +4,7 @@ import type { EnemyBaseConstructor, EnemyBaseInstance } from "./enemy-base";
 import type { BossRuntime } from "./boss-runtime";
 import { createSourceCore } from "./source-core";
 import type { ThroneFireRuntime } from "./throne-fire";
+import { GameMath } from "../../../domain/geometry";
 
 export function createSourceType(
   dependencies: EnemyDependencies,
@@ -286,10 +287,10 @@ export function createSourceType(
         for (let i = 0; i < 10; i++) {
           const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
           const p = new Projectile(
-            this.x + Math.cos(a) * 150,
-            this.y + Math.sin(a) * 90,
-            -Math.cos(a) * C.collapseSpeed,
-            -Math.sin(a) * C.collapseSpeed * 0.6 + 260,
+            this.x + GameMath.cos(a) * 150,
+            this.y + GameMath.sin(a) * 90,
+            -GameMath.cos(a) * C.collapseSpeed,
+            -GameMath.sin(a) * C.collapseSpeed * 0.6 + 260,
           );
           p.dmg = this._voidDmg(C.collapseDmg);
           p.r = 11;

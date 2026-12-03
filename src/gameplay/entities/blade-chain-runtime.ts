@@ -1,4 +1,5 @@
 import type { BladePoint, GameConfig } from "./blade-contracts";
+import { GameMath } from "../../domain/geometry";
 
 export interface ChainBladeState {
   readonly weapon: { readonly id: string } | null;
@@ -60,14 +61,14 @@ export function updateChainNodes(blade: ChainBladeState, dt: number, hand: Blade
   first.y = hand.y;
   last.x = blade.tipX;
   last.y = blade.tipY;
-  const spacing = Math.hypot(blade.tipX - hand.x, blade.tipY - hand.y) / (count - 1);
+  const spacing = GameMath.hypot(blade.tipX - hand.x, blade.tipY - hand.y) / (count - 1);
   for (let iteration = 0; iteration < 4; iteration++) {
     for (let index = 0; index < count - 1; index++) {
       const left = Reflect.get(blade.chainPoints, index);
       const right = Reflect.get(blade.chainPoints, index + 1);
       const dx = right.x - left.x,
         dy = right.y - left.y,
-        distance = Math.hypot(dx, dy) || 1;
+        distance = GameMath.hypot(dx, dy) || 1;
       const correction = (distance - spacing) / distance;
       if (index > 0) {
         left.x += dx * correction * 0.5;

@@ -1603,6 +1603,10 @@
       "scripts/asset-sheets/fingerprint.mjs",
       "tests/unit/tool-catalogue.test.mjs"
     ],
+    "scripts/eslint-rules/exact-math.mjs": [
+      "eslint.config.mjs",
+      "tests/unit/exact-math-rule.test.mjs"
+    ],
     "scripts/eslint-rules/one-record-guard.mjs": [
       "eslint.config.mjs",
       "tests/unit/one-record-guard.test.mjs"

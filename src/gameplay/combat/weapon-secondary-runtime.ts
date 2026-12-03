@@ -1,3 +1,5 @@
+import { GameMath } from "../../domain/geometry";
+
 export interface SecondaryEnemy {
   x: number;
   y: number;
@@ -97,13 +99,13 @@ export function stepWeaponSecondary(options: WeaponSecondaryOptions): void {
         if (next) {
           const dx = next.x - dragged.x,
             dy = next.y - dragged.y,
-            length = Math.hypot(dx, dy) || 1;
+            length = GameMath.hypot(dx, dy) || 1;
           dragged.vx = (dx / length) * options.slingSpeed;
           dragged.vy = (dy / length) * options.slingSpeed;
         }
       }
     }
-    const speed = Math.hypot(dragged.vx, dragged.vy);
+    const speed = GameMath.hypot(dragged.vx, dragged.vy);
     if ((blade.slingWorldCooldown ?? 0) <= 0 && speed >= 500) {
       let normalX = 0,
         normalY = 0,

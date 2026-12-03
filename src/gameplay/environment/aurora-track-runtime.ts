@@ -2,6 +2,7 @@ import type { TearGameplayEventPort } from "../runtime/gameplay-events";
 import { publishEnvironmentEvent } from "./environment-events";
 import type { EnvironmentTrackDirection } from "./environment-contracts";
 import type { AuroraTrackCarryState, AuroraTrackFieldState } from "./aurora-track";
+import { GameMath } from "../../domain/geometry";
 
 export type AuroraTransportKind =
   "player" | "light-enemy" | "heavy-enemy" | "boss" | "thrown-blade" | "deflected-projectile" | "boss-charge";
@@ -25,7 +26,8 @@ export interface AuroraTrackStepResult {
 
 function inside(field: AuroraTrackFieldState, actor: AuroraTransportActor): boolean {
   const { geometry } = field;
-  if (geometry.radius !== undefined) return Math.hypot(actor.x - geometry.x, actor.y - geometry.y) <= geometry.radius;
+  if (geometry.radius !== undefined)
+    return GameMath.hypot(actor.x - geometry.x, actor.y - geometry.y) <= geometry.radius;
   return (
     actor.x >= geometry.x &&
     actor.x <= geometry.x + (geometry.w ?? 0) &&

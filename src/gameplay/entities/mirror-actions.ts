@@ -1,4 +1,5 @@
 import type { MirrorController, MirrorDependencies } from "./mirror-contracts";
+import { GameMath } from "../../domain/geometry";
 
 type MirrorActionMethods = Pick<
   MirrorController,
@@ -69,8 +70,8 @@ export function createMirrorActions(dependencies: MirrorDependencies): MirrorAct
           R = CONFIG.blade.aimRadius;
         this._aimAng = ang;
         const aimOverride = this.blade.aimOverridePoint();
-        aimOverride.x = hand.x + Math.cos(ang) * R;
-        aimOverride.y = hand.y + Math.sin(ang) * R;
+        aimOverride.x = hand.x + GameMath.cos(ang) * R;
+        aimOverride.y = hand.y + GameMath.sin(ang) * R;
       };
 
       if (mv.id === "rend") {
@@ -200,7 +201,7 @@ export function createMirrorActions(dependencies: MirrorDependencies): MirrorAct
       } else if (mv.id === "throw") {
         // ---- BLADE THROW (P3: flash-step to the embedded blade) ----
         if (mv.ph === "tele") {
-          const ang = Math.atan2(player.y - (a.y - a.hh * 0.2), player.x - a.x);
+          const ang = GameMath.atan2(player.y - (a.y - a.hh * 0.2), player.x - a.x);
           setAim(ang);
           if (mv.t <= 0) {
             this.blade.throwBlade();
@@ -221,7 +222,7 @@ export function createMirrorActions(dependencies: MirrorDependencies): MirrorAct
 
     // fire a crescent as a REAL projectile (parryable / deflectable through the game's own system)
     _crescent(x, y, ang, sp, dmg, r) {
-      const p = new Projectile(x, y, Math.cos(ang) * sp, Math.sin(ang) * sp);
+      const p = new Projectile(x, y, GameMath.cos(ang) * sp, GameMath.sin(ang) * sp);
       p.crescent = true;
       p.kind = "crescent";
       p.tint = "#b06cff";
@@ -235,19 +236,19 @@ export function createMirrorActions(dependencies: MirrorDependencies): MirrorAct
     _fireCrescents(player) {
       const a = this.actor,
         ph = this.phase;
-      const ang = Math.atan2(player.y - (a.y - a.hh * 0.4), player.x - a.x);
+      const ang = GameMath.atan2(player.y - (a.y - a.hh * 0.4), player.x - a.x);
       const sp = 760 + ph * 90,
         n = ph >= 3 ? 3 : 1,
         spread = 0.13;
-      const ox = a.x + Math.cos(ang) * 52,
-        oy = a.y - a.hh * 0.4 + Math.sin(ang) * 20;
+      const ox = a.x + GameMath.cos(ang) * 52,
+        oy = a.y - a.hh * 0.4 + GameMath.sin(ang) * 20;
       for (let i = 0; i < n; i++)
         this._crescent(ox, oy, ang + (i - (n - 1) / 2) * spread, sp, 16 + ph * 5, 26 + ph * 3);
       this.juice({ shake: 5 });
       try {
         if (typeof SFX !== "undefined") SFX.crescent();
         FX.flash(ox, oy, 34, "#c98cff");
-        FX.burst(ox, oy, Math.cos(ang), Math.sin(ang), 12, this.color);
+        FX.burst(ox, oy, GameMath.cos(ang), GameMath.sin(ang), 12, this.color);
       } catch {
         /* feedback is best-effort */
       }
@@ -451,18 +452,18 @@ export function createMirrorActions(dependencies: MirrorDependencies): MirrorAct
     _startStrike(F) {
       const r = GAME_RANDOM.next();
       if (r < 0.44) {
-        this._swingFrom = Math.atan2(-1.0, 0.12 * F);
-        this._swingTo = Math.atan2(0.85, 0.85 * F);
+        this._swingFrom = GameMath.atan2(-1.0, 0.12 * F);
+        this._swingTo = GameMath.atan2(0.85, 0.85 * F);
         this._swingKind = "chop";
       } // overhead DOWN
       else if (r < 0.76) {
-        this._swingFrom = Math.atan2(0.9, 0.7 * F);
-        this._swingTo = Math.atan2(-1.0, 0.35 * F);
+        this._swingFrom = GameMath.atan2(0.9, 0.7 * F);
+        this._swingTo = GameMath.atan2(-1.0, 0.35 * F);
         this._swingKind = "rise";
       } // rising UP
       else {
-        this._swingFrom = Math.atan2(-0.15, -0.95 * F);
-        this._swingTo = Math.atan2(0.15, 0.95 * F);
+        this._swingFrom = GameMath.atan2(-0.15, -0.95 * F);
+        this._swingTo = GameMath.atan2(0.15, 0.95 * F);
         this._swingKind = "cut";
       } // flat CUT across
       this._swingT = 0.18;
@@ -479,7 +480,7 @@ export function createMirrorActions(dependencies: MirrorDependencies): MirrorAct
       const a = this.actor,
         hand = { x: a.x, y: a.y - a.hh * 0.2 },
         R = CONFIG.blade.aimRadius;
-      const reach = Math.hypot(player.x - hand.x, player.y - hand.y);
+      const reach = GameMath.hypot(player.x - hand.x, player.y - hand.y);
       const rr = 150 + (this.blade.lengthBonus ?? 0) * 0.9;
       this._swingT -= dt;
       if (wantSwing && this._swingT <= -0.34 && reach < rr) this._startStrike(Math.sign(player.x - a.x) || this.facing);
@@ -497,8 +498,8 @@ export function createMirrorActions(dependencies: MirrorDependencies): MirrorAct
         this._aimAng = lerpAngle(this._aimAng, rest, clamp(6 * dt, 0, 1));
       }
       const aimOverride = this.blade.aimOverridePoint();
-      aimOverride.x = hand.x + Math.cos(this._aimAng) * R;
-      aimOverride.y = hand.y + Math.sin(this._aimAng) * R;
+      aimOverride.x = hand.x + GameMath.cos(this._aimAng) * R;
+      aimOverride.y = hand.y + GameMath.sin(this._aimAng) * R;
     },
 
     // =====================================================================
@@ -629,11 +630,11 @@ export function createMirrorActions(dependencies: MirrorDependencies): MirrorAct
       const a = this.actor,
         hand = { x: a.x, y: a.y - a.hh * 0.2 },
         R = CONFIG.blade.aimRadius;
-      const ang = Math.atan2(pt.y - hand.y, pt.x - hand.x);
+      const ang = GameMath.atan2(pt.y - hand.y, pt.x - hand.x);
       this._aimAng = lerpAngle(this._aimAng, ang, k);
       const aimOverride = this.blade.aimOverridePoint();
-      aimOverride.x = hand.x + Math.cos(this._aimAng) * R;
-      aimOverride.y = hand.y + Math.sin(this._aimAng) * R;
+      aimOverride.x = hand.x + GameMath.cos(this._aimAng) * R;
+      aimOverride.y = hand.y + GameMath.sin(this._aimAng) * R;
     },
     _aerialBrain(dt, player) {
       const a = this.actor,
@@ -646,7 +647,7 @@ export function createMirrorActions(dependencies: MirrorDependencies): MirrorAct
       if (A.st === "hover") {
         // KEEP FAR: hover high on a side at a big standoff
         A.side ??= player.x < CONFIG.view.w / 2 ? 1 : -1;
-        const weave = Math.sin((CLOCK.sim * 1000) / 780) * 130;
+        const weave = GameMath.sin((CLOCK.sim * 1000) / 780) * 130;
         const tx = clamp(player.x + A.side * (410 + weave), 90, CONFIG.view.w - 90),
           ty = clamp(player.y - 285, 70, gy - 150);
         a.x += (tx - a.x) * clamp(2.1 * dt, 0, 1);
@@ -687,7 +688,7 @@ export function createMirrorActions(dependencies: MirrorDependencies): MirrorAct
         if (A.t <= 0) {
           A.st = "dive";
           A.t = 0.45;
-          const m = Math.hypot(A.tx - a.x, A.ty - a.y) || 1;
+          const m = GameMath.hypot(A.tx - a.x, A.ty - a.y) || 1;
           A.dvx = ((A.tx - a.x) / m) * 1650;
           A.dvy = ((A.ty - a.y) / m) * 1650;
           try {
@@ -846,7 +847,7 @@ export function createMirrorActions(dependencies: MirrorDependencies): MirrorAct
         mb.state === "held" &&
         playerBlade.tipSpeed > B.minHitSpeed * 1.05 &&
         mb.tipSpeed > B.minHitSpeed * 0.65 &&
-        Math.hypot(playerBlade.tipX - mb.tipX, playerBlade.tipY - mb.tipY) < 42
+        GameMath.hypot(playerBlade.tipX - mb.tipX, playerBlade.tipY - mb.tipY) < 42
       ) {
         this._enterLock((playerBlade.tipX + mb.tipX) / 2, (playerBlade.tipY + mb.tipY) / 2, player);
         return;

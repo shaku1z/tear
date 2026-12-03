@@ -19,6 +19,7 @@ import type { BossRuntime } from "../boss-runtime";
 import { ROOTBOUND_REBUILD_DEFINITION } from "../../../run/boss-definitions";
 import { ROOTBOUND_BODY, ROOTBOUND_CADENCE, ROOTBOUND_MOVES } from "./rootbound-moves";
 import { BRAMBLE_ROWS_TICKS, RootboundZones } from "./rootbound-zones";
+import { GameMath } from "../../../../domain/geometry";
 
 /**
  * The new Rootbound (plans/active/VERDANT_PALE_REBUILD.md, 2.1): a body with a move table, built the way
@@ -279,8 +280,8 @@ export function createRootboundRebuildType(
     sweepBox(x: number): { x: number; y: number; hw: number; hh: number } {
       const s = this.vineShoulderAt(x),
         reach = M.vineSwing.reach,
-        top = s.y + Math.sin(VINE_COIL_ANGLE) * reach - VINE_HIT_PAD,
-        bottom = s.y + Math.sin(VINE_FOLLOW_ANGLE) * reach + VINE_HIT_PAD;
+        top = s.y + GameMath.sin(VINE_COIL_ANGLE) * reach - VINE_HIT_PAD,
+        bottom = s.y + GameMath.sin(VINE_FOLLOW_ANGLE) * reach + VINE_HIT_PAD;
       return {
         x: s.x + (this.facing * reach) / 2,
         y: (top + bottom) / 2,
@@ -308,7 +309,10 @@ export function createRootboundRebuildType(
     vineTip() {
       const s = this.vineShoulder(),
         a = this.vineAngle();
-      return { x: s.x + this.facing * Math.cos(a) * M.vineSwing.reach, y: s.y + Math.sin(a) * M.vineSwing.reach };
+      return {
+        x: s.x + this.facing * GameMath.cos(a) * M.vineSwing.reach,
+        y: s.y + GameMath.sin(a) * M.vineSwing.reach,
+      };
     }
 
     go(state: string, ticks: number): void {
@@ -750,7 +754,7 @@ export function createRootboundRebuildType(
     ringHits(player: EnemyPlayerPort): void {
       if (this.hitSpent || player.invulnerable) return;
       const reach = this.ringRadius + Math.max(player.hw, player.hh);
-      if (Math.hypot(player.x - this.x, player.y - this.y) > reach) return;
+      if (GameMath.hypot(player.x - this.x, player.y - this.y) > reach) return;
       this.hitSpent = true;
       player.takeDamage(M.thornBurst.damage, this.x, this);
     }
@@ -778,7 +782,7 @@ export function createRootboundRebuildType(
       const k = this.progress(),
         smooth = k * k * (3 - 2 * k);
       this.x = this.springFromX + (CONFIG.view.w / 2 - this.springFromX) * smooth;
-      this.y = CONFIG.world.groundY - this.hh - Math.sin(k * Math.PI) * M.springSurge.rise;
+      this.y = CONFIG.world.groundY - this.hh - GameMath.sin(k * Math.PI) * M.springSurge.rise;
       this.vx = 0;
       this.vy = 0;
       this.onGround = false;
@@ -803,8 +807,8 @@ export function createRootboundRebuildType(
       }
       for (let index = 0; index < S.pods; index += 1) {
         const angle = Math.PI + ((index + 0.5) / S.pods) * Math.PI;
-        const pod = new Projectile(this.x, this.y - this.hh * 0.4, Math.cos(angle) * S.podSpeed, 0);
-        pod.vy = Math.sin(angle) * S.podSpeed - S.podLift;
+        const pod = new Projectile(this.x, this.y - this.hh * 0.4, GameMath.cos(angle) * S.podSpeed, 0);
+        pod.vy = GameMath.sin(angle) * S.podSpeed - S.podLift;
         pod.gravity = S.podGravity;
         pod.dmg = S.podDamage;
         pod.r = S.podRadius;
@@ -834,7 +838,8 @@ export function createRootboundRebuildType(
         target.x + target.w - this.hw - 8,
       );
       this.x = this.vaultFromX + (this.vaultToX - this.vaultFromX) * smooth;
-      this.y = this.vaultFromY + (this.vaultToY - this.vaultFromY) * smooth - Math.sin(k * Math.PI) * M.canopyVault.arc;
+      this.y =
+        this.vaultFromY + (this.vaultToY - this.vaultFromY) * smooth - GameMath.sin(k * Math.PI) * M.canopyVault.arc;
       this.vx = 0;
       this.vy = 0;
       this.onGround = false;

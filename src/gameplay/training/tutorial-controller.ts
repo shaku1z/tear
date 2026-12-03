@@ -30,6 +30,7 @@ import {
 } from "./practice-enemy-catalog";
 import type { EnemyKind } from "../run/content-director";
 import type { TutorialCoachView, TutorialGoldDisplay } from "./tutorial-ghost-coach";
+import { GameMath } from "../../domain/geometry";
 
 export type TutorialSessionPhase = "inactive" | "course" | "lesson-practice" | "free-practice";
 type FieldEncounter = "charger" | "breath" | "mixed";
@@ -483,7 +484,7 @@ export class TutorialController {
     return TUTORIAL_LESSON_IDS[this.lessonIndex] ?? "move";
   }
   /**
-   * Exactly the values `session()` and `captureSession()` carry for the gold coach (a version-1 checkpoint has no
+   * The values `session()` and `captureSession()` give the gold coach (a version-1 checkpoint has no
    * field encounter, so it reads as "charger"; `drill` is an annex, enemy or boss practice), without building either.
    * `practiceOnly` is `session().practiceOnly === true`.
    */
@@ -1217,8 +1218,8 @@ export class TutorialController {
       }
     const hand = { x, y: y - 4 },
       throwWindow = script.throwWindow;
-    let bladeX = hand.x + Math.cos(angle) * 58,
-      bladeY = hand.y + Math.sin(angle) * 58,
+    let bladeX = hand.x + GameMath.cos(angle) * 58,
+      bladeY = hand.y + GameMath.sin(angle) * 58,
       thrown = false;
     if (throwWindow && time >= throwWindow[0] && time < throwWindow[1]) {
       const amount = (time - throwWindow[0]) / (throwWindow[1] - throwWindow[0]);

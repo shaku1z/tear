@@ -1,6 +1,7 @@
 import type { CommandEnvelope } from "../../domain/envelopes";
 import { AIM_MAGNITUDE_SCALE, AIM_TURN_SCALE, INPUT_AXIS_SCALE } from "../../domain/input-scales";
 import type { GameAction } from "../../input/game-action";
+import { GameMath } from "../../domain/geometry";
 
 export interface AuthoritativeInputSnapshot {
   readonly tick: number;
@@ -114,7 +115,7 @@ export class AuthoritativeInputState {
   aimVector(): Readonly<{ x: number; y: number }> {
     const angle = (this.#aimTurn / AIM_TURN_SCALE) * Math.PI * 2;
     const magnitude = this.#aimMagnitude / AIM_MAGNITUDE_SCALE;
-    return Object.freeze({ x: Math.cos(angle) * magnitude, y: Math.sin(angle) * magnitude });
+    return Object.freeze({ x: GameMath.cos(angle) * magnitude, y: GameMath.sin(angle) * magnitude });
   }
 
   snapshot(): AuthoritativeInputSnapshot {

@@ -1,3 +1,5 @@
+import { GameMath } from "../../domain/geometry";
+
 export interface BossRitualPlatform {
   readonly x: number;
   readonly y: number;
@@ -179,7 +181,7 @@ export class BossRitualController {
       const amount = clamp(elapsed / duration.reveal),
         eased = amount * amount * (3 - 2 * amount);
       context.owner.cinematicT = 0.22 + eased * 0.6;
-    } else if (beat === "declaration") context.owner.cinematicT = 0.82 + Math.sin(time * 3) * 0.012;
+    } else if (beat === "declaration") context.owner.cinematicT = 0.82 + GameMath.sin(time * 3) * 0.012;
     else if (beat === "resolve") context.owner.cinematicT = 0.84 + clamp(progress) * 0.16;
     return [];
   }

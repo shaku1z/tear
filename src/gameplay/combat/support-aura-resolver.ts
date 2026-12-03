@@ -6,6 +6,7 @@ import type {
   SupportTuning,
   SupportType,
 } from "./combat-entity-contracts";
+import { GameMath } from "../../domain/geometry";
 
 export interface SupportResolution {
   readonly actors: readonly ResolvedCombatActorState[];
@@ -28,7 +29,7 @@ type WorkingActor = Omit<Mutable<ResolvedCombatActorState>, "buffs" | "links"> &
 };
 
 function distance(a: CombatActorState, b: CombatActorState): number {
-  return Math.hypot(a.x - b.x, a.y - b.y);
+  return GameMath.hypot(a.x - b.x, a.y - b.y);
 }
 
 function resetActor(actor: CombatActorState): WorkingActor {

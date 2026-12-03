@@ -10,6 +10,7 @@ import type { TearGameplayEventPort } from "../runtime/gameplay-events";
 import { publishEnvironmentEvent } from "./environment-events";
 import { isObject } from "../../domain/records";
 import { fieldEnemyClass, type FieldEnemyClass } from "./field-runtime";
+import { GameMath } from "../../domain/geometry";
 
 /** Bloom Wells use authored fixed ticks so warning and force do not drift with render cadence. */
 export const BLOOM_WELL_TIMING = Object.freeze({
@@ -114,7 +115,7 @@ export function isValidBloomWellForcePolicy(value: unknown): value is Environmen
   if (![force.x, force.y, force.magnitude].every((entry) => typeof entry === "number" && Number.isFinite(entry)))
     return false;
   if ((force.magnitude ?? -1) < 0 || (force.magnitude ?? Infinity) > 4000) return false;
-  return Math.hypot(force.x ?? Infinity, force.y ?? Infinity) <= (force.magnitude ?? -1);
+  return GameMath.hypot(force.x ?? Infinity, force.y ?? Infinity) <= (force.magnitude ?? -1);
 }
 
 export function assertBloomWellForcePolicy(value: unknown): asserts value is EnvironmentForcePolicy {
@@ -261,7 +262,7 @@ function finishedWell(state: BloomWellState, tick: number, events?: TearGameplay
 /** True when the point is inside the Well's area, whatever its state. */
 export function bloomWellContains(state: BloomWellState, x: number, y: number): boolean {
   if (state.geometry.radius !== undefined)
-    return Math.hypot(x - state.geometry.x, y - state.geometry.y) <= state.geometry.radius;
+    return GameMath.hypot(x - state.geometry.x, y - state.geometry.y) <= state.geometry.radius;
   return (
     x >= state.geometry.x &&
     x <= state.geometry.x + (state.geometry.w ?? 0) &&

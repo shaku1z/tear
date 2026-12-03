@@ -91,15 +91,24 @@ One working session does them in order. Each step is one or a few pull requests.
 - **Math:** the game's math moves into `src/domain/geometry.ts` as functions that give the same answer
   in every engine. A lint rule then refuses, in game rules, every `Math` function whose result an engine
   may round its own way (all but the exact ones such as `sqrt`, `abs`, `floor`, `min` and `max`), and
-  the `**` operator on non-integer exponents, as it refuses `Math.random` today.
+  the `**` operator, as it refuses `Math.random` today. `**` goes through the engine's `pow` even for a
+  whole exponent, so game rules multiply with `GameMath.powInt` instead.
+  - **Measured (2026-12-03):** Node 24's `sin`, `cos`, `atan2` and `exp` equal an fdlibm port on millions
+    of inputs, and headless Chrome 149 differs from it on 2 to 18 percent of them. `GameMath` is that port,
+    so Node's results, the determinism stream and the tutorial gold do not change. Only meta upgrades move:
+    from level 3 or so, `powInt` can differ from `**` in the last bit (one part in 10^16). Each port costs 4 to 50 ns
+    more per call than the native one in Node, tens of microseconds in a tick of about 1.2 ms.
+  - **Ruleset v26:** a replay recorded in Chrome before the change would play out differently, so it shows
+    "Recorded before the game's math became the same in every browser".
 - **Window size:** the world's size never depends on the browser window. Live play and the detached
   world both take the width from `config.view.w`.
-- **Players see:** nothing.
+- **Players see:** nothing in play. Replays and leaderboard runs recorded before ruleset v26 show
+  "Recorded before the game's math became the same in every browser", as for any ruleset step.
 - **Done when:**
   - [ ] The cross-engine check passes in all three engines.
-  - [ ] The lint rule refuses a new inexact `Math` call or `**` under `src/gameplay`, `src/simulation` and
+  - [x] The lint rule refuses a new inexact `Math` call or `**` under `src/gameplay`, `src/simulation` and
     `src/domain`, with a test listing every function it refuses.
-  - [ ] `pnpm test:determinism` and the tutorial gold are unchanged.
+  - [x] `pnpm test:determinism` and the tutorial gold are unchanged.
 
 ### 2. Two players in one world: local co-op
 
@@ -207,3 +216,4 @@ comes back as its own plan once co-op and Duel are played.
 ## Log
 
 - 2026-12-03 Plan written by the lead from the code on main `0005ad0f`; approved by the owner the same day.
+- 2026-12-03 Step 1, math: `GameMath` and the `tear/exact-math` lint rule; ruleset v26.
