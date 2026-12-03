@@ -280,7 +280,7 @@ export function createLiveRunScreenAdapters(state: RunScreenState, services: Run
             String(run.score) +
             " pts   ·   " +
             services.formatTime(run.runTime) +
-            (run.seedRace ? " SEED-LOCKED RACE / UNRANKED" : run.ghostAssistance ? " ASSISTED / NONCOMPETITIVE" : ""),
+            (run.seedRace ? " SEED-LOCKED RACE / UNRANKED" : ""),
           abilities: abilityCards(),
           progress: progressRows(),
         }),
@@ -353,7 +353,7 @@ export function createLiveRunScreenAdapters(state: RunScreenState, services: Run
       const run = state.run();
       const completed = run.waveLog.length;
       if (completed > 0 && services.persistentEffects?.() !== false) {
-        if (run.ghostAssistance === undefined) services.saveBest(run.mode, run.diff, completed, run.score, run.runTime);
+        services.saveBest(run.mode, run.diff, completed, run.score, run.runTime);
         services.awardCoins(run.score);
       }
       if (services.cinema.active) services.cinema.cancel("quit-run");

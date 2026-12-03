@@ -125,7 +125,7 @@ export function createProductionCombatPhases(
         if (isTutorialMark(kind)) replay.tutorial.mark(kind);
         outward.push(`tutorial:${kind}`);
       },
-      ghostCapture: (kind, x, y) => {
+      trickEffect: (kind, x, y) => {
         options.gameplayEvents?.emit({ kind: "effect", effect: kind, x, y });
       },
       playerTrick: (kind, at) => {
@@ -513,7 +513,6 @@ export function createProductionCombatPhases(
     },
     flushWeaponActions: (events: readonly BladeWeaponEvent[]) => {
       applyWeaponActionEvents(events, {
-        blade,
         tuning: () => weaponActionTuning(config),
         createRound: (x, y, vx, vy) => world.entities.createProjectile(x, y, vx, vy) as never,
         addRound: (round) => {
@@ -952,7 +951,7 @@ export function createProductionCombatPhases(
       if (options.gameplayEvents === undefined || actorId === null) return;
       options.gameplayEvents.emit({ kind: "death", actorId: actorId(enemy), cause: "combat" });
     },
-    ghostRevive: note("ghostRevive"),
+    reviveEffect: note("reviveEffect"),
     updateTrick: (seconds: number) => {
       style.update(seconds);
     },
@@ -996,8 +995,8 @@ export function createProductionCombatPhases(
     bossKillAchievement: note("bossKillAchievement"),
     killAchievement: note("killAchievement"),
     checkAchievements: () => undefined,
-    bossGhostMoment: (enemy: Readonly<{ x: number; y: number }>) => {
-      outward.push("bossGhostMoment");
+    bossKillEffect: (enemy: Readonly<{ x: number; y: number }>) => {
+      outward.push("bossKillEffect");
       options.gameplayEvents?.emit({ kind: "effect", effect: "bossKill", x: enemy.x, y: enemy.y });
     },
     deathEffect: (enemy: { x: number; y: number; color: string }, shards: number) => {

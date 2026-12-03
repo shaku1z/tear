@@ -1,4 +1,3 @@
-import { runDnaObserver, withRunDnaAttack } from "../runtime/run-dna-observer";
 import type { TutorialAttemptFact } from "../training/tutorial-failure-coach";
 import type { CONFIG as GameConfiguration } from "../../config/game-config";
 import {
@@ -260,54 +259,51 @@ function runSecondary(
   linkBroken: boolean,
 ): void {
   const { blade, run, config } = host;
-  withRunDnaAttack(blade, `throw:${String(blade.throwId)}`, () => {
-    stepWeaponSecondary({
-      previousState,
-      wasReturning,
-      linkBroken,
-      blade,
-      enemies: host.enemies,
-      secondPass: Number(run.mods.secondPass) || 1,
-      redirect: !!run.mods.redirect,
-      stormBurst: Number(run.mods.stormBurst) || 0,
-      collisionDamage: config.weapons.chainblade.collisionDamage,
-      slingSpeed: config.weapons.chainblade.slingSpeed,
-      throwSpeed: config.blade.throw.speed,
-      damageMultiplier: host.runDamageMultiplier(),
-      distance: host.distance,
-      dt,
-      platforms: host.platforms,
-      width: host.width,
-      groundY: config.world.groundY,
-      worldCollisionCooldown: config.weapons.chainblade.worldCollisionCooldown,
-      aoe: host.areaDamage,
-      ring: (x, y, radius) => {
-        host.ring(x, y, radius, "perfect");
-      },
-      burst: (enemy, vx, vy) => {
-        host.burst(enemy.x, enemy.y, vx, vy, 7, "perfect");
-      },
-      floater: (enemy, text) => {
-        host.floater(enemy.x, enemy.y - 30, text, true, "perfect");
-      },
-      didDie: (enemy) => enemy.dead,
-      onKill: (enemy) => {
-        host.onKill(enemy as LiveEnemy, "skill");
-      },
-      onCatch: host.fireWeaponCatch,
-      onStormBurst: () => {
-        host.areaDamage(host.player.x, host.player.y, 155, 30);
-        host.ring(host.player.x, host.player.y, 15, "perfect");
-        host.shake(true);
-        host.sound("slam");
-      },
-      worldImpact: host.weaponWorldImpact,
-      lobExplode: host.lobExplode,
-      emitThrowResolve: host.emitThrowResolve,
-      nearestEnemy: host.nearestEnemy,
-    });
+  stepWeaponSecondary({
+    previousState,
+    wasReturning,
+    linkBroken,
+    blade,
+    enemies: host.enemies,
+    secondPass: Number(run.mods.secondPass) || 1,
+    redirect: !!run.mods.redirect,
+    stormBurst: Number(run.mods.stormBurst) || 0,
+    collisionDamage: config.weapons.chainblade.collisionDamage,
+    slingSpeed: config.weapons.chainblade.slingSpeed,
+    throwSpeed: config.blade.throw.speed,
+    damageMultiplier: host.runDamageMultiplier(),
+    distance: host.distance,
+    dt,
+    platforms: host.platforms,
+    width: host.width,
+    groundY: config.world.groundY,
+    worldCollisionCooldown: config.weapons.chainblade.worldCollisionCooldown,
+    aoe: host.areaDamage,
+    ring: (x, y, radius) => {
+      host.ring(x, y, radius, "perfect");
+    },
+    burst: (enemy, vx, vy) => {
+      host.burst(enemy.x, enemy.y, vx, vy, 7, "perfect");
+    },
+    floater: (enemy, text) => {
+      host.floater(enemy.x, enemy.y - 30, text, true, "perfect");
+    },
+    didDie: (enemy) => enemy.dead,
+    onKill: (enemy) => {
+      host.onKill(enemy as LiveEnemy, "skill");
+    },
+    onCatch: host.fireWeaponCatch,
+    onStormBurst: () => {
+      host.areaDamage(host.player.x, host.player.y, 155, 30);
+      host.ring(host.player.x, host.player.y, 15, "perfect");
+      host.shake(true);
+      host.sound("slam");
+    },
+    worldImpact: host.weaponWorldImpact,
+    lobExplode: host.lobExplode,
+    emitThrowResolve: host.emitThrowResolve,
+    nearestEnemy: host.nearestEnemy,
   });
-  if (previousState !== "held" && blade.state === "held") runDnaObserver(blade)?.caught(blade.throwId);
 }
 
 function runLocomotion(host: LiveOpeningPhaseHost, dt: number): void {

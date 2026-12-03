@@ -36,8 +36,8 @@ Interpret intents in array order:
 | --- | --- |
 | `apply-upgrade` | `applyUpgrade(intent.choice, { player, blade, mods: run.mods })` |
 | `tier-up` | `tierUp(intent.choice.id, { player, blade, mods: run.mods })` |
-| `ghost-loadout` | `GHOST.loadoutPick(intent.choiceId, run.mods.tier[intent.choiceId] || 1, run.wave)` |
-| `ghost-event` | `GHOST.event(intent.event, player.x, player.y)` |
+| `loadout-event` | emit a `loadout` gameplay event with the choice, its tier and the wave |
+| `reward-effect` | emit the `pickup` or `tierup` effect at the player |
 | `consume-input` | `Input.consumeDelta()` |
 | `reset-ui` | Reset only the requested `enterT`, `focus`, and `listScroll` fields |
 | `set-screen` | `setState(intent.screen)` |

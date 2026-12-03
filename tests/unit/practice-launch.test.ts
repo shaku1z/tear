@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ReplayPracticeChild } from "../../src/replay/practice-child";
-import { createLiveGhostPracticeSessionState } from "../../src/app/replay/ghost-practice-session-state";
+import { createLiveReplayPracticeSessionState } from "../../src/app/replay/practice-session";
 
 const captured = vi.hoisted(() => ({ restore: vi.fn() }));
 
@@ -11,12 +11,12 @@ vi.mock("../../src/gameplay/snapshot/live-restore", () => ({
   restoreSnapshotIntoLiveWorld: captured.restore,
 }));
 
-import { launchGhostPracticeChild } from "../../src/app/replay/ghost-practice-launch";
+import { launchReplayPracticeChild } from "../../src/app/replay/practice-launch";
 
 function child(): ReplayPracticeChild {
   return Object.freeze({
     id: "source:practice:120:exact-practice",
-    sourceGhostId: "source",
+    sourceReplayId: "source",
     sourceRootHash: "root",
     forkTick: 120,
     mode: "exact-practice",
@@ -28,7 +28,7 @@ function child(): ReplayPracticeChild {
   });
 }
 
-describe("Ghost player practice launch", () => {
+describe("practice launch from a replay", () => {
   it("restores the child transactionally, clears inherited recording, and activates only the unranked disposition", () => {
     const committed = vi.fn();
     captured.restore.mockImplementation(
@@ -42,26 +42,26 @@ describe("Ghost player practice launch", () => {
         return Object.freeze({ ok: true, exactHash: "exact", semanticHash: "semantic" });
       },
     );
-    const practice = createLiveGhostPracticeSessionState();
-    const clearRestoredRecording = vi.fn();
+    const practice = createLiveReplayPracticeSessionState();
+    const stopRecording = vi.fn();
     const setPlaying = vi.fn();
     const requestPointer = vi.fn();
     const source = child();
     const before = JSON.stringify(source);
 
-    const result = launchGhostPracticeChild(source, {
+    const result = launchReplayPracticeChild(source, {
       registry: {} as never,
       stateSetup: { capture: vi.fn(), stage: vi.fn(), validate: vi.fn(() => []), commit: committed },
       hasLiveWorld: () => false,
       practice,
-      clearRestoredRecording,
+      stopRecording,
       setPlaying,
       requestPointer,
     });
 
     expect(result).toEqual({ ok: true, child: source, semanticHash: "semantic" });
     expect(committed).toHaveBeenCalledWith({ candidate: true });
-    expect(clearRestoredRecording).toHaveBeenCalledOnce();
+    expect(stopRecording).toHaveBeenCalledOnce();
     expect(practice.active()).toBe(source);
     expect(setPlaying).toHaveBeenCalledOnce();
     expect(requestPointer).toHaveBeenCalledOnce();
@@ -70,13 +70,13 @@ describe("Ghost player practice launch", () => {
 
   it("rejects a child whose custody or unranked boundary was altered before restoring anything", () => {
     const restore = captured.restore.mockClear();
-    const practice = createLiveGhostPracticeSessionState();
-    const result = launchGhostPracticeChild({ ...child(), rankedEligible: true } as never, {
+    const practice = createLiveReplayPracticeSessionState();
+    const result = launchReplayPracticeChild({ ...child(), rankedEligible: true } as never, {
       registry: {} as never,
       stateSetup: {} as never,
       hasLiveWorld: () => false,
       practice,
-      clearRestoredRecording: vi.fn(),
+      stopRecording: vi.fn(),
       setPlaying: vi.fn(),
       requestPointer: vi.fn(),
     });

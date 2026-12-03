@@ -11,13 +11,12 @@ import type { BatonSegment } from "../../src/gameplay/combat/held-blade-collisio
 import { createBossArena, type ArenaPlatform } from "../../src/gameplay/training/arena-rules";
 import {
   captureProductionReplayCheckpoint,
-  createProductionGhostReplayComposition,
+  createProductionReplayComposition,
 } from "../../src/app/world/detached/replay-composition";
 import { createProductionCombatSimulation } from "../../src/app/world/detached/combat-simulation";
 import { createProductionReplayWorld } from "../../src/app/world/detached/world-factory";
 import { createProductionCombatPhases } from "../../src/app/world/detached/combat-phases";
 import { environmentHash, environmentSnapshotToObservation } from "../../src/gameplay/snapshot/environment-codec";
-import { RunDnaObserver } from "../../src/gameplay/runtime/run-dna-observer";
 import { UPGRADES, applyUpgrade } from "../../src/gameplay/upgrades";
 import { scenarioRunSeed } from "../../src/gameplay/run/run-start-choices";
 
@@ -116,7 +115,7 @@ describe("production TearBench combat parity", () => {
 
   it("aims a real perfect parry from the projectile rather than the blade origin", () => {
     // Engineered settled collision boundary, composed from actual production actors.
-    const source = createProductionGhostReplayComposition({
+    const source = createProductionReplayComposition({
       runSeed: scenarioRunSeed("projectile-origin-parry"),
       mode: "endless",
     }).create(undefined);
@@ -157,7 +156,7 @@ describe("production TearBench combat parity", () => {
   });
 
   it("applies native Riftlock recoil after movement and preserves restored chamber state", () => {
-    const composition = createProductionGhostReplayComposition({
+    const composition = createProductionReplayComposition({
       runSeed: scenarioRunSeed("riftlock-native-shot-phase"),
       mode: "endless",
       weaponId: "riftlock",
@@ -183,7 +182,7 @@ describe("production TearBench combat parity", () => {
       source.waveReward,
       "riftlock-shot-restoration",
     );
-    const restored = createProductionGhostReplayComposition({
+    const restored = createProductionReplayComposition({
       runSeed: scenarioRunSeed(checkpoint.snapshot.seed),
       inputSnapshots: new Map([[checkpoint.snapshot.tick, checkpoint.input]]),
     }).create(checkpoint.snapshot);
@@ -208,8 +207,6 @@ describe("production TearBench combat parity", () => {
       run = replay.world.state.run(),
       enemy = replay.world.state.enemies()[0];
     if (!player || !blade || !run || !enemy) throw new Error("missing production actors");
-    const observer = new RunDnaObserver("catch-run", "catch-session");
-    observer.bind(player, blade, run);
     const core = createProductionCombatSimulation(replay, { snapshot: (tick) => ({ tick }) });
     const floor = core.opening.platforms.find((platform) => Reflect.get(platform, "floor") === true);
     if (!floor) throw new Error("missing authored production floor");
@@ -234,7 +231,6 @@ describe("production TearBench combat parity", () => {
       return dealt;
     };
     for (let tick = 1; tick <= 30; tick++) {
-      observer.beginTick(tick, player, run);
       const handBefore = blade.handPos(player);
       const before = {
         tick,
@@ -271,7 +267,6 @@ describe("production TearBench combat parity", () => {
             ? [sequence.command<GameAction>(tick, { type: "weapon", intent: "recall", phase: "pressed" })]
             : [],
       );
-      observer.completeTick(tick, player);
       if (before.state === "returning" || blade.state === "held")
         nativeTrace.push({
           before,
@@ -285,148 +280,9 @@ describe("production TearBench combat parity", () => {
           },
         });
     }
-    const result = observer.capture(30);
-    observer.dispose();
     expect(catchContact, JSON.stringify(nativeTrace)).toBe(true);
     expect(returningHit).toBe(false);
     expect(catchHpLost).toBeGreaterThan(0);
-    expect(result.capture.invalid).toEqual([]);
-    expect(result.capture.successful).toBe(1);
-  });
-  it("records native attack outcomes, movement, HP and upgrade capabilities without changing production continuation", () => {
-    // Engineered combat placement, not a natural-run/pacing claim. Both worlds
-    // execute identical real commands and native collision/damage owners.
-    const runCase = (observed: boolean) => {
-      const replay = createProductionReplayWorld({
-        runSeed: scenarioRunSeed("native-dna"),
-        mode: "endless",
-        weaponId: "sword",
-        enemies: [
-          { id: "charger", x: 1400, y: CONFIG.world.groundY - 20 },
-          { id: "charger", x: 1400, y: CONFIG.world.groundY - 20 },
-        ],
-      });
-      const player = replay.world.state.player(),
-        blade = replay.world.state.blade(),
-        run = replay.world.state.run();
-      if (!player || !blade || !run) throw new Error("production world is missing its actors");
-      const observer = new RunDnaObserver("native-run", "native-capsule");
-      if (observed) observer.bind(player, blade, run);
-      const core = createProductionCombatSimulation(replay, { snapshot: (tick) => ({ tick }) });
-      const sequence = new EnvelopeSequencer();
-      const initialHp = player.maxHp;
-      let lost = 0,
-        hits = 0;
-      const trace: unknown[] = [];
-      const actorState = (enemy: ReturnType<typeof replay.world.state.enemies>[number]) => ({
-        hp: enemy.hp,
-        dead: enemy.dead,
-        dying: enemy.dying,
-        spawn: enemy.spawnT,
-        hitCd: enemy.hitCd,
-      });
-      for (const enemy of replay.world.state.enemies()) {
-        const hit = enemy.hit.bind(enemy);
-        enemy.hit = (...args: Parameters<typeof hit>) => {
-          const before = actorState(enemy);
-          const dealt = hit(...args);
-          if (observed) trace.push({ contact: { before, after: actorState(enemy), dealt } });
-          return dealt;
-        };
-      }
-      for (let index = 1; index <= 420; index++) {
-        const tick = core.simulationRuntime.scheduler.tick + 1;
-        observer.beginTick(tick, player, run);
-        if (index === 60) {
-          player.iframe = 0;
-          player.cinematicGraceT = 0;
-          const before = player.hp;
-          player.takeDamage(20, player.x - 100);
-          lost += before - player.hp;
-          player.heal(8);
-          for (const id of ["vitality", "air_dash", "phase_step"]) {
-            const upgrade = UPGRADES.find((value) => value.id === id);
-            if (!upgrade) throw new Error("missing authored upgrade");
-            applyUpgrade(upgrade, { config: replay.configuration.value, player, blade, mods: run.mods });
-          }
-        }
-        // A later accepted throw crosses two genuine enemy hitboxes. The first
-        // throw is away from both enemies and completes without contact.
-        if (index === 260)
-          for (const enemy of replay.world.state.enemies()) {
-            enemy.x = player.x + 90;
-            enemy.y = player.y;
-            enemy.stun = 10;
-            enemy.hitCd = 0;
-          }
-        const actions =
-          index === 1 || index === 260
-            ? [
-                sequence.command<GameAction>(tick, { type: "aim", turn: index === 1 ? 500000 : 0, magnitude: 1000 }),
-                sequence.command<GameAction>(tick, { type: "weapon", intent: "throw", phase: "pressed" }),
-              ]
-            : index === 2 || index === 3
-              ? [sequence.command<GameAction>(tick, { type: "weapon", intent: "throw", phase: "pressed" })]
-              : index === 270
-                ? [sequence.command<GameAction>(tick, { type: "weapon", intent: "recall", phase: "pressed" })]
-                : index === 20
-                  ? [sequence.command<GameAction>(tick, { type: "move", x: 1000, y: 0 })]
-                  : index === 40
-                    ? [sequence.command<GameAction>(tick, { type: "move", x: 0, y: 0 })]
-                    : [];
-        const beforeState = blade.state;
-        core.simulationRuntime.advanceOne(actions);
-        if (observed && (beforeState !== blade.state || index === 270 || index === 420))
-          trace.push({
-            index,
-            throwId: blade.throwId,
-            beforeState,
-            state: blade.state,
-            caught: blade.caughtNew,
-            distance: Math.hypot(blade.x - player.x, blade.y - player.y),
-          });
-        observer.completeTick(tick, player);
-        hits = run.weaponStats.throwHits;
-        if (index === 100) {
-          // A paused tail: no actions, no combat commit, and the clock does not count the ticks it skips.
-          const pausedAt = core.simulationRuntime.scheduler.tick;
-          core.simulationRuntime.advance(25, () => [], { shouldStep: () => false });
-          expect(core.simulationRuntime.scheduler.tick).toBe(pausedAt);
-          observer.frameEnded(core.simulationRuntime.scheduler.tick);
-        }
-      }
-      const capture = observer.capture(core.simulationRuntime.scheduler.tick);
-      observer.dispose();
-      return {
-        capture,
-        lost,
-        hits,
-        initialHp,
-        trace,
-        state: {
-          player: [player.x, player.y, player.hp, player.maxHp],
-          blade: [blade.x, blade.y, blade.state],
-          run: [run.weaponStats.throws, run.weaponStats.throwHits, run.score],
-          rng: replay.world.context.services.random.snapshot(),
-        },
-      };
-    };
-    const measured = runCase(true),
-      ordinary = runCase(false);
-    expect(measured.state).toEqual(ordinary.state);
-    expect(measured.capture.metrics.attacks).toBeGreaterThanOrEqual(2);
-    expect(measured.capture.metrics.misses).toBeGreaterThanOrEqual(1);
-    expect(measured.hits).toBeGreaterThanOrEqual(2);
-    expect(
-      measured.capture.capture.successful,
-      JSON.stringify({ trace: measured.trace, capture: measured.capture }),
-    ).toBeGreaterThanOrEqual(1);
-    expect(measured.capture.metrics.damageTaken).toBeGreaterThanOrEqual(measured.lost);
-    expect(measured.capture.metrics.maxHp).toBe(measured.initialHp + 30);
-    expect(measured.capture.metrics.movingTicks).toBeGreaterThan(0);
-    expect(measured.capture.capture.available).toEqual(expect.arrayContaining(["air-dash", "phase-step"]));
-    expect(measured.capture.capture.skippedTicks).toBe(0);
-    expect(measured.capture.capture.complete).toBe(true);
   });
   it("proves non-empty environment parity through supported detached production composition", () => {
     const create = (seed: string) => {
@@ -670,7 +526,7 @@ describe("production TearBench combat parity", () => {
 });
 
 function semanticBindingFixture() {
-  const host = createProductionGhostReplayComposition({
+  const host = createProductionReplayComposition({
     runSeed: scenarioRunSeed("semantic-collision-bindings"),
     mode: "endless",
   }).create(undefined);

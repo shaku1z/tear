@@ -13,7 +13,7 @@ import {
 import { createWatch, type Watch, type WatchOptions, type WatchWorld } from "../../replay/watch";
 import type { ReplayWorld, ReplayWorldRun } from "../../replay/verify";
 import type {
-  ProductionGhostReplayCompositionOptions,
+  ProductionReplayCompositionOptions,
   ProductionReplayCheckpointCapture,
 } from "../world/detached/replay-composition";
 import { ownedLoadout } from "../../gameplay/progression/upgrade-loadout";
@@ -23,7 +23,7 @@ import type { CosmeticWardrobe } from "../../presentation/cosmetic-styles";
 /** The engine members a recorded run needs: the detached world, its one-tick step and its checkpoint. */
 export type RecordWorldEngine = Pick<
   ReplayEngine,
-  "createProductionGhostReplayComposition" | "stepDetachedWorld" | "captureProductionReplayCheckpoint"
+  "createProductionReplayComposition" | "stepDetachedWorld" | "captureProductionReplayCheckpoint"
 >;
 
 /** A recorded run's world at the end of one tick, which a new world can start from. */
@@ -35,7 +35,7 @@ export interface RecordCheckpoint extends ProductionReplayCheckpointCapture {
  * How a recorded world is drawn: the game's frame builder, and the wardrobe the world draws cosmetics from.
  * Without a wardrobe the world draws the game's own look.
  */
-export type RecordWorldPresentation = Pick<ProductionGhostReplayCompositionOptions, "presentation" | "renderView"> & {
+export type RecordWorldPresentation = Pick<ProductionReplayCompositionOptions, "presentation" | "renderView"> & {
   readonly wardrobe?: CosmeticWardrobe;
 };
 
@@ -75,7 +75,7 @@ export function startRecordWorld(
   const unsubscribe = events.subscribe(observe);
   const start = replayStartChoices(run);
   const session = engine
-    .createProductionGhostReplayComposition({
+    .createProductionReplayComposition({
       ...presentation,
       ...(wardrobe === undefined ? {} : { looks: wardrobe }),
       runSeed: start.runSeed,

@@ -72,8 +72,7 @@ export class LiveRunOutcomeController {
       this.#port.recordDefeatProgress(run, prepared.earned);
       this.#record({ type: "outcome.defeat-progression-dispatched", run, earned: prepared.earned });
     }
-    if (run.mode !== "tutorial" && (run.beatThisRun !== undefined || run.seedRace !== undefined))
-      this.#port.finishRecording(false);
+    if (run.mode !== "tutorial" && run.seedRace !== undefined) this.#port.finishRecording(false);
     const result = buildRunResult(run, {
       best: this.#best(run),
       prepared,
@@ -96,7 +95,7 @@ export class LiveRunOutcomeController {
     const run = this.#port.snapshot();
     const prepared = this.#prepareResult(run);
     // Completion is established at the scored/progression boundary. This must
-    // precede the victory recording intent, which closes the V3 sidecar.
+    // precede the victory recording intent, which closes the replay record.
     this.#port.observeTerminal?.("victory", run);
     this.#port.publishTerminal("victory", run);
     this.#record({ type: "outcome.terminal-published", outcome: "victory", run });
@@ -117,8 +116,7 @@ export class LiveRunOutcomeController {
     // Unranked native recordings still close at the scored boundary; progression
     // intentionally has no recording intent for these categories. The cache
     // above prevents another finish when Campaign subsequently exits FinalCut.
-    if (run.mode !== "tutorial" && (run.beatThisRun !== undefined || run.seedRace !== undefined))
-      this.#port.finishRecording(true);
+    if (run.mode !== "tutorial" && run.seedRace !== undefined) this.#port.finishRecording(true);
     if (campaign && persistFinale) {
       const record = buildPendingFinale(run, this.#best(run), prepared);
       this.#port.persistPendingFinale(record);

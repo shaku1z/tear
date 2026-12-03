@@ -86,7 +86,7 @@ describe("C23 State Setup exit matrix", () => {
       mutationCount: 99,
       rewardCount: 99,
       snapshotId: "wave99-start",
-      ghostSeed: "990099",
+      replaySeed: "990099",
     });
   });
 

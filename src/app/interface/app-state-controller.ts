@@ -19,7 +19,7 @@ export interface AppTransitionContext {
   readonly returnTo?: AppScreen;
   /** Where the player was on the screen being left, so a return lands there. */
   readonly leaving?: ScreenPlace;
-  /** A verified Ghost Theater checkpoint may enter its explicitly unranked child. */
+  /** A verified replay checkpoint may enter its explicitly unranked practice run. */
   readonly practiceLaunch?: boolean;
 }
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/config/game-config";
 import { UPGRADE_HOOK_BINDINGS, bindUpgradeHook, type UpgradeHookName } from "../../src/gameplay/upgrade-hooks";
 import type { UpgradeEvent, UpgradeMods } from "../../src/gameplay/upgrades";
-import { createProductionGhostReplayComposition } from "../../src/app/world/detached/replay-composition";
+import { createProductionReplayComposition } from "../../src/app/world/detached/replay-composition";
 import { scenarioRunSeed } from "../../src/gameplay/run/run-start-choices";
 
 // Rule over all upgrades: every upgrade hook must run in the production replay world when the
@@ -10,7 +10,7 @@ import { scenarioRunSeed } from "../../src/gameplay/run/run-start-choices";
 // a new hook list needs a trigger below, and the test says so.
 
 function replayWorld() {
-  const source = createProductionGhostReplayComposition({
+  const source = createProductionReplayComposition({
     runSeed: scenarioRunSeed("replay-upgrade-hooks"),
     mode: "campaign",
   }).create(undefined);

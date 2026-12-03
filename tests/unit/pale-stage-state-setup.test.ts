@@ -9,7 +9,7 @@ import type { LiveRuntimeSnapshotController } from "../../src/tearbench/live-run
 import { launchResolvedLiveState } from "../../src/tearbench/live-state-setup-scenario-launch";
 import {
   captureProductionReplayCheckpoint,
-  createProductionGhostReplayComposition,
+  createProductionReplayComposition,
 } from "../../src/app/world/detached/replay-composition";
 import { compileResolvedTearSdlSnapshot } from "../../src/tearbench/state-setup-live-compiler";
 import { PALE_STAGE_ENGINEERING_TEARSDL } from "../../src/tearbench/pale-stage-engineering-scenario";
@@ -18,7 +18,7 @@ import type { TearSnapshotV1 } from "../../src/gameplay/snapshot/snapshot-contra
 import { scenarioRunSeed } from "../../src/gameplay/run/run-start-choices";
 
 function sourceSnapshot(): TearSnapshotV1 {
-  const source = createProductionGhostReplayComposition({
+  const source = createProductionReplayComposition({
     runSeed: scenarioRunSeed("pale-stage-wave-41"),
     mode: "campaign",
   }).create(undefined);

@@ -15,10 +15,10 @@ trip, and that a one-time migration or reward runs once.
 
 ## Replay
 
-`src/persistence/replay-envelope.ts` and `src/replay/` (`envelope.ts`, `record.ts`, `verify.ts`). A replay
-stores semantic actions, version, seed, the ruleset version and verification data, never presentation
-frames or audio. Test the JSON round trip, old versions, render-rate independence, malformed or truncated
-data, and an unsupported future version. The replay format is being reworked:
+`src/replay/` (`record.ts`, `verify.ts`, `record-store.ts`). A replay record stores semantic actions,
+version, seed, the ruleset version and verification data, never presentation frames or audio. Test the
+JSON round trip, render-rate independence, malformed or truncated data, and a record from an earlier
+version, which is refused with one message. The replay format is being reworked:
 read `plans/active/REPLAY_OVERHAUL_PLAN.md` before changing it.
 
 ## Order of work

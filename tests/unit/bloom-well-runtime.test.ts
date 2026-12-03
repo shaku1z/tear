@@ -20,7 +20,7 @@ import { bindVerdantEnvironmentActors } from "./environment-feature-fixture";
 import { projectBloomWellPresentation } from "../../src/presentation/environment/bloom-well-presentation";
 import {
   captureProductionReplayCheckpoint,
-  createProductionGhostReplayComposition,
+  createProductionReplayComposition,
 } from "../../src/app/world/detached/replay-composition";
 import { compileResolvedTearSdlSnapshot } from "../../src/tearbench/state-setup-live-compiler";
 import { buildBloomWellCycleState } from "../../src/tearbench/state-setup-factories";
@@ -232,7 +232,7 @@ describe("Bloom Well V1", () => {
   });
 
   it("runs the same non-stage-inserted lifecycle on the supported detached production world", () => {
-    const source = createProductionGhostReplayComposition({
+    const source = createProductionReplayComposition({
       runSeed: scenarioRunSeed("bloom-well-detached"),
       mode: "campaign",
     }).create(undefined);
@@ -254,7 +254,7 @@ describe("Bloom Well V1", () => {
       buildBloomWellCycleState(base, createBloomWellState({ ...definition, ownerId: "player" }, 0)),
     );
     const snapshot = compileResolvedTearSdlSnapshot(checkpoint.snapshot, built);
-    const detached = createProductionGhostReplayComposition({
+    const detached = createProductionReplayComposition({
       runSeed: scenarioRunSeed("bloom-well-detached"),
       mode: "campaign",
     }).create(snapshot);

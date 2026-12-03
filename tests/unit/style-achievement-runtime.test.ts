@@ -127,7 +127,7 @@ describe("style runtime", () => {
       achievementTracking: true,
     });
     expect(parry.state).toMatchObject({ combo: 62.5, mult: 5, rank: "PERFECT", wavePeak: 5 });
-    expect(parry.intents).toContainEqual({ type: "ghost-capture", kind: "parry", x: 0, y: 0 });
+    expect(parry.intents).toContainEqual({ type: "trick-effect", kind: "parry", x: 0, y: 0 });
     expect(parry.intents).toContainEqual({ type: "rank-up", rank: "PERFECT" });
     expect(parry.intents).toContainEqual({ type: "music-rank-changed", rank: "PERFECT" });
     expect(parry.intents).toContainEqual({ type: "haptic", pattern: 24 });
@@ -139,7 +139,7 @@ describe("style runtime", () => {
       player: { x: 1, y: 2 },
       achievementTracking: false,
     });
-    expect(superSlam.intents).toContainEqual({ type: "ghost-capture", kind: "superslam", x: 1, y: 2 });
+    expect(superSlam.intents).toContainEqual({ type: "trick-effect", kind: "superslam", x: 1, y: 2 });
     expect(superSlam.intents).toContainEqual({ type: "haptic", pattern: [14, 20, 14] });
   });
 
@@ -153,7 +153,7 @@ describe("style runtime", () => {
     });
     expect(intentTypes(result.intents)).toEqual([
       "tutorial-mark",
-      "ghost-capture",
+      "trick-effect",
       "rank-up",
       "music-rank-changed",
       "haptic",

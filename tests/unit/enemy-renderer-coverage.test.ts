@@ -11,7 +11,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { createProductionGhostReplayComposition } from "../../src/app/world/detached/replay-composition";
+import { createProductionReplayComposition } from "../../src/app/world/detached/replay-composition";
 import { isEnvironmentDrawnEnemy } from "../../src/app/world/environment-layer";
 import { isDrawableEnemy } from "../../src/app/world/world-presentation-adapters";
 import { TEAR_WORLD_ENTITY_FACTORY_IDS } from "../../src/gameplay/runtime/tear-world-entity-construction";
@@ -20,7 +20,7 @@ import { VARIANTS, applyVariant } from "../../src/gameplay/variants";
 import { replayPresentation } from "../support/replay-presentation";
 
 function world() {
-  const session = createProductionGhostReplayComposition({
+  const session = createProductionReplayComposition({
     runSeed: scenarioRunSeed("enemy-renderer-coverage"),
     ...replayPresentation([]),
   }).create(undefined);

@@ -10,7 +10,7 @@ import { createSceneCanvas, releaseSceneBitmap } from "../../../src/presentation
 import { createSceneLibrary } from "../../../src/presentation/scenes/scene-library";
 import { PAINTED_STAGES } from "../../../src/presentation/scenes/scene-registry";
 import { createUi } from "../../../src/presentation/ui";
-import { createProductionGhostReplayComposition } from "../../../src/app/world/detached/replay-composition";
+import { createProductionReplayComposition } from "../../../src/app/world/detached/replay-composition";
 import type { SheetScene } from "../manifest";
 import { createSvgContext } from "./svg-context";
 import { scenarioRunSeed } from "../../../src/gameplay/run/run-start-choices";
@@ -103,7 +103,7 @@ export function createSession(scene: SheetScene) {
     hidden: () => hidden,
     scenes: paintedScenes,
   });
-  return createProductionGhostReplayComposition({
+  return createProductionReplayComposition({
     runSeed: scenarioRunSeed(`asset-sheets:${scene.id}`),
     mode: "tutorial",
     weaponId,

@@ -23,8 +23,8 @@ import { createLiveInterfaceInteractionState } from "../interface/interface-inte
 import { assembleLiveInterface } from "../interface/live-interface-assembly";
 import { createLiveScreenNavigation } from "../interface/live-screen-navigation";
 import { isAppScreen, isMenuScreen } from "../../domain/screen-catalog";
-import { createLiveGhostPracticeSessionState } from "../replay/ghost-practice-session-state";
-import { createLiveGhostPractice } from "../replay/live-ghost-practice";
+import { createLiveReplayPracticeSessionState } from "../replay/practice-session";
+import { createLiveReplayPractice } from "../replay/live-practice";
 import { createTearRunScreenFactPublisher } from "../../gameplay/runtime/gameplay-event-publishers";
 import { subscribeLiveGameplayEventFanOut } from "../run/live-gameplay-event-fanout";
 import { createLiveRunAbandonment } from "../run/live-run-abandonment";
@@ -202,15 +202,15 @@ export function startLiveGame(
     input: Input,
     run: liveRun,
     replayRunEnded: (run) => {
-      const keep = keepsReplayRecord(run, ghostPracticeSession.active() !== null);
+      const keep = keepsReplayRecord(run, replayPracticeSession.active() !== null);
       void replayProduction.runEnded(() => replayRunTotals(run), keep);
     },
   });
   // One world owns the transient records read by combat, State Setup, and diagnostics.
   const { transient } = worldContext;
   const CINEMA = worldContext.cinema;
-  const ghostPracticeSession = createLiveGhostPracticeSessionState();
-  const persistentEffects = () => ghostPracticeSession.active() === null && !seedRace.active();
+  const replayPracticeSession = createLiveReplayPracticeSessionState();
+  const persistentEffects = () => replayPracticeSession.active() === null && !seedRace.active();
   const journals = createLiveTestBuildJournals(SFX);
   const practiceStart = createLiveTutorialPracticeStart();
   const campaignTraining = assembleLiveCampaignTraining({
@@ -251,7 +251,7 @@ export function startLiveGame(
     surface: browserRuntime,
     navigation,
     practiceStart,
-    ghostPractice: ghostPracticeSession,
+    replayPractice: replayPracticeSession,
     attackPresentation,
     hudFeedback,
     journals,
@@ -337,7 +337,7 @@ export function startLiveGame(
     navigation,
     inputAuthority,
     input: liveInputAdapter,
-    ghostPractice: ghostPracticeSession,
+    replayPractice: replayPracticeSession,
     surface: browserRuntime,
     run: liveRun,
     player: livePlayer,
@@ -470,14 +470,14 @@ export function startLiveGame(
     input: liveInputAdapter,
     navigation,
     interaction: interfaceInteraction,
-    ghostPractice: ghostPracticeSession,
+    replayPractice: replayPracticeSession,
     reward: sessionServices.reward,
     hudFeedback,
     run: liveRun,
   });
-  const ghostPractice = createLiveGhostPractice({
+  const replayPractice = createLiveReplayPractice({
     stateSetup: liveStateSetup,
-    practice: ghostPracticeSession,
+    practice: replayPracticeSession,
     world,
     navigation,
     input: Input,
@@ -497,7 +497,7 @@ export function startLiveGame(
     interaction: interfaceInteraction,
     reviveCountdown,
     hudFeedback,
-    launchGhostPractice: ghostPractice.launch,
+    launchReplayPractice: replayPractice.launch,
     abandonRun: (reason) => {
       runAbandonment.abandon(reason);
     },

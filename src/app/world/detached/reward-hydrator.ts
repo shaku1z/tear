@@ -1,5 +1,4 @@
 import { isRecord } from "../../../domain/records";
-import { readBeatRunBinding } from "../../../gameplay/run/beat-run";
 import type { RewardSelectionSnapshot } from "../../../gameplay/run/reward-selection";
 import type { UpgradeDefinition } from "../../../gameplay/upgrades";
 import { MODE_IDS } from "../../../gameplay/run/mode-catalog";
@@ -21,7 +20,6 @@ export function hydrateRewardUpgrade(catalog: readonly UpgradeDefinition[], valu
 export function hydrateRewardCodecPayload(
   catalog: readonly UpgradeDefinition[],
   payload: TearCodecValue,
-  incomingRun?: unknown,
 ): RewardSelectionSnapshot<UpgradeDefinition> | null {
   if (!isRecord(payload) || !("selection" in payload)) throw new TypeError("reward codec requires selection");
   if (payload.selection === null) return null;
@@ -57,9 +55,6 @@ export function hydrateRewardCodecPayload(
       }),
     );
   const seedLocked = readSeedLockedDraft(decoded.seedLocked);
-  const beat = isRecord(incomingRun) ? readBeatRunBinding(incomingRun.beatThisRun) : undefined;
-  if (beat !== undefined && seedLocked !== undefined)
-    throw new TypeError("Beat private rewards cannot declare shared draft offers");
   if (seedLocked !== undefined) {
     if (!Number.isSafeInteger(decoded.decisionSequence) || Number(decoded.decisionSequence) < 0)
       throw new TypeError("Invalid race decision frontier");
@@ -104,11 +99,8 @@ export function hydrateRewardCodecPayload(
   } else {
     if (decoded.rerollOrdinal !== undefined)
       throw new TypeError("A reroll coordinate requires a shared draft declaration");
-    if (beat !== undefined) {
-      if (!Number.isSafeInteger(decoded.decisionSequence) || Number(decoded.decisionSequence) < 0)
-        throw new TypeError("Invalid Beat private decision frontier");
-    } else if (decoded.decisionSequence !== undefined)
-      throw new TypeError("A decision frontier requires a declared recording category");
+    if (decoded.decisionSequence !== undefined)
+      throw new TypeError("A decision frontier requires a shared draft declaration");
   }
   return Object.freeze({
     ...decoded,

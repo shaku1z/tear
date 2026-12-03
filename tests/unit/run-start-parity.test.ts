@@ -15,7 +15,7 @@ import { detachedSceneFrames, stepDetachedWorld } from "../../src/app/world/deta
 import { detachedRunStartWorld } from "../../src/app/world/detached/detached-run-start";
 import {
   captureProductionReplayCheckpoint,
-  createProductionGhostReplayComposition,
+  createProductionReplayComposition,
 } from "../../src/app/world/detached/replay-composition";
 import { emptyCosmeticState } from "../../src/domain/cosmetics";
 import { stableVerificationHash } from "../../src/domain/hash";
@@ -105,7 +105,7 @@ const nothing = (): undefined => undefined;
 /** A detached world that has played a few seconds of another run, as the live world has before a new one. */
 function usedWorld(start: StartCase) {
   // The chapters this session has played belong to the session, not to the run that ends.
-  const used = createProductionGhostReplayComposition({
+  const used = createProductionReplayComposition({
     runSeed: scenarioRunSeed("run-start-parity:previous-run"),
     mode: "endless",
     weaponId: "greatsword",
@@ -137,7 +137,6 @@ function liveStart(start: StartCase, runSeed: number) {
       },
       META: { level: (id: string) => start.ranks[id] ?? 0 },
       COSMETICS: createCosmeticWardrobe(COSMETIC_CATALOG, () => false),
-      GHOST: { recording: () => false, startRec: nothing, stopRec: nothing },
       Input: { startSemanticRecording: nothing, syncSemanticMovement: nothing, stopSemanticRecording: nothing },
       SFX: { setVoidDescent: nothing, setMusicDuck: nothing, musicScoreVersion: () => "parity" },
     },
@@ -174,7 +173,7 @@ function detachedStart(start: StartCase, runSeed: number) {
     cinematics: start.cinematics,
     playedChapters: start.playedChapters,
   };
-  return createProductionGhostReplayComposition({
+  return createProductionReplayComposition({
     runSeed,
     mode: start.mode,
     weaponId: start.weapon,

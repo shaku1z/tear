@@ -256,50 +256,15 @@ function advance(candidate: TearCodecWorld, direction: -1 | 1): void {
 }
 
 describe("TearBench shared state codec registry", () => {
-  it("roundtrips a legitimate external capsule assistance binding without changing exact hashes", () => {
+  it.each(["actor", "nested-run"])("rejects a dangling sourceId at %s", (location) => {
     const original = populatedWorld(),
-      registry = createDefaultStateCodecRegistry();
-    original.components.set("tear.run.v1", {
-      ...(original.components.get("tear.run.v1") as Record<string, never>),
-      ghostAssistance: assistanceBinding(),
-    });
-    const snapshot = snapshotFrom(original),
-      originalState = JSON.stringify(snapshot.state);
-    let restored = world();
-    const result = restoreSnapshotTransactionally(snapshot, registry, factory, {
-      replace(candidate) {
-        restored = candidate;
-      },
-    });
-    expect(result).toMatchObject({ ok: true, exactHash: stableVerificationHash(snapshot.state) });
-    expect(captureCodecState(restored, registry).state).toEqual(snapshot.state);
-    expect(restored.entityIds.has(assistanceBinding().sourceId)).toBe(false);
-    expect([...restored.references.keys()].some((key) => key.endsWith("$.ghostAssistance.sourceId"))).toBe(false);
-    expect(JSON.stringify(snapshot.state)).toBe(originalState);
-  });
-
-  it.each(["actor", "nested-run", "wrong-owner"])("still rejects a dangling sourceId at %s", (location) => {
-    const original = populatedWorld(),
-      id = assistanceBinding().sourceId;
+      id = "missing-actor-1";
     const run = original.components.get("tear.run.v1") as Record<string, never>;
-    original.components.set("tear.run.v1", {
-      ...run,
-      ghostAssistance: assistanceBinding(),
-      ...(location === "nested-run" ? { other: { sourceId: id } } : {}),
-    });
+    if (location === "nested-run") original.components.set("tear.run.v1", { ...run, other: { sourceId: id } });
     if (location === "actor")
       original.components.set("tear.projectile.v1", [
         { id: "projectile-1", factoryId: "projectile", x: 1, y: 2, sourceId: id },
       ]);
-    if (location === "wrong-owner")
-      original.components.set("tear.player.v1", {
-        id: "player",
-        x: 1,
-        y: 2,
-        hp: 100,
-        maxHp: 100,
-        ghostAssistance: assistanceBinding(),
-      });
     const replace = vi.fn();
     const result = restoreSnapshotTransactionally(snapshotFrom(original), createDefaultStateCodecRegistry(), factory, {
       replace,
@@ -307,39 +272,6 @@ describe("TearBench shared state codec registry", () => {
     expect(result.ok).toBe(false);
     expect(replace).not.toHaveBeenCalled();
     if (!result.ok) expect(result.issues.some((issue) => issue.message.includes(id))).toBe(true);
-  });
-
-  it.each([
-    { sourceRoot: "not-a-root" },
-    { sourceManifestHash: "bad" },
-    { competitiveEligible: true },
-    { coachEnabled: false },
-    { extra: "unexpected" },
-    { actor: ["human"] },
-    { sourceId: "" },
-  ])("rejects malformed assistance atomically: %j", (invalid) => {
-    const original = populatedWorld(),
-      destination = populatedWorld(),
-      originalRefs = [destination.components, destination.references, destination.entityIds];
-    const destinationBefore = structuredClone(destination),
-      originalState = original.components.get("tear.run.v1") as Record<string, never>;
-    // Use an existing actor identity so refusal must come from assistance validation.
-    original.components.set("tear.run.v1", {
-      ...originalState,
-      ghostAssistance: { ...assistanceBinding(), sourceId: "player", ...invalid },
-    });
-    const replace = vi.fn();
-    const result = restoreSnapshotTransactionally(snapshotFrom(original), createDefaultStateCodecRegistry(), factory, {
-      replace,
-    });
-    expect(result.ok).toBe(false);
-    expect(replace).not.toHaveBeenCalled();
-    expect([destination.components, destination.references, destination.entityIds]).toEqual(originalRefs);
-    [destination.components, destination.references, destination.entityIds].forEach((ref, index) => {
-      expect(ref).toBe(originalRefs[index]);
-    });
-    expect(destination).toEqual(destinationBefore);
-    if (!result.ok) expect(result.issues.some((issue) => issue.path === "$.ghostAssistance")).toBe(true);
   });
 
   it.each(["tear.world.v1", "tear.run.v1"] as const)(
@@ -581,17 +513,3 @@ describe("TearBench shared state codec registry", () => {
     expect(commit).toHaveBeenCalledOnce();
   });
 });
-
-function assistanceBinding() {
-  return {
-    format: "tear-ghost-chase",
-    version: 1,
-    sourceId: "ghost-v3-run-1d4s7zb-84ea8db9-1374-474f-848b-97d7345096a7",
-    sourceManifestHash: "a".repeat(16),
-    sourceRoot: "b".repeat(16),
-    actor: "human",
-    coachEnabled: true,
-    ghostVisible: true,
-    competitiveEligible: false,
-  };
-}

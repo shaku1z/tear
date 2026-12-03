@@ -1,7 +1,5 @@
 import { isRecord } from "../../domain/records";
 import { isBossDefinitionId } from "../run/boss-definitions";
-import { readBeatRunBinding } from "../run/beat-run";
-import { readGhostRunAssistance } from "../run/ghost-assistance";
 import type { TearCodecId } from "./codec-ids";
 import type { TearCodecIssue } from "./state-codec";
 import { findVariant } from "../variants";
@@ -265,22 +263,6 @@ export function validateLiveCodecPayload(codecId: TearCodecId, payload: unknown)
     }
     if (typeof payload.weaponId !== "string") issues.push(issue(codecId, "$.weaponId", "blade requires weaponId"));
   } else if (codecId === "tear.run.v1") {
-    try {
-      const assistance = readGhostRunAssistance(payload.ghostAssistance);
-      // The legacy reader's enum check coerces untyped actors; codec data must
-      // retain the actual string discriminant rather than accepting ["human"].
-      if (assistance !== undefined && typeof assistance.actor !== "string")
-        throw new TypeError("Invalid Chase disposition");
-    } catch (error) {
-      issues.push(
-        issue(codecId, "$.ghostAssistance", error instanceof Error ? error.message : "invalid Chase disposition"),
-      );
-    }
-    try {
-      readBeatRunBinding(payload.beatThisRun);
-    } catch (error) {
-      issues.push(issue(codecId, "$.beatThisRun", error instanceof Error ? error.message : "invalid Beat binding"));
-    }
     try {
       readSeedRaceRun(payload.seedRace);
     } catch (error) {

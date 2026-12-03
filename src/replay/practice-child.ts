@@ -5,7 +5,7 @@ export type ReplayPracticeMode = "exact-practice" | "repetition-drill" | "counte
 /** A practice run forked from a kept replay at one of its checkpoints. Never ranked, never on a leaderboard. */
 export interface ReplayPracticeChild {
   readonly id: string;
-  readonly sourceGhostId: string;
+  readonly sourceReplayId: string;
   readonly sourceRootHash: string;
   readonly forkTick: number;
   readonly mode: ReplayPracticeMode;

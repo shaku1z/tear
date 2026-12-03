@@ -53,7 +53,7 @@ export interface WaveClearInput {
 export type WaveClearIntent =
   | Readonly<{ type: "clear-wave-lifecycle" }>
   | Readonly<{ type: "backdrop-bloom"; color: string; strength: number; duration: number }>
-  | Readonly<{ type: "ghost-wave"; wave: number; marker: "clear" }>
+  | Readonly<{ type: "wave-mark"; wave: number; marker: "clear" }>
   | Readonly<{ type: "profile-max"; stat: string; value: number }>
   | Readonly<{ type: "profile-add"; stat: string; value: number }>
   | Readonly<{ type: "daily-bump"; challenge: string; value: number; operation?: "max" }>
@@ -160,7 +160,7 @@ export function planWaveClear(input: WaveClearInput): WaveClearResult {
     intents.push(
       { type: "clear-wave-lifecycle" },
       { type: "backdrop-bloom", color: input.currentStageAccent, strength: 0.14, duration: 0.8 },
-      { type: "ghost-wave", wave: state.wave, marker: "clear" },
+      { type: "wave-mark", wave: state.wave, marker: "clear" },
       ...achievementIntents(input),
     );
     state = { ...state, waveLog: [...state.waveLog, entry], damagedThisWave: false };

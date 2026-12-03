@@ -27,7 +27,7 @@ export interface TutorialGoldProofReference {
   readonly curriculumVersion: 1 | 2;
   readonly origin: TearSnapshotV1;
   readonly input: ReturnType<
-    ReturnType<ReplayEngine["createProductionGhostReplayComposition"]>["create"]
+    ReturnType<ReplayEngine["createProductionReplayComposition"]>["create"]
   >["simulation"]["input"]["snapshot"] extends () => infer T
     ? T
     : never;
@@ -40,7 +40,7 @@ export interface TutorialGoldProof {
   readonly compatibility: TutorialGoldCorpus["compatibility"];
   readonly references: readonly TutorialGoldProofReference[];
 }
-type Source = ReturnType<ReturnType<ReplayEngine["createProductionGhostReplayComposition"]>["create"]>;
+type Source = ReturnType<ReturnType<ReplayEngine["createProductionReplayComposition"]>["create"]>;
 function observation(source: Source): TutorialDriverObservation {
   const player = source.replay.world.state.player(),
     blade = source.replay.world.state.blade();
@@ -113,7 +113,7 @@ function makeSource(seed: string, legacy = false) {
     bus = new TearGameplayEventBus();
   const source = replayEngine
     .loaded()
-    .createProductionGhostReplayComposition({
+    .createProductionReplayComposition({
       runSeed: scenarioRunSeed(seed),
       mode: "tutorial",
       weaponId: "sword",
@@ -386,7 +386,7 @@ export function verifyTutorialGoldReference(reference: TutorialGoldReference, pr
     throw new Error("Gold proof hash mismatch");
   const source = replayEngine
     .loaded()
-    .createProductionGhostReplayComposition({
+    .createProductionReplayComposition({
       runSeed: scenarioRunSeed("tutorial-gold-replay"),
       mode: "tutorial",
       weaponId: "sword",

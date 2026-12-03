@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { PALE_VARIANT_IDS } from "../../src/gameplay/variants";
 import {
   captureProductionReplayCheckpoint,
-  createProductionGhostReplayComposition,
+  createProductionReplayComposition,
 } from "../../src/app/world/detached/replay-composition";
 import {
   PALE_AURORA_TRACK_SETUP_TEARSDL,
@@ -18,7 +18,7 @@ import { assertCanonicalStructuredObservations } from "../../src/tearbench/canon
 import { scenarioRunSeed } from "../../src/gameplay/run/run-start-choices";
 
 function sourceSnapshot() {
-  const source = createProductionGhostReplayComposition({
+  const source = createProductionReplayComposition({
     runSeed: scenarioRunSeed("pt3-c10-pale-forge"),
     mode: "campaign",
   }).create(undefined);

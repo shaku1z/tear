@@ -228,21 +228,8 @@ export interface TearFailureArtifactV1 {
   readonly attachments: Readonly<Record<string, string>>;
 }
 
-export interface GhostRangeV1 {
-  readonly format: typeof TEAR_CONTRACT_FORMAT;
-  readonly kind: "ghost-range";
-  readonly schemaVersion: typeof TEAR_CONTRACT_VERSION;
-  readonly ghostId: string;
-  readonly fromTick: number;
-  readonly toTick: number;
-  readonly anchorEventId?: string;
-  readonly requiredCheckpointId?: string;
-  readonly preRollTicks: number;
-  readonly postRollTicks: number;
-}
-
 export type TearPortableContractV1 =
-  TearObservationV1 | TearCausalEventV1 | TearScenarioV1 | TearSnapshotV1 | TearFailureArtifactV1 | GhostRangeV1;
+  TearObservationV1 | TearCausalEventV1 | TearScenarioV1 | TearSnapshotV1 | TearFailureArtifactV1;
 
 export interface TearContractValidationIssue {
   readonly path: string;

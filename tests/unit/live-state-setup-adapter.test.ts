@@ -3,7 +3,7 @@ import { declareSeedRace, seedRaceInitialBuildHash } from "../../src/gameplay/ru
 import { seedRaceCatalogHash } from "../../src/gameplay/run/seed-locked-draft";
 import { describe, expect, it, vi } from "vitest";
 import { createLiveStateSetupAdapter } from "../../src/app/engineering/state-setup-adapter";
-import { createProductionGhostReplayComposition } from "../../src/app/world/detached/replay-composition";
+import { createProductionReplayComposition } from "../../src/app/world/detached/replay-composition";
 import {
   captureLiveStateSetupSnapshot,
   createLiveStateSetupRestoreFactory,
@@ -35,7 +35,7 @@ interface BossFacts {
 }
 
 function fixture(includeTutorial = false) {
-  const host = createProductionGhostReplayComposition({
+  const host = createProductionReplayComposition({
     runSeed: scenarioRunSeed("live-adapter-ownership"),
     mode: "endless",
   }).create(undefined);

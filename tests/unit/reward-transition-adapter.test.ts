@@ -23,7 +23,7 @@ describe("portable reward transition executor", () => {
       },
       intents: [
         { type: "apply-upgrade", choice },
-        { type: "ghost-loadout", choiceId: "power", event: "pickup" },
+        { type: "loadout-event", choiceId: "power", event: "pickup" },
         { type: "set-screen", screen: "playing" },
         { type: "request-pointer" },
       ],
@@ -39,8 +39,8 @@ describe("portable reward transition executor", () => {
     executeRewardTransition(transition, run, {
       applyUpgrade: () => order.push("apply"),
       tierUp: vi.fn(),
-      ghostLoadout: (_id, tier, wave) => order.push(`loadout:${String(tier)}:${String(wave)}`),
-      ghostEvent: vi.fn(),
+      emitLoadout: (_id, tier, wave) => order.push(`loadout:${String(tier)}:${String(wave)}`),
+      rewardEffect: vi.fn(),
       consumeInput: vi.fn(),
       resetUi: vi.fn(),
       setScreen: (screen) => order.push(`screen:${screen}`),

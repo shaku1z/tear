@@ -1,6 +1,6 @@
 /**
  * Every stored-data envelope migration in `src/persistence` (profile, settings,
- * replay, and any added later under the same `migrate<Name>Envelope` name):
+ * and any added later under the same `migrate<Name>Envelope` name):
  * - never throws, whatever it is given;
  * - is idempotent: migrating its own output, or that output read back from
  *   storage text, gives the same envelope and reports nothing to migrate.
@@ -22,8 +22,8 @@ const MIGRATIONS = EXPORTS.filter((entry): entry is [string, EnvelopeMigration] 
 ).map(([name, migrate]) => {
   const empty = migrate({ schema: "probe" }, 0);
   if (!empty.ok) throw new Error(`${name} must accept an empty legacy record`);
-  // The envelope's own fields, the legacy alias `data` and the legacy replay version `v`.
-  const fields = [...Object.keys(empty.value), "data", "v"];
+  // The envelope's own fields and the legacy alias `data`.
+  const fields = [...Object.keys(empty.value), "data"];
   const current = Number(empty.value.schemaVersion);
   // Versions from 0 to one past the current one, so every version path (and the refusal of a newer one) is met.
   const envelope = fc
@@ -39,7 +39,7 @@ const MIGRATIONS = EXPORTS.filter((entry): entry is [string, EnvelopeMigration] 
 describe("stored-data envelope migrations", () => {
   it("finds the migrations it checks", () => {
     expect(MIGRATIONS.map((entry) => entry.name).sort()).toEqual(
-      expect.arrayContaining(["migrateProfileEnvelope", "migrateReplayEnvelope", "migrateSettingsEnvelope"]),
+      expect.arrayContaining(["migrateProfileEnvelope", "migrateSettingsEnvelope"]),
     );
   });
 

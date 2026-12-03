@@ -22,8 +22,8 @@ describe("replay engine gate", () => {
   // tear/replay-engine-loaded (scripts/eslint-rules/replay-engine-loaded.mjs) checks every source file.
 
   it("gives ReplayEngine the members the engine module really has (the app layer declares them)", () => {
-    expectTypeOf<ReplayEngine["createProductionGhostReplayComposition"]>().toEqualTypeOf<
-      typeof ProductionReplayComposition.createProductionGhostReplayComposition
+    expectTypeOf<ReplayEngine["createProductionReplayComposition"]>().toEqualTypeOf<
+      typeof ProductionReplayComposition.createProductionReplayComposition
     >();
     expectTypeOf<ReplayEngine["captureProductionReplayCheckpoint"]>().toEqualTypeOf<
       typeof ProductionReplayComposition.captureProductionReplayCheckpoint

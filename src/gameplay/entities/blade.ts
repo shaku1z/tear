@@ -1,4 +1,3 @@
-import { runDnaObserver } from "../runtime/run-dna-observer";
 // ------- the momentum blade -------
 import { createBladeCore } from "./blade-core";
 import { chainCollisionSegments, updateChainNodes } from "./blade-chain-runtime";
@@ -144,7 +143,6 @@ function createBlade(dependencies: BladeDependencies) {
         this.riftRecoilHits.clear();
       }
       const attackId = this.claimAttack();
-      runDnaObserver(this)?.start(`shot:${String(attackId)}`, "primary-discharge");
       this.weaponEvents.push(
         Object.freeze({
           type: "razorRound",
@@ -290,7 +288,6 @@ function createBlade(dependencies: BladeDependencies) {
         if ((target === hand || this.retraceDone) && homeD <= Math.max(26, returnSpeed * dt)) {
           // reattach to the hand -> back to a normal held blade
           this.state = "held";
-          runDnaObserver(this)?.maneuver("catch");
           this.hostile = false;
           this.stolenBy = null;
           this.x = hand.x;
@@ -528,7 +525,6 @@ function createBlade(dependencies: BladeDependencies) {
     }
 
     _launchLooseCannon(): void {
-      runDnaObserver(this)?.maneuver("loose-cannon");
       this.looseCannonT = CONFIG.weapons.riftlock.looseCannonDuration * this.channel("controlDuration");
     }
 
@@ -607,7 +603,6 @@ function createBlade(dependencies: BladeDependencies) {
           player.vy -= tangentY * releaseSpeed * 0.12;
         } else e.stun = Math.max(e.stun, W.releaseStun * (e.weight > 2 ? 0.55 : 1));
         if ((e.isBoss || e.weight > 2) && e.applyBreak) e.applyBreak(W.heavyBreak);
-        runDnaObserver(this)?.maneuver("sling");
         this.weaponEvents.push(
           Object.freeze({
             type: "slingRelease",
@@ -658,7 +653,6 @@ function createBlade(dependencies: BladeDependencies) {
           }),
         );
         this.backblastActive = true;
-        runDnaObserver(this)?.maneuver("backblast");
       }
       return result;
     }
@@ -737,9 +731,7 @@ function createBlade(dependencies: BladeDependencies) {
       this.throwBaseDmg = this.throwDmg; // Overdrive ramp is capped relative to this
       this.pierced = new Set();
       this.flyTime = 0;
-      runDnaObserver(this)?.interrupt(`swing:${String(this.swingId)}`);
       this.throwId++;
-      runDnaObserver(this)?.start(`throw:${String(this.throwId)}`, "throw");
       this.claimAttack();
       this.throwOrigin = { x: this.x, y: this.y };
       this.throwResolved = false;

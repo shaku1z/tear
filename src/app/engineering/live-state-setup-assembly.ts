@@ -5,7 +5,7 @@ import type { LiveHudFeedbackState } from "../interface/hud-feedback-state";
 import type { LiveInterfaceInteractionState } from "../interface/interface-interaction-state";
 import type { LiveScreenNavigation } from "../interface/live-screen-navigation";
 import { isAppScreen } from "../../domain/screen-catalog";
-import type { LiveGhostPracticeSessionState } from "../replay/ghost-practice-session-state";
+import type { LiveReplayPracticeSessionState } from "../replay/practice-session";
 import type { GameRuntimeDependencies } from "../shell/game-runtime-dependencies";
 import type { GameRun } from "../../gameplay/runtime/game-runtime-state";
 import type { LiveSessionServices } from "../shell/session-services-composition";
@@ -23,7 +23,7 @@ export interface LiveStateSetupAssemblyOptions {
   readonly input: Pick<LiveAuthoritativeInputAdapter, "clear">;
   readonly navigation: Pick<LiveScreenNavigation, "screen" | "setScreen">;
   readonly interaction: Pick<LiveInterfaceInteractionState, "focus" | "setFocus">;
-  readonly ghostPractice: Pick<LiveGhostPracticeSessionState, "active">;
+  readonly replayPractice: Pick<LiveReplayPracticeSessionState, "active">;
   readonly reward: Pick<LiveSessionServices["reward"], "snapshot" | "restore">;
   readonly hudFeedback: LiveHudFeedbackState;
   readonly run: () => GameRun;
@@ -144,7 +144,7 @@ export function assembleLiveStateSetup(options: LiveStateSetupAssemblyOptions) {
     screen: () => navigation.screen(),
     setScreen: (screen) => {
       if (!isAppScreen(screen)) throw new RangeError(`invalid restored screen: ${screen}`);
-      if (screen === "playing" && options.ghostPractice.active() !== null) return;
+      if (screen === "playing" && options.replayPractice.active() !== null) return;
       navigation.setScreen(screen);
     },
     focus: interaction.focus,

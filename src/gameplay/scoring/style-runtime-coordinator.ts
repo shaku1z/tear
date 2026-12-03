@@ -1,4 +1,3 @@
-import { runDnaObserver, type RunDnaManeuver } from "../runtime/run-dna-observer";
 import type { StyleIntent, StyleState } from "./style-runtime";
 import type { AchievementIntent } from "../progression/achievement-runtime";
 
@@ -25,28 +24,6 @@ export function snapshotStyle(run: MutableStyleRun): StyleState {
 }
 
 export function applyStyleSnapshot(run: MutableStyleRun, state: StyleState): void {
-  if (state.combo > run.combo) {
-    const id = (
-      {
-        hit: "swing",
-        throwHit: "throw",
-        launch: "launch",
-        slam: "slam",
-        superslam: "superslam",
-        updraft: "updraft",
-        parry: "parry",
-        deflect: "deflect",
-        reversal: "reversal",
-        threadcut: "threadcut",
-        break: "break",
-        cleave: "cleave",
-        wheelCut: "wheelCut",
-        lash: "lash",
-        recoilCut: "recoilCut",
-      } as Readonly<Record<string, RunDnaManeuver>>
-    )[state.lastTrick];
-    if (id !== undefined) runDnaObserver(run)?.maneuver(id);
-  }
   run.combo = state.combo;
   run.comboTimer = state.comboTimer;
   run.lastTrick = state.lastTrick;
@@ -57,7 +34,7 @@ export function applyStyleSnapshot(run: MutableStyleRun, state: StyleState): voi
 
 export interface StyleIntentPorts {
   tutorialMark(kind: string): void;
-  ghostCapture(kind: string, x: number, y: number): void;
+  trickEffect(kind: string, x: number, y: number): void;
   playerTrick(kind: string, at: number): void;
   rankUp(rank: string): void;
   musicRankChanged(rank: string): void;
@@ -74,8 +51,8 @@ export function executeStyleIntents(intents: readonly StyleIntent[], ports: Styl
       case "tutorial-mark":
         ports.tutorialMark(intent.kind);
         break;
-      case "ghost-capture":
-        ports.ghostCapture(intent.kind, intent.x, intent.y);
+      case "trick-effect":
+        ports.trickEffect(intent.kind, intent.x, intent.y);
         break;
       case "player-trick":
         ports.playerTrick(intent.kind, intent.at);

@@ -33,7 +33,7 @@ import { createLiveRunStartHost } from "./run-start-host";
 import { createLiveVictoryProgressionExecutor } from "./victory-progression-host";
 import { createLiveWaveComposition } from "./wave-composition";
 import type { OutcomeChronologyEffect } from "../../gameplay/run/outcome-chronology-journal";
-import type { LiveGhostPracticeSessionState } from "../replay/ghost-practice-session-state";
+import type { LiveReplayPracticeSessionState } from "../replay/practice-session";
 import type { EnvironmentRuntimeState } from "../../gameplay/environment/environment-contracts";
 import { loadRunStage } from "../world/run-stage";
 import { cleanupBossEncounterActors } from "../../gameplay/run/boss-encounter";
@@ -109,7 +109,7 @@ export interface LiveRunOrchestrationOptions {
   readonly resetWinSeconds: () => void;
   readonly achievementTracking: () => boolean;
   readonly achievementCheck: () => void;
-  readonly practiceSession?: LiveGhostPracticeSessionState;
+  readonly practiceSession?: LiveReplayPracticeSessionState;
   readonly achievementTracker: Readonly<{ hordeCleared(seconds: number): void; stageDone(): void }>;
   readonly emitMusicOutcome: (outcome: "defeat" | "victory") => void;
   readonly startRun: (mode: RunMode, difficulty: RunDifficulty) => void;

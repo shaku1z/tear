@@ -97,7 +97,6 @@ function completeCodecWorld(): TearCodecWorld {
   components.set("tear.world.v1", {
     clock: 42,
     floaters: [{ anchor: ref("enemy-charger"), text: "12" }],
-    ghost: { recording: { target: ref("enemy-echo") } },
     identityState: { nextEntityId: 6, nextWallSequence: 2, nextSlowZoneSequence: 3, claimedIds: ["enemy-echo"] },
     runtime: { cameraTarget: ref("player"), danger: { source: ref("enemy-echo") } },
   });
@@ -301,7 +300,6 @@ describe("detached Tear codec world hydrator", () => {
     expect(objectValue(staged.slowZones[0], "slow zone is missing").target).toBe(charger);
     expect(objectValue(staged.walls[0], "wall is missing").owner).toBe(echo);
     expect(staged.runtime.cameraTarget).toBe(staged.player);
-    expect(objectValue(staged.ghost, "ghost is missing").recording).toEqual({ target: echo });
     expect(staged.identityBindings.map((binding) => binding.id)).toEqual([
       "enemy-charger",
       "enemy-echo",

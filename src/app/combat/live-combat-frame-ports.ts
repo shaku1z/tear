@@ -3,7 +3,7 @@ import type { LiveCampaignTrainingAssembly } from "../campaign/live-campaign-tra
 import { createLiveMusicObservation, projectLiveMusicRun } from "../interface/music-observation-adapter";
 import type { LiveScreenNavigation } from "../interface/live-screen-navigation";
 import { isMenuScreen } from "../../domain/screen-catalog";
-import type { LiveGhostPracticeSessionState } from "../replay/ghost-practice-session-state";
+import type { LiveReplayPracticeSessionState } from "../replay/practice-session";
 import type { LiveRunOrchestration } from "../run/run-orchestration-composition";
 import type { GameRuntimeDependencies } from "../shell/game-runtime-dependencies";
 import type { GameBlade, GamePlayer, GameRun } from "../../gameplay/runtime/game-runtime-state";
@@ -24,7 +24,7 @@ export interface LiveCombatFramePortsOptions {
   readonly navigation: Pick<LiveScreenNavigation, "screen">;
   readonly inputAuthority: Pick<LiveInputAuthorityState, "allowsDeviceAimCapture">;
   readonly input: Pick<LiveAuthoritativeInputAdapter, "clear">;
-  readonly ghostPractice: Pick<LiveGhostPracticeSessionState, "active">;
+  readonly replayPractice: Pick<LiveReplayPracticeSessionState, "active">;
   readonly surface: Readonly<{ width: number; height: number }>;
   readonly run: () => GameRun;
   readonly player: () => GamePlayer;
@@ -151,7 +151,7 @@ export function createLiveCombatFramePorts(options: LiveCombatFramePortsOptions)
           playing: navigation.screen() === "playing",
           waveActive: RUN_LIFECYCLE.isWaveActive,
           blockingCinema: CINEMA.active && CINEMA.blocksCombat,
-          ghostPractice: options.ghostPractice.active() !== null,
+          replayPractice: options.replayPractice.active() !== null,
           width: W,
           height: H,
         })

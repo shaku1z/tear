@@ -10,7 +10,7 @@ import { liveActions } from "./live-combat-actions-harness";
 import { stepEnemyStatuses } from "../../src/gameplay/combat/enemy-step-runtime";
 import {
   captureProductionReplayCheckpoint,
-  createProductionGhostReplayComposition,
+  createProductionReplayComposition,
 } from "../../src/app/world/detached/replay-composition";
 import { LiveKillRuntime } from "../../src/gameplay/combat/live-kill-runtime";
 import { runLiveCollisionPhase } from "../../src/gameplay/combat/live-collision-phase";
@@ -260,7 +260,7 @@ describe("captured cosmetic emission continuity", () => {
   });
 
   it("continues actual Aldric charge admission and ember fields after a production checkpoint", () => {
-    const composition = createProductionGhostReplayComposition({ runSeed: scenarioRunSeed("aldric-cosmetics") }),
+    const composition = createProductionReplayComposition({ runSeed: scenarioRunSeed("aldric-cosmetics") }),
       source = composition.create(undefined);
     const boss = source.replay.world.entities.createEnemy("aldric", 800, 700, source.replay.world.state.run() as never);
     Object.assign(boss, {

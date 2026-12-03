@@ -119,7 +119,7 @@ describe("LiveWaveController", () => {
     live.controller.update(0.1);
     expect(run.waveLog).toEqual([{ wave: 2, time: 4, kills: 3, peak: 2 }]);
     expect(run.clearTimer).toBeCloseTo(CONFIG.run.waveClearPause - 0.1);
-    expect(live.clearIntents.slice(0, 3)).toEqual(["clear-wave-lifecycle", "backdrop-bloom", "ghost-wave"]);
+    expect(live.clearIntents.slice(0, 3)).toEqual(["clear-wave-lifecycle", "backdrop-bloom", "wave-mark"]);
     expect(live.clearIntents).toContain("prepare-reward");
   });
 
@@ -154,7 +154,7 @@ describe("LiveWaveController", () => {
       { type: "load-stage", stageIndex: 3 },
       { type: "set-stage-banner", duration: 0, name: "The Verdant Sanctum" },
       { type: "begin-campaign-chapter", stageIndex: 3, priorBossOutro },
-      { type: "ghost-wave", wave: 31, marker: "start" },
+      { type: "wave-mark", wave: 31, marker: "start" },
       { type: "prepare-wave", wave: 31, boss: false, deferred: true },
     ]);
     expect(live.planIntents).not.toContain("activate-wave");
@@ -175,7 +175,7 @@ describe("LiveWaveController", () => {
       { type: "load-stage", stageIndex: 4 },
       { type: "set-stage-banner", duration: 0, name: "The Voidspire" },
       { type: "begin-campaign-chapter", stageIndex: 4, priorBossOutro },
-      { type: "ghost-wave", wave: 41, marker: "start" },
+      { type: "wave-mark", wave: 41, marker: "start" },
       { type: "prepare-wave", wave: 41, boss: false, deferred: true },
     ]);
   });

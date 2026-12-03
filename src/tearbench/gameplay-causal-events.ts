@@ -85,7 +85,7 @@ export type TearGameplayCausalEventSource = "engine" | "derived";
 
 /**
  * One presentation-independent translation from native gameplay facts to the
- * versioned Tear causal-event ontology. Ghost recording and TearBench must not
+ * versioned Tear causal-event ontology. Replay and TearBench must not
  * maintain separate interpretations of the same simulation event.
  */
 export function mapGameplayEventToCausalEvent(event: TearGameplayEvent): MappedGameplayEvent {

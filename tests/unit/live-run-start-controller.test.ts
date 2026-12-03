@@ -6,7 +6,7 @@ import { LiveRunStartController } from "../../src/gameplay/run/live-run-start-co
 import { createSurfaceAvailability } from "../../src/domain/surface-availability";
 import { createLiveRunStartHost } from "../../src/app/run/run-start-host";
 import {
-  createProductionGhostReplayComposition,
+  createProductionReplayComposition,
   captureProductionReplayCheckpoint,
 } from "../../src/app/world/detached/replay-composition";
 import { REMOTE } from "../../src/config/game-config";
@@ -25,7 +25,7 @@ import { scenarioRunSeed } from "../../src/gameplay/run/run-start-choices";
 
 /** The live run-start host over a real detached world, with its ports recording the order they run in. */
 function liveStartHost(previousScreen = "setup", failStarted = false, baselinePractice = false) {
-  const source = createProductionGhostReplayComposition({ runSeed: scenarioRunSeed("actual-opening-source") }).create(
+  const source = createProductionReplayComposition({ runSeed: scenarioRunSeed("actual-opening-source") }).create(
     undefined,
   );
   const { replay } = source,

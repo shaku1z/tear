@@ -112,7 +112,7 @@ describe("watching a kept run", () => {
     screen.practice();
     const child = launchPractice.mock.calls[0]?.[0];
     expect(child).toMatchObject({
-      sourceGhostId: KEY,
+      sourceReplayId: KEY,
       sourceRootHash: record.run.result.hash,
       forkTick: tick,
       rankedEligible: false,

@@ -17,7 +17,7 @@ type KillCallbacks = Pick<
   | "bossKillAchievement"
   | "killAchievement"
   | "checkAchievements"
-  | "bossGhostMoment"
+  | "bossKillEffect"
   | "deathEffect"
   | "deathSound"
   | "makeDeathEvent"
@@ -82,7 +82,7 @@ export class LiveKillRuntime {
       bossKillAchievement: host.bossKillAchievement,
       killAchievement: host.killAchievement,
       checkAchievements: host.checkAchievements,
-      bossGhostMoment: host.bossGhostMoment,
+      bossKillEffect: host.bossKillEffect,
       deathEffect: host.deathEffect,
       deathSound: host.deathSound,
       makeDeathEvent: host.makeDeathEvent,

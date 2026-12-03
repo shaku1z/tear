@@ -1,4 +1,3 @@
-import { runDnaShotEnded } from "../runtime/run-dna-observer";
 // ------- projectiles (enemy fire, deflectable) -------
 import type { CONFIG as GAME_CONFIG } from "../../config/game-config";
 
@@ -396,11 +395,7 @@ function createProjectile(dependencies: ProjectileDependencies) {
     }
 
     update(dt: number): void {
-      try {
-        this.updateNative(dt);
-      } finally {
-        if (this.dead) runDnaShotEnded(this);
-      }
+      this.updateNative(dt);
     }
 
     private updateNative(dt: number): void {

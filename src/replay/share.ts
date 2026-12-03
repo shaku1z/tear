@@ -10,7 +10,7 @@
  *   plain JSON (encoding.ts).
  * - **The summary** is the feed row: the fields the cloud stores beside the upload, read from the record.
  * - **Reading** goes through `readReplayRecord`, so a replay published before this record existed (a
- *   Ghost 2 recording) is refused as one from an earlier version, never played through another path.
+ *   version 2 recording) is refused as one from an earlier version, never played through another path.
  */
 import { isRecord } from "../domain/records";
 import { decodeReplayRecord, encodeReplayRecord } from "./encoding";

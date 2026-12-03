@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EnvelopeSequencer, type CommandEnvelope } from "../../src/domain/envelopes";
 import type { GameAction } from "../../src/input/game-action";
-import { parseReplayEnvelope, type ReplayEnvelopeV2 } from "../../src/replay/envelope";
 import { AuthoritativeInputState } from "../../src/gameplay/runtime/authoritative-input";
 import { AuthoritativeStepController } from "../../src/gameplay/runtime/authoritative-step";
 import { FixedStepScheduler } from "../../src/simulation/fixed-step";
@@ -64,29 +63,11 @@ describe("authoritative semantic replay", () => {
   it("replays JSON-round-tripped actions to the same canonical state at 30/60/144 Hz", () => {
     const actions = recordedActions();
     const baseline = replayAtRate(60, actions);
-    const envelope: ReplayEnvelopeV2 = {
-      format: "tear-replay",
-      schemaVersion: 2,
-      rulesetVersion: "authoritative-contract",
-      build: { version: "contract", revision: "contract", target: "test" },
-      run: {
-        runId: "authoritative-run",
-        seed: "fixed-seed",
-        ticksPerSecond: 60,
-        weaponId: "sword",
-        weaponSchemaVersion: "final-five-v1",
-      },
-      actions,
-      final: { tick: baseline.tick, stateHash: baseline.stateHash },
-      tearScore: { enabled: false, reason: "disabled" },
-    };
-    const parsed = parseReplayEnvelope(JSON.stringify(envelope));
-    expect(parsed.ok).toBe(true);
-    if (!parsed.ok) return;
+    const stored = JSON.parse(JSON.stringify(actions)) as readonly CommandEnvelope<GameAction>[];
     for (const rate of [30, 60, 144]) {
-      const result = replayAtRate(rate, parsed.replay.actions);
+      const result = replayAtRate(rate, stored);
       expect(result.state).toEqual(baseline.state);
-      expect(result.stateHash).toBe(parsed.replay.final.stateHash);
+      expect(result.stateHash).toBe(baseline.stateHash);
     }
   });
 

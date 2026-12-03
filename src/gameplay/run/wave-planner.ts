@@ -78,7 +78,7 @@ export type WavePlanIntent =
   | Readonly<{ type: "load-stage"; stageIndex: number }>
   | Readonly<{ type: "set-stage-banner"; duration: number; name: string }>
   | Readonly<{ type: "begin-campaign-chapter"; stageIndex: number; priorBossOutro: unknown }>
-  | Readonly<{ type: "ghost-wave"; wave: number; marker: "start" | "boss" }>
+  | Readonly<{ type: "wave-mark"; wave: number; marker: "start" | "boss" }>
   | Readonly<{ type: "prepare-wave"; wave: number; boss: boolean; deferred: boolean }>
   | Readonly<{ type: "activate-wave" }>
   | Readonly<{ type: "show-wave-banner" }>
@@ -361,7 +361,7 @@ export function planNextWave(options: PlanNextWaveOptions): PlannedWave {
     ),
   ];
   const deferred = prior.mode === "campaign" && Boolean(options.chapterFlowActive);
-  intents.push({ type: "ghost-wave", wave, marker: description.bossWave ? "boss" : "start" });
+  intents.push({ type: "wave-mark", wave, marker: description.bossWave ? "boss" : "start" });
   intents.push({ type: "prepare-wave", wave, boss: description.bossWave, deferred });
   if (!deferred) intents.push({ type: "activate-wave" }, { type: "show-wave-banner" }, { type: "play-wave-sfx" });
 

@@ -134,7 +134,7 @@ withJourney({ name: "C23 State Setup exit matrix" }, async ({ page }) => {
           observation: waveObservation,
           snapshot: waveSnapshot,
           evidence: waveRun?.stateForgeEvidence,
-          ghost: waveWorld?.ghost,
+          oldRecordingField: Object.hasOwn(waveWorld ?? {}, "ghost"),
           screenshot: waveScreenshot,
           metrics: wave.metrics(),
         },
@@ -157,7 +157,7 @@ withJourney({ name: "C23 State Setup exit matrix" }, async ({ page }) => {
   assert.equal(result.wave.evidence.liveReplay.earnedPickCount, 99);
   assert.equal(result.wave.evidence.ledger.events.filter((event) => event.type === "configuration.mutated").length, 99);
   assert.equal(result.wave.snapshot.id, "wave99-visible-proof");
-  assert.ok(Object.hasOwn(result.wave.ghost, "recording"), "live snapshot must include Ghost runtime state");
+  assert.equal(result.wave.oldRecordingField, false, "a snapshot no longer carries the old recorder's field");
   assert.match(result.wave.screenshot, /^data:image\/png;base64,/u);
   assert.ok(result.wave.metrics.screenshots >= 1);
 
@@ -196,7 +196,6 @@ withJourney({ name: "C23 State Setup exit matrix" }, async ({ page }) => {
         observation: result.wave.observation,
         evidence: result.wave.evidence,
         snapshot: result.wave.snapshot,
-        ghost: result.wave.ghost,
         metrics: result.wave.metrics,
       },
       null,

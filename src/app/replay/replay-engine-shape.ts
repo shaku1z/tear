@@ -3,7 +3,7 @@ import type * as Engine from "../world/detached/replay-composition";
 
 declare module "../../replay/replay-engine" {
   interface ReplayEngine {
-    readonly createProductionGhostReplayComposition: typeof Engine.createProductionGhostReplayComposition;
+    readonly createProductionReplayComposition: typeof Engine.createProductionReplayComposition;
     readonly captureProductionReplayCheckpoint: typeof Engine.captureProductionReplayCheckpoint;
     readonly projectProductionReplayCanonicalState: typeof Engine.projectProductionReplayCanonicalState;
     readonly stepDetachedWorld: typeof Engine.stepDetachedWorld;

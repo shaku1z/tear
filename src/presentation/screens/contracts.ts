@@ -343,7 +343,7 @@ export interface ReplayScreenView {
   /** The replay editor's cut list; encoding stays in the app adapter. */
   readonly cutList?: Readonly<{
     readonly available: boolean;
-    readonly sourceGhostId?: string;
+    readonly sourceReplayId?: string;
     readonly sourceRootHash?: string;
     readonly fromTick?: number;
     readonly toTick?: number;

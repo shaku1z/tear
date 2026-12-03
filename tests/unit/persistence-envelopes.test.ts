@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { resolveEnvelopeConflict } from "../../src/persistence/conflicts";
 import { migrateProfileEnvelope, mutableProfileWorkingCopy } from "../../src/persistence/profile-envelope";
-import { migrateReplayEnvelope } from "../../src/persistence/replay-envelope";
 import { migrateSettingsEnvelope } from "../../src/persistence/settings-envelope";
 
 describe("versioned persistence envelopes", () => {
@@ -16,10 +15,9 @@ describe("versioned persistence envelopes", () => {
     expect(result.value.values.colorBlindMode).toBe("protanopia");
   });
 
-  it("rejects future settings, profile, and replay versions", () => {
+  it("rejects future settings and profile versions", () => {
     expect(migrateSettingsEnvelope({ schema: "tear.settings", schemaVersion: 99 }).ok).toBe(false);
     expect(migrateProfileEnvelope({ schema: "tear.profile", schemaVersion: 99 }).ok).toBe(false);
-    expect(migrateReplayEnvelope({ schema: "tear.replay", schemaVersion: 99 }).ok).toBe(false);
   });
 
   it("retains current-envelope extension data through validation", () => {
@@ -61,15 +59,6 @@ describe("versioned persistence envelopes", () => {
     expect(modes.endless).toBe(true);
     expect(result.value.profile.modes).toEqual({});
     expect(Object.isFrozen(result.value.profile.modes)).toBe(true);
-  });
-
-  it("wraps v2 recordings with explicit deterministic compatibility metadata", () => {
-    const result = migrateReplayEnvelope({ v: 2, px: [1, 2], unknownEvent: { type: "future" } }, 700);
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    expect(result.value.schemaVersion).toBe(3);
-    expect(result.value.rulesetVersion).toBe("legacy-replay-v2");
-    expect(result.value.recording.unknownEvent).toEqual({ type: "future" });
   });
 
   it("keeps conflict selection deterministic and outside migrations", () => {

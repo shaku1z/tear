@@ -3,7 +3,7 @@ import { CONFIG } from "../../src/config/game-config";
 import { EnvironmentRuntime } from "../../src/gameplay/environment/environment-runtime";
 import { ENEMY_IDENTITY_IDS } from "../../src/gameplay/run/content-director";
 import { bindBiomeActors } from "../../src/gameplay/environment/biome-actors/bind-biome-actors";
-import { createProductionGhostReplayComposition } from "../../src/app/world/detached/replay-composition";
+import { createProductionReplayComposition } from "../../src/app/world/detached/replay-composition";
 import { scenarioRunSeed } from "../../src/gameplay/run/run-start-choices";
 
 // Rules over all content: whatever live play can build or bind, the production replay world must
@@ -42,7 +42,7 @@ describe("production replay covers all live content", () => {
       });
     });
     const replay = recordActorSourceBindings(() =>
-      createProductionGhostReplayComposition({
+      createProductionReplayComposition({
         runSeed: scenarioRunSeed("replay-binding-rule"),
         mode: "campaign",
       }).create(undefined),
@@ -52,7 +52,7 @@ describe("production replay covers all live content", () => {
   });
 
   it("constructs every enemy kind in the production replay world", () => {
-    const { replay } = createProductionGhostReplayComposition({
+    const { replay } = createProductionReplayComposition({
       runSeed: scenarioRunSeed("replay-enemy-rule"),
       mode: "campaign",
     }).create(undefined);

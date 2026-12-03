@@ -254,8 +254,8 @@ export interface LiveTearRuntimeEnvironmentContext {
   readonly authoritative: () => Readonly<{ tick: number; stateHash: string; state?: unknown }> | null;
   /**
    * Exact post-step state from the C30/C27A authoritative composition.  This
-   * is deliberately separate from TearBench's projected observation: a C32
-   * V3 policy must never reconstruct its model input from an observation.
+   * is deliberately separate from TearBench's projected observation: a policy
+   * must never reconstruct its model input from an observation.
    */
   readonly canonicalGameplayState: () => CanonicalGameplayState | null;
   /** V4 causal origin only; unavailable away from the actual native tick zero. */

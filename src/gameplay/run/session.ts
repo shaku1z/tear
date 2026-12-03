@@ -1,6 +1,4 @@
-import type { BeatRunBinding } from "./beat-run";
 import type { DifficultyId } from "./difficulty-catalog";
-import type { GhostRunAssistance } from "./ghost-assistance";
 import type { SeedRaceRun } from "./seed-locked-draft";
 import type { CinematicPreference } from "../campaign/cinematic-preference";
 
@@ -44,7 +42,7 @@ export interface CreateRunSessionOptions<TMods> {
 export interface RunWeaponStats {
   heldHits: number;
   reversals: number;
-  /** Canonical Ghost3 projection name; final-five gameplay records reversals. */
+  /** Canonical projection name; final-five gameplay records reversals. */
   trueCuts: number;
   throws: number;
   throwHits: number;
@@ -62,9 +60,7 @@ export interface RunWaveLogEntry {
 }
 
 export interface RunSession<TMods> {
-  beatThisRun?: BeatRunBinding;
   seedRace?: SeedRaceRun;
-  ghostAssistance?: GhostRunAssistance;
   mode: RunMode;
   diff: RunDifficulty;
   wave: number;

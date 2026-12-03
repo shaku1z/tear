@@ -1,4 +1,3 @@
-import { runDnaObserver, withRunDnaAttack } from "../runtime/run-dna-observer";
 import { addOverrunStack, overrunDamageMultiplier, type OverrunConfig, type OverrunState } from "./overrun";
 import { dischargeStormbank, type StormbankConfig, type StormbankState } from "./stormbank";
 import {
@@ -260,18 +259,14 @@ export function createLiveWeaponRuntime<TEnemy extends LiveWeaponEnemy>(
         options.enemies(),
       );
       if (!result) return;
-      const beforeHp = source.primaryTarget.hp;
       source.primaryTarget.hit(
         result.primaryBonus,
         source.primaryTarget.x - source.x,
         source.primaryTarget.y - source.y,
       );
-      runDnaObserver(options.player())?.derivativeDamage(Math.max(0, beforeHp - source.primaryTarget.hp));
       for (const arc of result.arcs) {
-        const target = arc.target,
-          priorHp = target.hp;
+        const target = arc.target;
         target.hit(arc.damage, target.x - source.x, target.y - source.y);
-        runDnaObserver(options.player())?.derivativeDamage(Math.max(0, priorHp - target.hp));
         if (arc.stun > 0) target.stun = Math.max(target.stun, arc.stun);
         options.ribbon(source.x, source.y, target.x, target.y, options.colors().perfect);
         if (target.dead) options.onKill(target, "skill");
@@ -309,16 +304,14 @@ export function createLiveWeaponRuntime<TEnemy extends LiveWeaponEnemy>(
       options.recallSound();
       api.collapseAt(blade.x, blade.y);
       const run = requireRun();
-      withRunDnaAttack(blade, `throw:${String(blade.throwId)}`, () => {
-        fire(
-          run.mods.onThrowSecondary,
-          event(blade.x, blade.y, null, "secondary", {
-            type: "throwSecondary",
-            throwId: blade.throwId,
-            weaponId: run.weaponId,
-          }),
-        );
-      });
+      fire(
+        run.mods.onThrowSecondary,
+        event(blade.x, blade.y, null, "secondary", {
+          type: "throwSecondary",
+          throwId: blade.throwId,
+          weaponId: run.weaponId,
+        }),
+      );
     },
     hook: (name, context) => invokeWeaponHook(options.blade().weapon, name, context),
     shieldAbsorb() {
@@ -341,10 +334,8 @@ export function createLiveWeaponRuntime<TEnemy extends LiveWeaponEnemy>(
       let kills = 0;
       for (const enemy of options.enemies()) {
         if (enemy.dead || options.distance(enemy.x - cx, enemy.y - cy) > radius + enemy.radius) continue;
-        const first = enemy.firstPlayerDamageAt == null,
-          beforeHp = enemy.hp;
+        const first = enemy.firstPlayerDamageAt == null;
         enemy.hit(damage, enemy.x - cx, enemy.y - cy, { playerOwned });
-        if (playerOwned) runDnaObserver(options.player())?.derivativeDamage(Math.max(0, beforeHp - enemy.hp));
         if (playerOwned) api.noteFirstDamage(enemy, first);
         options.burst(enemy.x, enemy.y, enemy.x - cx, enemy.y - cy, 5, enemy.color);
         floater(enemy.x, enemy.y - 24, String(Math.round(damage)));

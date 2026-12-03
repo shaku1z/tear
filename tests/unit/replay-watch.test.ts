@@ -155,10 +155,10 @@ describe("watching a kept record", () => {
       const starts: (number | undefined)[] = [];
       const engine = {
         ...engineModule,
-        createProductionGhostReplayComposition: (
-          options: Parameters<typeof engineModule.createProductionGhostReplayComposition>[0],
+        createProductionReplayComposition: (
+          options: Parameters<typeof engineModule.createProductionReplayComposition>[0],
         ) => {
-          const composition = engineModule.createProductionGhostReplayComposition(options);
+          const composition = engineModule.createProductionReplayComposition(options);
           return {
             ...composition,
             create: (snapshot: Parameters<typeof composition.create>[0]) => {
@@ -251,10 +251,10 @@ describe("watching a kept record", () => {
     let outward: () => readonly string[] = () => [];
     const engine = {
       ...engineModule,
-      createProductionGhostReplayComposition: (
-        options: Parameters<typeof engineModule.createProductionGhostReplayComposition>[0],
+      createProductionReplayComposition: (
+        options: Parameters<typeof engineModule.createProductionReplayComposition>[0],
       ) => {
-        const composition = engineModule.createProductionGhostReplayComposition(options);
+        const composition = engineModule.createProductionReplayComposition(options);
         return {
           ...composition,
           create: (input: undefined) => {
@@ -284,10 +284,10 @@ describe("watching a kept record", () => {
     const blades: object[] = [];
     const engine = {
       ...engineModule,
-      createProductionGhostReplayComposition: (
-        options: Parameters<typeof engineModule.createProductionGhostReplayComposition>[0],
+      createProductionReplayComposition: (
+        options: Parameters<typeof engineModule.createProductionReplayComposition>[0],
       ) => {
-        const composition = engineModule.createProductionGhostReplayComposition(options);
+        const composition = engineModule.createProductionReplayComposition(options);
         return {
           ...composition,
           create: (input: undefined) => {

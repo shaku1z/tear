@@ -2,7 +2,6 @@ import { registerSW } from "virtual:pwa-register";
 import { bootstrapTear } from "./bootstrap";
 import { createStandaloneCloud } from "../platform/standalone-cloud";
 import { PwaUpdateController } from "../platform/pwa-update";
-import { browserIndexedDbForTestStorage } from "./test-browser-storage";
 
 /** Reading sessionStorage can throw (blocked site data, some embedded frames). */
 function browserSessionStorage(): Storage | null {
@@ -28,14 +27,12 @@ const pwaUpdate = new PwaUpdateController({
 
 void bootstrapTear("standalone", async ({ surfaces, engineeringQuery }) => {
   const { composeTearApplication } = await import("../app/shell/composition");
-  const browserIndexedDb = await browserIndexedDbForTestStorage();
   composeTearApplication({
     target: "standalone",
     createCloud: createStandaloneCloud,
     pwaUpdate,
     surfaces,
     engineeringQuery,
-    ...(browserIndexedDb === undefined ? {} : { browserIndexedDb }),
   });
 });
 

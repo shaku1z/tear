@@ -1,4 +1,3 @@
-import { runDnaObserver, withRunDnaAttack } from "../runtime/run-dna-observer";
 import { drillMoveCallout } from "../weapons";
 import { planHeldStrike } from "./held-strike-planner";
 import type { HeldBladeCollisionInput, HeldBladeEnemy, PointDistance } from "./held-blade-collision-contracts";
@@ -156,7 +155,6 @@ export function resolveHeldBladeEnemyCollisions(input: HeldBladeCollisionInput):
     const firstDamage = enemy.firstPlayerDamageAt == null;
     const attackId = blade.claimAttack();
     const dealt = enemy.hit(strike.damage, blade.tipVX, blade.tipVY);
-    runDnaObserver(blade)?.heldHit(blade.swingId, dealt);
     hooks.noteFirstDamage(enemy, firstDamage);
     blade.recordHit(enemy);
     blade.recordHeldHit?.(enemy);
@@ -174,10 +172,6 @@ export function resolveHeldBladeEnemyCollisions(input: HeldBladeCollisionInput):
               ? "launch"
               : "hit";
     const airborne = enemy.y < t.groundY - enemy.hh - 14;
-    if (dealt > 0) {
-      if (strikeType !== "hit") runDnaObserver(blade)?.maneuver(strikeType);
-      if (airborne) runDnaObserver(blade)?.maneuver("air-hit");
-    }
     hooks.observeTutorialContact?.(enemy, {
       kind: "contact",
       result: "accepted",
@@ -286,10 +280,8 @@ export function resolveHeldBladeEnemyCollisions(input: HeldBladeCollisionInput):
         strike.spike,
         strike.empoweredSlam,
       );
-    withRunDnaAttack(blade, `swing:${String(blade.swingId)}`, () => {
-      hooks.fireHit(enemy, point.px, point.py);
-      hooks.fireSwingHit(enemy, point.px, point.py, dealt, quality, weaponEffect?.mechanic);
-    });
+    hooks.fireHit(enemy, point.px, point.py);
+    hooks.fireSwingHit(enemy, point.px, point.py, dealt, quality, weaponEffect?.mechanic);
     if (dealt > 0 && run.weaponId !== undefined) {
       hooks.weaponEffect?.(run.weaponId, strikeType);
       if (weaponEffect?.mechanic !== undefined && (weaponEffect.mechanic !== "break" || weaponEffect.broke))
@@ -299,9 +291,7 @@ export function resolveHeldBladeEnemyCollisions(input: HeldBladeCollisionInput):
     if (strike.slam && run.mods.bleedDetonate) applyRupture(input, enemy);
     if (strike.empoweredSlam && run.mods.crater) {
       const radius = 130 + strike.descentFraction * 110;
-      withRunDnaAttack(blade, `swing:${String(blade.swingId)}`, () => {
-        hooks.dealArea(enemy.x, enemy.y, radius, baseDamage * (0.7 + strike.descentFraction));
-      });
+      hooks.dealArea(enemy.x, enemy.y, radius, baseDamage * (0.7 + strike.descentFraction));
       fx.explode(enemy.x, enemy.y, t.colors.slam, 1 + strike.descentFraction * 0.8);
       fx.shake(t.juice.shakeBig);
       fx.zoom(t.juice.zoomBig);
@@ -433,8 +423,7 @@ function applyTempest(input: HeldBladeCollisionInput, enemy: HeldBladeEnemy, bas
     if (other.dead || other === enemy || other.anchored || input.distance(other.x - enemy.x, other.y - enemy.y) >= 175)
       continue;
     other.vy = -input.tuning.blade.launchPower / other.weight;
-    const dealt = other.hit(baseDamage * 0.5, 0, -1);
-    runDnaObserver(input.blade)?.heldHit(input.blade.swingId, dealt);
+    other.hit(baseDamage * 0.5, 0, -1);
     input.effects.burst(other.x, other.y, 0, -1, 4);
     if (didEnemyDie(other)) input.hooks.onKill(other);
   }
@@ -444,9 +433,7 @@ function applyTempest(input: HeldBladeCollisionInput, enemy: HeldBladeEnemy, bas
 function applyRupture(input: HeldBladeCollisionInput, enemy: HeldBladeEnemy): void {
   for (const other of input.enemies) {
     if (other.dead || other.bleedStacks <= 0 || input.distance(other.x - enemy.x, other.y - enemy.y) >= 150) continue;
-    const beforeHp = other.hp;
     const damage = other.detonateBleed();
-    runDnaObserver(input.blade)?.heldHit(input.blade.swingId, Math.max(0, beforeHp - other.hp));
     input.effects.floater(
       other.x,
       other.y - 30,

@@ -1,8 +1,8 @@
 import { stableVerificationHash } from "../../src/domain/hash";
-import type { ReplayActionEnvelope } from "../../src/replay/envelope";
-import type { createProductionGhostReplayComposition } from "../../src/app/world/detached/replay-composition";
+import type { ReplayAction } from "../../src/replay/record";
+import type { createProductionReplayComposition } from "../../src/app/world/detached/replay-composition";
 
-type CompositionSession = ReturnType<ReturnType<typeof createProductionGhostReplayComposition>["create"]>;
+type CompositionSession = ReturnType<ReturnType<typeof createProductionReplayComposition>["create"]>;
 
 /**
  * Re-runs recorded actions through one production composition session, tick by tick: every action of a
@@ -11,7 +11,7 @@ type CompositionSession = ReturnType<ReturnType<typeof createProductionGhostRepl
  */
 export function advanceCompositionSession(
   session: CompositionSession,
-  actions: readonly ReplayActionEnvelope[],
+  actions: readonly ReplayAction[],
   toTick: number,
 ): Readonly<{ tick: number; semanticHash: string }> {
   for (let tick = session.simulation.scheduler.tick + 1; tick <= toTick; tick += 1) {

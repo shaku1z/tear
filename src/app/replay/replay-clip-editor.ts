@@ -121,7 +121,7 @@ export function createReplayClipEditor(options: ReplayClipEditorOptions): Replay
         ? Object.freeze({
             cutList: Object.freeze({
               available: true,
-              sourceGhostId: options.id,
+              sourceReplayId: options.id,
               clipCount: clips.length,
               ...(clips.length === 0
                 ? {}

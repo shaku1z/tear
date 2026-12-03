@@ -38,7 +38,7 @@ On 2026-11-13, 893 of 2,156 tracked paths matched no route. Most are tests, tool
 configuration. The 67 under `src/` include files that carry gameplay or replay identity, for
 example `src/gameplay/runtime/tear-combat-simulation.ts`,
 `src/gameplay/runtime/authoritative-input.ts`, `src/replay/hash.ts`,
-`src/replay/envelope.ts`, `src/entrypoints/standalone.ts` and the tutorial-gold modules under
+`src/entrypoints/standalone.ts` and the tutorial-gold modules under
 `src/gameplay/training/`. Routing them is a TearBench decision for the route owners, not part of
 this check.
 

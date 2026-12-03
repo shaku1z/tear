@@ -1,4 +1,3 @@
-import { runDnaObserver, withRunDnaAttack } from "../runtime/run-dna-observer";
 export interface ThrownPlayer {
   x: number;
   y: number;
@@ -258,17 +257,12 @@ function resolveThrownEnemyHit(
   damage *= hooks.runDamageMultiplier() * enemy.damageTakenMult();
   const first = enemy.firstPlayerDamageAt == null;
   const dealt = enemy.hit(damage, blade.vx, blade.vy);
-  runDnaObserver(blade)?.hit(`throw:${String(blade.throwId)}`, dealt);
-  if (dealt > 0 && (effect?.mechanic === "meteor" || effect?.mechanic === "hook" || effect?.mechanic === "capture"))
-    runDnaObserver(blade)?.maneuver(effect.mechanic);
   hooks.noteFirstDamage(enemy, first);
   blade.recordHit(enemy);
   run.weaponStats.throwHits++;
   hooks.logHit(blade.throwId, damage, secondary, effect?.mechanic);
   const presentedAttack = applyThrowEffect(blade, enemy, effect, run, t, hooks);
-  withRunDnaAttack(blade, `throw:${String(blade.throwId)}`, () => {
-    hooks.emitResolve(enemy, damage);
-  });
+  hooks.emitResolve(enemy, damage);
   if (player.rallySource === enemy) {
     const healed = player.claimRally(damage);
     if (healed > 0) {
@@ -290,10 +284,8 @@ function resolveThrownEnemyHit(
         : "throwHit",
   );
   if (hooks.achievementsEnabled()) hooks.recordThrowAchievement(enemy, blade.pierced.size, damage);
-  withRunDnaAttack(blade, `throw:${String(blade.throwId)}`, () => {
-    hooks.fireHit(enemy);
-    if (secondary) hooks.fireReturnHit(enemy, damage);
-  });
+  hooks.fireHit(enemy);
+  if (secondary) hooks.fireReturnHit(enemy, damage);
   if (enemy.dead) {
     if (hooks.achievementsEnabled() && blade.pierced.size >= 2) hooks.recordPierceKill();
     hooks.onKill(enemy);
@@ -305,9 +297,7 @@ function resolveThrownEnemyHit(
     }
     if (effect.mechanic === "meteor") {
       blade.forceEmbed();
-      withRunDnaAttack(blade, `throw:${String(blade.throwId)}`, () => {
-        hooks.lobExplode(enemy.x, enemy.y);
-      });
+      hooks.lobExplode(enemy.x, enemy.y);
     } else if (effect.mechanic === "hook") {
       blade.hookTarget = enemy;
       blade.slingCollided = new Set();

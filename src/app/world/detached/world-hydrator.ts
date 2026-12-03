@@ -62,7 +62,6 @@ export interface TearStagedWorld<
   Platform,
   Rng,
   IdentityState,
-  Ghost,
 > {
   readonly run: Run;
   readonly player: Player;
@@ -86,7 +85,6 @@ export interface TearStagedWorld<
   readonly configuration: TearCodecValue;
   readonly reward: Reward | null;
   readonly weaponId: string;
-  readonly ghost: Ghost;
   readonly identityState: IdentityState;
   readonly identityBindings: readonly TearStagedIdentityBinding[];
   readonly runtime: Readonly<Record<string, unknown>>;
@@ -213,7 +211,6 @@ export function hydrateTearCodecWorld<
   Platform,
   Rng,
   IdentityState,
-  Ghost,
 >(
   port: TearWorldConstructionPort<Run, Player, Blade, Enemy, Projectile, Reward>,
   world: TearCodecWorld,
@@ -230,8 +227,7 @@ export function hydrateTearCodecWorld<
   Wall,
   Platform,
   Rng,
-  IdentityState,
-  Ghost
+  IdentityState
 > {
   const playerPayload = component(world, "tear.player.v1");
   const bladePayload = component(world, "tear.blade.v1");
@@ -380,9 +376,6 @@ export function hydrateTearCodecWorld<
     configuration: decodeTearCodecValue(component(world, "tear.configuration.v1"), identities) as TearCodecValue,
     reward: port.hydrateReward(component(world, "tear.reward.v1"), run),
     weaponId: stringField(bladePayload, "weaponId"),
-    ghost: (isRecord(worldPayload) && isRecord(worldPayload.ghost)
-      ? decodeTearCodecValue(worldPayload.ghost, identities)
-      : { recording: null }) as Ghost,
     identityState:
       isRecord(worldPayload) && isRecord(worldPayload.identityState)
         ? (decodeTearCodecValue(worldPayload.identityState, identities) as IdentityState)

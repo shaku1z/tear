@@ -79,7 +79,7 @@ export class LiveRunStartController<TMods extends { weaponId?: string }> {
     this.#port.configureMode(start);
     this.#port.applyMetaProgression(start);
     this.#port.activateOpeningContent(mode);
-    // A native V3 sidecar needs one durable capture boundary that describes
+    // A replay record needs one durable capture boundary that describes
     // the world it will actually replay. Opening campaign content installs its
     // chapter binding synchronously, so start recording only once that
     // initialization transaction has settled. No simulation frame can run in

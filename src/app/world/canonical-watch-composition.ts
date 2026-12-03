@@ -9,9 +9,8 @@ export interface LiveCanonicalWatchCompositionInput {
 }
 
 /**
- * Production-owned source contract for strict C32 V3 Watch inference.  It
- * exposes the exact C30/C27A post-step snapshot and action routing vocabulary
- * without passing through a TearBench observation projection.
+ * The live world's exact post-step canonical state and the actions it accepts now, for the test-build
+ * hooks, without passing through a TearBench observation projection.
  */
 export function createLiveCanonicalWatchComposition(input: LiveCanonicalWatchCompositionInput): Readonly<{
   canonicalGameplayState: () => CanonicalGameplayState | null;

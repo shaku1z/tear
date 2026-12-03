@@ -28,7 +28,7 @@ import type { CardView, ReplayScreenView } from "../../presentation/screens/cont
 import type { AppScreen } from "../../domain/screen-catalog";
 import type { ReplayPracticeChild } from "../../replay/practice-child";
 import type { ReplayRenderView } from "../../replay/render-view";
-import type { GhostPracticeLaunchResult } from "./ghost-practice-launch";
+import type { ReplayPracticeLaunchResult } from "./practice-launch";
 
 type Dependencies = Pick<GameRuntimeDependencies, "APP" | "Input" | "SAFE" | "UI" | "UPGRADES" | "COSMETICS">;
 type Renderers = ReturnType<typeof createLiveScreenRenderers>;
@@ -54,7 +54,7 @@ export interface ReplayScreenServices {
   readonly specialColor: () => string;
   readonly document: Document;
   readonly browserIndexedDb: IDBFactory | undefined;
-  readonly launchGhostPractice: (child: ReplayPracticeChild) => GhostPracticeLaunchResult;
+  readonly launchReplayPractice: (child: ReplayPracticeChild) => ReplayPracticeLaunchResult;
 }
 export interface ReplayScreenAdapter {
   readonly cancelPendingOpen: () => void;
@@ -97,7 +97,7 @@ export interface KeptRunScreenServices {
   readonly drawWorld?: (frame: ReplayRenderView) => void;
   readonly deltaSeconds: () => number;
   readonly nativeTransport?: () => ReplayNativeTransport;
-  readonly launchPractice: (child: ReplayPracticeChild) => GhostPracticeLaunchResult;
+  readonly launchPractice: (child: ReplayPracticeChild) => ReplayPracticeLaunchResult;
   /** The INFO panel's cards for a run's upgrades. */
   readonly loadoutCards?: (items: ReturnType<RecordWatchWorld["loadout"]>) => readonly CardView[];
   readonly clipExport?: ReplayClipExportPort;
@@ -147,7 +147,7 @@ function keptInfo(
 export function keptRunPracticeChild(key: string, record: ReplayRecord, at: RecordCheckpoint): ReplayPracticeChild {
   return Object.freeze({
     id: `${key}:practice:${String(at.tick)}`,
-    sourceGhostId: key,
+    sourceReplayId: key,
     sourceRootHash: record.run.result.hash,
     forkTick: at.tick,
     mode: "exact-practice",
@@ -424,7 +424,7 @@ export function createLiveReplayScreenAdapter(services: ReplayScreenServices): R
         d.Input.pressed.delete(key);
       },
     }),
-    launchPractice: services.launchGhostPractice,
+    launchPractice: services.launchReplayPractice,
   });
   let showing = false;
   /** Counts open requests, so a record that finishes loading after a later request or an exit is not shown. */

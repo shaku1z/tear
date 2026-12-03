@@ -4,7 +4,6 @@ import {
   INVARIANT_REGISTRY,
   validateTearContract,
   withinTickPhaseOrder,
-  type GhostRangeV1,
   type TearCausalEventV1,
   type TearScenarioV1,
 } from "../../src/tearbench";
@@ -110,21 +109,6 @@ describe("TearBench shared contracts", () => {
     expect(validateTearContract({ ...event, type: "combat.imaginary" }).ok).toBe(false);
     expect(EVENT_REGISTRY.has("combat.perfect-parry")).toBe(true);
     expect(withinTickPhaseOrder("input-canonicalized")).toBeLessThan(withinTickPhaseOrder("presentation-only"));
-  });
-
-  it("enforces coherent Ghost ranges", () => {
-    const range: GhostRangeV1 = {
-      format: TEAR_CONTRACT_FORMAT,
-      kind: "ghost-range",
-      schemaVersion: 1,
-      ghostId: "ghost-1",
-      fromTick: 100,
-      toTick: 240,
-      preRollTicks: 30,
-      postRollTicks: 60,
-    };
-    expect(validateTearContract(range).ok).toBe(true);
-    expect(validateTearContract({ ...range, toTick: 99 }).ok).toBe(false);
   });
 
   it("rejects duplicate or unstable registry IDs", () => {

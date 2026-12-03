@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import { OVERLAY_LAYERS, shownTo, type OverlayLayer } from "../../src/app/world/overlay-audience";
 import type { WorldFrameLayer } from "../../src/app/world/world-presentation-adapters";
-import { createProductionGhostReplayComposition } from "../../src/app/world/detached/replay-composition";
+import { createProductionReplayComposition } from "../../src/app/world/detached/replay-composition";
 import { scenarioRunSeed } from "../../src/gameplay/run/run-start-choices";
 import { recordingCanvas, replayPresentation, type RecordedPoint } from "../support/replay-presentation";
 
@@ -34,12 +34,12 @@ const WORLD_LAYERS: ReadonlySet<WorldFrameLayer> = new Set([
 function overlayPoints(
   rectangle: Rectangle,
   size: Readonly<{ width: number; height: number }>,
-  prepare?: (session: ReturnType<ReturnType<typeof createProductionGhostReplayComposition>["create"]>) => void,
+  prepare?: (session: ReturnType<ReturnType<typeof createProductionReplayComposition>["create"]>) => void,
   hidden: ReadonlySet<WorldFrameLayer> = WORLD_LAYERS,
 ) {
   const calls: string[] = [],
     points: RecordedPoint[] = [];
-  const session = createProductionGhostReplayComposition({
+  const session = createProductionReplayComposition({
     runSeed: scenarioRunSeed("replay-screen-layers"),
     ...replayPresentation(calls, { hidden: () => hidden }),
   }).create(undefined);

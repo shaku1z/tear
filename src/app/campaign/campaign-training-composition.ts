@@ -328,7 +328,7 @@ export function createLiveCampaignTrainingComposition(options: LiveCampaignTrain
     entities: options.entities,
     state: options.state,
     tutorial: training.tutorial,
-    captureGhost: (trick, x, y) => {
+    emitTrickEffect: (trick, x, y) => {
       d.GAMEPLAY_EVENTS.emit({ kind: "effect", effect: trick, x, y });
     },
     rankUp: (rank) => {

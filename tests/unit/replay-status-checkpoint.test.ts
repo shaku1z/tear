@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 import { stepDetachedWorld } from "../../src/app/world/detached/detached-step";
 import {
   captureProductionReplayCheckpoint,
-  createProductionGhostReplayComposition,
+  createProductionReplayComposition,
 } from "../../src/app/world/detached/replay-composition";
 import { startRecordWorld, type RecordWorldEngine } from "../../src/app/replay/record-world";
 import { createDetachedReplayWorld } from "../../src/app/replay/detached-replay-world";
@@ -31,7 +31,7 @@ import { recordCorpusStream } from "../support/replay-corpus-record";
 /** The tick after which the change is made: between the first and second checkpoints. */
 const CHANGED_AFTER = REPLAY_CHECKPOINT_TICKS + 20;
 
-type Session = ReturnType<ReturnType<RecordWorldEngine["createProductionGhostReplayComposition"]>["create"]>;
+type Session = ReturnType<ReturnType<RecordWorldEngine["createProductionReplayComposition"]>["create"]>;
 type LiveEnemy = Record<string, unknown> & { dead: boolean; burnT: number; burnDps: number };
 
 /** The detached replay world, with `change` applied to the world once, after tick `after`. */
@@ -41,7 +41,7 @@ function changedWorld(
 ): ReplayWorld & { changed: () => boolean } {
   let changed = false;
   const engine: RecordWorldEngine = {
-    createProductionGhostReplayComposition,
+    createProductionReplayComposition,
     captureProductionReplayCheckpoint,
     stepDetachedWorld: (session: Session, actions, frames) => {
       const result = stepDetachedWorld(session, actions, frames);

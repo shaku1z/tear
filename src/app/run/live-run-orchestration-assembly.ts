@@ -6,7 +6,7 @@ import type { LiveTestBuildJournals } from "../engineering/test-build-journals";
 import type { LiveHudFeedbackState } from "../interface/hud-feedback-state";
 import type { LiveInterfaceComposition } from "../interface/interface-composition";
 import type { LiveScreenNavigation } from "../interface/live-screen-navigation";
-import type { LiveGhostPracticeSessionState } from "../replay/ghost-practice-session-state";
+import type { LiveReplayPracticeSessionState } from "../replay/practice-session";
 import type { LiveBrowserRuntime } from "../shell/browser-runtime";
 import type { GameRuntimeDependencies } from "../shell/game-runtime-dependencies";
 import type { GameBlade, GamePlayer, GameRun } from "../../gameplay/runtime/game-runtime-state";
@@ -25,7 +25,7 @@ export interface LiveRunOrchestrationAssemblyOptions {
   readonly surface: Pick<LiveBrowserRuntime, "canvas" | "width" | "height" | "testMode">;
   readonly navigation: Pick<LiveScreenNavigation, "setScreen">;
   readonly practiceStart: LiveTutorialPracticeStart;
-  readonly ghostPractice: LiveGhostPracticeSessionState;
+  readonly replayPractice: LiveReplayPracticeSessionState;
   readonly replayRecorder: Pick<LiveReplayProduction, "runStarted" | "runEnded" | "shared">;
   readonly attackPresentation: AttackPresentationCueSink;
   readonly hudFeedback: Pick<LiveHudFeedbackState, "restore">;
@@ -140,7 +140,7 @@ export function assembleLiveRunOrchestration(options: LiveRunOrchestrationAssemb
     achievementTracking: () => achTracks(),
     achievementCheck: achCheck,
     achievementTracker: AT,
-    practiceSession: options.ghostPractice,
+    practiceSession: options.replayPractice,
     emitMusicOutcome: (outcome) => {
       options.combat().frameRuntime.emitMusicEvent(outcome);
     },

@@ -165,7 +165,6 @@ export function createLiveCombatActions<
     updateWeaponAbilities: f.updateWeaponAbilities,
     flushWeaponActions(events) {
       applyWeaponActionEvents(events, {
-        blade,
         tuning: () => weaponActionTuning(d.CONFIG),
         createRound: (x, y, vx, vy) => new d.Projectile(x, y, vx, vy) as unknown as WeaponRound,
         addRound: (round) => {
@@ -567,7 +566,7 @@ function createCollision(
       ports.tutorial.mark(name);
     },
     enemyDefeated: f.enemyDefeated,
-    ghostRevive: () => {
+    reviveEffect: () => {
       d.GAMEPLAY_EVENTS.emit({ kind: "effect", effect: "revive", x: live.player().x, y: live.player().y });
     },
     updateTrick: f.updateTrick,
@@ -620,7 +619,7 @@ function createKill(context: LiveCombatActionContext): LiveKillHost {
       ports.achievement.onKill(enemy);
     },
     checkAchievements: f.checkAchievements,
-    bossGhostMoment: (enemy) => {
+    bossKillEffect: (enemy) => {
       d.GAMEPLAY_EVENTS.emit({ kind: "effect", effect: "bossKill", x: enemy.x, y: enemy.y });
     },
     deathEffect: (enemy, shards) => {

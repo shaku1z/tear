@@ -13,7 +13,7 @@ import type { LiveRunControllerRegistry } from "./run-controller-api";
 import { createLiveRunOutcomeHost } from "./run-outcome-host";
 import { createTearTerminalRunFactPublisher } from "../../gameplay/runtime/gameplay-event-publishers";
 import type { OutcomeChronologyEffect } from "../../gameplay/run/outcome-chronology-journal";
-import type { LiveGhostPracticeSessionState } from "../replay/ghost-practice-session-state";
+import type { LiveReplayPracticeSessionState } from "../replay/practice-session";
 import type { EnvironmentRuntimeState } from "../../gameplay/environment/environment-contracts";
 import { shareReplay } from "../../replay/share";
 import {
@@ -48,8 +48,8 @@ export interface LiveOutcomeCompositionOptions {
   readonly economyTelemetry: (earned: number) => Readonly<Record<string, unknown>>;
   readonly achievementTracking: () => boolean;
   readonly achievementCheck: () => void;
-  /** Active Ghost practice runs are playable but may not publish durable outcomes. */
-  readonly practiceSession?: Pick<LiveGhostPracticeSessionState, "active">;
+  /** Practice runs from a replay are playable but may not publish durable outcomes. */
+  readonly practiceSession?: Pick<LiveReplayPracticeSessionState, "active">;
   readonly finishRecording: (won: boolean) => void;
   readonly executeVictory: (intents: readonly VictoryProgressionIntent[]) => void;
   readonly emitMusicOutcome: (outcome: "defeat" | "victory") => void;
@@ -67,8 +67,7 @@ export interface LiveOutcomeCompositionOptions {
 export function createLiveOutcomeComposition(options: LiveOutcomeCompositionOptions): void {
   const d = options.dependencies;
   const active = options.run;
-  const practicing = () =>
-    options.practiceSession?.active() != null || active().beatThisRun !== undefined || active().seedRace !== undefined;
+  const practicing = () => options.practiceSession?.active() != null || active().seedRace !== undefined;
   const publishTerminal = createTearTerminalRunFactPublisher(
     d.GAMEPLAY_EVENTS,
     () => options.lifecycle.snapshot().sessionId,
@@ -124,14 +123,11 @@ export function createLiveOutcomeComposition(options: LiveOutcomeCompositionOpti
       }
     },
     publishTerminal,
-    saveBest: (run) =>
-      practicing() || run.ghostAssistance !== undefined
-        ? false
-        : options.saveBest(run.mode, run.diff, run.wave, run.score, run.runTime),
+    saveBest: (run) => (practicing() ? false : options.saveBest(run.mode, run.diff, run.wave, run.score, run.runTime)),
     best: (run) => options.getBest(run.mode, run.diff),
-    // A cleared Gauntlet's time joins the profile best unless the run is practice or assisted.
+    // A cleared Gauntlet's time joins the profile best unless the run is practice.
     recordGauntletClear: (run) =>
-      run.gauntlet === undefined || practicing() || run.ghostAssistance !== undefined
+      run.gauntlet === undefined || practicing()
         ? false
         : d.PROFILE.recordGauntletClear(run.diff, { ticks: run.gauntlet.ticks, hits: run.gauntlet.hits }),
     gauntletBest: (run) => d.PROFILE.gauntletBest(run.diff),
@@ -161,8 +157,7 @@ export function createLiveOutcomeComposition(options: LiveOutcomeCompositionOpti
       // Fork-practice/challenge recordings belong to their independent owner.
       if (options.practiceSession?.active() != null) return;
       const run = active();
-      if (run.mode !== "tutorial" && (run.beatThisRun !== undefined || run.seedRace !== undefined))
-        options.finishRecording(won);
+      if (run.mode !== "tutorial" && run.seedRace !== undefined) options.finishRecording(won);
     },
     executeVictoryIntents: (intents) => {
       if (!practicing()) options.executeVictory(intents);

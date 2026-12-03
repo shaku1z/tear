@@ -3,10 +3,10 @@ import type { AuthoritativeStepResult } from "../../../gameplay/runtime/authorit
 import type { CanonicalGameplayState } from "../../../gameplay/runtime/canonical-state";
 import type { SceneConfirm } from "../../../gameplay/runtime/cinematic-director";
 import type { GameAction } from "../../../input/game-action";
-import type { createProductionGhostReplayComposition } from "./replay-composition";
+import type { createProductionReplayComposition } from "./replay-composition";
 
-/** A running detached world, as `createProductionGhostReplayComposition(...).create(...)` builds it. */
-export type DetachedWorldSession = ReturnType<ReturnType<typeof createProductionGhostReplayComposition>["create"]>;
+/** A running detached world, as `createProductionReplayComposition(...).create(...)` builds it. */
+export type DetachedWorldSession = ReturnType<ReturnType<typeof createProductionReplayComposition>["create"]>;
 
 /** An application frame a detached world plays before a tick: a scene's frame seconds and confirm presses. */
 export type DetachedSceneFrame = Readonly<{ seconds: number; confirm: SceneConfirm }>;

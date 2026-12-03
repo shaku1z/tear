@@ -50,8 +50,8 @@ export type DraftRoller<TChoice extends RewardChoice> = (request: DraftRollReque
 export type RewardSelectionIntent<TChoice extends RewardChoice> =
   | Readonly<{ type: "apply-upgrade"; choice: TChoice }>
   | Readonly<{ type: "tier-up"; choice: TChoice }>
-  | Readonly<{ type: "ghost-loadout"; choiceId: string; event: "pickup" | "tierup" }>
-  | Readonly<{ type: "ghost-event"; event: "pickup" | "tierup" }>
+  | Readonly<{ type: "loadout-event"; choiceId: string; event: "pickup" | "tierup" }>
+  | Readonly<{ type: "reward-effect"; event: "pickup" | "tierup" }>
   | Readonly<{ type: "consume-input" }>
   | Readonly<{ type: "reset-ui"; enter: boolean; focus: boolean; scroll: boolean }>
   | Readonly<{ type: "set-screen"; screen: "draft" | "reserve" | "tierup" | "playing" }>
@@ -269,8 +269,8 @@ export function transitionRewardSelection<TChoice extends RewardChoice>(
     if (choice)
       intents.push(
         { type: "apply-upgrade", choice },
-        { type: "ghost-loadout", choiceId: choice.id, event: "pickup" },
-        { type: "ghost-event", event: "pickup" },
+        { type: "loadout-event", choiceId: choice.id, event: "pickup" },
+        { type: "reward-effect", event: "pickup" },
       );
     intents.push({ type: "consume-input" });
     const reservedChoice = race && event.index === snapshot.choices.length ? null : snapshot.reservedChoice;
@@ -330,8 +330,8 @@ export function transitionRewardSelection<TChoice extends RewardChoice>(
   if (choice)
     intents.push(
       { type: "tier-up", choice },
-      { type: "ghost-loadout", choiceId: choice.id, event: "tierup" },
-      { type: "ghost-event", event: "tierup" },
+      { type: "loadout-event", choiceId: choice.id, event: "tierup" },
+      { type: "reward-effect", event: "tierup" },
     );
   intents.push({ type: "consume-input" }, ...completionIntents<TChoice>(snapshot.mode));
   return transition(snapshot, { phase: "complete" }, intents);
