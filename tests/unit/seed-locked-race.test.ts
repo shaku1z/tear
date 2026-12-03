@@ -53,6 +53,22 @@ describe("Seed-Locked Race", () => {
     const forged = { ...(captured as Readonly<Record<string, TearCodecValue>>), reserveChoices: [{ id: outsider.id }] };
     expect(() => hydrateRewardCodecPayload(UPGRADES, { selection: forged })).toThrow(/common|coordinate|reserve/iu);
   });
+  it("refuses a race coordinate or decision frontier on a selection that declares no shared draft", () => {
+    const controller = new RewardSelectionController<(typeof UPGRADES)[number]>({ mode: "endless", seedLocked: spec });
+    controller.openDraft(1, roller);
+    const captured = captureLiveRewardSelection({ ...controller.snapshot(), decisionSequence: 0 }, new Map());
+    const raceOnly = new Set(["seedLocked", "rerollOrdinal", "decisionSequence"]);
+    const ordinary = Object.fromEntries(
+      Object.entries(captured as Readonly<Record<string, TearCodecValue>>).filter(([key]) => !raceOnly.has(key)),
+    );
+    expect(hydrateRewardCodecPayload(UPGRADES, { selection: ordinary })).not.toBeNull();
+    expect(() => hydrateRewardCodecPayload(UPGRADES, { selection: { ...ordinary, rerollOrdinal: 0 } })).toThrow(
+      /reroll coordinate requires a shared draft/u,
+    );
+    expect(() => hydrateRewardCodecPayload(UPGRADES, { selection: { ...ordinary, decisionSequence: 0 } })).toThrow(
+      /decision frontier requires a shared draft/u,
+    );
+  });
   it("keeps coordinate offers independent of private picks, rerolls and game entropy", () => {
     const a = new RewardSelectionController<(typeof UPGRADES)[number]>({
       mode: "endless",
