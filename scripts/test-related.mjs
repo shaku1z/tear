@@ -12,6 +12,12 @@
 //   - tests that run `git ls-files` or `git grep` (they read the tree, so any change can reach them);
 //   - and, through `vitest related`, the tests whose imports reach a changed file.
 //
+// The checks the gate does not run (config/checks.json's nightly, weekly and on-demand groups) are
+// picked by the same text rules over their command and the test files it names. A check that calls a
+// test hook (`__TEAR_…__`) is also picked by a changed file that holds that hook, and by a changed source
+// file whose name it quotes as an id (a check that fights "source" reaches enemy-types/source.ts through
+// the hook that builds the fight). These are listed as "<group>: run by hand: <command>", not run.
+//
 // With no files it takes the branch's change: the diff from origin/main, uncommitted work and new
 // files. `--list` prints what it picked and why, and runs nothing.
 import { execFileSync, spawnSync } from "node:child_process";
@@ -81,10 +87,12 @@ export function batchedArguments(fixed, items, budget = COMMAND_ARGUMENT_BUDGET)
 
 /**
  * The files among `files` that hold any of `patterns` (`git grep -l <mode> -e …`), run in batches of
- * patterns and of files that fit the command line together, and joined.
+ * patterns and of files that fit the command line together, and joined. The fixed arguments
+ * (`grep -l <mode> --`) take their share of the budget first, as in `batchedArguments`.
  */
 export function grepFiles(git, mode, patterns, files) {
-  const half = Math.floor(COMMAND_ARGUMENT_BUDGET / 2);
+  const fixed = ["grep", "-l", mode, "--"].reduce((total, argument) => total + argumentCost(argument), 0);
+  const half = Math.floor((COMMAND_ARGUMENT_BUDGET - fixed) / 2);
   const hits = new Set();
   for (const someFiles of argumentBatches(files, half))
     for (const somePatterns of argumentBatches(patterns, half, (pattern) => argumentCost(pattern) + argumentCost("-e")))
@@ -116,6 +124,8 @@ export function nodeTestFiles(commands) {
   return [...files].sort();
 }
 
+const readChecks = () => JSON.parse(readFileSync(path.join(root, "config/checks.json"), "utf8"));
+
 function checkCommands() {
   const scripts = Object.values(JSON.parse(readFileSync(path.join(root, "package.json"), "utf8")).scripts);
   const checks = [];
@@ -123,8 +133,66 @@ function checkCommands() {
     if (typeof value === "string") checks.push(value);
     else if (value && typeof value === "object") Object.values(value).forEach(walk);
   };
-  walk(JSON.parse(readFileSync(path.join(root, "config/checks.json"), "utf8")));
+  walk(readChecks());
   return [...scripts, ...checks];
+}
+
+/**
+ * The checks the gate does not run, from config/checks.json: those in a group outside `gate` whose id
+ * no gate group has. A check runs after the build steps (the gate's `build` group) its group runs
+ * before it, so its command starts with them. `files` are the test files the command names.
+ */
+export function handRunChecks(config) {
+  const gateIds = new Set(config.gate.flatMap((group) => config.groups[group].map((check) => check.id)));
+  const buildIds = new Set((config.groups.build ?? []).map((check) => check.id));
+  const checks = [];
+  for (const [group, list] of Object.entries(config.groups)) {
+    if (config.gate.includes(group)) continue;
+    const before = [];
+    for (const check of list) {
+      if (buildIds.has(check.id)) before.push(check.run);
+      else if (!gateIds.has(check.id)) {
+        const files = [...new Set(check.run.match(/(?<![\w./-])tests\/[\w./-]+\.\w+/gu) ?? [])];
+        checks.push({ group, id: check.id, run: [...before, check.run].join(" && "), files });
+      }
+    }
+  }
+  return checks;
+}
+
+const HOOK = /__TEAR_[A-Z0-9_]+__/gu;
+const stemOf = (file) => withoutExtension(file.slice(file.lastIndexOf("/") + 1));
+
+/**
+ * Why each hand-run check goes with `changed`: a map from check to its reasons. A check's text is its
+ * command and the test files it names (`textOf`), read by the same rules as a test's. A check that
+ * calls a hook is also reached by a changed file `holding(hook)` lists, and by a changed source file
+ * whose name it quotes whole.
+ */
+export function selectChecks({ changed, checks, textOf, holding }) {
+  const texts = new Map(checks.map((check) => [check, [check.run, ...check.files.map(textOf)].join("\n")]));
+  const keys = new Map(checks.map((check) => [`${check.group}:${check.id}`, check]));
+  const byKey = selectTests({
+    changed,
+    tests: [...keys.keys()],
+    textOf: (key) => texts.get(keys.get(key)),
+    scanners: [],
+  });
+  const picked = new Map([...byKey].map(([key, reasons]) => [keys.get(key), reasons]));
+  const add = (check, reason) => {
+    if (!picked.has(check)) picked.set(check, []);
+    if (!picked.get(check).includes(reason)) picked.get(check).push(reason);
+  };
+  const sources = changed.filter((file) => file.startsWith("src/"));
+  for (const [check, text] of texts) {
+    const hooks = [...new Set(text.match(HOOK) ?? [])];
+    if (hooks.length === 0) continue;
+    for (const hook of hooks) for (const file of holding(hook)) add(check, `${file} holds ${hook}, which it calls`);
+    const { quoted } = mentions(text);
+    for (const file of sources)
+      if (quoted.has(stemOf(file))) add(check, `quotes "${stemOf(file)}", the name of ${file}, through ${hooks[0]}`);
+  }
+  return picked;
 }
 
 const withoutExtension = (file) => file.replace(/\.[^./]+$/u, "");
@@ -221,8 +289,28 @@ export function relatedTests(changed, { git = realGit } = {}) {
   const scanners = grepFiles(git, "-E", [`["'](ls-files|grep)["']`], pathspecs);
   const picked = selectTests({ changed, tests, textOf, scanners, searched: hits });
   const nodeSet = new Set(nodeTests);
+  // A hook is installed by source; a changed source file that holds its name reaches every check calling it.
+  const sources = changed
+    .filter((file) => file.startsWith("src/") && existsSync(path.join(root, file)))
+    .map((file) => `:(literal)${file}`);
+  const holders = new Map();
+  const holding = (hook) => {
+    if (!holders.has(hook)) holders.set(hook, sources.length === 0 ? [] : grepFiles(git, "-F", [hook], sources));
+    return holders.get(hook);
+  };
+  // A check that only runs tests this script already picks and runs (check:quick's repository guards) adds nothing.
+  const known = new Set(tests);
+  const checks = selectChecks({
+    changed,
+    checks: handRunChecks(readChecks())
+      .filter((check) => check.files.length === 0 || check.files.some((file) => !known.has(file)))
+      .map((check) => ({ ...check, files: check.files.filter((file) => existsSync(path.join(root, file))) })),
+    textOf,
+    holding,
+  });
   return {
     picked,
+    checks,
     vitest: [...picked.keys()].filter((file) => !nodeSet.has(file)).sort(),
     node: [...picked.keys()].filter((file) => nodeSet.has(file)).sort(),
   };
@@ -242,11 +330,16 @@ function main() {
     .filter((arg) => !arg.startsWith("-"))
     .map((arg) => arg.replaceAll("\\", "/").replace(/^\.\//u, ""));
   const changed = given.length > 0 ? given : branchChange();
-  const { picked, vitest, node } = relatedTests(changed);
+  const { picked, checks, vitest, node } = relatedTests(changed);
   const sources = changed.filter((file) => existsSync(path.join(root, file)) && !picked.has(file));
   console.log(`test:related: ${changed.length} changed file(s); by text and tree: ${picked.size} test file(s).`);
   for (const [file, reasons] of [...picked].sort(([a], [b]) => a.localeCompare(b)))
     console.log(`  ${file}  (${reasons.join("; ")})`);
+  if (checks.size > 0) {
+    console.log(`test:related: ${checks.size} check(s) the gate does not run go with this change; run them by hand:`);
+    for (const [check, reasons] of checks)
+      console.log(`  ${check.group}: run by hand: ${check.run}  (${reasons.join("; ")})`);
+  }
   if (list) {
     console.log("vitest related adds the tests whose imports reach a changed file; --list does not run it.");
     return 0;
