@@ -52,11 +52,11 @@ whoever made them, enemies choosing a target player, and projectiles knowing who
 |---|---|---|
 | A run re-plays exactly from its seed, start choices and actions, with a state hash every 120 ticks | `src/replay/record.ts`, `src/replay/verify.ts` | Sending only actions works. This is the base. |
 | The Echo already runs a second real `Player` and `Blade` with its own input | `src/gameplay/entities/mirror.ts` | Player and blade physics already run twice in one world. The single-player assumptions are in the world around them. |
-| The world has one `player()` and one `blade()` | `src/gameplay/runtime/tear-world-context.ts`; 73 files use them | The main refactor: the world holds a list of players. Solo is a list of one. |
-| Weapons, upgrades and meta progress write 44 shared settings | `upgrades.ts` 18, `weapons.ts` 14, `progression/meta.ts` 7 | Two players' builds would overwrite each other. Each player gets their own settings. |
+| The world has one `player()` and one `blade()` | `src/gameplay/runtime/tear-world-context.ts`; about 70 files use them | The main refactor: the world holds a list of players. Solo is a list of one. |
+| Weapons, upgrades and meta progress write about 45 shared settings | mostly `upgrades.ts` (about 20), `weapons.ts` (14) and `progression/meta.ts` (about 9) | Two players' builds would overwrite each other. Each player gets their own settings. |
 | A command carries no player | `src/domain/envelopes.ts` | An action gets a player number, and the replay record format steps a version. |
 | A world snapshot covers only part of the state | `src/gameplay/snapshot/` | Not enough for rollback. The tick-7538 divergence #402 fixed came from state outside the hash. |
-| One canonical tick costs 1.1 to 1.3 ms p95 at 4× CPU throttle (budget 3 ms) | `docs/PERFORMANCE_BUDGETS.md` | Re-running a few ticks per frame for rollback is affordable on desktop. Late Endless waves get measured. |
+| One canonical tick costs 1.1 to 1.3 ms p95 in the 4× constrained scenario on the hosted runner (budget 3 ms) | `docs/PERFORMANCE_BUDGETS.md`, "Cost of one tick" | Re-running a few ticks per frame for rollback is affordable on desktop. Late Endless waves get measured. |
 | 197 calls to `Math.sin`, `cos`, `atan2`, `hypot` and `exp` in game rules | 46 files under `src/gameplay`, `src/simulation`, `src/domain` | Browser engines need not round these alike. No check runs a replay in Firefox or WebKit. |
 | Story scenes run on frame time until cinematics PR 8 | `plans/active/CINEMATICS_OVERHAUL.md` | Adventure co-op waits for PR 8. Endless and Gauntlet don't. |
 
@@ -73,8 +73,9 @@ whoever made them, enemies choosing a target player, and projectiles knowing who
    per-boss branch.
 5. **Credit goes to the wrong player** (kills, combo, coins, a reflected projectile). Caught by scripted
    two-player scenarios that check each player's totals.
-6. **Rollback misses state.** Caught by save, restore and re-run giving the same hash, for every weapon,
-   mid-throw, mid-parry, in each boss fight and with many projectiles.
+6. **Rollback misses state**, including the random streams and every value the hash reads. Caught by
+   save, restore and re-run giving the same hash, for every weapon, mid-throw, mid-parry, in each boss
+   fight and with many projectiles.
 7. **Online feels worse than the numbers say.** Caught by measured input delay and rollback depth at
    set pings, shown on screen during play. Online co-op does not ship after step 3 alone if the feel at
    a typical ping is not acceptable.
@@ -88,20 +89,22 @@ One working session does them in order. Each step is one or a few pull requests.
 - **Cross-engine check:** a replay recorded in Chromium re-runs in Chromium, Firefox and WebKit, and the
   hash matches every second.
 - **Math:** the game's math moves into `src/domain/geometry.ts` as functions that give the same answer
-  in every engine. A lint rule then refuses `Math.sin` and its kind in game rules, as it refuses
-  `Math.random` today.
+  in every engine. A lint rule then refuses, in game rules, every `Math` function whose result an engine
+  may round its own way (all but the exact ones such as `sqrt`, `abs`, `floor`, `min` and `max`), and
+  the `**` operator on non-integer exponents, as it refuses `Math.random` today.
 - **Window size:** the world's size never depends on the browser window. Live play and the detached
   world both take the width from `config.view.w`.
 - **Players see:** nothing.
 - **Done when:**
   - [ ] The cross-engine check passes in all three engines.
-  - [ ] The lint rule refuses a new engine math call under `src/gameplay`, `src/simulation` and `src/domain`.
+  - [ ] The lint rule refuses a new inexact `Math` call or `**` under `src/gameplay`, `src/simulation` and
+    `src/domain`, with a test listing every function it refuses.
   - [ ] `pnpm test:determinism` and the tutorial gold are unchanged.
 
 ### 2. Two players in one world: local co-op
 
 - **Players:** the world holds a list of players; solo is a list of one, with no second code path.
-- **Own settings:** each player has their own weapon and upgrade settings, which replace the 44 shared
+- **Own settings:** each player has their own weapon and upgrade settings, which replace the shared
   writes.
 - **Hits and credit:** per player. One player's hit never blocks the other's.
 - **Enemy targeting:** enemies and bosses pick a target player when an attack's tell starts and keep it
@@ -115,6 +118,7 @@ One working session does them in order. Each step is one or a few pull requests.
   the HUD.
 - **Input:** one player on keyboard and mouse, the other on a controller, or two controllers.
 - **Records:** each action carries its player, a new record format version. A co-op run is a replay.
+  Solo records of the current version stay readable and verify as before.
 - **Players see:** PLAY gets **Co-op**. A second player joins by pressing a button on a controller.
   Endless first.
 - **Done when:**
@@ -136,7 +140,9 @@ One working session does them in order. Each step is one or a few pull requests.
 - **Players see:** Co-op gets **Invite a friend**, with a link and a short code.
 - **Done when:**
   - [ ] Two machines play a full Endless run, and both records re-play to the same final hash.
-  - [ ] Input delay and the hash check are measured at set pings with a network delay harness.
+  - [ ] With a network delay harness: at 80 ms ping the input delay is at most 6 ticks (50 ms), and a
+    30-minute run at 150 ms ping with 2% packet loss ends with no hash mismatch.
+  - [ ] The owner has played online co-op with a friend and said whether it feels right.
 
 ### 4. Rollback
 
@@ -149,8 +155,9 @@ One working session does them in order. Each step is one or a few pull requests.
 - **Players see:** online co-op responds like solo, and replays jump to any moment at once.
 - **Done when:**
   - [ ] Failure mode 6's test passes.
-  - [ ] Rollback cost at a 100 ms ping stays inside the 3 ms tick budget times the ticks re-run, on the
-    4× constrained profile.
+  - [ ] At 100 ms ping (about 12 ticks re-run), frame work p95 stays within the desktop frame budget
+    (16.67 ms) in a late Endless wave. On the 4× constrained profile it stays within that profile's 20 ms
+    frame-work budget, with the fallback input delay if needed.
 
 ### 5. Duel
 
