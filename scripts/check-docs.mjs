@@ -37,6 +37,7 @@ export const CANONICAL_ACTIVE_PLAN_PATHS = Object.freeze([
   "plans/active/VERDANT_PALE_REBUILD.md",
   "plans/active/REMOVE_OVERBUILT_REMAINING.md",
   "plans/active/TICK_RATE_SINGLE_SOURCE.md",
+  "plans/active/MULTIPLAYER_PLAN.md",
 ]);
 
 // Compatibility export for callers that need the canonical active-plan list.

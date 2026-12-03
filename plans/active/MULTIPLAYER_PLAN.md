@@ -1,0 +1,202 @@
+# Multiplayer plan
+
+## Authority metadata
+
+- **Owner:** Lead (the single working session)
+- **Status:** Active
+- **Closure condition:** Every "done when" line of steps 1 to 5 holds, solo play is unchanged by `pnpm test:determinism` and the tutorial gold, and `pnpm check:functional` passes from the final commit.
+
+## Why
+
+The owner asked for multiplayer on 2026-12-03 and approved this plan the same day ("I also approve ur
+multiplayer plan"). The owner rejected a plan built around a server running the game and offline
+scaffolding first ("we aren't doing a stupid simulator"). Every step below ships something players use,
+except step 1, which proves the base the others stand on.
+
+**Players see, at the end:**
+
+- **Co-op:** two players in one run on one screen, first on one computer and then online with a friend
+  from a link. Endless first, then Gauntlet and boss fights, then Adventure.
+- **Duel:** one player against another online, on a duel stage, best of five rounds.
+
+## How it works
+
+Tear already re-plays any run exactly from its seed, its start choices and the player's actions at
+ticks. That is what a replay is (`src/replay/record.ts`). The detached world re-runs the run and checks
+its state against a hash taken every second (`REPLAY_CHECKPOINT_TICKS`), and replays match live play
+frame for frame (#423).
+
+Multiplayer is the same run with two players' actions. Each player's machine runs the real game, and
+only actions cross the network.
+
+- **No game server and no second simulation.** No server runs the game, and no world state is streamed.
+  The one online service is a relay. It holds a room and passes actions between the players without
+  reading them.
+- **Honest play:** both machines run the same game and compare the state hash every second. A modified
+  game disagrees, and the match stops. Ranked play, which is not planned, would add a referee that
+  re-runs a finished match's record, as replay verify does today.
+- **Records:** a multiplayer match is a replay record with each action's player. No new store.
+- **Input delay, then rollback:** online play first waits for both players' actions each tick, with a
+  small input delay set from the ping (step 3). Rollback then predicts the other player and re-runs
+  the few ticks since when their actions arrive, so your own player responds as in solo (step 4).
+
+**Why not a match server:** a game that cannot reproduce a run from its inputs needs a server to own
+the state. Tear can. A server would add a second place the game runs, cost money per match, and make
+the local player feel worse. The inside-the-game work is the same either way, and this plan keeps all
+of it: one world with several players, each player's own weapon settings, hits and kills credited to
+whoever made them, enemies choosing a target player, and projectiles knowing whose they are.
+
+## What the code has today (verified 2026-12-03 on main `0005ad0f`)
+
+| Fact | Where | What it means |
+|---|---|---|
+| A run re-plays exactly from its seed, start choices and actions, with a state hash every 120 ticks | `src/replay/record.ts`, `src/replay/verify.ts` | Sending only actions works. This is the base. |
+| The Echo already runs a second real `Player` and `Blade` with its own input | `src/gameplay/entities/mirror.ts` | Player and blade physics already run twice in one world. The single-player assumptions are in the world around them. |
+| The world has one `player()` and one `blade()` | `src/gameplay/runtime/tear-world-context.ts`; 73 files use them | The main refactor: the world holds a list of players. Solo is a list of one. |
+| Weapons, upgrades and meta progress write 44 shared settings | `upgrades.ts` 18, `weapons.ts` 14, `progression/meta.ts` 7 | Two players' builds would overwrite each other. Each player gets their own settings. |
+| A command carries no player | `src/domain/envelopes.ts` | An action gets a player number, and the replay record format steps a version. |
+| A world snapshot covers only part of the state | `src/gameplay/snapshot/` | Not enough for rollback. The tick-7538 divergence #402 fixed came from state outside the hash. |
+| One canonical tick costs 1.1 to 1.3 ms p95 at 4× CPU throttle (budget 3 ms) | `docs/PERFORMANCE_BUDGETS.md` | Re-running a few ticks per frame for rollback is affordable on desktop. Late Endless waves get measured. |
+| 197 calls to `Math.sin`, `cos`, `atan2`, `hypot` and `exp` in game rules | 46 files under `src/gameplay`, `src/simulation`, `src/domain` | Browser engines need not round these alike. No check runs a replay in Firefox or WebKit. |
+| Story scenes run on frame time until cinematics PR 8 | `plans/active/CINEMATICS_OVERHAUL.md` | Adventure co-op waits for PR 8. Endless and Gauntlet don't. |
+
+## Failure modes (written first)
+
+1. **Solo changes while players become a list.** Caught by `pnpm test:determinism`, the tutorial gold,
+   and the per-weapon replay parity check (`tests/browser-replay-matches-live.js`) on every PR.
+2. **Two machines drift apart without anyone noticing.** Caught by the per-second hash exchange in
+   online play, and in step 1 by the same replay re-run in Chromium, Firefox and WebKit.
+3. **Players overwrite each other's settings.** Caught by a test that builds every pair of weapons in
+   both orders, with different upgrades, and checks each player's own values.
+4. **A boss or enemy still assumes one player.** Caught by a content-wide test: every enemy and boss
+   move takes its target from the targeting rule, run with two players over every definition. Never a
+   per-boss branch.
+5. **Credit goes to the wrong player** (kills, combo, coins, a reflected projectile). Caught by scripted
+   two-player scenarios that check each player's totals.
+6. **Rollback misses state.** Caught by save, restore and re-run giving the same hash, for every weapon,
+   mid-throw, mid-parry, in each boss fight and with many projectiles.
+7. **Online feels worse than the numbers say.** Caught by measured input delay and rollback depth at
+   set pings, shown on screen during play. Online co-op does not ship after step 3 alone if the feel at
+   a typical ping is not acceptable.
+
+## Steps
+
+One working session does them in order. Each step is one or a few pull requests.
+
+### 1. The same game on every machine
+
+- **Cross-engine check:** a replay recorded in Chromium re-runs in Chromium, Firefox and WebKit, and the
+  hash matches every second.
+- **Math:** the game's math moves into `src/domain/geometry.ts` as functions that give the same answer
+  in every engine. A lint rule then refuses `Math.sin` and its kind in game rules, as it refuses
+  `Math.random` today.
+- **Window size:** the world's size never depends on the browser window. Live play and the detached
+  world both take the width from `config.view.w`.
+- **Players see:** nothing.
+- **Done when:**
+  - [ ] The cross-engine check passes in all three engines.
+  - [ ] The lint rule refuses a new engine math call under `src/gameplay`, `src/simulation` and `src/domain`.
+  - [ ] `pnpm test:determinism` and the tutorial gold are unchanged.
+
+### 2. Two players in one world: local co-op
+
+- **Players:** the world holds a list of players; solo is a list of one, with no second code path.
+- **Own settings:** each player has their own weapon and upgrade settings, which replace the 44 shared
+  writes.
+- **Hits and credit:** per player. One player's hit never blocks the other's.
+- **Enemy targeting:** enemies and bosses pick a target player when an attack's tell starts and keep it
+  for that attack. This is a shared-layer rule set by a definition field.
+- **Down and revive:** a player at 0 HP goes down, and the other revives them by staying close for a few
+  seconds. The run ends when both are down.
+- **Wave rewards:** each player picks their own, and the fight waits for both.
+- **Difficulty:** scales with the number of players through definition fields: enemy count first, then
+  health.
+- **Screen:** both players on one screen, each in their own colour, with their own health and weapon on
+  the HUD.
+- **Input:** one player on keyboard and mouse, the other on a controller, or two controllers.
+- **Records:** each action carries its player, a new record format version. A co-op run is a replay.
+- **Players see:** PLAY gets **Co-op**. A second player joins by pressing a button on a controller.
+  Endless first.
+- **Done when:**
+  - [ ] Failure modes 1, 3, 4 and 5 have their tests, and they pass.
+  - [ ] A scripted two-player Endless run re-plays exactly from its record.
+  - [ ] The owner has played local co-op.
+
+### 3. Online co-op
+
+- **Room:** one player makes a room and sends a link; the friend opens it and joins.
+- **Relay:** a WebSocket relay on Cloudflare, one Durable Object per room. It passes actions only.
+  Setting it up is the owner's, as is any cost.
+- **Lockstep:** each tick waits for both players' actions. Input delay is set from the measured ping and
+  shown on screen.
+- **Hash checks:** the players swap the state hash every second. If they differ, the match ends with a
+  clear message, and both records are kept.
+- **Same build:** both players run the same build, or the game says to refresh.
+- **Leaving:** a player who leaves is out from an agreed tick, and the other plays on alone.
+- **Players see:** Co-op gets **Invite a friend**, with a link and a short code.
+- **Done when:**
+  - [ ] Two machines play a full Endless run, and both records re-play to the same final hash.
+  - [ ] Input delay and the hash check are measured at set pings with a network delay harness.
+
+### 4. Rollback
+
+- **Complete save and restore:** every tick's whole world can be saved and restored, proved by failure
+  mode 6.
+- **Rollback:** your own actions apply at once. The other player's are predicted and re-run on arrival.
+- **Fallback:** if rollback costs too much in late Endless waves on a 4× throttled machine, the game adds
+  a tick or two of input delay there. Never a lower tick rate.
+- **Replay seeking** gets instant from the same work.
+- **Players see:** online co-op responds like solo, and replays jump to any moment at once.
+- **Done when:**
+  - [ ] Failure mode 6's test passes.
+  - [ ] Rollback cost at a 100 ms ping stays inside the 3 ms tick budget times the ticks re-run, on the
+    4× constrained profile.
+
+### 5. Duel
+
+- **Combat:** player blades hit players, and blades clash as they do with the Echo. Two hits on the same
+  tick are a trade.
+- **Match:** a duel stage, best of five rounds, every weapon allowed, no upgrades, and a rematch.
+- **Players see:** PLAY gets **Duel**: invite a friend, pick a weapon, fight.
+- **Done when:**
+  - [ ] All 25 weapon pairings, mirrors included, pass a scripted duel that re-plays exactly.
+  - [ ] The owner has played a duel online.
+
+### 6. More co-op modes
+
+Gauntlet and boss fights once targeting is checked for every boss. Adventure after cinematics PR 8.
+
+### Not planned
+
+Three or four players, matchmaking with strangers, ranked play, voice, and a portal invite button. Each
+comes back as its own plan once co-op and Duel are played.
+
+## Names and homes
+
+- **Names:** the player-facing names are **Co-op** and **Duel**. They go into
+  `config/terminology-registry.json` in step 2. One room screen serves both.
+- **Code homes:**
+  - game rules stay in `src/gameplay`;
+  - the room, relay client and lockstep code go in one new folder, `src/online/`, added to
+    `docs/ARCHITECTURE.md` and the layer config in step 3.
+- **Not built on:** `experiments/coop-lab.html`, the WebRTC experiment. It stays as history.
+
+## Scope
+
+- **Changes:** `src/gameplay`, `src/simulation`, `src/domain`, `src/replay`, `src/app`, `src/presentation`,
+  a new `src/online/`, their tests, and this plan.
+- **Does not change:** the tick rate (120), solo behaviour, the replay record's meaning for solo runs,
+  Firebase rules or data, or production hosting. The relay is the one new service, and the owner sets it
+  up.
+
+## Checks
+
+- **While iterating:** `pnpm test:related`, `pnpm test:determinism`, and the per-weapon replay parity
+  check.
+- **Before each pull request:** the gates from `.agents/skills/tear-change-gate`.
+- **Could not run here:** two real machines over the internet in step 3. The owner plays with a friend,
+  and records from both machines are compared.
+
+## Log
+
+- 2026-12-03 Plan written by the lead from the code on main `0005ad0f`; approved by the owner the same day.
