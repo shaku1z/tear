@@ -117,7 +117,9 @@ export function earlierRecordingDatabase(factory: EarlierDatabaseFactory | null 
         for (const [index, name] of names.entries()) {
           const [keys, values] = answered[index] ?? [[], []];
           const rows: Record<string, unknown> = {};
-          for (const [row, key] of keys.entries()) rows[String(key)] = parsed(values[row]);
+          // A key that is not a string (a number, a date, an array of parts) is written as its JSON text.
+          for (const [row, key] of keys.entries())
+            rows[typeof key === "string" ? key : JSON.stringify(key)] = parsed(values[row]);
           stores[name] = Object.freeze(rows);
         }
         return Object.freeze(stores);

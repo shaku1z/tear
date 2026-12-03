@@ -70,12 +70,11 @@ describe("the earlier recordings' database", () => {
 
   it("deletes only the earlier database: the replay records survive, and deleting again changes nothing", async () => {
     // Plan decision 3: the earlier database goes on CONTINUE, after DOWNLOAD ALL; the records are kept.
-    const records: FakeStores = {
-      records: new Map<string, unknown>([
-        ["index", "[]"],
-        ["r1", "gzip"],
-      ]),
-    };
+    const rows = new Map<string, unknown>([
+      ["index", "[]"],
+      ["r1", "gzip"],
+    ]);
+    const records: FakeStores = { records: rows };
     const databases = new Map<string, FakeStores>([
       [EARLIER_DATABASE, kept()],
       [REPLAY_RECORD_DATABASE, records],
@@ -87,7 +86,7 @@ describe("the earlier recordings' database", () => {
     expect(calls.deleted).toEqual([EARLIER_DATABASE, EARLIER_DATABASE]);
     expect([...databases.keys()]).toEqual([REPLAY_RECORD_DATABASE]);
     expect(databases.get(REPLAY_RECORD_DATABASE)).toBe(records);
-    expect([...records.records.keys()]).toEqual(["index", "r1"]);
+    expect([...rows.keys()]).toEqual(["index", "r1"]);
     await expect(earlier.count()).resolves.toBe(0);
     expect(calls.created).toEqual([]);
   });
