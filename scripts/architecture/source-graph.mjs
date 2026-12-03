@@ -236,6 +236,57 @@ export function unresolvedEdges(root, graph) {
   return missing;
 }
 
+/**
+ * What a specifier that imports `file` ends with, as a pattern both JavaScript and `git grep -E` read: "/"
+ * and its stem (or its folder's name, for an index module), an optional extension, then the closing quote.
+ */
+export function importPattern(file) {
+  const parts = file.split("/");
+  const stem = parts.at(-1).replace(/(?:\.d)?\.[cm]?[jt]s$/u, "");
+  const names = stem === "index" && parts.length > 1 ? [stem, parts.at(-2)] : [stem];
+  const escaped = names.map((name) => name.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&"));
+  return `/(${escaped.join("|")})(\\.[cm]?[jt]s)?["'\`]`;
+}
+
+/**
+ * The files among `files` that import one of `changed`, directly or through a module that re-exports it,
+ * with the module references `extractImports` reads and `resolveSpecifier` resolves. Type-only imports
+ * count, and a re-exporting module is an importer whose own importers are followed. Only a file whose
+ * text holds a target's `importPattern` is parsed: `textOf(file)` reads a file, and `holding(patterns)`
+ * names the files that may hold one of the patterns (every file, unless a caller searches faster).
+ */
+export function importersOf(changed, files, textOf, holding = () => files) {
+  const available = new Set(files);
+  const records = new Map();
+  const recordsOf = (file) => {
+    if (!records.has(file)) records.set(file, extractImports(file, textOf(file)));
+    return records.get(file);
+  };
+  const importers = new Set();
+  const followed = new Set(changed);
+  for (let wave = [...followed]; wave.length > 0;) {
+    const patterns = wave.map(importPattern);
+    const candidates = [...new Set(holding(patterns))].filter((file) => available.has(file));
+    const next = [];
+    wave.forEach((target, index) => {
+      const pattern = new RegExp(patterns[index], "u");
+      for (const file of candidates) {
+        if (file === target || !pattern.test(textOf(file))) continue;
+        for (const record of recordsOf(file)) {
+          if (resolveSpecifier(file, record.specifier, available).target !== target) continue;
+          importers.add(file);
+          if (!record.reexport || followed.has(file)) continue;
+          followed.add(file);
+          next.push(file);
+        }
+      }
+    });
+    wave = next;
+  }
+  const isChanged = new Set(changed);
+  return [...importers].filter((file) => !isChanged.has(file)).sort();
+}
+
 /** Builds the tree object from in-memory modules; used by tests and planted fixtures. */
 export function createSourceTree(files, modules, available = new Set(files)) {
   const graph = new Map();
