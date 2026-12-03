@@ -2,6 +2,7 @@
 // vitest's import graph cannot see. #418 went red on main after a green local run: it moved
 // src/app/replay/browser-replay-clip-export.ts off the replay format, and tests/unit/replay-record.test.ts
 // pinned that path in a list without importing it.
+import { execFileSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
 import {
   argumentBatches,
@@ -9,9 +10,11 @@ import {
   COMMAND_ARGUMENT_BUDGET,
   folders,
   grepFiles,
+  handRunChecks,
   mentions,
   nodeTestFiles,
   relatedTests,
+  selectChecks,
   selectTests,
 } from "../../scripts/test-related.mjs";
 
@@ -146,12 +149,119 @@ describe("test:related", () => {
     expect([...picked.keys()]).toEqual(["tests/unit/space.test.ts"]);
   });
 
-  it("in this repository, finds the tree scanners and the node:test files for a source change", () => {
-    const { vitest, node, picked } = relatedTests(["src/app/replay/watch.ts"]);
+  it("in this repository, finds the tree scanners, the node:test files and the hand-run checks for a source change", () => {
+    const bridge = "src/tearbench/browser/live-runtime-bridge.ts";
+    const { vitest, node, picked, checks } = relatedTests(["src/app/replay/watch.ts", bridge]);
     expect(vitest).toContain("tests/unit/replay-record.test.ts");
     expect(picked.get("tests/unit/replay-record.test.ts")).toContain("reads the tree with git");
     expect(vitest).toContain("tests/unit/release-developer-code.test.mjs");
     expect(node).toContain("tests/source-architecture.test.mjs");
     for (const file of [...vitest, ...node]) expect(file).toMatch(/^tests\/.+\.test\.(?:ts|mjs)$/u);
+    // The hook's source reaches the nightly State Setup checks that call it; no gate check is listed.
+    const sourceVoid = [...checks].find(([check]) => check.id === "state-setup-source-void");
+    expect(sourceVoid?.[1]).toContain(`${bridge} holds __TEAR_RUNTIME_ENVIRONMENT__, which it calls`);
+    for (const check of checks.keys()) expect(["nightly", "weekly", "mobile"]).toContain(check.group);
+  });
+});
+
+describe("test:related, checks the gate does not run", () => {
+  const git = (...args) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+
+  it("takes the checks outside the gate, each after the build steps its group runs first", () => {
+    const config = {
+      gate: ["static", "build", "browser"],
+      groups: {
+        fast: [{ id: "lint", run: "node scripts/lint.mjs --changed" }],
+        static: [{ id: "lint", run: "node scripts/lint.mjs" }],
+        build: [{ id: "build-test", run: "node scripts/build-target.mjs test" }],
+        browser: [{ id: "smoke", run: "node tests/browser-smoke.js" }],
+        nightly: [
+          { id: "build-test", run: "node scripts/build-target.mjs test" },
+          { id: "seek", run: "node tests/browser-seek.js --fixture=tests/parity/a.json" },
+        ],
+        weekly: [
+          { id: "endurance", run: "node node_modules/vitest/vitest.mjs run --config vitest.endurance.config.ts" },
+        ],
+      },
+    };
+    expect(handRunChecks(config)).toEqual([
+      {
+        group: "nightly",
+        id: "seek",
+        run: "node scripts/build-target.mjs test && node tests/browser-seek.js --fixture=tests/parity/a.json",
+        files: ["tests/browser-seek.js", "tests/parity/a.json"],
+      },
+      {
+        group: "weekly",
+        id: "endurance",
+        run: "node node_modules/vitest/vitest.mjs run --config vitest.endurance.config.ts",
+        files: [],
+      },
+    ]);
+  });
+
+  it("picks a check by name, by the source holding a hook it calls, or by an id it quotes through a hook", () => {
+    const check = (id, text) => ({
+      check: { group: "nightly", id, run: `node tests/${id}.js`, files: [`tests/${id}.js`] },
+      text,
+    });
+    const all = [
+      check("fights-source", `window.__TEAR_RUNTIME_ENVIRONMENT__.create("A").build({ boss: "source" });`),
+      check("no-hook", `const boss = "source";`),
+      check("names-config", `readFileSync("config/checks.json");`),
+    ];
+    const texts = new Map(all.map(({ check: c, text }) => [c.files[0], text]));
+    const select = (changed, holders = {}) =>
+      new Map(
+        [
+          ...selectChecks({
+            changed,
+            checks: all.map(({ check: c }) => c),
+            textOf: (file) => texts.get(file),
+            holding: (hook) => holders[hook] ?? [],
+          }),
+        ].map(([c, reasons]) => [c.id, reasons]),
+      );
+    expect(select(["src/gameplay/entities/enemy-types/source.ts"])).toEqual(
+      new Map([
+        [
+          "fights-source",
+          [
+            'quotes "source", the name of src/gameplay/entities/enemy-types/source.ts, through __TEAR_RUNTIME_ENVIRONMENT__',
+          ],
+        ],
+      ]),
+    );
+    const bridge = "src/tearbench/browser/live-runtime-bridge.ts";
+    expect(select([bridge], { __TEAR_RUNTIME_ENVIRONMENT__: [bridge] })).toEqual(
+      new Map([["fights-source", [`${bridge} holds __TEAR_RUNTIME_ENVIRONMENT__, which it calls`]]]),
+    );
+    expect([...select(["config/checks.json"]).keys()]).toEqual(["names-config"]);
+    expect([...select(["tests/no-hook.js"]).keys()]).toEqual(["no-hook"]);
+    expect(select(["src/app/replay/watch.ts"]).size).toBe(0);
+  });
+
+  it("lists the c40 Source void seek for #392's change, which made it the nightly red (#427)", () => {
+    // #392 made the Unmake a move in the fight and broke tests/browser-c40-source-void-ghost-seek.js, which
+    // test:related did not list. The check names no source file; it fights "source" through the runtime hook.
+    const changed = git("diff", "--name-only", "--no-renames", "66877cba^", "66877cba").split(/\r?\n/u).filter(Boolean);
+    const before = "7a8b1696"; // main with the check, before it was removed
+    const checks = handRunChecks(JSON.parse(git("show", `${before}:config/checks.json`))).filter(
+      (check) => check.id === "source-void-replay-seek",
+    );
+    expect(checks).toHaveLength(1);
+    const picked = selectChecks({
+      changed,
+      checks,
+      textOf: (file) => git("show", `${before}:${file}`),
+      holding: () => [],
+    });
+    const seek = [...picked][0];
+    expect(seek?.[0].run).toBe(
+      "node scripts/build-target.mjs test-standalone && node tests/browser-c40-source-void-ghost-seek.js",
+    );
+    expect(seek?.[1]).toContain(
+      'quotes "source", the name of src/gameplay/entities/enemy-types/source.ts, through __TEAR_RUNTIME_ENVIRONMENT__',
+    );
   });
 });
