@@ -15,6 +15,7 @@ import {
 import { declareSeedRace, readSeedRaceRun, seedRaceInitialBuildHash } from "../../src/gameplay/run/seed-race-contract";
 import { stableVerificationHash } from "../../src/domain/hash";
 import { legalSeedRaceUpgrade, type SeedRaceRun } from "../../src/gameplay/run/seed-locked-draft";
+import { createRewardRuntime } from "../../src/gameplay/run/reward-runtime";
 import { scenarioRunSeed } from "../../src/gameplay/run/run-start-choices";
 
 const spec = { policy: "seed-locked-common-offers.v1" as const, seed: 117, catalogHash: seedRaceCatalogHash() };
@@ -176,6 +177,47 @@ describe("Seed-Locked Race", () => {
       restored.replay.world.state.blade(),
     ]).toEqual(owners);
     expect(restored.replay.world.context.services.random.snapshot()).toEqual(rng);
+  });
+  it("shows the replay tap each decision before it applies, in order", () => {
+    const run = {
+      seedRace: { shared: { draft: spec } } as SeedRaceRun,
+      mode: "endless" as const,
+      wave: 1,
+      specialBlock: -1,
+      specialsOffered: 0,
+      reservedUpgrade: null,
+      mods: { draftRerolls: 1, tier: {}, owned: {}, reservePick: false },
+    };
+    const applied: string[] = [];
+    const seen: { kind: string; appliedBefore: number }[] = [];
+    const runtime = createRewardRuntime({
+      run: () => run,
+      roll: roller,
+      // The live replay tap's hook (session-services-composition.ts): it must see the state before the pick.
+      observeDecision: (decision, before) => {
+        expect(runtime.snapshot()).toBe(before);
+        seen.push({ kind: decision.kind, appliedBefore: applied.length });
+      },
+      transitionPorts: {
+        applyUpgrade: (choice) => applied.push(choice.id),
+        tierUp: () => undefined,
+        ghostLoadout: () => undefined,
+        ghostEvent: () => undefined,
+        consumeInput: () => undefined,
+        resetUi: () => undefined,
+        setScreen: () => undefined,
+        startNextWave: () => undefined,
+        requestPointer: () => undefined,
+      },
+    });
+    runtime.openDraft();
+    runtime.reroll();
+    runtime.selectDraft(0);
+    expect(seen).toEqual([
+      { kind: "reroll", appliedBefore: 0 },
+      { kind: "draft", appliedBefore: 0 },
+    ]);
+    expect(applied).toHaveLength(1);
   });
   it("preserves absence and refuses unknown ranks, weapons, bosses and accessor declarations", () => {
     expect(readSeedRaceRun(undefined)).toBeUndefined();

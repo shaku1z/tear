@@ -28,7 +28,7 @@ export const replayEngineLoaded = {
     type: "problem",
     schema: [],
     messages: {
-      onlyCapsuleModules:
+      awaitTheEngine:
         "replayEngine.loaded() can run before the engine has loaded; await replayEngine.ensure() here instead.",
     },
   },
@@ -38,13 +38,13 @@ export const replayEngineLoaded = {
     return {
       MemberExpression(node) {
         if (isEngine(node.object) && isLoadedKey(node.property, node.computed))
-          context.report({ node, messageId: "onlyCapsuleModules" });
+          context.report({ node, messageId: "awaitTheEngine" });
       },
       VariableDeclarator(node) {
         if (!isEngine(node.init) || node.id.type !== "ObjectPattern") return;
         for (const property of node.id.properties)
           if (property.type === "Property" && isLoadedKey(property.key, property.computed))
-            context.report({ node: property, messageId: "onlyCapsuleModules" });
+            context.report({ node: property, messageId: "awaitTheEngine" });
       },
     };
   },

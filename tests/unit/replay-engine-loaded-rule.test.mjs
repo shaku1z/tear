@@ -14,7 +14,7 @@ RuleTester.itOnly = it.only;
 
 const tester = new RuleTester({ languageOptions: { ecmaVersion: 2024, sourceType: "module" } });
 const elsewhere = "C:/repo/src/app/replay/library.ts";
-const flagged = (code, filename = elsewhere) => ({ code, filename, errors: [{ messageId: "onlyCapsuleModules" }] });
+const flagged = (code, filename = elsewhere) => ({ code, filename, errors: [{ messageId: "awaitTheEngine" }] });
 const call = "const composition = replayEngine.loaded().createProductionGhostReplayComposition({});";
 
 tester.run("tear/replay-engine-loaded", replayEngineLoaded, {

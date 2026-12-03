@@ -241,7 +241,7 @@ describe("one replay format", () => {
     expect(naming("[\"'`]tear-replay[\"'`]")).toEqual([]);
   });
 
-  it("leaves the Ghost V3 format names only in modules that are still to be replaced", () => {
+  it("leaves no Ghost V3 format name in the source", () => {
     expect(naming("[\"'`]tearghost-[a-z-]+[\"'`]")).toEqual([]);
   });
 });

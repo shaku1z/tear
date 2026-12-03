@@ -5,8 +5,9 @@ import type { createProductionGhostReplayComposition } from "../../src/app/world
 type CompositionSession = ReturnType<ReturnType<typeof createProductionGhostReplayComposition>["create"]>;
 
 /**
- * Re-runs recorded actions through one production composition session, tick by tick, as the detached
- * replay world does: every action of a tick is applied in authored order before that tick's step.
+ * Re-runs recorded actions through one production composition session, tick by tick: every action of a
+ * tick is applied in authored order before that tick's step. It is the old replay world's loop, for
+ * composition tests; `stepDetachedWorld` (detached-step.ts) adds reward routing, held screens and frames.
  */
 export function advanceCompositionSession(
   session: CompositionSession,
