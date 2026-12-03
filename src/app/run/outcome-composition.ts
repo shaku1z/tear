@@ -125,13 +125,11 @@ export function createLiveOutcomeComposition(options: LiveOutcomeCompositionOpti
     },
     publishTerminal,
     saveBest: (run) =>
-      practicing() || run.ghostAssistance !== undefined
-        ? false
-        : options.saveBest(run.mode, run.diff, run.wave, run.score, run.runTime),
+      practicing() ? false : options.saveBest(run.mode, run.diff, run.wave, run.score, run.runTime),
     best: (run) => options.getBest(run.mode, run.diff),
-    // A cleared Gauntlet's time joins the profile best unless the run is practice or assisted.
+    // A cleared Gauntlet's time joins the profile best unless the run is practice.
     recordGauntletClear: (run) =>
-      run.gauntlet === undefined || practicing() || run.ghostAssistance !== undefined
+      run.gauntlet === undefined || practicing()
         ? false
         : d.PROFILE.recordGauntletClear(run.diff, { ticks: run.gauntlet.ticks, hits: run.gauntlet.hits }),
     gauntletBest: (run) => d.PROFILE.gauntletBest(run.diff),

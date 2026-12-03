@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 import { LiveRecordingController, type LiveRecordingPort } from "../../src/gameplay/run/live-recording-controller";
-import { readGhostRunAssistance } from "../../src/gameplay/run/ghost-assistance";
 
 type Kept = Readonly<{ key: string }>;
 
@@ -34,25 +33,13 @@ function port(overrides: Partial<LiveRecordingPort<Kept>> = {}): LiveRecordingPo
 }
 
 describe("LiveRecordingController", () => {
-  it("keeps an assisted run's record without submitting or publishing it", async () => {
-    const assistance = readGhostRunAssistance({
-      format: "tear-ghost-chase",
-      version: 1,
-      sourceId: "original",
-      sourceManifestHash: "a".repeat(16),
-      sourceRoot: "b".repeat(16),
-      actor: "unknown",
-      coachEnabled: true,
-      ghostVisible: true,
-      competitiveEligible: false,
-    });
-    if (assistance === undefined) throw new Error("missing disposition");
+  it("keeps a seed race's record without submitting or publishing it", async () => {
     const submitScore = vi.fn(),
       publishReplay = vi.fn(),
       recordEnded = vi.fn();
     const controller = new LiveRecordingController(
       port({
-        snapshot: () => ({ ...snapshot(), ghostAssistance: assistance }),
+        snapshot: () => ({ ...snapshot(), seedRace: {} as never }),
         submitScore,
         publishReplay,
         recordEnded,

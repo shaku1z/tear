@@ -1,6 +1,5 @@
 import { leaderboardId, type LeaderboardRef } from "../../domain/leaderboards";
 import { runLeaderboardEntries, type OutcomeRunState } from "./outcome-planner";
-import { readGhostRunAssistance } from "./ghost-assistance";
 
 export interface LiveRecordingPort<TKept> {
   readonly snapshot: () => OutcomeRunState;
@@ -33,12 +32,7 @@ export class LiveRecordingController<TKept> {
     this.#port.recordEnded(kept);
 
     // Validate the captured run, not current visibility or a later replacement.
-    if (
-      run.beatThisRun !== undefined ||
-      run.seedRace !== undefined ||
-      readGhostRunAssistance(run.ghostAssistance) !== undefined
-    )
-      return kept;
+    if (run.beatThisRun !== undefined || run.seedRace !== undefined) return kept;
     // Each board the run beats gets its own published replay (one per board per player), so a
     // later best on one board never swaps the replay another board links to.
     for (const { board, entry, keptShare } of runLeaderboardEntries(run))

@@ -598,7 +598,7 @@ in step with the playtest plan (coordination 3).
 | Module | Disposition |
 | --- | --- |
 | `gameplay/run/live-recording-controller.ts` | keep: stores, submits, publishes and links the new record (PR 8) |
-| `gameplay/run/ghost-assistance.ts` | rename to `assisted-run.ts` (PR 9): a run with a ghost alongside is unranked |
+| `gameplay/run/ghost-assistance.ts` | deleted (PR 8b-3): nothing set it after chase went, and its format bound an old chase capsule. Race (PR 9) adds a record-bound unranked flag with its first user. |
 | `app/engineering/ghost-v3-browser-test-options.ts` | delete with the V3 recorder (PR 5) |
 | `platform/cloud.ts`, `firebase-cloud.ts`, `crazygames.ts`, `platform-shared-cloud.ts` | keep the transport (an opaque JSON string, so no Firestore rules change is needed for the new format); `submitGhost`/`loadGhost` become `share` calls (PR 8) |
 | `domain/surface-availability.ts` | `feature:boss-memory` and `feature:linked-pair-download` go (PR 1); `feature:seed-race` and `feature:replay-editor` stay |
