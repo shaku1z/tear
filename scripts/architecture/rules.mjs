@@ -420,9 +420,8 @@ const APP_BROWSER_RULES = [
     ["R36"],
     ["src/**"],
     /["']__TEAR_GHOST_V3__["']/u,
-    "the Ghost V3 test inspection surface must be assembled and installed by its browser adapter",
+    "the Ghost V3 test inspection global was removed with its recorder (replay PR 8b); nothing installs it again",
     { reject: [{ text: 'const inspectorName = "__TEAR_GHOST_V3__";' }], accept: [] },
-    { except: ["@tearbench.ghost-inspector-adapter"] },
   ),
   textRule(
     "progress.composition-owned-profile-writes",
@@ -580,7 +579,7 @@ const LIVE_ROOT_RULES = [
     ["R59"],
     ["src/**"],
     /\b(?:let\s+ghostV3EventSequence|let\s+ghostV3ReplayContext|createBrowserGhostLiveRecorder\s*\()/u,
-    "Ghost V3 recorder session state must use the typed live recording-session owner",
+    "the Ghost V3 recorder was removed (replay PR 8b); the live replay tap (src/app/replay/live-replay-tap-slot.ts) is the only recorder",
     {
       reject: [
         {
@@ -588,9 +587,8 @@ const LIVE_ROOT_RULES = [
           file: "@app.live-runtime-root",
         },
       ],
-      accept: [{ text: "const session = createLiveGhostRecordingSessionState(factory, {});" }],
+      accept: [{ text: "replayTap.decision(tick, decision);" }],
     },
-    { except: ["@replay.ghost-recorder-session-owners"] },
   ),
   textRule(
     "app.production-world-root",
@@ -683,7 +681,6 @@ const REPLAY_RULES = [
     ["@presentation.world-drawers"],
     "a replay draws its world through the live world builder (src/app/world/world-presentation-adapters.ts) and the run overlay, never through a world, actor, environment or HUD renderer of its own",
     {
-      except: ["@replay.live-play-ghost"],
       toExcept: ["@presentation.world-renderer-factories"],
       fixtures: {
         reject: [{ imports: "@presentation.world-drawers" }, { imports: "@presentation.world-drawers", type: true }],

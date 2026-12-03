@@ -857,8 +857,8 @@
     }
   },
   {
-    "id": "source-void-low-hp-rescue-seek",
-    "description": "At one HP, trigger the real live Source void-fall rescue through semantic movement, retain its native evidence, and verify and seek the capsule through production detached replay both before and after the rescue.",
+    "id": "source-void-low-hp-rescue",
+    "description": "At one HP, after the Unmake hands the Source fight into the void, trigger the real void-fall rescue through semantic movement and prove the rescue keeps the player alive above a live platform in its lane.",
     "subject": {
       "kind": "boss",
       "id": "source"
@@ -880,8 +880,6 @@
       "hazard",
       "rescue",
       "one-hit",
-      "ghost",
-      "seek",
       "c40"
     ],
     "maxTicks": 1200,
@@ -889,26 +887,26 @@
       "tests/unit/c40-source-void-evidence-registry.test.ts"
     ],
     "evidence": {
-      "command": "pnpm build:test:standalone && node tests/browser-c40-source-void-ghost-seek.js",
-      "artifact": "An ephemeral sealed Ghost V3 capsule, including 60-tick canonical keyframes, a one-HP semantic void-fall rescue, its native world.void-rescue fact, and pre-rescue and post-rescue detached replay receipts and seeks that reproduce the authoritative hashes.",
-      "artifactRetention": "The browser proof verifies the capsule and receipts in its isolated test profile; it does not retain a checked-in release artifact.",
+      "command": "pnpm build:test:standalone && node tests/browser-state-setup-source-void.js",
+      "artifact": "None retained: the browser check observes the native world.void-rescue fact, the one-HP clamp, the transfer grace and the rescue lane in the live Source world.",
+      "artifactRetention": "The browser check runs in an isolated test profile; it does not retain a checked-in release artifact.",
       "executionClass": "engineering",
       "certification": "non-certifying",
       "taskIds": [
         "build.test-standalone",
-        "evidence.browser-c40-source-void-ghost-seek"
+        "evidence.browser-state-setup-source-void"
       ]
     },
     "backendTaskIds": {
       "live": [
         "build.test-standalone",
-        "evidence.browser-c40-source-void-ghost-seek"
+        "evidence.browser-state-setup-source-void"
       ]
     }
   },
   {
-    "id": "chainblade-hook-sling-catch-seek",
-    "description": "Set up one current Chainblade/charger encounter, prove its production Hook & Sling, recall, and catch lifecycle, seal it, and verify fresh production seeks at supported retained receipts.",
+    "id": "chainblade-hook-sling",
+    "description": "Set up one current Chainblade/charger encounter and prove its production Hook & Sling, recall and catch lifecycle; live, a recorded Chainblade run replays frame for frame.",
     "subject": {
       "kind": "weapon",
       "id": "chainblade"
@@ -929,29 +927,28 @@
       "sling",
       "recall",
       "catch",
-      "ghost",
-      "seek",
-      "c40"
+      "c40",
+      "replay"
     ],
     "maxTicks": 720,
     "testFiles": [
       "tests/unit/c40-chainblade-evidence-registry.test.ts"
     ],
     "evidence": {
-      "command": "pnpm build:test:standalone && node tests/browser-c40-chainblade-bind-yank-ghost-seek.js",
-      "artifact": "An ephemeral sealed and verified Ghost V3 capsule with semantic aim/throw/recall commands, production Hook & Sling state and native weapon transport facts, and fresh production-world seek receipts only at actually retained supported checkpoints.",
-      "artifactRetention": "The browser proof verifies its capsule in an isolated test profile; it does not retain a checked-in release artifact.",
+      "command": "pnpm build:test:standalone && node tests/browser-replay-matches-live.js",
+      "artifact": "None retained: the browser check records a scripted Chainblade run (tether, throw, its throw ability, recall) as a replay record and compares every replayed frame with the frame live play drew at the same tick, at an exact limit.",
+      "artifactRetention": "The browser check runs in an isolated test profile; it does not retain a checked-in release artifact.",
       "executionClass": "engineering",
       "certification": "non-certifying",
       "taskIds": [
         "build.test-standalone",
-        "evidence.browser-c40-chainblade-bind-yank-ghost-seek"
+        "evidence.browser-replay-matches-live"
       ]
     },
     "backendTaskIds": {
       "live": [
         "build.test-standalone",
-        "evidence.browser-c40-chainblade-bind-yank-ghost-seek"
+        "evidence.browser-replay-matches-live"
       ],
       "headless": [
         "evidence.vitest.3"
@@ -959,8 +956,8 @@
     }
   },
   {
-    "id": "hammer-meteor-terrain-catch-seek",
-    "description": "Set up one normal Hammer state, throw down onto authored terrain, prove the real Meteor resolve and catch lifecycle, seal it, and verify fresh production seeks at each retained receipt.",
+    "id": "hammer-meteor-terrain",
+    "description": "Set up one normal Hammer state, throw down onto authored terrain and prove the real Meteor resolve and catch lifecycle; live, a recorded Hammer run replays frame for frame.",
     "subject": {
       "kind": "weapon",
       "id": "hammer"
@@ -980,29 +977,28 @@
       "meteor",
       "terrain",
       "catch",
-      "ghost",
-      "seek",
-      "c40"
+      "c40",
+      "replay"
     ],
     "maxTicks": 720,
     "testFiles": [
       "tests/unit/c40-hammer-evidence-registry.test.ts"
     ],
     "evidence": {
-      "command": "pnpm build:test:standalone && node tests/browser-c40-hammer-meteor-ghost-seek.js",
-      "artifact": "An ephemeral sealed and verified Ghost V3 capsule with semantic down-aim/throw/recall commands, generic native launch/terrain-resolve/catch facts, and three fresh C29 production-world seek receipts at each retained prethrow, embedded-resolve, and postcatch state.",
-      "artifactRetention": "The browser proof verifies its capsule in an isolated test profile; it does not retain a checked-in release artifact.",
+      "command": "pnpm build:test:standalone && node tests/browser-replay-matches-live.js",
+      "artifact": "None retained: the browser check records a scripted Hammer run (tether, throw, its throw ability, recall) as a replay record and compares every replayed frame with the frame live play drew at the same tick, at an exact limit.",
+      "artifactRetention": "The browser check runs in an isolated test profile; it does not retain a checked-in release artifact.",
       "executionClass": "engineering",
       "certification": "non-certifying",
       "taskIds": [
         "build.test-standalone",
-        "evidence.browser-c40-hammer-meteor-ghost-seek"
+        "evidence.browser-replay-matches-live"
       ]
     },
     "backendTaskIds": {
       "live": [
         "build.test-standalone",
-        "evidence.browser-c40-hammer-meteor-ghost-seek"
+        "evidence.browser-replay-matches-live"
       ],
       "headless": [
         "evidence.vitest.4"
@@ -1010,8 +1006,8 @@
     }
   },
   {
-    "id": "greatsword-wheelcut-catch-seek",
-    "description": "Set up one normal Greatsword encounter, prove the live spinning Wheel Cut route into a controlled recall and catch, seal it, and verify fresh Ghost V3 production seeks at each retained receipt.",
+    "id": "greatsword-wheelcut",
+    "description": "Set up one normal Greatsword encounter and prove the live spinning Wheel Cut route into a controlled recall and catch; live, a recorded Greatsword run replays frame for frame.",
     "subject": {
       "kind": "weapon",
       "id": "greatsword"
@@ -1030,29 +1026,28 @@
       "throw",
       "wheelcut",
       "catch",
-      "ghost",
-      "seek",
-      "c40"
+      "c40",
+      "replay"
     ],
     "maxTicks": 720,
     "testFiles": [
       "tests/unit/c40-greatsword-evidence-registry.test.ts"
     ],
     "evidence": {
-      "command": "pnpm build:test:standalone && node tests/browser-c40-greatsword-wheelcut-ghost-seek.js",
-      "artifact": "An ephemeral sealed and verified Ghost V3 capsule with semantic aim/throw/recall commands, a live center-pivoting Wheel Cut collision/return route, generic native weapon transport facts, and fresh production-world seek receipts at each retained lifecycle state.",
-      "artifactRetention": "The browser proof verifies its capsule in an isolated test profile; it does not retain a checked-in release artifact.",
+      "command": "pnpm build:test:standalone && node tests/browser-replay-matches-live.js",
+      "artifact": "None retained: the browser check records a scripted Greatsword run (tether, throw, its throw ability, recall) as a replay record and compares every replayed frame with the frame live play drew at the same tick, at an exact limit.",
+      "artifactRetention": "The browser check runs in an isolated test profile; it does not retain a checked-in release artifact.",
       "executionClass": "engineering",
       "certification": "non-certifying",
       "taskIds": [
         "build.test-standalone",
-        "evidence.browser-c40-greatsword-wheelcut-ghost-seek"
+        "evidence.browser-replay-matches-live"
       ]
     },
     "backendTaskIds": {
       "live": [
         "build.test-standalone",
-        "evidence.browser-c40-greatsword-wheelcut-ghost-seek"
+        "evidence.browser-replay-matches-live"
       ],
       "headless": [
         "evidence.vitest.5"
@@ -1060,8 +1055,8 @@
     }
   },
   {
-    "id": "sword-reversal-threadcut-catch-seek",
-    "description": "Set up one current Sword/charger encounter, prove its production Threadcut throw/recall and catch lifecycle, retain native weapon evidence, and verify fresh production seeks at supported retained checkpoints; Reversal has its separate source-owned contact proof.",
+    "id": "sword-reversal-threadcut",
+    "description": "Set up one current Sword/charger encounter and prove its production Threadcut throw/recall and catch lifecycle; live, a recorded Sword run replays frame for frame. Reversal has its separate source-owned contact proof.",
     "subject": {
       "kind": "weapon",
       "id": "sword"
@@ -1082,29 +1077,28 @@
       "throw",
       "recall",
       "catch",
-      "ghost",
-      "seek",
-      "c40"
+      "c40",
+      "replay"
     ],
     "maxTicks": 720,
     "testFiles": [
       "tests/unit/c40-sword-evidence-registry.test.ts"
     ],
     "evidence": {
-      "command": "pnpm build:test:standalone && node tests/browser-c40-sword-crosscut-ghost-seek.js",
-      "artifact": "An ephemeral sealed and verified Ghost V3 capsule with semantic aim/throw/recall commands, actual current Sword Threadcut transport facts, and fresh production-world seek receipts only at genuinely retained supported checkpoints.",
-      "artifactRetention": "The browser proof verifies its capsule in an isolated test profile; it does not retain a checked-in release artifact.",
+      "command": "pnpm build:test:standalone && node tests/browser-replay-matches-live.js",
+      "artifact": "None retained: the browser check records a scripted Sword run (tether, throw, its throw ability, recall) as a replay record and compares every replayed frame with the frame live play drew at the same tick, at an exact limit.",
+      "artifactRetention": "The browser check runs in an isolated test profile; it does not retain a checked-in release artifact.",
       "executionClass": "engineering",
       "certification": "non-certifying",
       "taskIds": [
         "build.test-standalone",
-        "evidence.browser-c40-sword-crosscut-ghost-seek"
+        "evidence.browser-replay-matches-live"
       ]
     },
     "backendTaskIds": {
       "live": [
         "build.test-standalone",
-        "evidence.browser-c40-sword-crosscut-ghost-seek"
+        "evidence.browser-replay-matches-live"
       ],
       "headless": [
         "evidence.vitest.6"
@@ -1112,8 +1106,8 @@
     }
   },
   {
-    "id": "riftlock-loose-cannon-catch-seek",
-    "description": "Set up one normal Riftlock/charger encounter, prove Loose Cannon capture into a Backblast recall and catch, seal it, and verify fresh Ghost V3 production seeks at each retained receipt.",
+    "id": "riftlock-loose-cannon",
+    "description": "Set up one normal Riftlock/charger encounter and prove Loose Cannon capture into a Backblast recall and catch; live, a recorded Riftlock run replays frame for frame.",
     "subject": {
       "kind": "weapon",
       "id": "riftlock"
@@ -1133,29 +1127,28 @@
       "capture",
       "backblast",
       "catch",
-      "ghost",
-      "seek",
-      "c40"
+      "c40",
+      "replay"
     ],
     "maxTicks": 720,
     "testFiles": [
       "tests/unit/c40-riftlock-evidence-registry.test.ts"
     ],
     "evidence": {
-      "command": "pnpm build:test:standalone && node tests/browser-c40-riftlock-loose-cannon-ghost-seek.js",
-      "artifact": "An ephemeral sealed and verified Ghost V3 capsule with semantic aim/throw/recall commands, a live captured target, Backblast secondary route, generic native weapon transport facts, and fresh production-world seek receipts at each retained lifecycle state.",
-      "artifactRetention": "The browser proof verifies its capsule in an isolated test profile; it does not retain a checked-in release artifact.",
+      "command": "pnpm build:test:standalone && node tests/browser-replay-matches-live.js",
+      "artifact": "None retained: the browser check records a scripted Riftlock run (tether, throw, its throw ability, recall) as a replay record and compares every replayed frame with the frame live play drew at the same tick, at an exact limit.",
+      "artifactRetention": "The browser check runs in an isolated test profile; it does not retain a checked-in release artifact.",
       "executionClass": "engineering",
       "certification": "non-certifying",
       "taskIds": [
         "build.test-standalone",
-        "evidence.browser-c40-riftlock-loose-cannon-ghost-seek"
+        "evidence.browser-replay-matches-live"
       ]
     },
     "backendTaskIds": {
       "live": [
         "build.test-standalone",
-        "evidence.browser-c40-riftlock-loose-cannon-ghost-seek"
+        "evidence.browser-replay-matches-live"
       ],
       "headless": [
         "evidence.vitest.7"

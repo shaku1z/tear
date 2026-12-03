@@ -5,24 +5,24 @@ import { describe, expect, it } from "vitest";
 const root = resolve(import.meta.dirname, "..", "..");
 const readJson = (relativePath: string): unknown => JSON.parse(readFileSync(resolve(root, relativePath), "utf8"));
 
-describe("C40 Riftlock Loose Cannon/catch seek evidence registry", () => {
+describe("C40 Riftlock Loose Cannon evidence registry", () => {
   it("names the narrow non-certifying browser proof", () => {
     const catalog = readJson("src/tearbench/canonical-scenarios.json") as readonly Record<string, unknown>[];
-    expect(catalog.find((entry) => entry.id === "riftlock-loose-cannon-catch-seek")).toMatchObject({
+    expect(catalog.find((entry) => entry.id === "riftlock-loose-cannon")).toMatchObject({
       maxTicks: 720,
       testFiles: ["tests/unit/c40-riftlock-evidence-registry.test.ts"],
       evidence: {
-        command: "pnpm build:test:standalone && node tests/browser-c40-riftlock-loose-cannon-ghost-seek.js",
+        command: "pnpm build:test:standalone && node tests/browser-replay-matches-live.js",
         executionClass: "engineering",
         certification: "non-certifying",
       },
     });
   });
-  it("routes only Riftlock transport and V3 seek proof without fabricated graveyard coverage", () => {
+  it("routes only Riftlock transport and replay-matches-live proof", () => {
     const routes = readJson("src/tearbench/evidence-routes.json") as readonly Record<string, unknown>[];
     expect(routes.find((entry) => entry.id === "riftlock-loose-cannon-replay")).toMatchObject({
-      scenarios: ["riftlock-loose-cannon-catch-seek"],
-      journeyCheckpoint: "riftlock-loose-cannon-catch-seek-engineering-proof",
+      scenarios: ["riftlock-loose-cannon"],
+      journeyCheckpoint: "riftlock-loose-cannon-engineering-proof",
       baseComparison: "not-run-by-this-scenario",
       interactionMatrices: ["browser"],
     });

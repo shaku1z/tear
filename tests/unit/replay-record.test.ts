@@ -224,19 +224,16 @@ describe("the replay record", () => {
 
 /**
  * One record format: only src/replay/record.ts names the `tear-replay` format. The Ghost V3 files below
- * still name their own `tearghost-*` formats; each leaves with its module (PRs 6 to 9), and this list
+ * still name their own `tearghost-*` formats; each leaves with its module (replay PR 8b), and this list
  * only shrinks. A new file that names a replay format fails here.
  */
 const GHOST_V3_FORMAT_FILES = Object.freeze([
-  "src/app/replay/ghost-frame-recording.ts",
   "src/ghost/application-frame-events.ts",
   "src/ghost/authoritative-receipt.ts",
   "src/ghost/capsule-contract.ts",
   "src/ghost/capsule-paired-archive.ts",
-  "src/ghost/career-archive.ts",
   "src/ghost/fork-origin.ts",
   "src/ghost/production-replay-verification.ts",
-  "src/ghost/run-dna-theater.ts",
 ]);
 
 describe("one replay format", () => {

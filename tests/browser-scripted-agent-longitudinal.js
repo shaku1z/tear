@@ -48,7 +48,7 @@ withJourney(
         },
         startedAt: new Date(started).toISOString(),
         episodes: [],
-        capsules: [],
+        records: [],
         earnedOnly: 0,
         firstCrossingRun: null,
         purchase: null,
@@ -114,142 +114,77 @@ withJourney(
         await page.mouse.up({ button: "left" });
         await page.mouse.up({ button: "right" });
       };
-      // Capture existing sidecar diagnostics without starting, sealing or repairing it.
-      const observeRecorder = () =>
+      // Read-only copy of the replay records the game kept (the `tear-replays` store, src/replay/record-store.ts):
+      // each decoded to its record file, as REPLAYS > DOWNLOAD writes it. Nothing is written or deleted.
+      const readRecords = () =>
         page.evaluate(async () => {
-          const inspector = window.__TEAR_GHOST_V3__;
-          const observation = {
-            observedAt: new Date().toISOString(),
-            recorder:
-              inspector === undefined
-                ? null
-                : {
-                    failure: inspector.failure(),
-                    active: inspector.active(),
-                    manifest: inspector.manifest(),
-                  },
-            databasePresent: false,
-            capsuleStatuses: [],
-          };
-          if (!(await indexedDB.databases()).some((entry) => entry.name === "tear-ghost-v3")) return observation;
-          observation.databasePresent = true;
+          if (!(await indexedDB.databases()).some((entry) => entry.name === "tear-replays")) return null;
           const database = await new Promise((resolve, reject) => {
-            const request = indexedDB.open("tear-ghost-v3");
+            const request = indexedDB.open("tear-replays");
             request.onsuccess = () => resolve(request.result);
             request.onerror = () => reject(request.error);
             request.onupgradeneeded = () => {
               request.transaction.abort();
-              reject(new Error("capsule database disappeared during observation"));
+              reject(new Error("replay database disappeared during observation"));
             };
           });
           try {
-            if (!database.objectStoreNames.contains("manifests")) return observation;
-            observation.capsuleStatuses = await new Promise((resolve, reject) => {
-              const transaction = database.transaction("manifests", "readonly"),
-                statuses = [];
-              const request = transaction.objectStore("manifests").openCursor();
+            if (!database.objectStoreNames.contains("records")) return null;
+            const rows = await new Promise((resolve, reject) => {
+              const transaction = database.transaction("records", "readonly"),
+                found = [];
+              const request = transaction.objectStore("records").openCursor();
               request.onsuccess = () => {
                 const cursor = request.result;
                 if (!cursor) return;
-                try {
-                  const manifest = JSON.parse(cursor.value);
-                  statuses.push({
-                    key: cursor.key,
-                    id: manifest.id,
-                    status: manifest.status,
-                    chunkCount: manifest.chunks?.length,
-                  });
-                } catch (error) {
-                  statuses.push({ key: cursor.key, parseError: String(error) });
-                }
+                found.push({ key: String(cursor.key), value: cursor.value });
                 cursor.continue();
               };
-              transaction.oncomplete = () => resolve(statuses);
+              transaction.oncomplete = () => resolve(found);
               transaction.onerror = () => reject(transaction.error);
               transaction.onabort = () => reject(transaction.error);
             });
-            return observation;
+            // A record is kept as JSON text, or as gzip bytes where the browser can compress.
+            const text = async (value) =>
+              typeof value === "string"
+                ? value
+                : new Response(new Blob([value]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+            const records = [];
+            for (const row of rows)
+              if (row.key !== "index" && row.key !== "dropped")
+                records.push({ key: row.key, json: await text(row.value) });
+            return records;
           } finally {
             database.close();
           }
         });
-      // Read-only archival copy of already completed local capsules. No sealing,
-      // repair, publication, admission, profile mutation or synthetic capsule.
-      const preserveCapsules = async () => {
+      const observeRecords = async () => {
+        const records = await readRecords();
+        return {
+          observedAt: new Date().toISOString(),
+          databasePresent: records !== null,
+          keys: (records ?? []).map((record) => record.key),
+        };
+      };
+      const preserveRecords = async () => {
         if (page.isClosed()) {
-          report.capsuleAbsence = "page closed before readback";
+          report.recordAbsence = "page closed before readback";
           return;
         }
-        report.recorderAtArchive = await observeRecorder();
-        save();
-        const available = await page.evaluate(async () => {
-          if (!(await indexedDB.databases()).some((entry) => entry.name === "tear-ghost-v3")) return [];
-          const database = await new Promise((resolve, reject) => {
-            const request = indexedDB.open("tear-ghost-v3");
-            request.onsuccess = () => resolve(request.result);
-            request.onerror = () => reject(request.error);
-            request.onupgradeneeded = () => {
-              request.transaction.abort();
-              reject(new Error("capsule database disappeared"));
-            };
-          });
-          try {
-            if (!database.objectStoreNames.contains("manifests") || !database.objectStoreNames.contains("chunks"))
-              return [];
-            return await new Promise((resolve, reject) => {
-              const transaction = database.transaction(["manifests", "chunks"], "readonly"),
-                archives = [];
-              const request = transaction.objectStore("manifests").openCursor();
-              request.onsuccess = () => {
-                const cursor = request.result;
-                if (!cursor) return;
-                const rawManifest = cursor.value,
-                  manifest = JSON.parse(rawManifest);
-                if (manifest.status === "complete") {
-                  const archive = { rawManifest, manifest, chunks: {} };
-                  archives.push(archive);
-                  for (const chunk of manifest.chunks) {
-                    const read = transaction.objectStore("chunks").get(chunk.id);
-                    read.onsuccess = () => {
-                      archive.chunks[chunk.id] = read.result;
-                    };
-                  }
-                }
-                cursor.continue();
-              };
-              transaction.oncomplete = () => resolve(archives);
-              transaction.onerror = () => reject(transaction.error);
-              transaction.onabort = () => reject(transaction.error);
-            });
-          } finally {
-            database.close();
-          }
-        });
-        for (const [index, archive] of available.entries()) {
-          const prefix = `capsule-${String(index + 1).padStart(2, "0")}`;
-          assert.ok(
-            Object.values(archive.chunks).every((raw) => typeof raw === "string"),
-            "completed capsule has absent encoded chunks",
-          );
-          fs.writeFileSync(path.join(directory, `${prefix}-manifest.json`), archive.rawManifest, { flag: "wx" });
-          fs.writeFileSync(
-            path.join(directory, `${prefix}-encoded.json`),
-            JSON.stringify({ manifest: archive.manifest, chunks: archive.chunks }),
-            { flag: "wx" },
-          );
-          report.capsules.push({
-            id: archive.manifest.id,
-            rootIntegrity: archive.manifest.rootIntegrity,
-            provenance: archive.manifest.provenance,
-            manifest: `${prefix}-manifest.json`,
-            encoded: `${prefix}-encoded.json`,
+        const records = (await readRecords()) ?? [];
+        for (const [index, kept] of records.entries()) {
+          const file = `record-${String(index + 1).padStart(2, "0")}.json`;
+          const record = JSON.parse(kept.json);
+          fs.writeFileSync(path.join(directory, file), kept.json, { flag: "wx" });
+          report.records.push({
+            key: kept.key,
+            seed: record.run?.seed,
+            file,
             classification: "controlled-scripted-engineering-local-only",
             published: false,
-            admittedForTraining: false,
           });
         }
-        if (!available.length)
-          report.capsuleAbsence = "no completed capsule retained at final readback; none constructed";
+        if (!records.length) report.recordAbsence = "no replay record kept at final readback; none constructed";
       };
       try {
         await page.addInitScript(() => {
@@ -366,7 +301,7 @@ withJourney(
               runUpgrades: run.mods.owned,
             };
           });
-          episode.recorderAtTerminal = await observeRecorder();
+          episode.recordsAtTerminal = await observeRecords();
           save();
           await page.screenshot({ path: path.join(directory, `run-${String(index + 1)}-terminal.png`) });
           if (episode.passiveTimedOut || screen !== "gameover") {
@@ -464,9 +399,9 @@ withJourney(
         throw error;
       } finally {
         try {
-          await preserveCapsules();
+          await preserveRecords();
         } catch (error) {
-          report.capsulePreservationError = error.stack ?? String(error);
+          report.recordPreservationError = error.stack ?? String(error);
         }
         report.finishedAt = new Date().toISOString();
         report.elapsedMs = Date.now() - started;

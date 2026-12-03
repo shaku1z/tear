@@ -505,7 +505,6 @@ export interface TierUpScreenView {
   readonly canScrollDown?: boolean;
 }
 export interface PausedScreenView {
-  readonly ghostChase?: Readonly<{ visible: boolean; message: string }>;
   readonly tutorial?: TutorialSessionView;
   /** A paused Playground run: the pause offers the Playground menu. */
   readonly playground?: boolean;

@@ -53,8 +53,6 @@ import { createLegacyPlatformCompatibility } from "../../platform/legacy-compat"
 import { browserFullscreen } from "../../platform/browser";
 import { createRunSeed } from "../../platform/run-seed";
 import type { PwaUpdateCapability } from "../../platform/pwa-update";
-import { GHOST_WORKER_URLS } from "../replay/ghost-worker-urls";
-import { startWorkerCacheWarmup } from "../../platform/worker-cache-warmup";
 import { startDeferredModules } from "./deferred-modules";
 import { createAttract } from "../../presentation/attract";
 import { createBackdrop } from "../../presentation/backdrop";
@@ -385,8 +383,6 @@ export function composeTearApplication(options: TearCompositionOptions): void {
       rotateGateShown(Input.touchActive(), canvas.clientWidth, canvas.clientHeight);
     return APP.screen === "menu" && !gate;
   };
-  // The ghost worker scripts are cached by the service worker on first fetch; fetch any missing one on an idle menu.
-  if (target === "standalone") startWorkerCacheWarmup(plainMainMenu, GHOST_WORKER_URLS);
   startDeferredModules(plainMainMenu);
   // A waiting service-worker update is applied only on the plain main menu, after saves settle.
   pwaUpdate.setIdleHost({ isIdle: plainMainMenu, settle: () => PROFILE.flushAcknowledged() });

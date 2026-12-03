@@ -24,14 +24,20 @@ const noise = (length, seed) =>
     "",
   );
 /** A small built target: entry + one preloaded app chunk, one worker, the on-demand corpus, and a service worker. */
-async function target({ preloadGold = false, precacheGold = false, appBytes = 1_000, lazyIntoStartup = false } = {}) {
+async function target({
+  preloadGold = false,
+  precacheGold = false,
+  appBytes = 1_000,
+  lazyIntoStartup = false,
+  workerBytes = 2_000,
+} = {}) {
   const root = await mkdtemp(join(tmpdir(), "tear-bundle-budget-"));
   roots.push(root);
   await mkdir(join(root, "assets"));
   const files = {
     "assets/index-a1.js": noise(110, 1),
     "assets/runtime-app-core-b2.js": noise(appBytes, 2) + (lazyIntoStartup ? 'import("./runtime-app-core-b2.js")' : ""),
-    "assets/live-ghost-reference-worker-c3.js": noise(2_000, 3),
+    ...(workerBytes === 0 ? {} : { "assets/replay-worker-c3.js": noise(workerBytes, 3) }),
     "assets/tutorial-gold-reference-d4.js": noise(4_000, 4),
   };
   for (const [file, contents] of Object.entries(files)) await writeFile(join(root, file), contents);
@@ -74,12 +80,23 @@ describe("bundle budget gate", () => {
   it("separates startup, worker, on-demand corpus and precache measurements", async () => {
     const measured = await measureBundleTarget(await target());
     expect(measured.main.file).toBe("runtime-app-core-b2.js");
-    expect(measured.worker.file).toBe("live-ghost-reference-worker-c3.js");
+    expect(measured.worker.file).toBe("replay-worker-c3.js");
     expect(measured.tutorialGold.file).toBe("tutorial-gold-reference-d4.js");
     expect(measured.startup.files).toEqual(["assets/index-a1.js", "assets/runtime-app-core-b2.js"]);
     expect(measured.startup.bytes).toBe(110 + 1_000);
     expect(measured.precache.entries).toBe(3);
     expect(failures(evaluateBundleBudgets("standalone", measured, BUDGETS, { pwa: true }))).toEqual([]);
+  });
+
+  it("holds a worker to its budget and passes a build with no worker", async () => {
+    // The noise compresses well (2,000 characters gzip to about 530 bytes), so a lower budget makes it too heavy.
+    const heavy = await measureBundleTarget(await target());
+    expect(
+      failures(evaluateBundleBudgets("standalone", heavy, { ...BUDGETS, workerGzipBytes: 100 }, { pwa: true })),
+    ).toEqual(["standalone largest worker"]);
+    const none = await measureBundleTarget(await target({ workerBytes: 0 }));
+    expect(none.worker).toBeUndefined();
+    expect(failures(evaluateBundleBudgets("standalone", none, BUDGETS, { pwa: true }))).toEqual([]);
   });
 
   it("fails when the on-demand corpus is modulepreloaded or precached", async () => {

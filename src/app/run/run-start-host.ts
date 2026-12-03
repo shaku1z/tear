@@ -11,21 +11,18 @@ import { RunReplacementGuard } from "../../gameplay/run/run-replacement";
 import { admittedRunMode, tracksModeProgress } from "../../gameplay/run/mode-catalog";
 import type { RunDifficulty, RunMode } from "../../gameplay/run/session";
 import { tutorialUsesBaselineLoadout } from "../../gameplay/training/tutorial-contract";
-import { FINAL_FIVE_WEAPON_SCHEMA_VERSION, migrateWeaponSelection } from "../../gameplay/weapon-selection";
+import { migrateWeaponSelection } from "../../gameplay/weapon-selection";
 import { resolveDiscoveredVariantIds } from "../../gameplay/variants";
 import { CURRENT_RULESET_VERSION } from "../../gameplay/run/ruleset-version";
 import type { RunStartChoices } from "../../gameplay/run/run-start-choices";
 import { createRunStartWorldPort, type RunStartWorldContext } from "./run-start-world";
 import { sanitizeCinematicPreference, type CinematicPreference } from "../../gameplay/campaign/cinematic-preference";
-import type { LiveOpeningCaptureBoundary } from "../replay/ghost-opening-capture";
-import type { LiveGhostRecordingBoundary } from "../replay/live-ghost-recording";
 
 interface InstalledRunStartController {
   start(mode: RunMode, difficulty: RunDifficulty): GameRun;
 }
 
 interface RunStartHostContext extends Omit<RunStartWorldContext, "dependencies" | "hooks" | "race"> {
-  readonly runInstalled?: (run: GameRun) => void;
   /** A run's start is resolved, before its world initializes: the live replay tap opens its record here. */
   readonly runStarted?: (start: RunStartChoices) => void;
   /** A new run replaces the run in play (a restart): its replay record ends as a quit. */
@@ -36,7 +33,6 @@ interface RunStartHostContext extends Omit<RunStartWorldContext, "dependencies" 
     active(): boolean;
     apply(): boolean;
     finalize(): void;
-    discovery(ordinary: readonly string[]): readonly string[];
   }>;
   readonly createRunSeed?: () => number;
   /** The cinematics setting a new run starts with, and the chapters this session has played. */
@@ -48,12 +44,6 @@ interface RunStartHostContext extends Omit<RunStartWorldContext, "dependencies" 
   readonly selectedBoss: () => string;
   readonly achievementTracking: () => boolean;
   readonly achievementCheck: () => void;
-  /** The old recorder's sidecar, started with a recorded run and stopped when a new run replaces it (replay PR 8b removes it). */
-  readonly ghostRecording?: Pick<LiveGhostRecordingBoundary, "start" | "stop">;
-  /** Scoped around the sidecar's start; never a second start transaction. */
-  readonly withOpeningCapture?: (boundary: LiveOpeningCaptureBoundary, record: () => void) => void;
-  readonly openingExposed?: (runId: string) => void;
-  readonly discardOpeningCapture?: () => void;
   /** A new ordinary run must never inherit Ghost practice's non-persistent disposition. */
   readonly clearPracticeSession?: () => void;
   readonly music: MusicDirector;
@@ -69,16 +59,16 @@ export function createLiveRunStartHost(
   const { dependencies } = context;
   const { state, lifecycle } = context.world;
   const { PROFILE, META, SHOP, SFX, GAMEPLAY_EVENTS, Input, createRunSeed, COSMETICS } = dependencies;
-  /** Whether the run in play started recording (achievement-tracked or a seed race), as `startRecording` decides. */
-  let recordedRun = false;
-  // A recorded run still in play when a new one starts is ended as abandoned, so its events close first.
+  /** Whether the run in play tracks achievements or is a seed race, as `startRecording` decides. */
+  let trackedRun = false;
+  // A tracked run still in play when a new one starts is ended as abandoned, so its events close first.
   const replacement = new RunReplacementGuard({
     recording: () => {
       const phase = lifecycle.snapshot();
-      return recordedRun && state.run() !== null && phase.sessionId !== null && phase.phase !== "terminated";
+      return trackedRun && state.run() !== null && phase.sessionId !== null && phase.phase !== "terminated";
     },
     stopInterruptedRecording: () => {
-      recordedRun = false;
+      trackedRun = false;
       const activeRun = state.run();
       const phase = lifecycle.snapshot();
       try {
@@ -97,11 +87,7 @@ export function createLiveRunStartHost(
           reason: "replaced-by-new-run",
         });
       } finally {
-        try {
-          context.ghostRecording?.stop({ interruptedByNewRun: true });
-        } finally {
-          Input.stopSemanticRecording();
-        }
+        Input.stopSemanticRecording();
       }
     },
   });
@@ -132,14 +118,12 @@ export function createLiveRunStartHost(
       reset: () => {
         musicProgress = snapshotProgress(PROFILE.data);
       },
-      ...(context.runInstalled === undefined ? {} : { runInstalled: context.runInstalled }),
     },
   });
 
   const controller = new LiveRunStartController({
     ...world,
     replaceActiveRun: () => {
-      context.discardOpeningCapture?.();
       const replaced = state.run();
       if (replaced !== null) context.replayRunReplaced?.(replaced);
       try {
@@ -159,7 +143,7 @@ export function createLiveRunStartHost(
         boss: context.selectedBoss(),
         runSeed: (context.createRunSeed ?? createRunSeed)(),
         metaRanks: Object.freeze(baseline ? {} : metaRanksOf(SHOP, (id) => META.level(id))),
-        variantDiscovery: Object.freeze([...(context.race?.discovery(ordinary) ?? ordinary)]),
+        variantDiscovery: Object.freeze([...ordinary]),
         achievementSnapshot: Object.freeze(Object.keys(PROFILE.data.ach)),
         restoredTrail: Boolean(PROFILE.data.rewards?.restoredBladeTrail),
         cinematics: sanitizeCinematicPreference(context.cinematics.preference()),
@@ -330,46 +314,19 @@ export function createLiveRunStartHost(
         context.achievementCheck();
       }
     },
-    startRecording: (runId, seed) => {
+    startRecording: () => {
       // Canonical device input is the live simulation's normal route; it starts before the first
       // live tick so that tick sees the current held movement state.
       context.race?.finalize();
       Input.startSemanticRecording();
       Input.syncSemanticMovement();
-      recordedRun = context.achievementTracking() || context.race?.active() === true;
-      const sidecar = context.ghostRecording;
-      if (sidecar === undefined || !recordedRun) return;
-      const start = () => {
-        sidecar.start({
-          runId,
-          seed: String(seed),
-          ticksPerSecond: 120,
-          build: dependencies.build,
-          rulesetVersion: CURRENT_RULESET_VERSION,
-          weaponId: migrateWeaponSelection(requireRun(state).weaponId),
-          weaponSchemaVersion: FINAL_FIVE_WEAPON_SCHEMA_VERSION,
-          tearScore: SFX.musicReplayMetadata(),
-        });
-      };
-      if (context.withOpeningCapture === undefined) start();
-      else context.withOpeningCapture({ phase: "opening-initialized-before-run-start", runId, seed }, start);
+      trackedRun = context.achievementTracking() || context.race?.active() === true;
     },
     publishRunStarted: (session, runId) => {
-      try {
-        world.publishRunStarted(session, runId);
-      } catch (error) {
-        context.discardOpeningCapture?.();
-        throw error;
-      }
+      world.publishRunStarted(session, runId);
     },
     enterPlayingState: (sessionId) => {
-      try {
-        context.setScreen("playing", { runId: sessionId });
-        context.openingExposed?.(sessionId);
-      } catch (error) {
-        context.discardOpeningCapture?.();
-        throw error;
-      }
+      context.setScreen("playing", { runId: sessionId });
     },
     beginMusic: (runId, seed) => {
       context.music.begin({

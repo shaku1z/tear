@@ -15,7 +15,6 @@ import { setMusicPreview, stepMusicPreview } from "../../audio/music/preview";
 import { requestNextSong } from "../../audio/music/music-source";
 
 export interface ScreenActionBindingPorts {
-  readonly controlChase?: (command: "toggle" | "stop") => void;
   readonly setScreen: (screen: AppScreen) => void;
   /** Returns to the screen the current one was opened from. */
   readonly back: () => void;
@@ -225,9 +224,6 @@ export function createLiveScreenActionBindings(ports: ScreenActionBindingPorts) 
     },
     "profile.clearEarlierReplays": () => {
       ports.library.replays.clearEarlier();
-    },
-    "chase.control": (action) => {
-      ports.controlChase?.(action.command);
     },
     "profile.signIn": () => {
       ports.signIn();

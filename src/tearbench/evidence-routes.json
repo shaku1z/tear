@@ -161,11 +161,11 @@
     ]
   },
   {
-    "id": "source-void-replay",
+    "id": "source-void-rescue",
     "specialized": true,
     "owner": "source-void",
     "requiredScenarios": [
-      "source-void-low-hp-rescue-seek"
+      "source-void-low-hp-rescue"
     ],
     "reducedDisposition": "detached-source-void-unsupported",
     "prefixes": [
@@ -176,14 +176,13 @@
       "src/gameplay/snapshot/state-codec.ts",
       "src/tearbench/canonical-scenarios.json",
       "src/tearbench/evidence-routes.json",
-      "tests/browser-c40-source-void-ghost-seek.js",
       "tests/browser-state-setup-source-void.js",
       "tests/unit/c40-source-void-evidence-registry.test.ts"
     ],
     "scenarios": [
-      "source-void-low-hp-rescue-seek"
+      "source-void-low-hp-rescue"
     ],
-    "journeyCheckpoint": "source-void-low-hp-rescue-seek-engineering-proof",
+    "journeyCheckpoint": "source-void-low-hp-rescue-engineering-proof",
     "baseComparison": "not-run-by-this-scenario",
     "interactionMatrices": [
       "browser"
@@ -194,13 +193,13 @@
     "specialized": true,
     "owner": "current-event-runtime",
     "requiredScenarios": [
-      "source-void-low-hp-rescue-seek"
+      "source-void-low-hp-rescue"
     ],
     "prefixes": [
       "src/gameplay/runtime/gameplay-events.ts"
     ],
     "scenarios": [
-      "source-void-low-hp-rescue-seek"
+      "source-void-low-hp-rescue"
     ],
     "scenarioSubjects": [
       "active-weapons"
@@ -227,7 +226,7 @@
     "requiredScenarios": [
       "movement-jump",
       "dash-one-way-platform",
-      "source-void-low-hp-rescue-seek",
+      "source-void-low-hp-rescue",
       "wave-clear-to-draft",
       "draft-selection-to-gameplay"
     ],
@@ -249,7 +248,7 @@
     "scenarios": [
       "movement-jump",
       "dash-one-way-platform",
-      "source-void-low-hp-rescue-seek",
+      "source-void-low-hp-rescue",
       "wave-clear-to-draft",
       "draft-selection-to-gameplay"
     ],
@@ -1179,7 +1178,7 @@
     "specialized": true,
     "owner": "chainblade",
     "requiredScenarios": [
-      "chainblade-hook-sling-catch-seek"
+      "chainblade-hook-sling"
     ],
     "prefixes": [
       "src/gameplay/combat/live-opening-phase.ts",
@@ -1194,13 +1193,13 @@
       "src/tearbench/state-setup-live-compiler.ts",
       "src/tearbench/canonical-scenarios.json",
       "src/tearbench/evidence-routes.json",
-      "tests/browser-c40-chainblade-bind-yank-ghost-seek.js",
+      "tests/browser-replay-matches-live.js",
       "tests/unit/c40-chainblade-evidence-registry.test.ts"
     ],
     "scenarios": [
-      "chainblade-hook-sling-catch-seek"
+      "chainblade-hook-sling"
     ],
-    "journeyCheckpoint": "chainblade-hook-sling-catch-seek-engineering-proof",
+    "journeyCheckpoint": "chainblade-hook-sling-engineering-proof",
     "baseComparison": "not-run-by-this-scenario",
     "interactionMatrices": [
       "browser"
@@ -1211,7 +1210,7 @@
     "specialized": true,
     "owner": "hammer",
     "requiredScenarios": [
-      "hammer-meteor-terrain-catch-seek"
+      "hammer-meteor-terrain"
     ],
     "prefixes": [
       "src/gameplay/combat/live-opening-phase.ts",
@@ -1225,13 +1224,13 @@
       "src/tearbench/state-setup-live-compiler.ts",
       "src/tearbench/canonical-scenarios.json",
       "src/tearbench/evidence-routes.json",
-      "tests/browser-c40-hammer-meteor-ghost-seek.js",
+      "tests/browser-replay-matches-live.js",
       "tests/unit/c40-hammer-evidence-registry.test.ts"
     ],
     "scenarios": [
-      "hammer-meteor-terrain-catch-seek"
+      "hammer-meteor-terrain"
     ],
-    "journeyCheckpoint": "hammer-meteor-terrain-catch-seek-engineering-proof",
+    "journeyCheckpoint": "hammer-meteor-terrain-engineering-proof",
     "baseComparison": "not-run-by-this-scenario",
     "interactionMatrices": [
       "browser"
@@ -1242,7 +1241,7 @@
     "specialized": true,
     "owner": "greatsword",
     "requiredScenarios": [
-      "greatsword-wheelcut-catch-seek"
+      "greatsword-wheelcut"
     ],
     "prefixes": [
       "src/gameplay/combat/live-opening-phase.ts",
@@ -1256,13 +1255,13 @@
       "src/tearbench/state-setup-live-compiler.ts",
       "src/tearbench/canonical-scenarios.json",
       "src/tearbench/evidence-routes.json",
-      "tests/browser-c40-greatsword-wheelcut-ghost-seek.js",
+      "tests/browser-replay-matches-live.js",
       "tests/unit/c40-greatsword-evidence-registry.test.ts"
     ],
     "scenarios": [
-      "greatsword-wheelcut-catch-seek"
+      "greatsword-wheelcut"
     ],
-    "journeyCheckpoint": "greatsword-wheelcut-catch-seek-engineering-proof",
+    "journeyCheckpoint": "greatsword-wheelcut-engineering-proof",
     "baseComparison": "not-run-by-this-scenario",
     "interactionMatrices": [
       "browser"
@@ -1273,7 +1272,7 @@
     "specialized": true,
     "owner": "sword",
     "requiredScenarios": [
-      "sword-reversal-threadcut-catch-seek"
+      "sword-reversal-threadcut"
     ],
     "prefixes": [
       "src/gameplay/combat/live-opening-phase.ts",
@@ -1288,13 +1287,13 @@
       "src/tearbench/state-setup-live-compiler.ts",
       "src/tearbench/canonical-scenarios.json",
       "src/tearbench/evidence-routes.json",
-      "tests/browser-c40-sword-crosscut-ghost-seek.js",
+      "tests/browser-replay-matches-live.js",
       "tests/unit/c40-sword-evidence-registry.test.ts"
     ],
     "scenarios": [
-      "sword-reversal-threadcut-catch-seek"
+      "sword-reversal-threadcut"
     ],
-    "journeyCheckpoint": "sword-reversal-threadcut-catch-seek-engineering-proof",
+    "journeyCheckpoint": "sword-reversal-threadcut-engineering-proof",
     "baseComparison": "not-run-by-this-scenario",
     "interactionMatrices": [
       "browser"
@@ -1305,7 +1304,7 @@
     "specialized": true,
     "owner": "riftlock",
     "requiredScenarios": [
-      "riftlock-loose-cannon-catch-seek"
+      "riftlock-loose-cannon"
     ],
     "prefixes": [
       "src/gameplay/combat/live-opening-phase.ts",
@@ -1319,13 +1318,13 @@
       "src/tearbench/state-setup-live-compiler.ts",
       "src/tearbench/canonical-scenarios.json",
       "src/tearbench/evidence-routes.json",
-      "tests/browser-c40-riftlock-loose-cannon-ghost-seek.js",
+      "tests/browser-replay-matches-live.js",
       "tests/unit/c40-riftlock-evidence-registry.test.ts"
     ],
     "scenarios": [
-      "riftlock-loose-cannon-catch-seek"
+      "riftlock-loose-cannon"
     ],
-    "journeyCheckpoint": "riftlock-loose-cannon-catch-seek-engineering-proof",
+    "journeyCheckpoint": "riftlock-loose-cannon-engineering-proof",
     "baseComparison": "not-run-by-this-scenario",
     "interactionMatrices": [
       "browser"

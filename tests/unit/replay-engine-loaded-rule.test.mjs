@@ -19,7 +19,6 @@ const call = "const composition = replayEngine.loaded().createProductionGhostRep
 
 tester.run("tear/replay-engine-loaded", replayEngineLoaded, {
   valid: [
-    { code: call, filename: "C:/repo/src/ghost/live-ghost-reference.ts" },
     { code: call, filename: "C:/repo/src/ghost/production-replay-session.ts" },
     { code: call, filename: "C:\\repo\\src\\ghost\\production-replay-verification.ts" },
     { code: "export const loaded = () => replayEngine.loaded();", filename: "C:/repo/src/ghost/replay-engine.ts" },

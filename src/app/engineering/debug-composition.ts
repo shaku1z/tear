@@ -51,8 +51,6 @@ export interface LiveDebugCompositionOptions {
   readonly tutorialSnapshot: () => object;
   readonly startFinale: Parameters<typeof installLiveDebugHarness>[0]["startFinale"];
   readonly severFinale: () => unknown;
-  /** Stops the old recorder's sidecar with the debug finale's run (replay PR 8b removes it). */
-  readonly stopGhostRecording?: () => void;
 }
 
 /** Installs the development-only journey API and its typed diagnostic snapshot. */
@@ -93,11 +91,7 @@ export function installLiveGameDebug(options: LiveDebugCompositionOptions): void
     severFinale: options.severFinale,
     selectSettingsTab: options.selectSettingsTab,
     stopRecording: () => {
-      try {
-        options.stopGhostRecording?.();
-      } finally {
-        d.Input.stopSemanticRecording();
-      }
+      d.Input.stopSemanticRecording();
     },
     install: (api) => {
       Object.defineProperty(window, "__PANTHEON_TEST", { configurable: true, value: api });

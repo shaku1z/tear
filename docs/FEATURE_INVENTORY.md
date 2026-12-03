@@ -1,13 +1,8 @@
 # Tear Feature Preservation Inventory
 
-Chase Your Best now has a local source-backed implementation through Career's
-recorded-best views: verified production replay supplies immutable player/blade
-poses and native splits to a fresh independent run. Hiding the projection retains
-comparisons and the run's assisted/noncompetitive disposition; ordinary best-score,
-leaderboard submission and automatic publication paths refuse that disposition.
-Focused production replay/state/RNG and lifecycle/fairness controls pass. Normal
-browser acceptance is pending; seed-locked racing and full-Campaign qualification
-are not implied.
+Chase Your Best (a recorded best drawn beside a fresh run) was removed in replay
+PR 8b-1 with the recorder it read; see "Removed: the old recorder and what read
+it" below.
 
 Seed-Locked Race now has a source implementation through explicit Setup creation
 and Career **RACE THIS REFERENCE**. It shares setup/build/seed and common
@@ -774,64 +769,33 @@ frozen evidence record.
   runtime, without a debug global, renderer clock, or synthetic fixed tick.
   `browser-state-setup-source-void.js` proves a resolved Source phase-two
   State Setup launch enters collapse, then reaches live void hazard/navigation
-  state through bounded semantic beats and real authoritative application
-  frames. This is a replay-seek foundation, not C40 certification.
+  state through real authoritative application frames. Started at one HP, a
+  movement command after the handoff causes the production void-fall rescue: the
+  native `world.void-rescue` fact, relocation above a live platform in the
+  reported lane, the HP clamp, slow and transfer grace, and continued simulation.
+  It is registered as `source-void-low-hp-rescue` in the canonical TearBench
+  scenario and diff-evidence registries (route `source-void-rescue`). This is a
+  narrow Source scenario proof, not broad boss or C40 certification. The
+  Ghost V3 capsule verification and seeks this rescue once had were removed with
+  that recorder (replay overhaul 8b); replays are records that start from a seed
+  and cannot open a State Setup start.
 
-- [x] Source void codec ownership and forensic replay evidence — canonical
-  identity indexing now declares only constructor-owning actor records;
-  run-owned void graph nodes plus nested Source/player platform pointers remain
-  aliases of `tear.platform.v1`, while duplicate top-level actor ids still fail
-  closed. `tearbench-state-codecs.test.ts` preserves both cases.
-  `browser-c40-source-void-ghost-seek.js` uses the explicit test-build
-  `forensic-qa` recorder cadence to seal a real State Setup Source
-  collapse-to-void run at one HP. A post-handoff semantic movement command
-  causes the production void-fall rescue; the run retains the native
-  `world.void-rescue` fact, valid rescue lane/platform relocation, HP clamp,
-  slow and transfer grace, and continued simulation. It verifies the capsule
-  and reopens three fresh C29 production compositions both before and after
-  rescue with the original authoritative hashes. This is a narrow Source
-  scenario proof, not broad boss or C40 certification.
-  It is registered as `source-void-low-hp-rescue-seek` in the canonical TearBench
-  scenario and diff-evidence registries. The registry records the exact browser command and its
-  ephemeral verified-capsule/seek-receipt evidence; it deliberately does not
-  create a retained release artifact or claim coverage beyond this Source
-  handoff. The derived C40 requirement mapping remains intentionally pending
-  an approved requirement-registry regeneration.
+- [x] Source void codec ownership — canonical identity indexing declares only
+  constructor-owning actor records; run-owned void graph nodes plus nested
+  Source/player platform pointers remain aliases of `tear.platform.v1`, while
+  duplicate top-level actor ids still fail closed. `tearbench-state-codecs.test.ts`
+  preserves both cases.
 
-- [x] Narrow Greatsword Wheel Cut forensic replay evidence â€”
-  `browser-c40-greatsword-wheelcut-ghost-seek.js` starts one real normal
-  State Setup Greatsword/charger encounter, captures the live Wheel Cut route
-  identity, then performs the actual return and catch. It seals and verifies
-  the V3 capsule, retaining only generic native `blade.thrown`/`blade.caught`
-  transport facts, and proves three fresh C29 production seeks at the retained
-  prethrow, Wheel Cut, return, and postcatch receipts. A separate post-seal mechanic
-  probe confirms Greatsword recall remains explicit; it does not add a second
-  capsule or make a general weapon claim. The registry entry
-  `greatsword-wheelcut-catch-seek` remains engineering-only and non-certifying;
-  it is not C40 certification or a complete weapon-coverage claim.
-
-- [x] Narrow Riftlock Loose Cannon forensic replay evidence —
-  `browser-c40-riftlock-loose-cannon-ghost-seek.js` starts one normal Class-A State
-  Setup Riftlock state, captures a target through semantic aim and throw, then
-  performs the real Backblast recall and catch. The sealed verified V3 capsule retains
-  generic native `blade.thrown`/`blade.caught` transport facts and three fresh
-  C29 seeks reproduce retained prethrow, Capture, Backblast, and postcatch
-  hashes. `riftlock-loose-cannon-catch-seek` is engineering-only and
-  non-certifying; it is neither general Riftlock coverage nor C40
-  certification.
-
-- [x] Narrow Sword Seam/Crosscut forensic replay evidence —
-  `browser-c40-sword-crosscut-ghost-seek.js` begins one normal Class-A State
-  Setup Sword/charger encounter using bounded authored-arena placement, then
-  issues only semantic aim, throw, and recall. It records a real outgoing Seam
-  followed by the retraced native Crosscut; this normal charger is defeated by
-  Crosscut, so the post-Crosscut receipt proves no live Seam remains before the
-  ordinary catch. The sealed verified V3 capsule retains generic native
-  `blade.thrown`/`blade.caught` transport facts and three fresh C29 seeks
-  reproduce the retained prethrow, Seam, retraced-Crosscut, and postcatch
-  hashes. `sword-seam-crosscut-catch-seek` is engineering-only and
-  non-certifying; it is neither comprehensive Sword coverage nor C40
-  certification.
+- [x] Weapon replay evidence — the five weapon scenarios
+  (`sword-reversal-threadcut`, `hammer-meteor-terrain`, `greatsword-wheelcut`,
+  `chainblade-hook-sling`, `riftlock-loose-cannon`) each keep their headless
+  mechanic proof. Live, they share one browser proof,
+  `browser-replay-matches-live.js`: a scripted Endless run of each weapon
+  (tether held, throw, its throw ability, throw down) is recorded, kept and
+  replayed, and every replayed frame must match live play's frame at the same
+  tick exactly. `scripts/tearbench.mjs` requires that check to list each active
+  weapon. The per-weapon Ghost V3 seek checks it replaced were removed with that
+  recorder (replay overhaul 8b). These are engineering-only and non-certifying.
 
 ## Game flow and modes
 
@@ -1115,10 +1079,26 @@ Removed in replay overhaul PR 2b (decision 2). Profile > VAULT no longer offers
 REPAIR for a damaged saved replay, and the vault no longer writes repaired
 copies, their lineage and quarantine entries, or a record of corrupt capsules.
 `ghost-doctor.ts` and `corrupt-capsule-records.ts` are gone; the health scan
-and the index rebuild moved into `src/ghost/vault-maintenance.ts`. A capsule
+and the index rebuild that replaced them went in replay PR 8b-1. A capsule
 with a missing or damaged chunk is listed as "damaged, can't play" with CAN'T
 PLAY. Repaired copies already in a player's vault stay as they were.
 Deleting a damaged capsule arrives with the new replay store (PR 6).
+
+### Removed: the old recorder and what read it
+
+Removed in replay PR 8b-1 (plans/active/REPLAY_OVERHAUL_PLAN.md). Live play no
+longer records in the old capsule format: that recorder, its opening and frame
+capture, the Run DNA recording and their background workers are gone, and the
+replay record (`src/replay/record.ts`) is the only recording. With them went the
+durable capsule store, its maintenance and the files it downloaded and restored;
+the CAREER archive; Chase Your Best, with the pause menu's HIDE GHOST and STOP
+CHASE; and the test-build inspectors of the old recordings. A seed race no longer
+writes its decisions in the old format. Recordings already in a player's browser
+are kept until the player chooses: the REPLAYS notice counts them, DOWNLOAD ALL
+saves them to a file as they were kept, and CONTINUE deletes them
+([RELEASE_COMPATIBILITY.md](RELEASE_COMPATIBILITY.md), promise 6). The sections
+on Run DNA, capsule store retention, capsule files and the Career Archive in this
+inventory describe those features as they were.
 
 ### Linked scored-run/finale portable files
 

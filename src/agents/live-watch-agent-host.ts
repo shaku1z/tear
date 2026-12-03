@@ -518,24 +518,16 @@ export function createLiveWatchAgentHost(context: LiveTearRuntimeEnvironmentCont
     asyncOwner = owner;
     const current = (): boolean => asyncOwner === owner && generation === owner.generation;
     const running = (): boolean => state.status === "running";
-    const drain = (): Promise<void> => Promise.race([context.drainRecording(), owner.cancelled]);
     try {
-      await drain();
       for (let index = 0; index < tickBudget && current() && running(); index++) {
         advance(1);
-        await drain();
-        // An idle/unavailable recorder can resolve in a microtask. Keep native
-        // Pause/Stop events serviceable independently of actual storage latency.
+        // Yield to the page every 16 ticks, so native Pause/Stop events are served.
         if ((index + 1) % 16 === 0 && current()) {
           await new Promise<void>((resolve) => {
             setTimeout(resolve, 0);
           });
           if (!current()) break;
         }
-      }
-    } catch (error) {
-      if (current()) {
-        fail(`recording-failed:${error instanceof Error ? error.message : String(error)}`);
       }
     } finally {
       if (asyncOwner === owner) asyncOwner = undefined;

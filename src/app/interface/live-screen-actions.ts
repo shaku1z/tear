@@ -1,6 +1,5 @@
 import { modeSurface } from "../../gameplay/run/mode-catalog";
 import type { LiveCampaignTrainingAssembly } from "../campaign/live-campaign-training-assembly";
-import type { LiveGhostChaseRuntime } from "../replay/live-ghost-chase";
 import type { GameRuntimeDependencies } from "../shell/game-runtime-dependencies";
 import type { GameRun } from "../../gameplay/runtime/game-runtime-state";
 import type { LiveSessionServices } from "../shell/session-services-composition";
@@ -24,7 +23,6 @@ export interface LiveScreenActionsOptions {
   >;
   readonly navigation: Pick<LiveScreenNavigation, "screen" | "setScreen" | "back">;
   readonly interaction: Pick<LiveInterfaceInteractionState, "setScroll">;
-  readonly chase: Pick<LiveGhostChaseRuntime, "toggle" | "stop">;
   readonly run: () => GameRun;
   /** The browser pointer-lock request, not the input-authority-owned one. */
   readonly requestPointerLock: () => void;
@@ -34,7 +32,7 @@ export interface LiveScreenActionsOptions {
 export function createLiveScreenActions(
   options: LiveScreenActionsOptions,
 ): LiveInterfaceCompositionOptions["screens"]["actions"] {
-  const { dependencies, session, navigation, chase, run: liveRun, requestPointerLock: requestLock } = options;
+  const { dependencies, session, navigation, run: liveRun, requestPointerLock: requestLock } = options;
   const { Cloud } = dependencies;
   const { setScreen } = navigation;
   const { seedRace, settingsController } = options.services;
@@ -46,10 +44,6 @@ export function createLiveScreenActions(
     tutorialSessionActions,
   } = options.campaignTraining;
   return {
-    controlChase: (command) => {
-      if (command === "toggle") chase.toggle();
-      else chase.stop();
-    },
     setScreen,
     back: () => {
       navigation.back();

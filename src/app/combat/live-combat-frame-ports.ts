@@ -3,10 +3,7 @@ import type { LiveCampaignTrainingAssembly } from "../campaign/live-campaign-tra
 import { createLiveMusicObservation, projectLiveMusicRun } from "../interface/music-observation-adapter";
 import type { LiveScreenNavigation } from "../interface/live-screen-navigation";
 import { isMenuScreen } from "../../domain/screen-catalog";
-import type { LiveGhostCapture } from "../replay/live-ghost-capture";
-import type { LiveGhostChaseRuntime } from "../replay/live-ghost-chase";
 import type { LiveGhostPracticeSessionState } from "../replay/ghost-practice-session-state";
-import type { LiveGhostRecording } from "../replay/live-ghost-recording";
 import type { LiveRunOrchestration } from "../run/run-orchestration-composition";
 import type { GameRuntimeDependencies } from "../shell/game-runtime-dependencies";
 import type { GameBlade, GamePlayer, GameRun } from "../../gameplay/runtime/game-runtime-state";
@@ -27,9 +24,7 @@ export interface LiveCombatFramePortsOptions {
   readonly navigation: Pick<LiveScreenNavigation, "screen">;
   readonly inputAuthority: Pick<LiveInputAuthorityState, "allowsDeviceAimCapture">;
   readonly input: Pick<LiveAuthoritativeInputAdapter, "clear">;
-  readonly ghostRecording: Pick<LiveGhostRecording, "recorder" | "dna">;
   readonly ghostPractice: Pick<LiveGhostPracticeSessionState, "active">;
-  readonly chase: Pick<LiveGhostChaseRuntime, "observe">;
   readonly surface: Readonly<{ width: number; height: number }>;
   readonly run: () => GameRun;
   readonly player: () => GamePlayer;
@@ -37,7 +32,6 @@ export interface LiveCombatFramePortsOptions {
   readonly replayTap: Pick<LiveReplayTapSeams, "sealed" | "stepped">;
   /** Collaborators constructed after the combat host. */
   readonly stateHash: () => string;
-  readonly ghostCapture: () => Pick<LiveGhostCapture, "recordKeyframe">;
 }
 
 /**
@@ -61,7 +55,6 @@ export function createLiveCombatFramePorts(options: LiveCombatFramePortsOptions)
   const CINEMA = world.context.cinema;
   const { stage: stageRuntime } = options.campaignTraining.campaign;
   const { addFloater } = options.campaignTraining;
-  const { recorder: ghostV3, dna: ghostDna } = options.ghostRecording;
   const { width: W, height: H } = options.surface;
   let canonicalTickStartedAt: number | null = null;
   const musicObservation = createLiveMusicObservation({
@@ -130,10 +123,8 @@ export function createLiveCombatFramePorts(options: LiveCombatFramePortsOptions)
       }
       return Input.drainSemanticActions(tick);
     },
-    recordSealedActions: (_tick, actions) => {
-      ghostDna.beforeTick(_tick);
-      for (const action of actions) ghostV3?.record("commands", action.tick, action);
-      options.replayTap.sealed(_tick, actions);
+    recordSealedActions: (tick, actions) => {
+      options.replayTap.sealed(tick, actions);
       if (__TEAR_TEST_BUILD__) canonicalTickStartedAt = performance.now();
     },
     ...(__TEAR_TEST_BUILD__
@@ -151,9 +142,7 @@ export function createLiveCombatFramePorts(options: LiveCombatFramePortsOptions)
         DIAG.count("canonicalTickMs", performance.now() - canonicalTickStartedAt);
         canonicalTickStartedAt = null;
       }
-      ghostDna.afterTick(tick);
       options.replayTap.stepped(tick, options.stateHash);
-      options.chase.observe();
       void dependencies.practiceEncounterPersistence
         ?.observe({
           run: liveRun(),
@@ -170,7 +159,6 @@ export function createLiveCombatFramePorts(options: LiveCombatFramePortsOptions)
           if (status !== "committed")
             addFloater(livePlayer().x, livePlayer().y - 70, "ENCOUNTER SAVE NOT CONFIRMED", true, "#e0a326");
         });
-      options.ghostCapture().recordKeyframe(tick);
       if (__TEAR_TEST_BUILD__) {
         const hook = (browserWindow as BrowserParityTickWindow).__TEAR_PARITY_TICK__;
         hook?.after?.(tick);

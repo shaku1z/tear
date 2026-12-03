@@ -78,7 +78,6 @@ export interface RunScreenState {
 }
 
 export interface RunScreenServices {
-  readonly ghostChase?: () => Readonly<{ active: boolean; visible: boolean; message: string }>;
   readonly dependencies: Dependencies;
   readonly reward: UpgradeRewardRuntime;
   readonly renderers: ScreenRenderers;
@@ -274,7 +273,6 @@ export function createLiveRunScreenAdapters(state: RunScreenState, services: Run
         return;
       }
       renderers.paused({
-        ...(services.ghostChase?.().active ? { ghostChase: services.ghostChase() } : {}),
         ...buildPausedSnapshot({
           summary:
             waveTitle(run.mode, run.wave, run.isBossWave === true, run.bossOrder.length) +

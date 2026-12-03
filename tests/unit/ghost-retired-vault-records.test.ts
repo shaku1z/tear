@@ -9,8 +9,6 @@ import {
   createMemoryGhostVaultBackend,
 } from "../../src/ghost/capsule-vault-backend";
 import type { GhostVaultBackend } from "../../src/ghost/capsule-vault";
-import { GhostCareerStore, careerKey } from "../../src/ghost/career-archive-store";
-import { provisionalCareerEntry } from "../../src/ghost/career-archive";
 
 // One record under every retired prefix, standing in for what removed features left in a
 // player's vault. Nothing reads them any more; a vault that holds them must still load.
@@ -79,35 +77,14 @@ describe("vault records left by removed features", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("leave the capsule listed in the Vault and Career, and are themselves left alone", async () => {
+  it("leave the capsule readable, and are themselves left alone", async () => {
     const backend = createMemoryGhostVaultBackend();
     const { vault, manifest } = await recordCapsule("old-save", backend);
     await seedOldRecords(backend, manifest.id);
 
     expect((await vault.getManifest(manifest.id))?.rootIntegrity).toBe(manifest.rootIntegrity);
     expect(JSON.parse(await vault.exportCapsule(manifest.id))).toMatchObject({ manifest: { id: manifest.id } });
-
-    const store = new GhostCareerStore(backend);
-    await store.retain(provisionalCareerEntry(manifest));
-    const row = (await store.list()).find((candidate) => candidate.entry.id === manifest.id);
-    expect(row?.entry.root).toBe(manifest.rootIntegrity);
     await expectOldRecordsUntouched(backend, manifest.id);
-  });
-
-  it("include sharing fields on a saved Career index, which still reads and drops them", async () => {
-    const backend = createMemoryGhostVaultBackend();
-    const { manifest } = await recordCapsule("indexed-before", backend);
-    const store = new GhostCareerStore(backend);
-    await store.retain(provisionalCareerEntry(manifest));
-    const key = careerKey(manifest.id, manifest.rootIntegrity);
-    const saved = JSON.parse((await backend.get("indexes", key)) ?? "{}") as Record<string, unknown>;
-    expect(saved.manifestHash).toEqual(expect.any(String));
-    await backend.put("indexes", key, JSON.stringify({ ...saved, sharing: "public", shared: true }));
-
-    const row = (await store.list()).find((candidate) => candidate.entry.id === manifest.id);
-    expect(row?.entry.manifestHash).toBe(saved.manifestHash);
-    expect(row?.entry).not.toHaveProperty("sharing");
-    expect(row?.entry).not.toHaveProperty("shared");
   });
 
   it("do not stop a capsule file importing", async () => {

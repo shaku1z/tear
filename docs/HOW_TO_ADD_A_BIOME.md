@@ -173,5 +173,7 @@ A boss is an enemy with phases, an arena and a move list.
   line in `config/change-impact-defaults.json` ([CHANGE_IMPACT.md](CHANGE_IMPACT.md)).
 - A boss or stage-object change that alters a fight bumps the gameplay ruleset version once, in the first
   pull request that changes behaviour.
-- Live play and replay must agree: add the biome's cases to a browser replay parity check, as
-  `tests/browser-verdant-replay-parity.js` does for Verdant.
+- Live play and replay must agree. Replays are records that start from a seed, so a biome's replay
+  evidence is a records leg that reaches it: a seeded run kept and replayed, as
+  `tests/browser-replay-campaign-stages.js` does across a stage win and `tests/browser-replay-matches-live.js`
+  does frame for frame. No biome has one yet (see the Verdant row in [PITFALLS.md](PITFALLS.md)).

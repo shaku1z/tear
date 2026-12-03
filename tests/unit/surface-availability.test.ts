@@ -58,7 +58,6 @@ describe("surface availability policy", () => {
       { type: "profile.importReplay" },
       { type: "profile.publishReplay", id: "r" },
       { type: "leaderboards.watchReplay", id: "r" },
-      { type: "chase.control", command: "toggle" },
       { type: "tutorial.action", command: "open-practice" },
     ];
     for (const action of player) expect(screenActionAvailable(RELEASE, action), JSON.stringify(action)).toBe(true);

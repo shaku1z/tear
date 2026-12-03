@@ -8,8 +8,8 @@ import { verifyReleaseArtifact } from "./release-artifact.mjs";
 const root = resolve(import.meta.dirname, "..");
 /** Worker bundles are fetched only when their feature starts a worker. */
 const WORKER_CHUNK = /-worker-[\w-]+\.js$/u;
-/** The tutorial demonstration corpus is fetched only once a lesson is played or practice opens (and a lazy worker copy). */
-const TUTORIAL_GOLD_CHUNK = /^(?:tutorial-gold-reference|worker-tutorial-gold)-[\w-]+\.js$/u;
+/** The tutorial demonstration corpus is fetched only once a lesson is played or practice opens. */
+const TUTORIAL_GOLD_CHUNK = /^tutorial-gold-reference-[\w-]+\.js$/u;
 
 const localPath = (url) => url.replace(/^(?:\.\/|\/)/u, "");
 
@@ -87,7 +87,10 @@ export function evaluateBundleBudgets(label, measured, budgets, { pwa }) {
   const startupGold = measured.startup.files.filter((file) => TUTORIAL_GOLD_CHUNK.test(file.split("/").at(-1) ?? ""));
   const results = [
     gzip("main", measured.main, budgets.mainGzipBytes),
-    gzip("largest worker", measured.worker, budgets.workerGzipBytes),
+    // A build may have no worker; the budget holds for any worker it has.
+    measured.worker === undefined
+      ? [`${label} largest worker`, true, "no worker in this build"]
+      : gzip("largest worker", measured.worker, budgets.workerGzipBytes),
     gzip("on-demand tutorial corpus", measured.tutorialGold, budgets.tutorialGoldGzipBytes),
     [
       `${label} lazy code kept out of startup`,

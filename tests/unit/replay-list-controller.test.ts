@@ -7,6 +7,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { EARLIER_BEST_PREFIX, EARLIER_INDEX_KEY, EARLIER_RECORDING_PREFIX } from "../../src/app/replay/earlier-replays";
+import { EARLIER_DATABASE, type EarlierDatabaseContents } from "../../src/app/replay/earlier-recording-database";
 import { createReplayListController } from "../../src/app/replay/replay-list-controller";
 import type { ReplayFile } from "../../src/app/replay/browser-replay-files";
 import type { ReplayRecord } from "../../src/replay/record";
@@ -28,6 +29,8 @@ function setup(
     dropped?: number;
     canShare?: boolean;
     earlier?: Record<string, string>;
+    /** The earlier database: its recordings, its rows (null when unreadable) and whether deleting it works. */
+    database?: { count: number; contents: EarlierDatabaseContents | null; removes?: boolean };
   } = {},
 ) {
   let dropped = options.dropped ?? 0;
@@ -86,6 +89,16 @@ function setup(
       saved.set(key, value);
     }),
   };
+  let database = options.database;
+  const earlierDatabase = {
+    count: vi.fn(() => Promise.resolve(database?.count ?? 0)),
+    contents: vi.fn(() => Promise.resolve(database?.contents ?? null)),
+    remove: vi.fn(() => {
+      if (database?.removes === false) return Promise.resolve(false);
+      database = undefined;
+      return Promise.resolve(true);
+    }),
+  };
   const picked: ((file: ReplayFile) => void)[] = [];
   const files = {
     pick: vi.fn((choose: (file: ReplayFile) => void) => {
@@ -101,9 +114,10 @@ function setup(
     canShare: () => options.canShare ?? true,
     share: vi.fn<(record: ReplayRecord) => Promise<string | null>>(() => Promise.resolve("share-1")),
     earlier,
+    earlierDatabase,
   };
   const list = createReplayListController(ports as never);
-  return { list, ports, store, files, picked, entries, saved, earlier };
+  return { list, ports, store, files, picked, entries, saved, earlier, earlierDatabase };
 }
 
 describe("the REPLAYS list controller", () => {
@@ -253,7 +267,7 @@ describe("the REPLAYS list controller", () => {
     list.refresh();
     await settle();
     expect(list.snapshot().earlier).toBe(2);
-    list.downloadEarlier();
+    await list.downloadEarlier();
     expect(files.download).toHaveBeenCalledOnce();
     expect(files.download.mock.calls[0]?.[1]).toBe("tear-earlier-replays.json");
     const file = JSON.parse(new TextDecoder().decode(files.download.mock.calls[0]?.[0] as Uint8Array)) as unknown;
@@ -261,10 +275,58 @@ describe("the REPLAYS list controller", () => {
       format: "tear-earlier-replays",
       recordings: { [recording]: { v: 2 }, [best]: "packet" },
     });
-    list.clearEarlier();
+    await list.clearEarlier();
     expect(list.snapshot()).toMatchObject({ earlier: 0, message: "Earlier replays removed." });
     expect(saved.get(recording)).toBe("");
     expect(saved.get(EARLIER_INDEX_KEY)).toBe("");
     expect(saved.get("tear_settings")).toBe("kept");
+  });
+
+  it("counts the earlier database's recordings, saves its rows as kept, then deletes it", async () => {
+    const contents = { manifests: { a: { id: "a" }, b: { id: "b" } }, chunks: { "a/0": "bytes" } };
+    const { list, files, earlierDatabase } = setup({ database: { count: 2, contents } });
+    list.refresh();
+    await settle();
+    expect(list.snapshot().earlier).toBe(2);
+    await list.downloadEarlier();
+    const file = JSON.parse(new TextDecoder().decode(files.download.mock.calls[0]?.[0] as Uint8Array)) as unknown;
+    expect(file).toEqual({
+      format: "tear-earlier-replays",
+      recordings: {},
+      database: { name: EARLIER_DATABASE, stores: contents },
+    });
+    await list.clearEarlier();
+    expect(earlierDatabase.remove).toHaveBeenCalledOnce();
+    expect(list.snapshot()).toMatchObject({ earlier: 0, message: "Earlier replays removed." });
+  });
+
+  it("says the earlier replays were not saved when the database holds recordings it cannot read", async () => {
+    const { list, files } = setup({
+      earlier: { [EARLIER_INDEX_KEY]: JSON.stringify([{ id: "a" }]), [`${EARLIER_RECORDING_PREFIX}a`]: "{}" },
+      database: { count: 1, contents: null },
+    });
+    list.refresh();
+    await settle();
+    await list.downloadEarlier();
+    expect(files.download).not.toHaveBeenCalled();
+    expect(list.snapshot().message).toBe("They couldn't be saved to a file.");
+  });
+
+  it("keeps counting the database's recordings when it could not be deleted", async () => {
+    const { list } = setup({ database: { count: 3, contents: {}, removes: false } });
+    list.refresh();
+    await settle();
+    await list.clearEarlier();
+    expect(list.snapshot()).toMatchObject({ earlier: 3, message: "They couldn't be removed. Try again." });
+  });
+
+  it("leaves a missing earlier database alone", async () => {
+    const { list, earlierDatabase } = setup();
+    list.refresh();
+    await settle();
+    expect(list.snapshot().earlier).toBe(0);
+    await list.clearEarlier();
+    expect(earlierDatabase.contents).not.toHaveBeenCalled();
+    expect(earlierDatabase.remove).not.toHaveBeenCalled();
   });
 });

@@ -4,10 +4,9 @@ import type { LiveScreenNavigation } from "../interface/live-screen-navigation";
 import type { LiveWorldComposition } from "../world/world-composition";
 import { launchGhostPracticeChild } from "./ghost-practice-launch";
 import type { LiveGhostPracticeSessionState } from "./ghost-practice-session-state";
-import type { LiveGhostCapture } from "./live-ghost-capture";
+import { createDefaultStateCodecRegistry } from "../../gameplay/snapshot/state-codec";
 
 export interface LiveGhostPracticeOptions {
-  readonly capture: Pick<LiveGhostCapture, "registry">;
   readonly stateSetup: TearLiveWorldAdapter<unknown>;
   readonly practice: LiveGhostPracticeSessionState;
   readonly world: Pick<LiveWorldComposition, "state">;
@@ -19,11 +18,12 @@ export interface LiveGhostPracticeOptions {
 
 /** Launches an unranked practice run from a moment of a saved replay. */
 export function createLiveGhostPractice(options: LiveGhostPracticeOptions) {
-  const { capture, stateSetup, navigation, practice } = options;
+  const { stateSetup, navigation, practice } = options;
+  const registry = createDefaultStateCodecRegistry();
   const hostState = options.world.state;
   const launch = (child: Parameters<typeof launchGhostPracticeChild>[0]): ReturnType<typeof launchGhostPracticeChild> =>
     launchGhostPracticeChild(child, {
-      registry: capture.registry,
+      registry,
       stateSetup,
       hasLiveWorld: () => hostState.run() !== null,
       practice,

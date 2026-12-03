@@ -63,30 +63,3 @@ export function createLiveReplayTapSlot(): LiveReplayTapSlot {
     observe: (event: TearGameplayEvent) => tap?.observe(event),
   });
 }
-
-/** The coordinator's application-frame recording (RuntimeFrameCoordinator), which also tells the slot. */
-export interface LiveApplicationFrameRecording {
-  begin(seconds: number, confirm: SceneConfirm, cinemaActive: boolean): void;
-  preludeApplied(): void;
-  end(steps: number): void;
-}
-
-/** Adds the tap to the frame recording the coordinator already has; `tick` is the last simulated tick. */
-export function withReplayTapFrames(
-  inner: LiveApplicationFrameRecording,
-  slot: Pick<LiveReplayTapSeams, "frame">,
-  tick: () => number,
-): LiveApplicationFrameRecording {
-  return Object.freeze({
-    begin(seconds: number, confirm: SceneConfirm, cinemaActive: boolean): void {
-      slot.frame(tick(), seconds, confirm, cinemaActive);
-      inner.begin(seconds, confirm, cinemaActive);
-    },
-    preludeApplied: () => {
-      inner.preludeApplied();
-    },
-    end: (steps: number) => {
-      inner.end(steps);
-    },
-  });
-}

@@ -449,10 +449,6 @@
         "run": "node tests/browser-state-setup-source-void.js"
       },
       {
-        "id": "source-void-replay-seek",
-        "run": "node tests/browser-c40-source-void-ghost-seek.js"
-      },
-      {
         "id": "replay-engine-cold",
         "run": "node tests/browser-replay-engine-cold.js"
       },

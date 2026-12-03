@@ -64,10 +64,6 @@ export interface GhostEncoderWorkerPort {
   encode(payload: unknown, prepareThumbnail: boolean): Promise<GhostEncodedChunk>;
 }
 
-function isGhostChunkEncoding(value: unknown): value is GhostChunkEncoding {
-  return value === "utf8-base64" || value === "utf8-base64-v1" || value === "gzip-base64-v1";
-}
-
 export function createInlineGhostEncoderWorker(): GhostEncoderWorkerPort {
   return {
     encode(payload: unknown, prepareThumbnail: boolean): Promise<GhostEncodedChunk> {
@@ -84,77 +80,6 @@ export function createInlineGhostEncoderWorker(): GhostEncoderWorkerPort {
       });
     },
   };
-}
-
-interface GhostEncoderWorkerResponse extends Partial<GhostEncodedChunk> {
-  readonly id: number;
-  readonly error?: string;
-}
-
-/**
- * Creates the production browser encoder transport. Vite emits the worker as
- * a separate module; callers keep the inline encoder only for non-browser
- * runtimes and focused deterministic tests.
- */
-export function createBrowserGhostEncoderWorker(): GhostEncoderWorkerPort | undefined {
-  if (typeof Worker === "undefined") return undefined;
-  const worker = new Worker(new URL("./capsule-encoder-worker.ts", import.meta.url), { type: "module" });
-  let nextId = 0;
-  const pending = new Map<
-    number,
-    Readonly<{ resolve(value: GhostEncodedChunk): void; reject(reason: unknown): void }>
-  >();
-  const rejectPending = (reason: unknown): void => {
-    for (const entry of pending.values()) entry.reject(reason);
-    pending.clear();
-  };
-  worker.addEventListener("error", (event) => {
-    rejectPending(event.error ?? new Error(event.message));
-  });
-  worker.addEventListener("message", (event: MessageEvent<GhostEncoderWorkerResponse>) => {
-    const response = event.data;
-    const entry = pending.get(response.id);
-    if (entry === undefined) return;
-    pending.delete(response.id);
-    if (response.error !== undefined) {
-      entry.reject(new Error(response.error));
-      return;
-    }
-    if (
-      !isGhostChunkEncoding(response.encoding) ||
-      typeof response.encoded !== "string" ||
-      typeof response.compressedBytes !== "number" ||
-      typeof response.uncompressedBytes !== "number" ||
-      typeof response.checksum !== "string"
-    ) {
-      entry.reject(new TypeError("Ghost encoder worker returned an invalid response"));
-      return;
-    }
-    entry.resolve(
-      Object.freeze({
-        encoding: response.encoding,
-        encoded: response.encoded,
-        compressedBytes: response.compressedBytes,
-        uncompressedBytes: response.uncompressedBytes,
-        checksum: response.checksum,
-        ...(typeof response.thumbnail === "string" ? { thumbnail: response.thumbnail } : {}),
-      }),
-    );
-  });
-  return Object.freeze({
-    encode(payload: unknown, prepareThumbnail: boolean): Promise<GhostEncodedChunk> {
-      return new Promise<GhostEncodedChunk>((resolve, reject) => {
-        const id = ++nextId;
-        pending.set(id, Object.freeze({ resolve, reject }));
-        try {
-          worker.postMessage(Object.freeze({ id, payload, prepareThumbnail }));
-        } catch (error) {
-          pending.delete(id);
-          reject(error instanceof Error ? error : new Error(String(error)));
-        }
-      });
-    },
-  });
 }
 
 export interface GhostVaultBackend {

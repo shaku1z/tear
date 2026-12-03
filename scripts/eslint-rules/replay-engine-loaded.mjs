@@ -13,7 +13,6 @@
  * The rule catches `replayEngine.loaded`, `replayEngine["loaded"]` and `const { loaded } = replayEngine`.
  */
 export const REPLAY_ENGINE_USERS = Object.freeze([
-  "/src/ghost/live-ghost-reference.ts",
   "/src/ghost/production-replay-session.ts",
   "/src/ghost/production-replay-verification.ts",
   "/src/ghost/replay-engine.ts",

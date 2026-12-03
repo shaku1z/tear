@@ -13,7 +13,6 @@ import { describe, expect, it } from "vitest";
 import { createProductionReplayWorld } from "../../src/app/world/detached/world-factory";
 import { createProductionWaveRewardRuntime } from "../../src/app/world/detached/wave-reward-runtime";
 import { TearGameplayEventBus } from "../../src/gameplay/runtime/gameplay-events";
-import { ghostReferenceBoundary, type GhostReferenceBoundary } from "../../src/ghost/live-ghost-reference-data";
 import { scenarioRunSeed } from "../../src/gameplay/run/run-start-choices";
 
 describe("production wave and reward runtime", () => {
@@ -126,18 +125,14 @@ describe("production wave and reward runtime", () => {
     ).toHaveLength(2);
   });
 
-  it("binds Chase boundaries to the stage actually loaded at emission, including native boss starts", () => {
+  it("loads a trial's home stage when its first wave starts, through to its boss wave", () => {
     // Engineering transition setup; the real planner owns stage loading and native facts.
     const replay = createProductionReplayWorld({ runSeed: scenarioRunSeed("chase-stage-boundary"), mode: "gauntlet" }),
       bus = new TearGameplayEventBus();
-    const runtime = createProductionWaveRewardRuntime(replay, { gameplayEvents: bus }),
-      splits: GhostReferenceBoundary[] = [];
+    const runtime = createProductionWaveRewardRuntime(replay, { gameplayEvents: bus });
     let stageFacts = 0;
     bus.subscribe((event) => {
       if (event.kind === "stage") stageFacts++;
-      const time = replay.world.state.run()?.runTime ?? 0;
-      const boundary = ghostReferenceBoundary(event, { stage: replay.stage.index, time });
-      if (boundary) splits.push(boundary);
     });
     startDetachedTestRun(replay, runtime);
     // The run start installs a fresh run; stage facts reach the world's own event port, not this bus.
@@ -154,14 +149,15 @@ describe("production wave and reward runtime", () => {
     runtime.waves.startNextWave();
     expect(replay.stage.index).toBe(fourthHome);
     expect(stageFacts).toBe(0);
-    expect(splits.at(-1)).toMatchObject({ stage: fourthHome, wave: 10, time: 12, event: "start" });
+    expect(run.wave).toBe(10);
     run.wave = 11;
     run.runTime = 24;
     replay.world.lifecycle.clearWave();
     replay.world.lifecycle.prepareReward("draft");
     runtime.waves.startNextWave();
     expect(run.isBossWave).toBe(true);
-    expect(splits.at(-1)).toMatchObject({ stage: replay.stage.index, wave: 12, time: 24, event: "start" });
+    expect(run.wave).toBe(12);
+    expect(replay.stage.index).toBe(fourthHome);
   });
   it("preserves restored focus until a source transition explicitly resets it", () => {
     const replay = createProductionReplayWorld({ runSeed: scenarioRunSeed("reward-focus"), mode: "endless" });

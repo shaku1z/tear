@@ -22,14 +22,11 @@ import {
   type KeptReplay,
   type LiveReplayProduction,
 } from "../replay/live-replay-production";
-import type { LiveGhostRecordingBoundary } from "../replay/live-ghost-recording";
 
 export interface LiveOutcomeCompositionOptions {
   readonly observeTerminal?: (outcome: "defeat" | "victory") => void;
   /** The run's replay record (src/app/replay/live-replay-production.ts): ended here, published and named. */
   readonly replays: Pick<LiveReplayProduction, "runEnded" | "shared">;
-  /** The old recorder's sidecar, stopped with the run (replay PR 8b removes it). */
-  readonly ghostRecording?: Pick<LiveGhostRecordingBoundary, "stop">;
   readonly dependencies: GameRuntimeDependencies;
   readonly lifecycle: RunLifecycleController;
   readonly controllers: LiveRunControllerRegistry<GameRun, KeptReplay, PreparedVictory>;
@@ -87,7 +84,6 @@ export function createLiveOutcomeComposition(options: LiveOutcomeCompositionOpti
       const keep = keepsReplayRecord(run, options.practiceSession?.active() != null);
       // Read when the record closes: a death ends the record after the tick it happened in.
       const kept = options.replays.runEnded(() => replayRunTotals(run), keep);
-      options.ghostRecording?.stop({ won, mode: run.mode, diff: run.diff, wave: run.wave, score: run.score });
       // A campaign stage win keeps the input recording open for the next stage.
       if (!(won && run.mode === "campaign")) d.Input.stopSemanticRecording();
       return kept;
@@ -221,12 +217,8 @@ export function createLiveOutcomeComposition(options: LiveOutcomeCompositionOpti
     groundY: () => d.CONFIG.world.groundY,
     viewport: () => ({ width: options.width, height: options.height }),
     isRecording: () => d.Input.semantic.recording,
-    stopInterruptedRecording: (reason) => {
-      try {
-        options.ghostRecording?.stop({ [reason]: true });
-      } finally {
-        d.Input.stopSemanticRecording();
-      }
+    stopInterruptedRecording: () => {
+      d.Input.stopSemanticRecording();
     },
     presentClaimed(result) {
       options.setOutcome(result);

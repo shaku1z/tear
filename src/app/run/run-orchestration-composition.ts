@@ -30,8 +30,6 @@ import {
   type LiveReplayProduction,
 } from "../replay/live-replay-production";
 import { createLiveRunStartHost } from "./run-start-host";
-import type { LiveOpeningCaptureBoundary } from "../replay/ghost-opening-capture";
-import type { LiveGhostRecordingBoundary } from "../replay/live-ghost-recording";
 import { createLiveVictoryProgressionExecutor } from "./victory-progression-host";
 import { createLiveWaveComposition } from "./wave-composition";
 import type { OutcomeChronologyEffect } from "../../gameplay/run/outcome-chronology-journal";
@@ -49,7 +47,6 @@ type TrainingHost = LiveTrainingHost;
 type WeaponRuntime = ReturnType<typeof createLiveWeaponRuntime<GameEnemy>>;
 
 export interface LiveRunOrchestrationOptions {
-  readonly runInstalled?: (run: GameRun) => void;
   readonly runStarted?: (start: RunStartChoices) => void;
   /** The run's replay record (src/app/replay/live-replay-production.ts): ended, kept and named shared. */
   readonly replays: Pick<LiveReplayProduction, "runEnded" | "shared">;
@@ -73,7 +70,6 @@ export interface LiveRunOrchestrationOptions {
   readonly blade: () => GameBlade;
   readonly enemies: () => GameEnemy[];
   readonly actorId: (enemy: GameEnemy) => string;
-  readonly observeBossIntro?: (actorId: string, duration: number, delay: number) => void;
   readonly setEnemies: (value: GameEnemy[]) => void;
   readonly setProjectiles: (value: GameProjectile[]) => void;
   readonly selectedBoss: () => string;
@@ -93,14 +89,8 @@ export interface LiveRunOrchestrationOptions {
     active(): boolean;
     apply(): boolean;
     finalize(): void;
-    discovery(ordinary: readonly string[]): readonly string[];
   }>;
   readonly createRunSeed?: () => number;
-  /** The old recorder's sidecar: its start and stop at a recorded run's boundaries (replay PR 8b removes it). */
-  readonly ghostRecording?: Pick<LiveGhostRecordingBoundary, "start" | "stop">;
-  readonly withOpeningCapture?: (boundary: LiveOpeningCaptureBoundary, record: () => void) => void;
-  readonly openingExposed?: (runId: string) => void;
-  readonly discardOpeningCapture?: () => void;
   readonly authoritativeResult: () => Readonly<{ tick: number; stateHash: string }> | null;
   readonly setScreen: (screen: AppScreen, context?: AppTransitionContext) => void;
   readonly requestPointerLock: () => void;
@@ -165,7 +155,6 @@ export function createLiveRunOrchestration(options: LiveRunOrchestrationOptions)
     wipeRemainingSeconds: options.wipeRemainingSeconds,
     setBossIntro: (enemy, duration, delay) => {
       options.state.setBossIntro({ boss: enemy, t: 0, dur: duration, delay });
-      options.observeBossIntro?.(options.actorId(enemy), duration, delay);
     },
     clearStageBeat: () => {
       options.state.setStageBeat(null);
@@ -177,7 +166,6 @@ export function createLiveRunOrchestration(options: LiveRunOrchestrationOptions)
   });
 
   createLiveRunStartHost({
-    ...(options.runInstalled === undefined ? {} : { runInstalled: options.runInstalled }),
     ...(options.runStarted === undefined ? {} : { runStarted: options.runStarted }),
     replayRunReplaced: (run: GameRun) => {
       const practice = options.practiceSession?.active() != null;
@@ -195,10 +183,6 @@ export function createLiveRunOrchestration(options: LiveRunOrchestrationOptions)
     },
     applySettings: options.applySettings,
     ...(options.createRunSeed === undefined ? {} : { createRunSeed: options.createRunSeed }),
-    ...(options.ghostRecording === undefined ? {} : { ghostRecording: options.ghostRecording }),
-    ...(options.withOpeningCapture === undefined ? {} : { withOpeningCapture: options.withOpeningCapture }),
-    ...(options.openingExposed === undefined ? {} : { openingExposed: options.openingExposed }),
-    ...(options.discardOpeningCapture === undefined ? {} : { discardOpeningCapture: options.discardOpeningCapture }),
     loadStage: (index) => {
       loadRunStage(stageLoad, index, "new-run");
     },
@@ -295,7 +279,6 @@ export function createLiveRunOrchestration(options: LiveRunOrchestrationOptions)
   createLiveOutcomeComposition({
     ...(options.observeTerminal === undefined ? {} : { observeTerminal: options.observeTerminal }),
     replays: options.replays,
-    ...(options.ghostRecording === undefined ? {} : { ghostRecording: options.ghostRecording }),
     dependencies: d,
     lifecycle: options.lifecycle,
     controllers: options.controllers,
