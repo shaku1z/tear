@@ -102,7 +102,7 @@ Written so that someone with only this repository can continue. The decision log
 - **Now: PR 8b-3, the last old replay hooks and names (`codex/replay-8b-3`).** Players see nothing change; the clip editor (engineering only) says "SOURCE this replay" where it said "current verified capsule".
   - Removed, because nothing set or read them after 8b-1: the run DNA observer and its combat hooks, `ghostAssistance`, `beatThisRun` (and `beat-run.ts`), the State Setup snapshot's empty recorder field (`ghost`), the Ghost 2 packet (`src/replay/envelope.ts`) and its persistence migration, TearBench's `ghost-range` artifact kind, and the test-build storage bucket only a deleted browser check opened.
   - Renamed, because they are live: the style, reward and wave intents and ports that emit gameplay events (`trick-effect`, `loadout-event`, `reward-effect`, `wave-mark`, `reviveEffect`, `bossKillEffect`), practice from a replay (`practice-launch.ts`, `practice-session.ts`, `live-practice.ts`), `createProductionReplayComposition` and `sourceReplayId`.
-  - Kept on purpose: the names of the old storage (`tear-ghost-v3`, `tear_vault_`, `tear_ghost_`), which CONTINUE needs to find and delete it, and the release fixtures that hold it. Not replay: the tutorial's demonstration figure, the dash afterimage particle, the White Hart's Ghost Tracks and the ghost button style.
+  - Kept until PR 11: the names of the old storage (`tear-ghost-v3`, `tear_vault_`, `tear_ghost_`), only in the earlier-replays notice (`earlier-recording-database.ts`, `earlier-replays.ts`), which needs them to find, save and delete what a player still has, and the release fixtures that hold that storage. PR 11 removes them with the notice. Not replay: the tutorial's demonstration figure, the dash afterimage particle, the White Hart's Ghost Tracks and the ghost button style.
   - Checks: the snapshot loses a field, so the tutorial gold proof was regenerated (only that field and the hashes computed from it changed). Replay checkpoint hashes come from the canonical gameplay state, which never held it, so saved records still verify.
   - Follow-up: the "Replay records" bullet of `docs/RELEASE_COMPATIBILITY.md` still says no screen lists them, the newest 20 are kept and nothing deletes them before PR 8; whether listing them is now promised (and the fixture gains the `tear-replays` database) is a release decision, so it gets its own change.
 - **Agreed with Shards (for PR 10):**
@@ -679,6 +679,9 @@ because the visible fold was PR 8. From now on:
 10. **PR 10, Shards looks in the record and the docs** (below). It closes the `REPLAY-DOCS` allowlist
    entries.
    **Players see:** a watched replay shows the cosmetics the runner wore.
+11. **PR 11, the earlier-replays notice retired** (below), on or after 2027-03-03, with the old storage
+   names and the fixtures that hold them. It closes this card.
+   **Players see:** a save not opened since before 2026-12-03 no longer gets the earlier-replays notice.
 
 **The guards.** `pnpm check:terminology` refuses the `replay` term's old names (its
 `deprecatedCopyAliases`) in player text and current docs. Today's uses are allowlisted file by file,
@@ -880,8 +883,8 @@ driver of `replay-shows-the-moment.test.ts` goes with Ghost 2.
 **Players see:** a watched replay shows the cosmetics the runner wore.
 
 Fills `look.cosmetics` from the Shards equip state once its catalogue ids exist, draws them in
-watch, rewrites `docs/FEATURE_INVENTORY.md` and `docs/ARCHITECTURE.md` replay text, updates the
-position file and moves this card to `plans/completed/`.
+watch, rewrites `docs/FEATURE_INVENTORY.md` and `docs/ARCHITECTURE.md` replay text and updates the
+position file. PR 11 closes this card.
 
 - **General case:** Presentation data a record carries for any cosmetic slot.
 - **One owner:** `record.ts` (`look`), drawn by `presentation/replay-frame.ts`.
@@ -889,6 +892,26 @@ position file and moves this card to `plans/completed/`.
 - **Cause:** Not a fix.
 - **Measured:** Record bytes added by `look`; a test that changing `look` leaves every hash unchanged.
 - **Removed:** The last `ghost` names in code and current docs.
+
+### PR 11: retire the earlier-replays notice (on or after 2027-03-03)
+
+**Players see:** nothing on a save that has already pressed CONTINUE, which is every save opened since
+8b-1 reached production (2026-12-03). A save not opened in those 90 days no longer gets the notice; what
+the old version left in its browser storage stays there unread, as any site's data does.
+
+Deletes the earlier-replays notice and everything that exists only for it: `earlier-recording-database.ts`,
+`earlier-replays.ts`, the notice screen and its actions, their tests, the old storage names
+(`tear-ghost-v3`, `tear_vault_`, `tear_ghost_`) with their terminology and containment entries, and the
+release fixtures that hold that storage (with the release-compatibility rows that read them). Then moves
+this card to `plans/completed/`.
+
+- **General case:** A one-time migration notice has an end date set when it ships; after it, the code
+  and every name it needed go together.
+- **One owner:** The notice's two modules; nothing else names the old storage (`git grep` in the PR).
+- **The next one:** A future format change ships its notice with a retirement PR and date in its plan.
+- **Cause:** Not a fix. The names outlived the recorder because players' saves may still hold its data.
+- **Measured:** `git grep` for the three names is empty outside history; containment counts lowered.
+- **Removed:** The notice, its modules, tests and fixtures, and the last old replay names in code.
 
 ### Later: DOWNLOAD as a video (not scheduled)
 
@@ -1086,4 +1109,4 @@ writes are closed. Deploying the rules is the owner's step.
 - 2026-11-24 PR 8 split into 8a (Ghost 2 out: every replay on the one replay screen, sharing through `share.ts`, the earlier-replays notice) and 8b (V3 out: the recorder and its modules, the State Setup `ghost` field, the V3 databases, the leftover internal names). The TearBench ghost-seek and V3 browser checks still read V3 capsules, so 8a keeps V3 recording and moves its start and stop from Ghost 2's observer to the run's own start and end, instead of deleting both in one PR of over 6,000 changed lines. Old cloud replays say why on WATCH rather than carrying a row label.
 - 2026-12-03 PR 8b split into 8b-1 (the recorder and everything that reads it: chase, the store, the career archive, the browser checks) and 8b-2 (the vocabulary and hooks left after it). The lead approved the split with three conditions: the #426 test PR first (#429); the old database deleted only as decision 3 says, on CONTINUE after DOWNLOAD ALL, idempotent, never touching the record database (`earlier-recording-database.test.ts`); and a PITFALLS gap row for every browser check deleted rather than moved, with the split listed in the pull request. The Source void rescue moved into its State Setup check because records cannot replay a State Setup start; the five weapon seek checks became the one shared live-to-replay frame proof, which already covered every weapon.
 - 2026-12-03 PR 8b-2 split from what the hand-over listed for it, by the lead: removing `src/ghost/` (this PR) needs only the replay checks, while the run DNA hooks and the `ghostAssistance` codec field touch combat files and the snapshot format and need determinism and tutorial gold evidence of their own, so they are PR 8b-3.
-- 2026-12-03 PR 8b-3 widened by the lead at the owner's question whether every old "ghost" and V2/V3 replay name was gone: it removes or renames every replay-side one (the list under "Now: PR 8b-3"), and the containment baselines pin the counts so none comes back.
+- 2026-12-03 PR 8b-3 widened by the lead at the owner's question whether every old "ghost" and V2/V3 replay name was gone: it removes or renames every replay-side one (the list under "Now: PR 8b-3"), and the containment baselines pin the counts so none comes back. The owner's note: the old storage names should not be left without an owner; the lead gave them PR 11, which retires the earlier-replays notice and the names together on or after 2027-03-03 (90 days after 8b-1 reached production).
