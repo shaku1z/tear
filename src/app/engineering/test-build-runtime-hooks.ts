@@ -2,7 +2,7 @@ import type { LiveReplayTapSlot } from "../replay/live-replay-tap-slot";
 import type { LiveReplayProduction } from "../replay/live-replay-production";
 import type { CommandEnvelope } from "../../domain/envelopes";
 import type { TearWorldConfiguration } from "../../gameplay/runtime/tear-world-configuration";
-import { replayEngine } from "../../ghost/replay-engine";
+import { replayEngine } from "../../replay/replay-engine";
 import type { GameAction } from "../../input/game-action";
 import { emitLiveTearBenchPhysicalInput } from "../../tearbench/browser/live-physical-input";
 import { liveRewardChoiceIds, routeLiveTearBenchAction } from "../world/detached/action-routing";

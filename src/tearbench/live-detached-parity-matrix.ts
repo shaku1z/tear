@@ -6,7 +6,7 @@ import type { GameAction } from "../input/game-action";
 import type { TearScenarioV1 } from "./contracts";
 import type { TearSnapshotV1 } from "../gameplay/snapshot/snapshot-contract";
 import { projectGameplayEventForParity, type TearSemanticEngineEventV1 } from "./gameplay-causal-events";
-import { replayEngine, type ReplayEngine } from "../ghost/replay-engine";
+import { replayEngine, type ReplayEngine } from "../replay/replay-engine";
 import { scenarioRunSeed } from "../gameplay/run/run-start-choices";
 
 export interface LiveDetachedParityHashReceipt {

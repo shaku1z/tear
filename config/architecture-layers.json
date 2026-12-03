@@ -12,7 +12,6 @@
     "persistence": ["src/persistence/**"],
     "platform": ["src/platform/**"],
     "presentation": ["src/presentation/**"],
-    "ghost": ["src/ghost/**"],
     "game-reference": ["src/game-reference/**"],
     "diagnostics": ["src/diagnostics/**"],
     "agents": ["src/agents/**"],
@@ -35,29 +34,28 @@
     "audio": { "domain": "any", "persistence": "any" },
     "persistence": { "domain": "any" },
     "platform": { "domain": "any", "config": "any", "persistence": "any" },
-    "presentation": { "domain": "any", "simulation": "any", "gameplay": "any", "audio": "any", "input": "type", "replay": "type", "ghost": "type" },
-    "ghost": { "domain": "any", "simulation": "any", "gameplay": "any", "input": "any", "replay": "any", "persistence": "any", "audio": "type", "platform": "type" },
+    "presentation": { "domain": "any", "simulation": "any", "gameplay": "any", "audio": "any", "input": "type", "replay": "type" },
     "game-reference": { "domain": "any", "simulation": "any", "gameplay": "any" },
     "diagnostics": { "domain": "any" },
     "agents": {
-      "domain": "any", "config": "any", "simulation": "any", "input": "any", "gameplay": "any", "replay": "any", "ghost": "any",
+      "domain": "any", "config": "any", "simulation": "any", "input": "any", "gameplay": "any", "replay": "any",
       "presentation": "any", "tearbench": "any"
     },
     "tearbench": {
       "domain": "any", "config": "any", "simulation": "any", "input": "any", "gameplay": "any", "replay": "any", "audio": "any",
-      "persistence": "any", "platform": "any", "presentation": "any", "ghost": "any", "game-reference": "any", "diagnostics": "any"
+      "persistence": "any", "platform": "any", "presentation": "any", "game-reference": "any", "diagnostics": "any"
     },
     "playtest": {
       "domain": "any", "input": "any", "gameplay": "any", "agents": "any", "tearbench": "any", "detached-world": "any"
     },
     "app": {
       "domain": "any", "config": "any", "simulation": "any", "input": "any", "gameplay": "any", "replay": "any", "audio": "any",
-      "persistence": "any", "platform": "any", "presentation": "any", "ghost": "any", "game-reference": "any", "diagnostics": "any",
+      "persistence": "any", "platform": "any", "presentation": "any", "game-reference": "any", "diagnostics": "any",
       "agents": "any", "tearbench": "any", "detached-world": "any"
     },
     "detached-world": {
       "domain": "any", "config": "any", "simulation": "any", "input": "any", "gameplay": "any", "presentation": "any",
-      "ghost": "any", "app": "any"
+      "replay": "type", "app": "any"
     },
     "entrypoints": {
       "domain": "any", "config": "any", "input": "any", "audio": "any", "persistence": "any", "platform": "any", "presentation": "any",

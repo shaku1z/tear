@@ -15,8 +15,6 @@ import {
 import { declareSeedRace, readSeedRaceRun, seedRaceInitialBuildHash } from "../../src/gameplay/run/seed-race-contract";
 import { stableVerificationHash } from "../../src/domain/hash";
 import { legalSeedRaceUpgrade, type SeedRaceRun } from "../../src/gameplay/run/seed-locked-draft";
-import { createRewardRuntime } from "../../src/gameplay/run/reward-runtime";
-import { createSeedRaceDecision, createSeedRaceDecisionPlayback } from "../../src/ghost/seed-race-decisions";
 import { scenarioRunSeed } from "../../src/gameplay/run/run-start-choices";
 
 const spec = { policy: "seed-locked-common-offers.v1" as const, seed: 117, catalogHash: seedRaceCatalogHash() };
@@ -147,39 +145,11 @@ describe("Seed-Locked Race", () => {
     const captured = captureProductionReplayCheckpoint(source.replay, source.combat, source.waveReward, "race-draft");
     const restored = composition.create(JSON.parse(JSON.stringify(captured.snapshot)) as typeof captured.snapshot);
     expect(restored.waveReward.reward.snapshot()).toEqual(source.waveReward.reward.snapshot());
-    const tick = source.simulation.scheduler.tick;
-    const pickup = createSeedRaceDecision(
-      100,
-      tick,
-      "race-run",
-      run.seedRace.sharedHash,
-      requireRaceValue(source.waveReward.reward.snapshot()),
-      { kind: "draft", index: 0 },
-    );
     source.waveReward.reward.decide({ kind: "draft", index: 0 }, 100);
-    const reserve = createSeedRaceDecision(
-      110,
-      tick,
-      "race-run",
-      run.seedRace.sharedHash,
-      requireRaceValue(source.waveReward.reward.snapshot()),
-      { kind: "reserve", index: 0 },
-    );
     source.waveReward.reward.decide({ kind: "reserve", index: 0 }, 110);
-    const forward = createProductionGhostReplayComposition({
-      runSeed: scenarioRunSeed("race-portable"),
-      raceDecisions: [pickup, reserve],
-    }).create(captured.snapshot);
-    for (const host of [source, forward]) {
-      host.beforeReplayAdvance(tick + 1);
-      host.simulation.advanceOne([]);
-    }
-    expect(forward.semanticProjection()).toEqual(source.semanticProjection());
-    expect(forward.simulation.input.snapshot()).toEqual(source.simulation.input.snapshot());
-    expect(forward.waveReward.reward.snapshot()).toEqual(source.waveReward.reward.snapshot());
+    source.simulation.advanceOne([]);
     restored.waveReward.reward.selectDraft(1);
     restored.waveReward.reward.selectReserve(1);
-    restored.beforeReplayAdvance(tick + 1);
     restored.simulation.advanceOne([]);
     clear(source);
     clear(restored);
@@ -206,68 +176,6 @@ describe("Seed-Locked Race", () => {
       restored.replay.world.state.blade(),
     ]).toEqual(owners);
     expect(restored.replay.world.context.services.random.snapshot()).toEqual(rng);
-  });
-  it("records before mutation and consumes a decision once across a pre-choice or post-choice snapshot", () => {
-    const run = {
-      seedRace: { shared: { draft: spec } } as SeedRaceRun,
-      mode: "endless" as const,
-      wave: 1,
-      specialBlock: -1,
-      specialsOffered: 0,
-      reservedUpgrade: null,
-      mods: { draftRerolls: 1, tier: {}, owned: {}, reservePick: false },
-    };
-    const events: ReturnType<typeof createSeedRaceDecision>[] = [];
-    const make = (record = false) =>
-      createRewardRuntime({
-        run: () => run,
-        roll: roller,
-        ...(record
-          ? {
-              // The live replay tap's hook: it sees each decision before it applies, numbered in order.
-              observeDecision: (
-                decision: Parameters<typeof createSeedRaceDecision>[5],
-                before: Parameters<typeof createSeedRaceDecision>[4],
-              ) => {
-                expect(source.snapshot()).toBe(before);
-                expect(run.mods.owned).toEqual({});
-                events.push(createSeedRaceDecision(events.length + 1, 12, "run", "1111111111111111", before, decision));
-              },
-            }
-          : {}),
-        transitionPorts: {
-          applyUpgrade: () => undefined,
-          tierUp: () => undefined,
-          ghostLoadout: () => undefined,
-          ghostEvent: () => undefined,
-          consumeInput: () => undefined,
-          resetUi: () => undefined,
-          setScreen: () => undefined,
-          startNextWave: () => undefined,
-          requestPointer: () => undefined,
-        },
-      });
-    const source = make(true);
-    source.openDraft();
-    const before = source.snapshot();
-    source.reroll();
-    // A second decision, so a replay that made a different first decision meets a frontier it cannot match.
-    source.selectDraft(0);
-    const after = source.snapshot(),
-      target = make();
-    target.restore(before);
-    const play = createSeedRaceDecisionPlayback(events, 12, target);
-    play(13);
-    play(14);
-    expect(target.snapshot()).toEqual(after);
-    target.restore(after);
-    createSeedRaceDecisionPlayback(events, 12, target)(13);
-    expect(target.snapshot()).toEqual(after);
-    target.restore(before);
-    target.selectDraft(0);
-    expect(() => {
-      createSeedRaceDecisionPlayback(events, 12, target)(13);
-    }).toThrow(/frontier/iu);
   });
   it("preserves absence and refuses unknown ranks, weapons, bosses and accessor declarations", () => {
     expect(readSeedRaceRun(undefined)).toBeUndefined();

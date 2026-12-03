@@ -1,5 +1,5 @@
 import { lazyModuleReady } from "../../domain/lazy-module";
-import { replayEngine } from "../../ghost/replay-engine";
+import { replayEngine } from "../../replay/replay-engine";
 import type { GameRuntimeDependencies } from "../shell/game-runtime-dependencies";
 import type { createLiveScreenRenderers } from "../../presentation/screens/live-screen-renderers";
 import type { BrowserGamepad } from "../../input/browser-input-contracts";

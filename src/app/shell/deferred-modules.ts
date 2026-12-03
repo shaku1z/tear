@@ -1,7 +1,7 @@
 // Code that is fetched after startup instead of with it (the shared loader is src/domain/lazy-module.ts).
 // To defer another module: declare a `lazySlot` beside the code that uses it, then add one row here.
 // The build check (`pnpm check:bundle-budget`) fails when a row's module ends up in a startup chunk.
-import { replayEngine } from "../../ghost/replay-engine";
+import { replayEngine } from "../../replay/replay-engine";
 import { liveReplayRecorder } from "../replay/live-replay-recorder-slot";
 import { startIdleTask } from "../../platform/idle-task";
 import type { LazyModuleSlot } from "../../domain/lazy-module";

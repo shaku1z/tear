@@ -1,4 +1,4 @@
-import { preflightGhostRecordedCanonicalSnapshot } from "../../src/ghost/capsule-replay-envelope";
+import { restoreSnapshotTransactionally } from "../../src/gameplay/snapshot/state-codec";
 import { declareSeedRace, seedRaceInitialBuildHash } from "../../src/gameplay/run/seed-race-contract";
 import { seedRaceCatalogHash } from "../../src/gameplay/run/seed-locked-draft";
 import { describe, expect, it, vi } from "vitest";
@@ -220,6 +220,16 @@ function fixture(includeTutorial = false) {
   };
 }
 
+/** Decodes a snapshot into a throwaway world, so its hashes are checked without touching a live one. */
+function isolatedCodecRestore(snapshot: Parameters<typeof restoreSnapshotTransactionally>[0]) {
+  return restoreSnapshotTransactionally(
+    snapshot,
+    createDefaultStateCodecRegistry(),
+    { createEmpty: () => ({ components: new Map(), references: new Map(), entityIds: new Set() }), validate: () => [] },
+    { replace: () => undefined },
+  );
+}
+
 describe("live State Setup adapter ownership boundary", () => {
   it.each([0, 1, 3])("captures a real partial projectile trail with %i samples before JSON hashing", (samples) => {
     const host = fixture(),
@@ -232,11 +242,8 @@ describe("live State Setup adapter ownership boundary", () => {
     const points = Array.from({ length: count }, (_, index) => ({ ...projectile.trailPoint(index) }));
     const snapshot = host.capture(),
       portable = JSON.parse(JSON.stringify(snapshot)) as typeof snapshot;
-    expect(preflightGhostRecordedCanonicalSnapshot(snapshot)).toMatchObject({
-      ok: true,
-      exactHash: snapshot.hashes.exact,
-    });
-    expect(preflightGhostRecordedCanonicalSnapshot(portable)).toMatchObject({
+    expect(isolatedCodecRestore(snapshot)).toMatchObject({ ok: true, exactHash: snapshot.hashes.exact });
+    expect(isolatedCodecRestore(portable)).toMatchObject({
       ok: true,
       exactHash: snapshot.hashes.exact,
       semanticHash: snapshot.hashes.semantic,

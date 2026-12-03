@@ -20,12 +20,11 @@ Dependencies point inward. Code in `domain`, `simulation`, and gameplay rules mu
 ```text
 entrypoints    -> app, platform, presentation, audio, persistence, input, config, domain
 app            -> every layer except entrypoints (composition)
-detached-world -> app, ghost, presentation, gameplay, input, simulation, config, domain
+detached-world -> app, presentation, gameplay, input, simulation, config, domain; type-only: replay
 playtest       -> detached-world, tearbench, agents, gameplay, input, domain
-agents         -> tearbench, ghost, replay, presentation, gameplay, input, simulation, config, domain
-tearbench      -> ghost, replay, presentation, audio, persistence, platform, game-reference, diagnostics, gameplay, input, simulation, config, domain
-presentation   -> gameplay, audio, simulation, domain; type-only: input, replay, ghost
-ghost          -> replay, gameplay, persistence, input, simulation, domain; type-only: audio, platform
+agents         -> tearbench, replay, presentation, gameplay, input, simulation, config, domain
+tearbench      -> replay, presentation, audio, persistence, platform, game-reference, diagnostics, gameplay, input, simulation, config, domain
+presentation   -> gameplay, audio, simulation, domain; type-only: input, replay
 replay         -> gameplay, input, simulation, domain; type-only: config
 game-reference -> gameplay, simulation, domain
 platform       -> persistence, config, domain
@@ -35,7 +34,7 @@ input          -> simulation, domain
 simulation, config, persistence, diagnostics -> domain
 ```
 
-The edges that break this today (76: 51 value, 25 type-only, for example `gameplay -> tearbench`, `tearbench -> app`, `ghost -> tearbench`) are recorded file by file in `config/architecture-baseline.json`. The gate fails on any new one, on a type-only allowance that becomes a value import, and on an entry whose file no longer exists. The baseline also records file-level import cycles over static value imports (type-only imports are erased and dynamic imports are lazy): today one 16-file cycle (15 `ghost` files and `tearbench/production-replay-composition.ts`). A new cycle, or a recorded one that absorbs another file, fails. The gate summary also lists directory pairs that import each other with value edges (six today).
+The edges that break this today (8: 5 value, 3 type-only, for example `config -> gameplay` and `tearbench -> agents`) are recorded file by file in `config/architecture-baseline.json`. The gate fails on any new one, on a type-only allowance that becomes a value import, and on an entry whose file no longer exists. The baseline also records file-level import cycles over static value imports (type-only imports are erased and dynamic imports are lazy): none today. A new cycle, or a recorded one that absorbs another file, fails. The gate summary also lists directory pairs that import each other with value edges (two today: `agents <-> tearbench` and `app <-> detached-world`).
 
 ## Runtime ownership
 

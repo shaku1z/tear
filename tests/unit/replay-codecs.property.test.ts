@@ -7,11 +7,6 @@
  */
 import { describe, expect, it } from "vitest";
 
-import {
-  decodeGhostChunkPayload,
-  encodeGhostChunkPayload,
-  encodeGhostChunkPayloadCompressed,
-} from "../../src/ghost/capsule-codec";
 import { FINAL_FIVE_WEAPON_SCHEMA_VERSION, WEAPON_IDS } from "../../src/gameplay/weapon-selection";
 import { normalizeGameAction } from "../../src/input/game-action";
 import {
@@ -21,7 +16,7 @@ import {
   validateReplayEnvelope,
 } from "../../src/replay/envelope";
 import { anyAction, anyJson, anyStoredText, anyValue } from "./property-arbitraries";
-import { checkAsyncProperty, checkProperty, fc } from "./property-harness";
+import { checkProperty, fc } from "./property-harness";
 
 const text = (maxLength: number) =>
   fc.string({ unit: "binary", minLength: 1, maxLength }).filter((value) => value.trim() !== "");
@@ -103,21 +98,6 @@ describe("replay envelope", () => {
         if (!first.ok) return;
         expect(validateReplayEnvelope(first.replay)).toEqual(first);
         expect(parseReplayEnvelope(JSON.stringify(first.replay), first.replay.rulesetVersion)).toEqual(first);
-      }),
-    );
-  });
-});
-
-describe("Ghost chunk codec", () => {
-  it("decodes to the payload it encoded, with and without compression", async () => {
-    await checkAsyncProperty(
-      fc.asyncProperty(anyJson, fc.boolean(), async (payload, compressed) => {
-        const encoded = compressed
-          ? await encodeGhostChunkPayloadCompressed(payload)
-          : encodeGhostChunkPayload(payload);
-        const decoded = await decodeGhostChunkPayload(encoded.encoding, encoded.encoded);
-        // Compared as text: the payload travels as JSON, which writes -0 as 0.
-        expect(JSON.stringify(decoded)).toBe(JSON.stringify(payload));
       }),
     );
   });

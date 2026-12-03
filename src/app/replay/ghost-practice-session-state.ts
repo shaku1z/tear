@@ -1,4 +1,4 @@
-import type { GhostPracticeChild } from "../../ghost/replay-world";
+import type { ReplayPracticeChild } from "../../replay/practice-child";
 
 /**
  * Owns the short-lived disposition of a player-launched Ghost practice run.
@@ -6,13 +6,13 @@ import type { GhostPracticeChild } from "../../ghost/replay-world";
  * terminal policy can reliably reject profile, ranking, and recording writes.
  */
 export interface LiveGhostPracticeSessionState {
-  readonly active: () => GhostPracticeChild | null;
-  readonly activate: (child: GhostPracticeChild) => void;
+  readonly active: () => ReplayPracticeChild | null;
+  readonly activate: (child: ReplayPracticeChild) => void;
   readonly clear: () => void;
 }
 
 export function createLiveGhostPracticeSessionState(): LiveGhostPracticeSessionState {
-  let child: GhostPracticeChild | null = null;
+  let child: ReplayPracticeChild | null = null;
   return Object.freeze({
     active: () => child,
     activate: (value) => {

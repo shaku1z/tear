@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { GhostPracticeChild } from "../../src/ghost/replay-world";
+import type { ReplayPracticeChild } from "../../src/replay/practice-child";
 import { createLiveGhostPracticeSessionState } from "../../src/app/replay/ghost-practice-session-state";
 
 const captured = vi.hoisted(() => ({ restore: vi.fn() }));
@@ -13,14 +13,14 @@ vi.mock("../../src/gameplay/snapshot/live-restore", () => ({
 
 import { launchGhostPracticeChild } from "../../src/app/replay/ghost-practice-launch";
 
-function child(): GhostPracticeChild {
+function child(): ReplayPracticeChild {
   return Object.freeze({
     id: "source:practice:120:exact-practice",
     sourceGhostId: "source",
     sourceRootHash: "root",
     forkTick: 120,
     mode: "exact-practice",
-    snapshot: { tick: 120 } as GhostPracticeChild["snapshot"],
+    snapshot: { tick: 120 } as ReplayPracticeChild["snapshot"],
     inputLatchPolicy: "release-all",
     rankedEligible: false,
     leaderboardEligible: false,

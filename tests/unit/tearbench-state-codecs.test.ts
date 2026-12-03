@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { preflightGhostRecordedCanonicalSnapshot } from "../../src/ghost/capsule-replay-envelope";
 import { describe, expect, it, vi } from "vitest";
 import { createCosmeticEmissionRandom } from "../../src/domain/cosmetic-emission-random";
 import { createLiveStateCodec } from "../../src/gameplay/snapshot/state-codec";
@@ -343,25 +341,6 @@ describe("TearBench shared state codec registry", () => {
     expect(destination).toEqual(destinationBefore);
     if (!result.ok) expect(result.issues.some((issue) => issue.path === "$.ghostAssistance")).toBe(true);
   });
-
-  it.skipIf(!process.env.TEAR_ASSISTED_CAPSULE_PATH)(
-    "accepts optional retained native assisted keyframes without rewriting the input",
-    () => {
-      const path = process.env.TEAR_ASSISTED_CAPSULE_PATH;
-      if (!path) throw new Error("explicit optional input missing");
-      const before = readFileSync(path),
-        capsule = JSON.parse(before.toString("utf8").replace(/^\uFEFF/u, "")) as {
-          tracks: { keyframes: { value: TearSnapshotV1 }[] };
-        };
-      expect(capsule.tracks.keyframes.length).toBeGreaterThan(0);
-      for (const entry of capsule.tracks.keyframes)
-        expect(
-          preflightGhostRecordedCanonicalSnapshot(entry.value),
-          `keyframe ${String(entry.value.tick)}`,
-        ).toMatchObject({ ok: true, exactHash: entry.value.hashes.exact });
-      expect(readFileSync(path).equals(before)).toBe(true);
-    },
-  );
 
   it.each(["tear.world.v1", "tear.run.v1"] as const)(
     "versions %s without inventing historical time or callback order",

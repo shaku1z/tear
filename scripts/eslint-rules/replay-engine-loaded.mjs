@@ -1,10 +1,9 @@
 /**
- * `tear/replay-engine-loaded`: only the modules that work on a capsule call `replayEngine.loaded()`.
- * Each takes a capsule that `GhostCapsuleReader.read` produced, and that read waits for the engine,
- * so the synchronous call cannot run before the engine has loaded (src/ghost/replay-engine.ts).
- * Anywhere else the call could run first and throw, so other code awaits the engine instead.
+ * `tear/replay-engine-loaded`: release code never calls `replayEngine.loaded()`. The engine is fetched
+ * on first use (src/replay/replay-engine.ts), so a synchronous call could run before it has loaded and
+ * throw; release code awaits `replayEngine.ensure()` instead.
  *
- * Two TearBench modules are the exception: the tutorial gold generator and the live-detached parity
+ * Two TearBench modules may call it: the tutorial gold generator and the live-detached parity
  * matrix. They run only under vitest (the build's tutorial gold check and unit tests), where the slot is
  * the eager engine (tests/support/replay-engine-eager.ts), and no release code may import them: both are
  * in the `release.developer-only` role (config/architecture-roles.json), so the architecture gate fails
@@ -13,9 +12,7 @@
  * The rule catches `replayEngine.loaded`, `replayEngine["loaded"]` and `const { loaded } = replayEngine`.
  */
 export const REPLAY_ENGINE_USERS = Object.freeze([
-  "/src/ghost/production-replay-session.ts",
-  "/src/ghost/production-replay-verification.ts",
-  "/src/ghost/replay-engine.ts",
+  "/src/replay/replay-engine.ts",
   "/src/tearbench/live-detached-parity-matrix.ts",
   "/src/tearbench/tutorial-gold-generation.ts",
 ]);
@@ -32,7 +29,7 @@ export const replayEngineLoaded = {
     schema: [],
     messages: {
       onlyCapsuleModules:
-        "replayEngine.loaded() belongs to the modules that work on a read capsule; await replayEngine.ensure() here, or take a capsule from GhostCapsuleReader.read.",
+        "replayEngine.loaded() can run before the engine has loaded; await replayEngine.ensure() here instead.",
     },
   },
   create(context) {

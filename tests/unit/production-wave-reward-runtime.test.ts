@@ -5,8 +5,7 @@ import {
   createProductionGhostReplayComposition,
   captureProductionReplayCheckpoint,
 } from "../../src/app/world/detached/replay-composition";
-import { createLiveGhostCausalEvent } from "../../src/ghost/live-causal-events";
-import { GhostTimeline, validateGhostEventPayload } from "../../src/ghost/truth-kernel";
+import { createGameplayCausalEvent } from "../../src/tearbench/gameplay-causal-events";
 import type { TearCausalEventV1 } from "../../src/tearbench/contracts";
 import { describe, expect, it } from "vitest";
 
@@ -99,7 +98,9 @@ describe("production wave and reward runtime", () => {
     });
     const bus = new TearGameplayEventBus(),
       events: TearCausalEventV1[] = [];
-    bus.subscribe((event) => events.push(createLiveGhostCausalEvent(event, events.length + 1)));
+    bus.subscribe((event) =>
+      events.push(createGameplayCausalEvent(event, events.length + 1, `live-${String(events.length + 1)}`, "engine")),
+    );
     const runtime = createProductionWaveRewardRuntime(replay, { gameplayEvents: bus });
     startDetachedTestRun(replay, runtime);
     const selected: string[] = [];
@@ -115,8 +116,6 @@ describe("production wave and reward runtime", () => {
       runtime.reward.selectDraft(0);
       expect(run.mods.owned[choice.id]).toBeGreaterThan(0);
     }
-    expect(events.flatMap((event) => validateGhostEventPayload(event))).toEqual([]);
-    expect(() => new GhostTimeline(events)).not.toThrow();
     expect(events.filter((event) => event.type === "draft.selected").map((event) => event.payload.choiceId)).toEqual(
       selected,
     );

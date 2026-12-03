@@ -1,10 +1,5 @@
-import { issueGhostRecordedOpeningPermit } from "../../src/ghost/replay-admission";
-import { readFileSync, writeFileSync } from "node:fs";
-import { createHash } from "node:crypto";
 import { hydrateRewardCodecPayload } from "../../src/app/world/detached/reward-hydrator";
 import type { TearCodecValue } from "../../src/gameplay/snapshot/state-codec";
-import type { GhostReadCapsule } from "../../src/ghost/capsule-reader";
-import { verifyGhostCapsuleProductionReplay } from "../../src/ghost/production-replay-verification";
 import { describe, expect, it } from "vitest";
 import {
   createProductionGhostReplayComposition,
@@ -72,48 +67,6 @@ describe("runtime recovery reward checkpoints", () => {
       hydrateRewardCodecPayload(UPGRADES, payload, { beatThisRun: { ...run.beatThisRun, codeHash: "invalid" } }),
     ).toThrow(/Beat/);
   });
-  it.skipIf(!process.env.TEAR_BEAT_REWARD_INPUT)(
-    "admits the retained native Beat payload without changing its original bytes (optional local diagnostic)",
-    () => {
-      const path = process.env.TEAR_BEAT_REWARD_INPUT;
-      if (!path) throw new Error("Missing explicit native input");
-      const bytes = readFileSync(path),
-        sha256 = createHash("sha256").update(bytes).digest("hex"),
-        capsule = JSON.parse(bytes.toString("utf8")) as GhostReadCapsule;
-      const snapshot = capsule.tracks.keyframes[0]?.value as Parameters<
-        ReturnType<typeof createProductionGhostReplayComposition>["create"]
-      >[0];
-      if (!snapshot) throw new Error("Missing native snapshot");
-      const sourceRun = snapshot.state["tear.run.v1"] as Record<string, TearCodecValue>;
-      const sourceReward = snapshot.state["tear.reward.v1"] as Record<string, TearCodecValue>;
-      const openingPermit = issueGhostRecordedOpeningPermit(capsule);
-      if (!openingPermit) throw new Error("Native opening permit unavailable");
-      const restored = createProductionGhostReplayComposition({
-        runSeed: scenarioRunSeed(snapshot.seed),
-        openingPermit,
-      }).create(snapshot);
-      expect(restored.waveReward.reward.snapshot()?.decisionSequence).toBe(
-        (sourceReward.selection as Record<string, TearCodecValue>).decisionSequence,
-      );
-      expect(restored.replay.world.state.run()?.beatThisRun).toEqual(sourceRun.beatThisRun);
-      if (process.env.TEAR_BEAT_REWARD_REPORT) {
-        const verification = verifyGhostCapsuleProductionReplay(capsule);
-        writeFileSync(
-          process.env.TEAR_BEAT_REWARD_REPORT,
-          JSON.stringify({
-            classification:
-              "Original decoded native capsule, current-source diagnostic; no injected build overrides or archive mutation",
-            inputSha256: sha256,
-            bytes: bytes.length,
-            verification,
-          }),
-        );
-        expect(verification.status).toBe("verified");
-      }
-      expect(createHash("sha256").update(readFileSync(path)).digest("hex")).toBe(sha256);
-    },
-  );
-
   it("preserves interleaved acquisition and tier callback order without repeating numeric effects", () => {
     const composition = createProductionGhostReplayComposition({
       runSeed: scenarioRunSeed("interleaved-tier-hooks"),

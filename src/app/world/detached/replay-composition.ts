@@ -1,10 +1,8 @@
 import type { ProductionReplayBootstrap } from "../../../gameplay/snapshot/snapshot-contract";
 import { validateSeedRaceState } from "../../../gameplay/run/seed-race-contract";
-import { createSeedRaceDecisionPlayback, type SeedRaceDecision } from "../../../ghost/seed-race-decisions";
 import { FinaleController } from "../../../gameplay/campaign/finale-controller";
 import type { ProductionCombatPhaseOptions } from "./combat-phases";
-import type { GhostForkOriginV1 } from "../../../ghost/fork-origin";
-import type { GhostReplayRenderView } from "../../../ghost/replay-world";
+import type { ReplayRenderView } from "../../../replay/render-view";
 import type { ProductionReplayWorldOptions } from "./world-factory";
 import { definedFields } from "../../../domain/records";
 import { applyWeapon } from "../../../gameplay/weapons";
@@ -70,12 +68,7 @@ import {
 } from "../../../gameplay/snapshot/state-codec";
 import { rebaseEnvironmentSnapshot } from "../../../gameplay/snapshot/environment-codec";
 import { validateAuthoredEnvironmentCodecPayload as validateEnvironmentCodecPayload } from "../../../gameplay/snapshot/authored-environment-validation";
-import { readGhostRecordedOpeningPermit, type GhostRecordedOpeningPermit } from "../../../ghost/replay-admission";
 import { createDetachedFrameClock, type DetachedFrameDebt } from "./frame-clock";
-import {
-  createGhostApplicationClockPlayback,
-  type GhostApplicationClockSchedule,
-} from "../../../ghost/application-frame-events";
 
 const productionChapterBindings = new WeakMap<ProductionReplayWorld, StagedCampaignChapterBinding>();
 const productionFocus = new WeakMap<ProductionReplayWorld, number>();
@@ -100,7 +93,7 @@ export interface ProductionGhostReplayCompositionOptions {
   readonly observeStyle?: ProductionCombatPhaseOptions["observeStyle"];
   readonly observeTerminal?: (outcome: "defeat" | "victory") => void;
   readonly presentation?: ProductionReplayWorldOptions["presentation"];
-  readonly renderView?: (world: ProductionReplayWorld, tick: number, screen: string) => GhostReplayRenderView;
+  readonly renderView?: (world: ProductionReplayWorld, tick: number, screen: string) => ReplayRenderView;
   /** A fresh run's seed; a snapshot carries its own. */
   readonly runSeed: number;
   readonly mode?: string;
@@ -114,7 +107,6 @@ export interface ProductionGhostReplayCompositionOptions {
   readonly opening?: ProductionRunOpening;
   /** Optional immutable identity supplied by the build/composition boundary. */
   readonly buildIdentity?: Omit<TearBuildIdentityV1, "configHash">;
-  readonly forkOrigin?: GhostForkOriginV1;
   readonly inputSnapshots?: ReadonlyMap<number, AuthoritativeInputSnapshot>;
   /** Optional portable fact sink for a host that compares source replay output. */
   readonly gameplayEvents?: TearGameplayEventPort;
@@ -122,10 +114,6 @@ export interface ProductionGhostReplayCompositionOptions {
   readonly recordWaveIntent?: (entry: ProductionWaveRewardIntent) => void;
   /** Optional portable terminal endpoint; device/persistence behavior stays outside this composition. */
   readonly endRun?: () => void;
-  readonly openingPermit?: GhostRecordedOpeningPermit;
-  readonly raceDecisions?: readonly SeedRaceDecision[];
-  readonly applicationClock?: GhostApplicationClockSchedule;
-  readonly requireRecordedApplicationFrames?: boolean;
   readonly looks?: ProductionReplayWorldOptions["looks"];
 }
 
@@ -457,12 +445,7 @@ export function captureProductionReplayCheckpoint(
 }
 
 /** Applies a saved State Setup world transactionally to a newly composed production replay world. */
-export function restoreProductionReplaySnapshot(
-  replay: ProductionReplayWorld,
-  snapshot: TearSnapshotV1,
-  openingPermit?: GhostRecordedOpeningPermit,
-) {
-  const opening = openingPermit === undefined ? undefined : readGhostRecordedOpeningPermit(openingPermit, snapshot);
+export function restoreProductionReplaySnapshot(replay: ProductionReplayWorld, snapshot: TearSnapshotV1) {
   let decoded: TearCodecWorld | undefined;
   const decodedResult = restoreSnapshotTransactionally(
     snapshot,
@@ -563,28 +546,8 @@ export function restoreProductionReplaySnapshot(
     preparedRuntime.cinema.active &&
     preparedRuntime.cinema.beatId === "enter" &&
     preparedRuntime.cinema.elapsedSeconds === 0;
-  const admittedOpening =
-    opening !== undefined &&
-    snapshot.tick === 0 &&
-    staged.run.runTime === 0 &&
-    noPendingReward &&
-    preparedRuntime.lifecycle.reward === null &&
-    preparedRuntime.lifecycle.outcome === null &&
-    restoredBossIntro === null &&
-    (openingCampaign ||
-      ((staged.run.mode === "endless" ||
-        (staged.run.mode === "gauntlet" && staged.run.seedRace !== undefined) ||
-        (staged.run.mode === "bossonly" && opening.kind === "explicit" && preparedRuntime.lifecycle.bossWave)) &&
-        preparedRuntime.chapter === null &&
-        preparedRuntime.lifecycle.phase === "wave-active" &&
-        preparedRuntime.lifecycle.wave === staged.run.wave &&
-        !preparedRuntime.lifecycle.activationDeferred &&
-        !preparedRuntime.cinema.active));
-  if (opening !== undefined && !admittedOpening)
-    throw new RangeError("recorded opening runtime is incoherent or unsupported");
   if (
     !["playing", "paused", "draft", "reserve", "tierup"].includes(staged.screen) &&
-    !admittedOpening &&
     !(openingCampaign && staged.screen === "menu")
   ) {
     throw new RangeError(`production replay UI screen is invalid: ${staged.screen}`);
@@ -694,7 +657,6 @@ export function createProductionGhostReplayComposition(options: ProductionGhostR
   return Object.freeze({
     create(snapshot: TearSnapshotV1 | undefined) {
       let waveReward: ProductionWaveRewardRuntime | null = null;
-      let clockPlayback: ReturnType<typeof createGhostApplicationClockPlayback> | undefined;
       const replay = createProductionReplayWorld({
         ...definedFields(options, [
           "presentation",
@@ -743,27 +705,7 @@ export function createProductionGhostReplayComposition(options: ProductionGhostR
           }),
         rng: replay.world.context.services.random.snapshot(),
       } satisfies ProductionReplayBootstrap);
-      if (
-        options.forkOrigin !== undefined &&
-        (snapshot === undefined ||
-          snapshot.tick < options.forkOrigin.checkpoint.tick ||
-          (snapshot.tick === options.forkOrigin.checkpoint.tick &&
-            snapshot.hashes.exact !== options.forkOrigin.childAnchor.exactHash))
-      )
-        throw new TypeError("Replay snapshot is outside admitted fork origin.");
-      const openingPermit = snapshot?.tick === 0 ? options.openingPermit : undefined;
-      const opening =
-        openingPermit === undefined || snapshot === undefined
-          ? undefined
-          : readGhostRecordedOpeningPermit(openingPermit, snapshot);
-      if (
-        opening !== undefined &&
-        options.inputSnapshots?.get(0) !== undefined &&
-        stableVerificationHash(options.inputSnapshots.get(0)) !== stableVerificationHash(opening.input)
-      )
-        throw new TypeError("opening held input does not match its capsule receipt");
-      const staged =
-        snapshot === undefined ? undefined : restoreProductionReplaySnapshot(replay, snapshot, openingPermit);
+      const staged = snapshot === undefined ? undefined : restoreProductionReplaySnapshot(replay, snapshot);
 
       let outcome: ProductionRunOutcomeRuntime | null = null;
       const core = createProductionCombatSimulation<CanonicalGameplayState>(replay, {
@@ -789,13 +731,7 @@ export function createProductionGhostReplayComposition(options: ProductionGhostR
         ...(options.recordWaveIntent === undefined ? {} : { recordIntent: options.recordWaveIntent }),
         currentTick: () => core.simulationRuntime.scheduler.tick,
         actorId: (enemy) => core.combatEntityRuntime.id(enemy, "enemy"),
-        bossIntroDelay: (enemy, duration) => {
-          if (clockPlayback !== undefined)
-            return clockPlayback.installedDelay(core.combatEntityRuntime.id(enemy, "enemy"), duration);
-          if (options.requireRecordedApplicationFrames === true)
-            throw new TypeError("historical intro installation has unknown application-clock provenance");
-          return 0;
-        },
+        bossIntroDelay: () => 0,
         startAdventureFinale: replay.finale.runtime.start,
         winRun: () => {
           outcome.controller.victory(false);
@@ -828,50 +764,9 @@ export function createProductionGhostReplayComposition(options: ProductionGhostR
       }
       core.simulationRuntime.reset(snapshot?.tick ?? 0);
       if (snapshot !== undefined) {
-        const input = opening?.input ?? options.inputSnapshots?.get(snapshot.tick);
+        const input = options.inputSnapshots?.get(snapshot.tick);
         if (input !== undefined) core.simulationRuntime.input.restore(input);
       }
-      const replayDecisions = createSeedRaceDecisionPlayback(
-        options.raceDecisions ?? [],
-        snapshot?.tick ?? 0,
-        waveReward.reward,
-      );
-      let openingStatus: "pending" | "publishing" | "completed" | "failed" = "pending";
-      const completeRecordedOpening = () => {
-        if (openingStatus === "completed") return;
-        if (openingStatus !== "pending") {
-          openingStatus = "failed";
-          throw new Error("recorded opening completion failed or is reentrant");
-        }
-        if (opening === undefined) {
-          if (staged !== undefined && !["playing", "paused", "draft", "reserve", "tierup"].includes(staged.screen))
-            throw new TypeError("recorded opening requires a capsule linkage permit before advancement");
-          return;
-        }
-        const payload = opening.started.payload;
-        openingStatus = "publishing";
-        try {
-          options.gameplayEvents?.publish({
-            kind: "run",
-            tick: 0,
-            transition: "started",
-            runId: String(payload.runId),
-            mode: String(payload.mode),
-            difficulty: String(payload.difficulty),
-            weaponId: String(payload.weapon),
-            wave: Number(payload.wave),
-            score: Number(payload.score),
-            runTimeSeconds: Number(payload.runTimeSeconds),
-          });
-          if ((openingStatus as string) !== "publishing")
-            throw new Error("recorded opening completion was invalidated during publication");
-          waveReward.restoreScreen("playing");
-          openingStatus = "completed";
-        } catch (error) {
-          openingStatus = "failed";
-          throw error;
-        }
-      };
       const frameClock = createDetachedFrameClock({
         transient: replay.world.context.transient,
         debt: frameDebtOf(replay),
@@ -896,12 +791,6 @@ export function createProductionGhostReplayComposition(options: ProductionGhostR
         outcome,
         waveReward,
         routeAction: waveReward.routeAction,
-        beforeReplayAdvance: (tick: number) => {
-          replayDecisions(tick);
-          if (clockPlayback !== undefined) clockPlayback.beforeTick(tick);
-          else if (options.requireRecordedApplicationFrames === true && replay.world.state.bossIntro() !== null)
-            throw new TypeError("historical active intro has unknown application-clock provenance");
-        },
         advanceApplicationFrame: (deltaSeconds: number, confirm: ProductionApplicationFrameConfirm = {}) => {
           // RuntimeFrameDriver caps canonical application-frame deltas at 0.1s.
           // This detached API rejects outside that domain instead of silently truncating caller time.
@@ -927,10 +816,6 @@ export function createProductionGhostReplayComposition(options: ProductionGhostR
           frameClock.frame(deltaSeconds);
         },
         playFramesBeforeTick: frameClock.beforeTick,
-        completeRecordedOpening,
-        invalidateRecordedOpening: () => {
-          openingStatus = "failed";
-        },
         semanticProjection: () =>
           core.simulationRuntime.lastResult?.state ??
           projectProductionReplayCanonicalState(
@@ -939,17 +824,6 @@ export function createProductionGhostReplayComposition(options: ProductionGhostR
             core.simulationRuntime.input,
           ),
       });
-      if (options.applicationClock !== undefined) {
-        const cursor = options.applicationClock.receipts.get(snapshot?.tick ?? 0)?.cursor;
-        if (cursor === undefined) throw new TypeError("recorded origin lacks its application-frame cursor");
-        clockPlayback = createGhostApplicationClockPlayback(options.applicationClock, cursor, {
-          tick: () => core.simulationRuntime.scheduler.tick,
-          introActive: () => replay.world.state.bossIntro() !== null,
-          advance: (seconds, confirm) => {
-            session.advanceApplicationFrame(seconds, confirm);
-          },
-        });
-      }
       return session;
     },
   });

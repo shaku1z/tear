@@ -123,7 +123,6 @@ export function applicationChunk(id, meta) {
     [
       "presentation",
       "audio",
-      "ghost",
       "tearbench",
       "agents",
       "input",
