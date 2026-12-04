@@ -289,7 +289,11 @@ export function createProductionReplayWorld(options: ProductionReplayWorldOption
   // Match the live run-start host: source replay/headless natural openings
   // begin at the centered, ground-relative player coordinate, not a detached
   // harness convenience position.
-  const players = { createPlayer: world.entities.createPlayer, createBlade: world.entities.createBlade, applyWeapon };
+  const players = {
+    createPlayer: (x: number, y: number, index: number) => world.entities.createPlayer(x, y, index),
+    createBlade: (index: number) => world.entities.createBlade(index),
+    applyWeapon,
+  };
   const first = { x: config.view.w * 0.5, y: config.world.groundY - 60 };
   const startPlayer = (index: number, weaponId: string) => {
     const started = startRunPlayer(players, index, first, difficultyPlan, weaponId);
@@ -310,7 +314,7 @@ export function createProductionReplayWorld(options: ProductionReplayWorldOption
   );
   const input = createLiveAuthoritativeInputAdapter({
     players: () => world.state.players(),
-    blades: () => world.state.blades() as never,
+    blades: () => world.state.blades(),
     player: () => world.state.player() as never,
   });
   const stage = new StageRuntimeState<ReturnType<typeof stageAt>, unknown[]>(stageAt, (index) =>

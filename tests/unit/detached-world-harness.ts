@@ -250,7 +250,7 @@ export function createDetachedWorld(options: DetachedWorldOptions) {
   );
   const input = createLiveAuthoritativeInputAdapter({
     players: () => world.state.players(),
-    blades: () => world.state.blades() as never,
+    blades: () => world.state.blades(),
     player: () => world.state.player() as never,
   });
   // Platforms are mutable world state: a boss encounter swaps in its arena,

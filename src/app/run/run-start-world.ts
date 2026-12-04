@@ -129,8 +129,8 @@ export function createRunStartWorldPort(context: RunStartWorldContext): RunStart
       const plan = planRunStart(start.difficulty, difficulties, REMOTE);
       startingPlan = plan;
       const players = {
-        createPlayer: world.entities.createPlayer,
-        createBlade: world.entities.createBlade,
+        createPlayer: (x: number, y: number, index: number) => world.entities.createPlayer(x, y, index),
+        createBlade: (index: number) => world.entities.createBlade(index),
         applyWeapon: context.dependencies.applyWeapon,
       };
       const first = { x: context.width * 0.5, y: CONFIG.world.groundY - 60 };

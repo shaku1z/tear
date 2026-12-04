@@ -151,7 +151,7 @@ export function captureProductionReplayCanonicalState(
     state.enemies().map(projectLiveCanonicalEnemy),
     replay.world.context.environment.snapshot(),
     replay.tutorial.captureSession(),
-    canonicalOtherPlayers(state.players() as never, state.blades() as never, inputs),
+    canonicalOtherPlayers(state.players(), state.blades(), inputs),
   );
 }
 
@@ -685,7 +685,7 @@ export function createProductionReplayComposition(options: ProductionReplayCompo
         },
       });
       const choices = scenarioRunStartChoices({
-        ...definedFields(options, ["mode", "weaponId", "difficulty", "firstBoss", "saved"]),
+        ...definedFields(options, ["mode", "weaponId", "otherPlayers", "difficulty", "firstBoss", "saved"]),
         runSeed: options.runSeed,
       });
       const unbindChapter = () => {
