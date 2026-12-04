@@ -545,7 +545,7 @@ describe("live Race state ownership", () => {
   it("restores the declaration, owned build, next common offer and RNG, with exact late-failure rollback", () => {
     const f = fixture(),
       run = requireRaceValue(f.state.run());
-    Object.assign(run.mods, { expandedDraft: true, reservePick: true, draftRerolls: 2 });
+    Object.assign(requireRaceValue(f.state.player()).mods, { expandedDraft: true, reservePick: true, draftRerolls: 2 });
     const initial = f.capture();
     run.seedRace = declareSeedRace({
       format: "tear-seed-race",
@@ -577,7 +577,7 @@ describe("live Race state ownership", () => {
       tuning: requireRaceValue(f.state.player()).tuning,
       player: requireRaceValue(f.state.player()),
       blade: requireRaceValue(f.state.blade()),
-      mods: requireRaceValue(f.state.run()).mods,
+      mods: requireRaceValue(f.state.player()).mods,
     });
     const restoredRace = f.restore(saved);
     expect(restoredRace.ok, JSON.stringify(restoredRace)).toBe(true);

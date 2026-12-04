@@ -36,7 +36,6 @@ export interface PlaygroundPresentationRun {
   diff: string;
   pgArena?: number;
   pg: Readonly<{ hpMultiplier?: number; count?: number; god?: boolean; freeze?: boolean; slow?: boolean }>;
-  mods: Readonly<{ owned: Readonly<Record<string, number>>; tier: Readonly<Record<string, number>> }>;
 }
 export interface PlaygroundPresentationUpgrade {
   readonly id: string;
@@ -80,6 +79,11 @@ function menuTabs(selected: string): PlaygroundScreenModel["tabs"] {
 
 export interface LivePlaygroundPresentationOptions {
   readonly run: () => PlaygroundPresentationRun;
+  /** The player's own upgrades, which the abilities list shows. */
+  readonly playerMods: () => Readonly<{
+    owned: Readonly<Record<string, number>>;
+    tier: Readonly<Record<string, number>>;
+  }>;
   readonly inputDevice: () => PlaygroundPromptDevice;
   /** Pad glyphs for the device-worded help line (the player's controller style). */
   readonly padLabel?: PadBindingLabel;
@@ -231,7 +235,7 @@ export function createLivePlaygroundPresentation(options: LivePlaygroundPresenta
       const maxScroll = Math.max(0, Math.ceil(upgrades.length / 2) * 92 - (options.viewportHeight - 350));
       const scroll = Math.min(maxScroll, Math.max(0, options.scroll()));
       options.setScroll(scroll);
-      const run = options.run(),
+      const mods = options.playerMods(),
         colors = options.abilityColors();
       options.renderLab({
         id: "pglab",
@@ -252,8 +256,8 @@ export function createLivePlaygroundPresentation(options: LivePlaygroundPresenta
           {
             label: "ABILITIES",
             choices: upgrades.map((upgrade) => {
-              const owned = run.mods.owned[upgrade.id] ?? 0,
-                tier = run.mods.tier[upgrade.id] ?? 0,
+              const owned = mods.owned[upgrade.id] ?? 0,
+                tier = mods.tier[upgrade.id] ?? 0,
                 maxTier = upgrade.tiers ? upgrade.tiers.length + 1 : 1;
               let glyph = "TAKE",
                 enabled = true;

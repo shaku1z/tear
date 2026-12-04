@@ -9,12 +9,13 @@ describe("live reward runtime", () => {
       specialBlock: -1,
       specialsOffered: 0,
       reservedUpgrade: null,
-      mods: { draftRerolls: 1, tier: {}, expandedDraft: false, reservePick: false, owned: {} },
     };
+    const mods = { draftRerolls: 1, tier: {}, expandedDraft: false, reservePick: false, owned: {} };
     const setScreen = vi.fn();
     const applyUpgrade = vi.fn();
     const runtime = createRewardRuntime({
       run: () => run,
+      playerMods: () => mods,
       roll: () => [{ id: "power" }, { id: "dash" }, { id: "storm", tiers: [{}] }],
       transitionPorts: {
         applyUpgrade,
@@ -49,11 +50,12 @@ describe("live reward runtime", () => {
       specialBlock: -1,
       specialsOffered: 0,
       reservedUpgrade: null,
-      mods: { draftRerolls: 0, tier: {}, owned: {} },
     };
+    const mods = { draftRerolls: 0, tier: {}, owned: {} };
     const consumeInput = vi.fn();
     const runtime = createRewardRuntime({
       run: () => run,
+      playerMods: () => mods,
       roll: () => [],
       transitionPorts: {
         applyUpgrade: vi.fn(),

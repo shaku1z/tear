@@ -409,11 +409,13 @@ describe("production tutorial reconstructed-byte continuation", () => {
         ),
       ).toBe(false);
       const before = restored.replay.tutorial.captureSession(),
-        run = restored.replay.world.state.run();
-      if (!run) throw new Error("Boss world missing");
+        run = restored.replay.world.state.run(),
+        player = restored.replay.world.state.player();
+      if (!run || !player) throw new Error("Boss world missing");
       expect(() => {
         restored.replay.tutorial.validateSession(before, "hammer", restored.replay.world.state.enemies(), {
           run: { ...run, weaponId: "hammer" },
+          player,
           actors: restored.replay.world.state.enemies(),
           cinematicActive: false,
         });
@@ -993,8 +995,8 @@ describe("production tutorial reconstructed-byte continuation", () => {
       mode: "playground",
       difficulty: "normal",
       wave: 1,
-      mods: { owned: {}, tier: {} },
     });
+    expect(practice.snapshot.state["tear.player.v1"]).toMatchObject({ mods: { owned: {}, tier: {} } });
     expect(practice.snapshot.state["tear.ui.v1"]).toMatchObject({ screen: "paused" });
     expect((practice.snapshot.state["tear.world.v1"] as Record<string, unknown>).runtime).toMatchObject({
       tutorialSession: {

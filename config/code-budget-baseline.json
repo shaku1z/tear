@@ -9,13 +9,13 @@
       "maxLineLength": 171
     },
     "src/app/engineering/debug-harness.ts": {
-      "chars": 28351
+      "chars": 28104
     },
     "src/app/world/detached/combat-phases.ts": {
-      "chars": 29357
+      "chars": 29344
     },
     "src/app/world/detached/replay-composition.ts": {
-      "chars": 28975
+      "chars": 28940
     },
     "src/audio/stems/validate.ts": {
       "largestFunctionStatements": 83

@@ -165,7 +165,6 @@ export interface GameRuntimeDependencies {
   readonly drawBossTransformationWorld: EnemyTypes["drawBossTransformationWorld"];
   readonly len: typeof Geometry.len;
   readonly lerp: typeof Geometry.lerp;
-  readonly newMods: typeof Upgrades.newMods;
   readonly nextTierDesc: typeof Upgrades.nextTierDesc;
   readonly rollAffixes: typeof Affixes.rollAffixes;
   readonly rollUpgrades: typeof Upgrades.rollUpgrades;

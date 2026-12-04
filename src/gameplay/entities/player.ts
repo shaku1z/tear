@@ -1,6 +1,7 @@
 // ------- player: run, jump, dash -------
 import type { CONFIG as GAME_CONFIG } from "../../config/game-config";
 import type { PlayerTuning } from "../../config/player-tuning";
+import { newMods, type UpgradeMods } from "../upgrades";
 import type { VoidLane, VoidPlatform } from "../voidgen-contracts";
 
 type GameConfig = typeof GAME_CONFIG;
@@ -144,9 +145,12 @@ function createPlayer(dependencies: PlayerDependencies) {
     tookHit = false;
     /** This player's own tuning (`CONFIG.players`), which their weapon and upgrades change. */
     readonly tuning: PlayerTuning;
+    /** This player's own upgrades: what they own, at which tier, and the hooks those upgrades bind. */
+    mods: UpgradeMods;
 
     constructor(x: number, y: number, tuning: PlayerTuning) {
       this.tuning = tuning;
+      this.mods = newMods();
       this.x = x;
       this.y = y;
       this.vx = 0;

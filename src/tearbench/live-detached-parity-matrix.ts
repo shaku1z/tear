@@ -73,7 +73,8 @@ function fallbackSegments(trace: LiveDetachedParityTrace): readonly LiveDetached
 }
 
 function routeProjection(result: ReturnType<ReturnType<ReplayEngine["createProductionReplayComposition"]>["create"]>) {
-  const run = result.replay.world.state.run() as never as { wave: number; mods: { owned: Record<string, number> } };
+  const run = result.replay.world.state.run() as never as { wave: number },
+    player = result.replay.world.state.player() as never as { mods: { owned: Record<string, number> } };
   const selection = result.waveReward.reward.snapshot();
   return Object.freeze({
     tick: result.simulation.scheduler.tick,
@@ -89,7 +90,7 @@ function routeProjection(result: ReturnType<ReturnType<ReplayEngine["createProdu
             reserveChoiceIds: selection.reserveChoices.map((choice) => choice.id),
           }),
     focusableIds: result.waveReward.screen() === "draft" ? (selection?.choices.map((choice) => choice.id) ?? []) : [],
-    owned: Object.freeze({ ...run.mods.owned }),
+    owned: Object.freeze({ ...player.mods.owned }),
   });
 }
 

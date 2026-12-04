@@ -86,7 +86,8 @@ export function createProductionCombatPhases(
     outward.push(name);
   };
   const player = () => world.state.player() as never;
-  const ownTuning = () => requireWorldPlayer(world.state).tuning;
+  const own = () => requireWorldPlayer(world.state);
+  const ownTuning = () => own().tuning;
   const blade = () => world.state.blade() as never;
   const { presentAttack } = replay;
   const bossArena = createBossArenaRuntimeBridge<ArenaActor>({
@@ -406,6 +407,7 @@ export function createProductionCombatPhases(
   };
   const gameplay = createLiveCollisionGameplayBindings<NativeEnemy, LiveWeaponEvent<LiveWeaponEnemy>>({
     run: requireRun,
+    playerMods: () => own().mods,
     blade: () => {
       const active = world.state.blade();
       if (active == null) throw new Error("collision gameplay requires a blade");
@@ -414,7 +416,7 @@ export function createProductionCombatPhases(
     makeEvent: (x, y, enemy: NativeEnemy | null, cause, detail) =>
       requireWeaponRuntime().makeEvent(x, y, enemy, cause, detail),
     dispatch: (name, event) => {
-      requireWeaponRuntime().fire(requireRun().mods[name], event);
+      requireWeaponRuntime().fire(own().mods[name], event);
     },
     simulationSeconds: () => replay.clock.sim,
     applySever: weaponRuntime.applySever,
@@ -443,7 +445,7 @@ export function createProductionCombatPhases(
     enemies: () => world.state.enemies(),
     tuning: () => ownTuning().weapons.hammer,
     maximumThrowSpeed: () => ownTuning().blade.throw.maxSpeed,
-    redirect: () => !!(world.state.run() as never as { mods: { redirect?: boolean } }).mods.redirect,
+    redirect: () => own().mods.redirect,
     slamColor: () => config.colors.slam,
     bigShake: () => config.juice.shakeBig,
     bigZoom: () => config.juice.zoomBig,

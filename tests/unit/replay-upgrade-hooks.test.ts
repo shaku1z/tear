@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/config/game-config";
 import { UPGRADE_HOOK_BINDINGS, bindUpgradeHook, type UpgradeHookName } from "../../src/gameplay/upgrade-hooks";
-import type { UpgradeEvent, UpgradeMods } from "../../src/gameplay/upgrades";
+import type { UpgradeEvent } from "../../src/gameplay/upgrades";
 import { createProductionReplayComposition } from "../../src/app/world/detached/replay-composition";
 import { scenarioRunSeed } from "../../src/gameplay/run/run-start-choices";
 
@@ -22,7 +22,9 @@ function replayWorld() {
     world.state.setEnemies([...world.state.enemies(), enemy]);
     return enemy;
   };
-  return { combat: source.combat, mods: run.mods as unknown as UpgradeMods, spawn };
+  const player = world.state.player();
+  if (player === undefined) throw new Error("the replay world has no player");
+  return { combat: source.combat, mods: player.mods, spawn };
 }
 
 type World = ReturnType<typeof replayWorld>;

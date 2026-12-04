@@ -5,14 +5,12 @@ const MODES: readonly RunMode[] = ["campaign", "endless", "gauntlet", "playgroun
 
 describe("run session factory", () => {
   it.each(MODES)("creates an isolated %s session with legacy-compatible counters", (mode) => {
-    const mods: { weaponId?: string; owned: Record<string, number> } = { owned: {} };
     const session = createRunSession({
       mode,
       difficulty: "normal",
       weaponId: "greatsword",
       runSeed: 123,
       voidSeed: 456,
-      mods,
       scaling: { coin: 1.1, score: 1.4, enemyHp: 1.3, enemyCount: 1.15 },
       achievementSnapshot: ["first"],
     });
@@ -31,7 +29,6 @@ describe("run session factory", () => {
       diffCount: 1.15,
       chapterState: mode === "campaign" ? "LORE_ENTER" : "WAVE_LIVE",
     });
-    expect(session.mods.weaponId).toBe("greatsword");
     expect(session.spawnQueue).toEqual([]);
     expect(session.waveLog).toEqual([]);
   });
@@ -44,7 +41,6 @@ describe("run session factory", () => {
       weaponId: "sword",
       runSeed: 1,
       voidSeed: 2,
-      mods: {},
       scaling: { coin: 1, score: 1, enemyHp: 1, enemyCount: 1 },
       achievementSnapshot: achievements,
     });
@@ -57,7 +53,6 @@ describe("run session factory", () => {
         weaponId: "sword",
         runSeed: 0,
         voidSeed: 2,
-        mods: {},
         scaling: { coin: 1, score: 1, enemyHp: 1, enemyCount: 1 },
         achievementSnapshot: [],
       }),
@@ -72,7 +67,6 @@ describe("run session factory", () => {
       weaponId: "sword",
       runSeed: 1,
       voidSeed: 2,
-      mods: {},
       scaling: { coin: 1, score: 1, enemyHp: 1, enemyCount: 1 },
       achievementSnapshot: [],
       variantDiscovery: discovered,

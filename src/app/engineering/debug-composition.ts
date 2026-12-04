@@ -82,7 +82,7 @@ export function installLiveGameDebug(options: LiveDebugCompositionOptions): void
         tuning: options.player().tuning,
         player: options.player(),
         blade: options.blade(),
-        mods: options.run().mods,
+        mods: options.player().mods,
       });
     },
     openReplay: options.openReplay,

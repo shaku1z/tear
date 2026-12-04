@@ -208,8 +208,9 @@ const journey = (practiceLab) =>
           const attempt = await page.evaluate(() => ({
             state: window.__PANTHEON_TEST.state(),
             tutorial: window.__PANTHEON_TEST.tutorial().session,
-            run: window.__TEAR_RUNTIME_ENVIRONMENT__.create("A").captureSnapshot("annex-baseline", "recorded-canonical")
-              .state["tear.run.v1"],
+            player: window.__TEAR_RUNTIME_ENVIRONMENT__
+              .create("A")
+              .captureSnapshot("annex-baseline", "recorded-canonical").state["tear.player.v1"],
           }));
           assert.equal(attempt.state.weapon, weapon);
           assert.equal(attempt.state.difficulty, "normal");
@@ -217,7 +218,7 @@ const journey = (practiceLab) =>
           assert.equal(attempt.tutorial.courseCompleted, false);
           assert.equal(attempt.tutorial.annex.id, weapon);
           assert.equal(attempt.tutorial.annex.progress, 0);
-          assert.deepEqual(attempt.run.mods.owned, {}, "annexes must start without run upgrades");
+          assert.deepEqual(attempt.player.mods.owned, {}, "annexes must start without upgrades");
           await pressUntilScreen("p", "paused");
           await clickLabel("RESTART LESSON");
           await waitScreen("playing");
@@ -267,7 +268,7 @@ const journey = (practiceLab) =>
         let opponent = await opponentAttempt();
         assert.equal(opponent.state.weapon, "sword");
         assert.equal(opponent.state.difficulty, "normal");
-        assert.deepEqual(opponent.snapshot.state["tear.run.v1"].mods.owned, {});
+        assert.deepEqual(opponent.snapshot.state["tear.player.v1"].mods.owned, {});
         assert.equal(opponent.session.enemyPractice.id, "charger");
         assert.equal(opponent.snapshot.state["tear.enemy.v1"].length, 1);
         assert.equal(opponent.snapshot.state["tear.enemy.v1"][0].kind, "charger");
@@ -340,7 +341,7 @@ const journey = (practiceLab) =>
         assert.equal(bossAttempt.tutorial.bossPractice.phase, 1);
         assert.equal(bossAttempt.state.weapon, "sword");
         assert.equal(bossAttempt.state.difficulty, "normal");
-        assert.deepEqual(bossAttempt.snapshot.state["tear.run.v1"].mods.owned, {});
+        assert.deepEqual(bossAttempt.snapshot.state["tear.player.v1"].mods.owned, {});
         assert.equal(bossAttempt.snapshot.state["tear.boss.v1"][0].bossId, "colossus");
         await pressUntilScreen("p", "paused");
         await clickLabel("RESTART LESSON");

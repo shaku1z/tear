@@ -11,11 +11,9 @@ import { tutorialUsesBaselineLoadout } from "../../gameplay/training/tutorial-co
 import { cleanupBossEncounterActors } from "../../gameplay/run/boss-encounter";
 import { applyMetaRanks } from "../../gameplay/progression/meta";
 
-type Mods = ReturnType<GameRuntimeDependencies["newMods"]>;
-
 /** The world steps of a run start, the part of `LiveRunStartPort` that changes the world. */
 export type RunStartWorldPort = Pick<
-  LiveRunStartPort<Mods>,
+  LiveRunStartPort,
   | "initializeWorld"
   | "resetAuthoritativeClocks"
   | "finishWorldReset"
@@ -43,7 +41,7 @@ export type RunStartWorld = Pick<
 export interface RunStartWorldContext {
   readonly dependencies: Pick<
     GameRuntimeDependencies,
-    "CONFIG" | "REMOTE" | "SHOP" | "GAMEPLAY_EVENTS" | "newMods" | "applyWeapon"
+    "CONFIG" | "REMOTE" | "SHOP" | "GAMEPLAY_EVENTS" | "applyWeapon"
   >;
   readonly world: RunStartWorld;
   readonly width: number;
@@ -101,7 +99,7 @@ export function createRunStartWorldPort(context: RunStartWorldContext): RunStart
   const { world } = context;
   const { state } = world;
   const { transient, cinema, services } = world.context;
-  const { CONFIG, REMOTE, SHOP, GAMEPLAY_EVENTS, newMods } = context.dependencies;
+  const { CONFIG, REMOTE, SHOP, GAMEPLAY_EVENTS } = context.dependencies;
   const { tutorial } = context.training;
   let startingPlan: RunStartPlan | null = null;
   return Object.freeze({
@@ -134,6 +132,8 @@ export function createRunStartWorldPort(context: RunStartWorldContext): RunStart
       player.oneHit = startingPlan.oneHit;
       const blade = world.entities.createBlade(0);
       const weapon = context.dependencies.applyWeapon(player.tuning, start.weapon);
+      // The Echo copies the weapon its player started the run with.
+      player.mods.weaponId = weapon.id;
       blade.weapon = weapon;
       blade.model = weapon.model;
       blade.restoredTrail = start.restoredTrail;
@@ -151,7 +151,6 @@ export function createRunStartWorldPort(context: RunStartWorldContext): RunStart
       context.hooks?.reset?.();
       return {
         weaponId: start.weapon,
-        mods: newMods(),
         scaling: startingPlan.scaling,
         achievementSnapshot: [...start.achievementSnapshot],
         variantDiscovery: [...start.variantDiscovery],
@@ -238,7 +237,7 @@ export function createRunStartWorldPort(context: RunStartWorldContext): RunStart
             tuning: requireValue(state.player(), "player").tuning,
             player: requireValue(state.player(), "player"),
             blade: requireValue(state.blade(), "blade"),
-            mods: run.mods,
+            mods: requireValue(state.player(), "player").mods,
           });
       }
       context.resetRewards();

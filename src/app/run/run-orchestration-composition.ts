@@ -218,7 +218,7 @@ export function createLiveRunOrchestration(options: LiveRunOrchestrationOptions)
     enemies: options.enemies,
     tuning: () => options.player().tuning.weapons.hammer,
     maximumThrowSpeed: () => options.player().tuning.blade.throw.maxSpeed,
-    redirect: () => options.run().mods.redirect,
+    redirect: () => options.player().mods.redirect,
     slamColor: () => d.CONFIG.colors.slam,
     bigShake: () => d.CONFIG.juice.shakeBig,
     bigZoom: () => d.CONFIG.juice.zoomBig,

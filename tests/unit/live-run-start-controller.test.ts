@@ -301,7 +301,9 @@ describe("native Seed-Locked start transaction", () => {
       if (!run.seedRace || !captured) throw new Error("declared race missing");
       expect(run.seedRace.shared.seed).toBe(117);
       expect(seedRaceInitialBuildHash(captured)).toBe(run.seedRace.shared.initialBuildHash);
-      expect(run.mods.owned[requireRaceValue(run.seedRace.shared.headstartId)]).toBe(1);
+      expect(
+        requireRaceValue(replay.world.state.player()).mods.owned[requireRaceValue(run.seedRace.shared.headstartId)],
+      ).toBe(1);
       expect(meta.META.data.buy).toEqual(privateRanks);
       expect(f.markMode).not.toHaveBeenCalled();
       expect(f.achievementCheck).not.toHaveBeenCalled();

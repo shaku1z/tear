@@ -25,8 +25,8 @@ describe("production TearBench combat parity", () => {
     const source = semanticBindingFixture();
     source.acquire("rupture");
     source.acquire("overrun");
-    const { blade, run, target } = source;
-    run.mods.overrunStacks = 2;
+    const { blade, player, target } = source;
+    player.mods.overrunStacks = 2;
     Object.assign(blade, {
       x: target.x - 30,
       y: target.y,
@@ -38,7 +38,7 @@ describe("production TearBench combat parity", () => {
     });
     expect
       .soft(source.host.combat.collision.runDamageMultiplier())
-      .toBe(overrunDamageMultiplier(run.mods, source.host.replay.configuration.value.overrun));
+      .toBe(overrunDamageMultiplier(player.mods, source.host.replay.configuration.value.overrun));
     runLiveCollisionPhase(source.host.combat.collision, 1 / 120);
     expect(target.hp).toBeLessThan(target.maxHp);
     expect(target.bleedStacks).toBe(1);
@@ -537,7 +537,7 @@ function semanticBindingFixture() {
   const target = host.replay.world.entities.createEnemy("charger", 1100, 600, run);
   Object.assign(target, { spawnT: 0, hp: 10000, maxHp: 10000, stun: 10 });
   host.replay.world.state.setEnemies([target]);
-  const context = { mods: run.mods, player, blade, config: host.replay.configuration.value, tuning: player.tuning };
+  const context = { mods: player.mods, player, blade, config: host.replay.configuration.value, tuning: player.tuning };
   return {
     host,
     run,

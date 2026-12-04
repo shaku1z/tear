@@ -58,6 +58,7 @@ export function createLiveSessionServices(options: LiveSessionServicesOptions) {
   });
   const economy = createLiveEconomyRuntime({
     run: options.run,
+    playerMods: () => options.player().mods,
     remoteCoinMultiplier: () => d.REMOTE.coinMult,
     meta: d.META,
     shop: d.SHOP,
@@ -68,8 +69,9 @@ export function createLiveSessionServices(options: LiveSessionServicesOptions) {
   const reward = createRewardRuntime({
     observeDecision: options.replayTap.decision,
     run: options.run,
+    playerMods: () => options.player().mods,
     roll: (request) =>
-      d.rollUpgrades(request.count, options.run().mods, {
+      d.rollUpgrades(request.count, options.player().mods, {
         random: d.GAME_RANDOM_STREAMS.stream("draft"),
         forceSpecial: request.forceSpecial,
         excludeIds: request.excludeIds,
@@ -81,7 +83,7 @@ export function createLiveSessionServices(options: LiveSessionServicesOptions) {
           tuning: options.player().tuning,
           player: options.player(),
           blade: options.blade(),
-          mods: options.run().mods,
+          mods: options.player().mods,
         });
       },
       tierUp: (choice) => {
@@ -90,7 +92,7 @@ export function createLiveSessionServices(options: LiveSessionServicesOptions) {
           tuning: options.player().tuning,
           player: options.player(),
           blade: options.blade(),
-          mods: options.run().mods,
+          mods: options.player().mods,
         });
       },
       emitLoadout: (choiceId, tier, wave) => {

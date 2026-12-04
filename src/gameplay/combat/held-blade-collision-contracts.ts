@@ -20,6 +20,8 @@ export interface BatonSegment {
 }
 
 export interface HeldBladePlayer {
+  /** This player's own upgrades. */
+  mods: HeldBladeMods;
   x: number;
   y: number;
   vy: number;
@@ -166,7 +168,6 @@ export interface HeldBladeMods {
 
 export interface HeldBladeRun {
   mult: number;
-  mods: HeldBladeMods;
   lifestealCd: number;
   weaponId?: string;
   weaponStats: { heldHits: number; reversals: number; breakTriggers: number };

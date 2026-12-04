@@ -3,28 +3,30 @@ import { describe, expect, it } from "vitest";
 import { TEAR_WORLD_ENTITY_FACTORY_IDS } from "../../src/gameplay/runtime/tear-world-entity-construction";
 import { createTearWorldLegacyEntityConstruction } from "../../src/gameplay/runtime/tear-world-legacy-entity-construction";
 
-interface Run {
-  readonly mods: { readonly id: string };
-}
+type Run = Readonly<{ id: string }>;
+type Mods = Readonly<{ id: string }>;
 interface Actor {
   readonly kind: string;
   readonly x: number;
   readonly y: number;
-  mods?: Run["mods"];
+  mods?: Mods | undefined;
 }
 
 describe("Tear world legacy entity construction", () => {
-  it("owns the complete stable factory-ID mapping and Echo modifier reconnect", () => {
+  it("owns the complete stable factory-ID mapping and links the Echo to the copied player's upgrades", () => {
     const calls: string[] = [];
     const actor = (kind: string, x: number, y: number): Actor => {
       calls.push(kind);
       return { kind, x, y };
     };
-    const factory = createTearWorldLegacyEntityConstruction<Run, Actor, Actor, Actor, Actor, Run["mods"]>({
+    const livePlayer: Actor = { kind: "player", x: 0, y: 0, mods: { id: "live" } },
+      restoredPlayer: Actor = { kind: "player", x: 0, y: 0, mods: { id: "restored" } };
+    const factory = createTearWorldLegacyEntityConstruction<Run, Actor, Actor, Actor, Actor, Mods | undefined>({
       createPlayer: (x, y) => actor("player", x, y),
       createBlade: () => actor("blade", 0, 0),
       createProjectile: (x, y) => actor("projectile", x, y),
-      echoMods: (run) => run.mods,
+      copiedPlayer: () => livePlayer,
+      echoMods: (player) => player.mods,
       enemy: {
         charger: (x, y) => actor("charger", x, y),
         ranged: (x, y) => actor("ranged", x, y),
@@ -50,12 +52,11 @@ describe("Tear world legacy entity construction", () => {
         enemy.mods = mods;
       },
     });
-    const initial = { mods: { id: "initial" } },
-      restored = { mods: { id: "restored" } };
-    const actors = TEAR_WORLD_ENTITY_FACTORY_IDS.map((id) => factory.createEnemy(id, 4, 5, initial));
+    const run: Run = { id: "run" };
+    const actors = TEAR_WORLD_ENTITY_FACTORY_IDS.map((id) => factory.createEnemy(id, 4, 5, run));
     const echo = actors[TEAR_WORLD_ENTITY_FACTORY_IDS.indexOf("echo")];
     if (echo === undefined) throw new Error("fixture did not create Echo");
-    factory.finalizeEnemy?.("echo", echo, restored);
+    factory.finalizeEnemy?.("echo", echo, run, restoredPlayer);
 
     expect(calls).toEqual([
       "charger",
@@ -82,7 +83,7 @@ describe("Tear world legacy entity construction", () => {
       "rimehound",
       "rootbound-rebuild",
     ]);
-    expect(echo.mods).toEqual(restored.mods);
-    expect(factory.createEnemy("charger", 9, 10, initial)).toMatchObject({ x: 9, y: 10 });
+    expect(echo.mods).toBe(restoredPlayer.mods);
+    expect(factory.createEnemy("charger", 9, 10, run)).toMatchObject({ x: 9, y: 10 });
   });
 });

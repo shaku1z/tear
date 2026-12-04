@@ -16,6 +16,7 @@ export interface LiveWaveHostOptions extends Omit<LiveWavePort, "executePlanInte
 export function createLiveWaveHost(options: LiveWaveHostOptions): LiveWaveController {
   const controller = new LiveWaveController({
     run: options.run,
+    playerMods: options.playerMods,
     tuning: options.tuning,
     stages: options.stages,
     ...(options.bossOnlyStages === undefined ? {} : { bossOnlyStages: options.bossOnlyStages }),

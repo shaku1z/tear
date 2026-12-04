@@ -20,9 +20,11 @@ export interface LiveWeaponEnemy extends WeaponRuntimeTarget, UpgradeEnemyPort {
   applySever?(tier: number): void;
   hit(damage: number, fromX: number, fromY: number, options?: Readonly<{ playerOwned: boolean }>): void;
 }
-export interface LiveWeaponPlayer extends UpgradePlayerPort {
+export interface LiveWeaponPlayer<TEnemy extends LiveWeaponEnemy = LiveWeaponEnemy> extends UpgradePlayerPort {
   x: number;
   y: number;
+  /** This player's own upgrades. */
+  mods: LiveWeaponMods<TEnemy>;
 }
 export interface LiveWeaponBlade {
   x: number;
@@ -45,8 +47,7 @@ export interface LiveWeaponMods<TEnemy extends LiveWeaponEnemy> extends OverrunS
   onThrowResolve: ((event: LiveWeaponEvent<TEnemy>) => void)[];
   onThrowSecondary: ((event: LiveWeaponEvent<TEnemy>) => void)[];
 }
-export interface LiveWeaponRun<TEnemy extends LiveWeaponEnemy> {
-  mods: LiveWeaponMods<TEnemy>;
+export interface LiveWeaponRun {
   weaponLog?: unknown[] | null;
   weaponId: string;
   score: number;
@@ -56,8 +57,8 @@ export interface LiveWeaponRun<TEnemy extends LiveWeaponEnemy> {
   waveKills: number;
 }
 export interface LiveWeaponRuntimeOptions<TEnemy extends LiveWeaponEnemy> {
-  readonly run: () => LiveWeaponRun<TEnemy> | null;
-  readonly player: () => LiveWeaponPlayer;
+  readonly run: () => LiveWeaponRun | null;
+  readonly player: () => LiveWeaponPlayer<TEnemy>;
   readonly blade: () => LiveWeaponBlade;
   readonly enemies: () => readonly TEnemy[];
   readonly time: () => number;
@@ -144,7 +145,7 @@ export interface LiveWeaponRuntimeApi<TEnemy extends LiveWeaponEnemy> {
 export function createLiveWeaponRuntime<TEnemy extends LiveWeaponEnemy>(
   options: LiveWeaponRuntimeOptions<TEnemy>,
 ): LiveWeaponRuntimeApi<TEnemy> {
-  const requireRun = (): LiveWeaponRun<TEnemy> => {
+  const requireRun = (): LiveWeaponRun => {
     const run = options.run();
     if (!run) throw new Error("weapon runtime requires an active run");
     return run;
@@ -208,13 +209,13 @@ export function createLiveWeaponRuntime<TEnemy extends LiveWeaponEnemy>(
       event(enemy.x, enemy.y, enemy, cause, {
         cleanElimination,
         addOverrunStack: () => {
-          api.addOverrun(requireRun().mods);
+          api.addOverrun(options.player().mods);
         },
       }),
     nearestEnemy: (x, y) => nearestLivingTarget(options.enemies(), x, y),
     damageMultiplier: () => {
       const run = options.run();
-      return run ? overrunDamageMultiplier(run.mods, options.overrun()) : 1;
+      return run ? overrunDamageMultiplier(options.player().mods, options.overrun()) : 1;
     },
     log(type, data) {
       const run = options.run();
@@ -223,7 +224,7 @@ export function createLiveWeaponRuntime<TEnemy extends LiveWeaponEnemy>(
     noteFirstDamage(enemy, wasUnset) {
       if (!wasUnset || enemy.firstPlayerDamageAt == null) return;
       fire(
-        requireRun().mods.onEnemyFirstDamaged,
+        options.player().mods.onEnemyFirstDamaged,
         event(enemy.x, enemy.y, enemy, "firstDamage", { type: "enemyFirstDamaged", at: enemy.firstPlayerDamageAt }),
       );
     },
@@ -239,7 +240,7 @@ export function createLiveWeaponRuntime<TEnemy extends LiveWeaponEnemy>(
       floater(player.x, player.y - 58, result.label, true, options.colors().charger);
     },
     updateAbilities(dt) {
-      advanceWeaponAbilities(requireRun().mods, options.overrun(), options.stormbank(), dt, options.enemies(), {
+      advanceWeaponAbilities(options.player().mods, options.overrun(), options.stormbank(), dt, options.enemies(), {
         ribbon: (x1, y1, x2, y2) => {
           options.ribbon(x1, y1, x2, y2, options.colors().perfect);
         },
@@ -289,11 +290,10 @@ export function createLiveWeaponRuntime<TEnemy extends LiveWeaponEnemy>(
       source.dischargeStormbank = (mods: UpgradeMods) => {
         api.dischargeStormbank(mods, source);
       };
-      fire(requireRun().mods.onThrowResolve, source);
+      fire(options.player().mods.onThrowResolve, source);
     },
     collapseAt(x, y) {
-      const run = requireRun();
-      if (!run.mods.collapse) return;
+      if (!options.player().mods.collapse) return;
       collapseTargets(options.enemies(), x, y);
       options.ring(x, y, 14, options.colors().perfect);
     },
@@ -305,7 +305,7 @@ export function createLiveWeaponRuntime<TEnemy extends LiveWeaponEnemy>(
       api.collapseAt(blade.x, blade.y);
       const run = requireRun();
       fire(
-        run.mods.onThrowSecondary,
+        options.player().mods.onThrowSecondary,
         event(blade.x, blade.y, null, "secondary", {
           type: "throwSecondary",
           throwId: blade.throwId,
@@ -316,14 +316,13 @@ export function createLiveWeaponRuntime<TEnemy extends LiveWeaponEnemy>(
     hook: (name, context) => invokeWeaponHook(options.blade().weapon, name, context),
     shieldAbsorb() {
       const player = options.player(),
-        colors = options.colors(),
-        run = requireRun();
+        colors = options.colors();
       options.parrySound();
       options.ring(player.x, player.y, 14, colors.armoredShield);
       floater(player.x, player.y - 30, "BLOCK", true, colors.armoredShield);
       api.addShake(options.juice().shakeSmall);
       options.setHitStop(options.smallHitStop());
-      if (run.mods.shieldBurst) {
+      if (player.mods.shieldBurst) {
         api.dealArea(player.x, player.y, 145, 28);
         options.ring(player.x, player.y, 18, colors.armoredShield);
       }

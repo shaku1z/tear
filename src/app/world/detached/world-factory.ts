@@ -23,7 +23,6 @@ import {
   type TearWorldEntityPresentationPorts,
   type TearWorldSimulationFactoryOptions,
 } from "../../../gameplay/runtime/tear-world-simulation-factories";
-import { newMods } from "../../../gameplay/upgrades";
 import { planRunStart } from "../../../gameplay/run/run-start-plan";
 import type { RunDifficulty } from "../../../gameplay/run/session";
 import { stagePlatforms } from "../../../gameplay/stages";
@@ -137,8 +136,6 @@ export function createProductionReplayRun(
     diffCount: plan.scaling.enemyCount,
     coinMod: plan.scaling.coin,
     scoreMod: plan.scaling.score,
-    // Match createRunSession's style baseline before any source snapshot exists.
-    mods: newMods(),
     combo: 0,
     comboTimer: 0,
     mult: 1,
@@ -294,12 +291,15 @@ export function createProductionReplayWorld(options: ProductionReplayWorldOption
   const player = world.entities.createPlayer(config.view.w * 0.5, config.world.groundY - 60, 0) as {
     oneHit: boolean;
     tuning: PlayerTuning;
+    mods: { weaponId?: string };
   };
   player.oneHit = difficultyPlan.oneHit;
   player.tuning.player.dmgTakenMult *= difficultyPlan.playerDamageMultiplier;
   world.state.setPlayer(player as never);
   const blade = world.entities.createBlade(0) as InstanceType<typeof factories.Blade>;
   const weapon = applyWeapon(player.tuning, run.weaponId);
+  // The Echo copies the weapon its player started the run with.
+  player.mods.weaponId = weapon.id;
   blade.weapon = weapon;
   blade.model = weapon.model;
   // Fresh-run initialization precedes any retained snapshot hydration. Restored

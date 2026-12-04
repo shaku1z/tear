@@ -232,8 +232,8 @@ export function createLiveTrainingHostRuntime(context: LiveTrainingHostContext) 
           id: upgrade.id,
           unique: upgrade.unique,
           ...(tierCount === undefined ? {} : { tierCount }),
-          owned: requireRun(state).mods.owned[id] ?? 0,
-          tier: requireRun(state).mods.tier[id] ?? 0,
+          owned: player().mods.owned[id] ?? 0,
+          tier: player().mods.tier[id] ?? 0,
         };
       },
       playUi: () => {
@@ -247,6 +247,7 @@ export function createLiveTrainingHostRuntime(context: LiveTrainingHostContext) 
 
   const presentation = createLivePlaygroundPresentation({
     run: () => requireRun(state),
+    playerMods: () => player().mods,
     inputDevice: () => d.Input.mode,
     padLabel: padPromptLabel(d.PAD),
     oneHit: () => player().oneHit,
@@ -289,7 +290,7 @@ export function createLiveTrainingHostRuntime(context: LiveTrainingHostContext) 
 function trainingActors(state: LiveGameHostState) {
   const player = state.player();
   const blade = state.blade();
-  const run = state.run();
-  if (player === undefined || blade === undefined || run === null) throw new Error("Training actors are unavailable");
-  return { player, blade, mods: run.mods, tuning: player.tuning };
+  if (player === undefined || blade === undefined || state.run() === null)
+    throw new Error("Training actors are unavailable");
+  return { player, blade, mods: player.mods, tuning: player.tuning };
 }

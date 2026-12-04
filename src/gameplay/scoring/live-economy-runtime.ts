@@ -5,7 +5,6 @@ export interface EconomyRunState {
   readonly wave: number;
   readonly diff: string;
   readonly coinMod: number;
-  readonly mods: Readonly<{ owned?: Readonly<Record<string, number>> }>;
 }
 
 export interface EconomyMetaPort {
@@ -16,6 +15,8 @@ export interface EconomyMetaPort {
 
 export interface LiveEconomyRuntimeOptions<TShop> {
   readonly run: () => EconomyRunState;
+  /** The earning player's own upgrades (Fortune and Bounty Hunter). */
+  readonly playerMods: () => Readonly<{ owned?: Readonly<Record<string, number>> }>;
   readonly remoteCoinMultiplier: () => number;
   readonly meta: EconomyMetaPort;
   readonly shop: readonly TShop[];
@@ -30,7 +31,7 @@ export interface LiveEconomyRuntimeApi {
 }
 
 export function createLiveEconomyRuntime<TShop>(options: LiveEconomyRuntimeOptions<TShop>): LiveEconomyRuntimeApi {
-  const fortune = (): number => options.run().mods.owned?.fortune ?? 0;
+  const fortune = (): number => options.playerMods().owned?.fortune ?? 0;
   return Object.freeze({
     awardCoins: (score: number) => {
       const run = options.run();
@@ -53,7 +54,7 @@ export function createLiveEconomyRuntime<TShop>(options: LiveEconomyRuntimeOptio
       wallet: options.meta.coins(),
       coinMagnet: options.meta.level("greed"),
       fortune: fortune(),
-      bounty: options.run().mods.owned?.bounty ?? 0,
+      bounty: options.playerMods().owned?.bounty ?? 0,
       shopRanks: options.shop.reduce((count, item) => count + options.meta.level(options.shopId(item)), 0),
     }),
   });

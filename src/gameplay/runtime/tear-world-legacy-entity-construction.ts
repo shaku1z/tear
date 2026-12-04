@@ -20,7 +20,9 @@ export interface TearWorldLegacyEntityConstructorPorts<
   readonly createPlayer: (x: number, y: number, playerIndex: number) => Player;
   readonly createBlade: (playerIndex: number) => Blade;
   readonly createProjectile: (x: number, y: number, vx: number, vy: number) => Projectile;
-  readonly echoMods: (run: Run) => EchoMods;
+  /** The player the Echo copies (player 0 until the targeting step), and that player's upgrades. */
+  readonly copiedPlayer: () => Player;
+  readonly echoMods: (player: Player) => EchoMods;
   readonly enemy: Readonly<{
     charger: (x: number, y: number) => Enemy;
     ranged: (x: number, y: number) => Enemy;
@@ -42,10 +44,10 @@ export interface TearWorldLegacyEntityConstructorPorts<
     reflection: (x: number, y: number) => Enemy;
     support: (x: number, y: number, kind: SupportKind) => Enemy;
   }>;
-  /** Reconnects the Echo's mutable run-modifier link after codec hydration. */
+  /** Reconnects the Echo's link to the copied player's upgrades after codec hydration. */
   readonly rebindEchoMods?: (enemy: Enemy, mods: EchoMods) => void;
   /** Reconnect source-owned mutable actor behavior after codec hydration. */
-  readonly finalizeEnemy?: (factoryId: string, enemy: Enemy, run: Run) => void;
+  readonly finalizeEnemy?: (factoryId: string, enemy: Enemy, run: Run, player: Player) => void;
 }
 
 /** Creates the stable production actor catalog from caller-owned constructors. */
@@ -78,7 +80,7 @@ export function createTearWorldLegacyEntityConstruction<
       "rootbound-rebuild": { create: ports.enemy.rootboundRebuild },
       "white-hart": { create: ports.enemy.whiteHart },
       rimehound: { create: ports.enemy.rimehound },
-      echo: { create: (x, y, run) => ports.enemy.echo(x, y, ports.echoMods(run)) },
+      echo: { create: (x, y) => ports.enemy.echo(x, y, ports.echoMods(ports.copiedPlayer())) },
       source: { create: ports.enemy.source },
       "void-wisp": { create: ports.enemy.voidWisp },
       reflection: { create: ports.enemy.reflection },
@@ -91,9 +93,9 @@ export function createTearWorldLegacyEntityConstruction<
     ...(ports.rebindEchoMods === undefined
       ? {}
       : {
-          finalizeEnemy: (factoryId, enemy, run) => {
-            if (factoryId === "echo") ports.rebindEchoMods?.(enemy, ports.echoMods(run));
-            ports.finalizeEnemy?.(factoryId, enemy, run);
+          finalizeEnemy: (factoryId, enemy, run, player) => {
+            if (factoryId === "echo") ports.rebindEchoMods?.(enemy, ports.echoMods(player));
+            ports.finalizeEnemy?.(factoryId, enemy, run, player);
           },
         }),
   });

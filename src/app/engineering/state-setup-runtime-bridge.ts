@@ -5,7 +5,7 @@ import type { FinaleConfig } from "../../gameplay/campaign/finale-controller";
 import type { BossPracticeCandidate } from "../../gameplay/training/practice-boss-catalog";
 import type { CinematicDirectorBinding, CinematicDirectorPort } from "../../gameplay/runtime/cinematic-director";
 import { validateRunLifecycleSnapshot, type RunLifecycleSnapshot } from "../../gameplay/run/lifecycle";
-import type { GameEnemy, GameRun } from "../../gameplay/runtime/game-runtime-state";
+import type { GameEnemy, GamePlayer, GameRun } from "../../gameplay/runtime/game-runtime-state";
 import type { BossIntroState } from "../world/game-host-state";
 import { parseStageBeat, type StageBeat } from "../../gameplay/stage-beat";
 
@@ -69,6 +69,7 @@ export interface LiveStateSetupRuntimeBridge {
   readonly validate: (
     snapshot: Readonly<Record<string, unknown>>,
     candidateRun: GameRun,
+    candidatePlayer: GamePlayer,
     candidateStageIndex: number,
     candidateEnemies?: readonly GameEnemy[],
     candidatePlatforms?: readonly object[],
@@ -313,6 +314,7 @@ export function createLiveStateSetupRuntimeBridge(
   const validate = (
     snapshot: Readonly<Record<string, unknown>>,
     candidateRun: GameRun,
+    candidatePlayer: GamePlayer,
     candidateStageIndex: number,
     candidateEnemies: readonly GameEnemy[] = [],
     candidatePlatforms: readonly object[] = [],
@@ -325,6 +327,7 @@ export function createLiveStateSetupRuntimeBridge(
     cinemaProtection(snapshot.cinemaProtection);
     options.tutorial?.validateSession(snapshot.tutorialSession, candidateRun.weaponId, candidateEnemies, {
       run: candidateRun,
+      player: candidatePlayer,
       actors: candidateEnemies,
       cinematicActive: activeCinema(snapshot.cinema).active === true,
     });

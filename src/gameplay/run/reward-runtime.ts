@@ -15,20 +15,20 @@ export interface RewardTransitionRun<TChoice extends RewardChoice> {
   specialBlock: number;
   specialsOffered: number;
   reservedUpgrade: TChoice | null;
-  readonly mods: {
-    draftRerolls: number;
-    readonly tier: Readonly<Record<string, number>>;
-  };
+}
+
+/** The choosing player's own upgrades that shape a draft: rerolls left, tiers and the draft upgrades. */
+export interface RewardPlayerMods {
+  draftRerolls: number;
+  readonly tier: Readonly<Record<string, number>>;
+  readonly expandedDraft?: boolean;
+  readonly reservePick?: boolean;
+  readonly owned: Readonly<Record<string, number>>;
 }
 
 export interface RewardRuntimeRun<TChoice extends RewardChoice> extends RewardTransitionRun<TChoice> {
   readonly seedRace?: SeedRaceRun;
   readonly mode: RunMode;
-  readonly mods: RewardTransitionRun<TChoice>["mods"] & {
-    readonly expandedDraft?: boolean;
-    readonly reservePick?: boolean;
-    readonly owned: Readonly<Record<string, number>>;
-  };
 }
 
 export interface RewardTransitionPorts<TChoice extends RewardChoice> {
@@ -46,10 +46,11 @@ export interface RewardTransitionPorts<TChoice extends RewardChoice> {
 export function executeRewardTransition<TChoice extends RewardChoice>(
   transition: RewardSelectionTransition<TChoice>,
   run: RewardTransitionRun<TChoice>,
+  mods: Pick<RewardPlayerMods, "draftRerolls" | "tier">,
   ports: RewardTransitionPorts<TChoice>,
 ): void {
   const snapshot = transition.snapshot;
-  run.mods.draftRerolls = snapshot.rerolls;
+  mods.draftRerolls = snapshot.rerolls;
   run.specialBlock = snapshot.specialBlock;
   run.specialsOffered = snapshot.specialsOffered;
   run.reservedUpgrade = snapshot.reservedChoice;
@@ -62,7 +63,7 @@ export function executeRewardTransition<TChoice extends RewardChoice>(
         ports.tierUp(intent.choice);
         break;
       case "loadout-event":
-        ports.emitLoadout(intent.choiceId, run.mods.tier[intent.choiceId] ?? 1, run.wave);
+        ports.emitLoadout(intent.choiceId, mods.tier[intent.choiceId] ?? 1, run.wave);
         break;
       case "reward-effect":
         ports.rewardEffect(intent.event);
@@ -108,6 +109,8 @@ export interface RewardRuntimeOptions<TChoice extends RewardChoice> {
   /** Sees every decision that changes the reward, before it applies (the live replay tap records it). */
   readonly observeDecision?: (decision: RewardDecision, before: RewardSelectionSnapshot<TChoice>) => void;
   readonly run: () => RewardRuntimeRun<TChoice>;
+  /** The choosing player's own upgrades. */
+  readonly playerMods: () => RewardPlayerMods;
   readonly roll: DraftRoller<TChoice>;
   readonly transitionPorts: RewardTransitionPorts<TChoice>;
 }
@@ -119,13 +122,14 @@ export function createRewardRuntime<TChoice extends RewardChoice>(
   let selection: RewardSelectionController<TChoice> | null = null,
     decisionSequence = 0;
   const create = (): RewardSelectionController<TChoice> => {
-    const run = options.run();
+    const run = options.run(),
+      mods = options.playerMods();
     const controller = new RewardSelectionController<TChoice>({
       ...(run.seedRace === undefined ? {} : { seedLocked: run.seedRace.shared.draft }),
       mode: run.mode,
-      expandedDraft: run.mods.expandedDraft === true,
-      reservePick: run.mods.reservePick === true,
-      rerolls: run.mods.draftRerolls,
+      expandedDraft: mods.expandedDraft === true,
+      reservePick: mods.reservePick === true,
+      rerolls: mods.draftRerolls,
       specialBlock: run.specialBlock,
       specialsOffered: run.specialsOffered,
       reservedChoice: run.reservedUpgrade,
@@ -134,7 +138,7 @@ export function createRewardRuntime<TChoice extends RewardChoice>(
     return controller;
   };
   const execute = (transition: ReturnType<RewardSelectionController<TChoice>["dispatch"]>): void => {
-    executeRewardTransition(transition, options.run(), options.transitionPorts);
+    executeRewardTransition(transition, options.run(), options.playerMods(), options.transitionPorts);
   };
   const decide = (decision: RewardDecision, recordedSequence?: number): void => {
     if (selection === null) return;
@@ -146,7 +150,7 @@ export function createRewardRuntime<TChoice extends RewardChoice>(
           ? {
               type: "select-draft" as const,
               index: decision.index,
-              legal: (choice: TChoice) => legalSeedRaceUpgrade(choice, options.run().mods.owned),
+              legal: (choice: TChoice) => legalSeedRaceUpgrade(choice, options.playerMods().owned),
             }
           : decision.kind === "reserve"
             ? { type: "select-reserve" as const, index: decision.index }
@@ -169,7 +173,7 @@ export function createRewardRuntime<TChoice extends RewardChoice>(
   };
   return {
     decide,
-    legal: (choice) => options.run().seedRace === undefined || legalSeedRaceUpgrade(choice, options.run().mods.owned),
+    legal: (choice) => options.run().seedRace === undefined || legalSeedRaceUpgrade(choice, options.playerMods().owned),
     get selection() {
       return selection;
     },

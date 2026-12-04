@@ -25,7 +25,6 @@ import { PLAYGROUND_STAGES, STAGES, stageAt, stagePlatforms } from "../../gamepl
 import {
   UPGRADES,
   applyUpgrade,
-  newMods,
   nextTierDesc,
   rollUpgrades,
   tierUp,
@@ -502,7 +501,6 @@ export function composeTearApplication(options: TearCompositionOptions): void {
     drawBossTransformationWorld,
     len,
     lerp,
-    newMods,
     nextTierDesc,
     rollAffixes,
     rollUpgrades,

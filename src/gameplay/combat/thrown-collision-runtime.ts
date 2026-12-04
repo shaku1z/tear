@@ -1,4 +1,18 @@
 export interface ThrownPlayer {
+  /** This player's own upgrades. */
+  mods: {
+    berserk?: boolean;
+    tempo?: number;
+    redirect?: boolean;
+    secondPass?: number;
+    impale?: number;
+    impaleAll?: boolean;
+    impaleRecall?: boolean;
+    capture?: number;
+    throwRamp?: number;
+    razorStun?: boolean;
+    vortexRecall?: boolean;
+  };
   /** The thrower's own tuning: their bleed and break have their strength. */
   readonly tuning: { readonly status: StatusTuning; readonly weapons: { readonly hammer: BreakTuning } };
   x: number;
@@ -98,19 +112,6 @@ export interface ThrownEnemy {
 }
 export interface ThrownRun {
   weaponId: string;
-  mods: {
-    berserk?: boolean;
-    tempo?: number;
-    redirect?: boolean;
-    secondPass?: number;
-    impale?: number;
-    impaleAll?: boolean;
-    impaleRecall?: boolean;
-    capture?: number;
-    throwRamp?: number;
-    razorStun?: boolean;
-    vortexRecall?: boolean;
-  };
   weaponStats: { throwHits: number };
 }
 export interface ThrownCollisionTuning {
@@ -252,10 +253,10 @@ function resolveThrownEnemyHit(
         : t.throwLowMultiplier);
   if (blade.state === "returning") damage *= t.recallMultiplier;
   if (secondary) damage *= blade.channel("secondaryPower");
-  if (secondary && run.mods.secondPass) damage *= run.mods.secondPass;
+  if (secondary && player.mods.secondPass) damage *= player.mods.secondPass;
   if (effect?.damageMult != null) damage *= effect.damageMult;
-  if (run.mods.berserk && player.hp < player.maxHp * 0.5) damage *= 1.25;
-  if (player.tempoT > 0 && run.mods.tempo) damage *= 1 + run.mods.tempo * player.tempoStk;
+  if (player.mods.berserk && player.hp < player.maxHp * 0.5) damage *= 1.25;
+  if (player.tempoT > 0 && player.mods.tempo) damage *= 1 + player.mods.tempo * player.tempoStk;
   damage *= hooks.runDamageMultiplier() * enemy.damageTakenMult();
   const first = enemy.firstPlayerDamageAt == null;
   const dealt = enemy.hit(damage, blade.vx, blade.vy);
@@ -272,7 +273,7 @@ function resolveThrownEnemyHit(
       hooks.ribbon(enemy.x, enemy.y - 12, player.x, player.y - 10, "#e8a32e");
     }
   }
-  applyThrowMods(blade, player, enemy, run, t, hooks);
+  applyThrowMods(blade, player, enemy, t, hooks);
   if (!presentedAttack)
     hooks.burst(enemy.x, enemy.y, blade.vx, blade.vy, t.sparkCount, enemy.color, { kind: "blade-hit", by: blade });
   hooks.floater(enemy.x, enemy.y - 26, Math.round(damage).toString(), true);
@@ -321,7 +322,7 @@ function resolveThrownEnemyHit(
     return true;
   }
   if (dealt > 0 && effect?.mechanic !== undefined) hooks.weaponEffect?.(run.weaponId, effect.mechanic);
-  if ((run.mods.redirect || effect?.redirect) && blade.state === "flying") redirectBlade(blade, enemies, t, hooks);
+  if ((player.mods.redirect || effect?.redirect) && blade.state === "flying") redirectBlade(blade, enemies, t, hooks);
   return false;
 }
 
@@ -380,38 +381,37 @@ function applyThrowMods(
   blade: ThrownBlade,
   player: ThrownPlayer,
   enemy: ThrownEnemy,
-  run: ThrownRun,
   t: ThrownCollisionTuning,
   hooks: ThrownCollisionHooks,
 ): void {
-  if (run.mods.impale) {
-    if (blade.state === "flying" && (run.mods.impaleAll || blade.pierced.size === 1)) {
-      enemy.applyBleed(run.mods.impale, player.tuning.status);
+  if (player.mods.impale) {
+    if (blade.state === "flying" && (player.mods.impaleAll || blade.pierced.size === 1)) {
+      enemy.applyBleed(player.mods.impale, player.tuning.status);
       if (!enemy.isBoss) enemy.stun = Math.max(enemy.stun, 1.2);
       hooks.ring(enemy.x, enemy.y, 8, t.colors.charger);
     }
-    if (blade.state === "returning" && run.mods.impaleRecall && enemy.bleedStacks > 0) {
+    if (blade.state === "returning" && player.mods.impaleRecall && enemy.bleedStacks > 0) {
       const dealt = enemy.detonateBleed();
       hooks.floater(enemy.x, enemy.y - 32, `RUPTURE ${String(Math.round(dealt))}`, true, t.colors.charger);
       if (enemy.dead) hooks.onKill(enemy, "skill");
     }
   }
   const secondary = blade.state === "returning" || blade.secondaryActive;
-  if (run.mods.capture && !secondary) {
-    const control = 0.45 + run.mods.capture * 0.25;
+  if (player.mods.capture && !secondary) {
+    const control = 0.45 + player.mods.capture * 0.25;
     if (!enemy.isBoss) enemy.stun = Math.max(enemy.stun, control);
-    else enemy.applyBreak?.(18 * run.mods.capture, player.tuning.weapons.hammer);
+    else enemy.applyBreak?.(18 * player.mods.capture, player.tuning.weapons.hammer);
     enemy.boundT = Math.max(enemy.boundT ?? 0, control);
   }
-  if (run.mods.throwRamp) {
-    const scale = 1 + run.mods.throwRamp;
+  if (player.mods.throwRamp) {
+    const scale = 1 + player.mods.throwRamp;
     blade.throwDmg = Math.min(blade.throwDmg * scale, (blade.throwBaseDmg ?? blade.throwDmg) * 2);
     const cap = t.maxThrowSpeed * 1.2;
     blade.vx = hooks.clamp(blade.vx * scale, -cap, cap);
     blade.vy = hooks.clamp(blade.vy * scale, -cap, cap);
   }
-  if (run.mods.razorStun && !enemy.isBoss) enemy.stun = Math.max(enemy.stun, 0.45);
-  if (run.mods.vortexRecall && blade.state === "returning" && !enemy.anchored) {
+  if (player.mods.razorStun && !enemy.isBoss) enemy.stun = Math.max(enemy.stun, 0.45);
+  if (player.mods.vortexRecall && blade.state === "returning" && !enemy.anchored) {
     const dx = player.x - enemy.x,
       dy = player.y - enemy.y,
       magnitude = hooks.distance(dx, dy) || 1;

@@ -151,8 +151,9 @@ One working session does them in order. Each step is one or a few pull requests.
      player who put it on and keeps it (ruleset v27). The Echo reads the record of the player it copies.
      The tuning half of failure mode 3's test comes with it.
   2. **Own upgrades:** each player's upgrade state (`run.mods`: owned upgrades, their hooks and counters)
-     moves from the run to its player; about 240 reads in 33 files. The upgrade half of failure mode 3's
-     test comes with it.
+     moves from the run to its player (`player.mods`). No ruleset step: the canonical state a replay
+     hashes holds no upgrades. The Echo copies the upgrades and starting weapon of the player it copies.
+     The upgrade half of failure mode 3's test comes with it.
   3. **Players list and actions:** the world holds a list of players, input is read per player, and each
      action carries its player (record format version step).
   4. **Targeting:** failure mode 4's content-wide test and the definition field. The code that reads

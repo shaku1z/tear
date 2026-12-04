@@ -49,7 +49,7 @@ export interface TearWorldEntityConstructionPort<
   createEnemy(factoryId: string, x: number, y: number, run: Run): Enemy;
   createProjectile(x: number, y: number, vx: number, vy: number): Projectile;
   /** Reconnect constructor-only host links after codec fields are restored. */
-  finalizeEnemy?(factoryId: string, enemy: Enemy, run: Run): void;
+  finalizeEnemy?(factoryId: string, enemy: Enemy, run: Run, player: Player): void;
 }
 
 export interface TearWorldEntityConstructionOptions<
@@ -63,7 +63,7 @@ export interface TearWorldEntityConstructionOptions<
   readonly createBlade: (playerIndex: number) => Blade;
   readonly enemyFactories: Readonly<Partial<Record<TearWorldEntityFactoryId, TearWorldEnemyFactory<Run, Enemy>>>>;
   readonly createProjectile: (x: number, y: number, vx: number, vy: number) => Projectile;
-  readonly finalizeEnemy?: (factoryId: string, enemy: Enemy, run: Run) => void;
+  readonly finalizeEnemy?: (factoryId: string, enemy: Enemy, run: Run, player: Player) => void;
 }
 
 export function isTearWorldEntityFactoryId(value: string): value is TearWorldEntityFactoryId {

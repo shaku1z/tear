@@ -93,8 +93,8 @@ export function startRecordWorld(
     step: (actions, frames) => engine.stepDetachedWorld(session, actions, frames),
     stage: () => session.replay.stage.index,
     loadout: () => {
-      const current = session.replay.world.state.run();
-      return current === null ? [] : ownedLoadout(current.mods);
+      const current = session.replay.world.state.player();
+      return current === undefined ? [] : ownedLoadout(current.mods);
     },
     terminated: () => session.replay.world.lifecycle.phase === "terminated",
     renderView: () => session.renderView?.(),

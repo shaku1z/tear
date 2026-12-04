@@ -37,13 +37,13 @@ export type GameEnemy = InstanceType<EnemyTypes["Enemy"]> &
   };
 export type GameProjectile = InstanceType<ReturnType<typeof createProjectile>> & LiveProjectile;
 export type GameMods = ReturnType<typeof newMods>;
-export type GameRun = RunSession<GameMods> &
+export type GameRun = RunSession &
   OpeningRun &
   CollisionRun &
   LiveWaveRun &
   LiveCampaignRun &
   LiveStyleRun &
-  LiveWeaponRun<GameEnemy> & {
+  LiveWeaponRun & {
     diffDmg: number;
     bossIdx: number;
     bossOrder: string[];

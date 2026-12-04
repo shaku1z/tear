@@ -27,9 +27,16 @@ describe("live world capture layers", () => {
         mult: 2,
         comboTimer: 1,
         spawnQueue: [],
+      }),
+      player: () => ({
+        hp: 79,
+        maxHp: 100,
+        dashCd: 0,
+        shield: 0,
+        maxShield: 0,
+        tuning: CONFIG.players[0],
         mods: { owned: {} },
       }),
-      player: () => ({ hp: 79, maxHp: 100, dashCd: 0, shield: 0, maxShield: 0, tuning: CONFIG.players[0] }),
       enemies: () => [boss],
       bossIntro: () => null,
       hud: feedback.snapshot,
@@ -148,7 +155,7 @@ describe("live world capture layers", () => {
         achievementToast = vi.fn(),
         touchControls = vi.fn();
       const state = {
-        run: () => ({ mode: "endless", wave: 1, score: 0, runTime: 1, mult: 1, spawnQueue: [], mods: { owned: {} } }),
+        run: () => ({ mode: "endless", wave: 1, score: 0, runTime: 1, mult: 1, spawnQueue: [] }),
         player: () => ({
           x: 800,
           y: 500,
@@ -160,6 +167,7 @@ describe("live world capture layers", () => {
           shield: 0,
           maxShield: 0,
           tuning: CONFIG.players[0],
+          mods: { owned: {} },
         }),
         blade: () => undefined,
         enemies: () => [],

@@ -298,7 +298,7 @@ withJourney(
               time: run.runTime,
               difficulty: run.diff,
               weapon: run.weaponId,
-              runUpgrades: run.mods.owned,
+              runUpgrades: snapshot.state["tear.player.v1"].mods.owned,
             };
           });
           episode.recordsAtTerminal = await observeRecords();

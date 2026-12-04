@@ -105,7 +105,6 @@ interface ProjectileActor {
 interface RunView {
   readonly wave: number;
   readonly waveGrace?: number;
-  readonly mods?: Readonly<{ owned?: Readonly<Record<string, number>> }>;
   readonly waveLog: readonly Readonly<{ wave: number | string; time: number; kills: number }>[];
 }
 
@@ -234,7 +233,8 @@ export function playWave(
     const refused = start(environment, request);
     const world = environment.world() as unknown as WaveWorld;
     const run = (): RunView => world.run() as RunView;
-    const upgrades = Object.values(run().mods?.owned ?? {}).reduce((total, count) => total + count, 0);
+    const owned = (world.player() as { mods?: { owned?: Readonly<Record<string, number>> } } | undefined)?.mods?.owned;
+    const upgrades = Object.values(owned ?? {}).reduce((total, count) => total + count, 0);
     const graceTicks = Math.round((run().waveGrace ?? 0) * TEAR_SIMULATION_TICKS_PER_SECOND);
     const seen = new Set<unknown>();
     const spawned: SpawnedEnemy[] = [];

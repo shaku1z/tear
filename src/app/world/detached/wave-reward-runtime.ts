@@ -146,6 +146,7 @@ export function createProductionWaveRewardRuntime(
   };
   const run = () => world.state.run() as never as ProductionRun;
   const ownTuning = () => requireWorldPlayer(world.state).tuning;
+  const ownMods = () => requireWorldPlayer(world.state).mods;
   const actorId = options.actorId;
   const publishSpawn =
     options.gameplayEvents === undefined || actorId === undefined
@@ -248,6 +249,7 @@ export function createProductionWaveRewardRuntime(
   let focus = -1;
   const waves = new LiveWaveController({
     run,
+    playerMods: ownMods,
     tuning: () => config.run,
     stages: STAGES.map((entry) => ({ ...entry, boss: bossId(entry.boss) })),
     bossOnlyStages: PLAYGROUND_STAGES.map((entry) => ({ ...entry, boss: bossId(entry.boss) })),
@@ -314,7 +316,7 @@ export function createProductionWaveRewardRuntime(
         releasePointer: note("releasePointer"),
         openTierUp: () => {
           if (reward === null) throw new Error("production reward runtime is not installed");
-          reward.openTier(eligibleTierChoices(UPGRADES, run().mods.owned, run().mods.tier));
+          reward.openTier(eligibleTierChoices(UPGRADES, ownMods().owned, ownMods().tier));
         },
         openDraft: () => {
           if (reward === null) throw new Error("production reward runtime is not installed");
@@ -333,12 +335,13 @@ export function createProductionWaveRewardRuntime(
       const player = world.state.player() as never as { hp: number; maxHp: number };
       return { hp: player.hp, maxHp: player.maxHp };
     },
-    availableTierUpCount: () => eligibleTierChoices(UPGRADES, run().mods.owned, run().mods.tier).length,
+    availableTierUpCount: () => eligibleTierChoices(UPGRADES, ownMods().owned, ownMods().tier).length,
   });
   reward = createRewardRuntime<UpgradeDefinition>({
     run,
+    playerMods: ownMods,
     roll: (request) =>
-      rollUpgrades(request.count, run().mods, {
+      rollUpgrades(request.count, ownMods(), {
         random: random.streams.stream("draft"),
         forceSpecial: request.forceSpecial,
         excludeIds: request.excludeIds,
@@ -350,7 +353,7 @@ export function createProductionWaveRewardRuntime(
           tuning: ownTuning(),
           player: world.state.player() as never,
           blade: world.state.blade() as never,
-          mods: run().mods,
+          mods: ownMods(),
         });
       },
       tierUp: (choice) => {
@@ -359,7 +362,7 @@ export function createProductionWaveRewardRuntime(
           tuning: ownTuning(),
           player: world.state.player() as never,
           blade: world.state.blade() as never,
-          mods: run().mods,
+          mods: ownMods(),
         });
       },
       emitLoadout: (choiceId, tier, wave) => {
@@ -409,7 +412,7 @@ export function createProductionWaveRewardRuntime(
     focus: () => focus,
   };
   const draftForBuild = (build: NonNullable<ProductionRunOpening["build"]>): void => {
-    const mods = run().mods;
+    const mods = ownMods();
     const choices = rollUpgrades(mods.expandedDraft ? 4 : 3, mods, { random: random.streams.stream("draft") });
     const choice = choices[build(choices)];
     if (choice === undefined) throw new RangeError("the build picked an upgrade that was not on offer");

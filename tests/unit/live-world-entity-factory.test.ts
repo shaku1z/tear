@@ -5,7 +5,7 @@ import {
   createLiveWorldEntityFactory,
   type LiveWorldEntityDependencies,
 } from "../../src/app/world/world-entity-factory";
-import type { GameRun } from "../../src/gameplay/runtime/game-runtime-state";
+import type { GamePlayer, GameRun } from "../../src/gameplay/runtime/game-runtime-state";
 import { findVariant } from "../../src/gameplay/variants";
 
 interface ConstructorCall {
@@ -84,11 +84,12 @@ function fixtureDependencies(calls: ConstructorCall[]): LiveWorldEntityDependenc
 }
 
 describe("live world entity factory", () => {
-  it("maps every portable ID to the production constructor family and reconnects Echo modifiers", () => {
+  it("maps every portable ID to the production constructor family and links the Echo to the copied player's upgrades", () => {
     const calls: ConstructorCall[] = [];
-    const factory = createLiveWorldEntityFactory(fixtureDependencies(calls));
-    const initialRun = { mods: { source: "initial" } } as unknown as GameRun;
-    const restoredRun = { mods: { source: "restored" } } as unknown as GameRun;
+    const livePlayer = { mods: { source: "live" } } as unknown as GamePlayer;
+    const restoredPlayer = { mods: { source: "restored" } } as unknown as GamePlayer;
+    const factory = createLiveWorldEntityFactory(fixtureDependencies(calls), () => livePlayer);
+    const run = {} as GameRun;
 
     // Each player and blade is built over its own player's tuning.
     expect(factory.createPlayer(1, 2, 0)).toMatchObject({ x: 1, y: 2, tuning: FIRST_TUNING });
@@ -97,10 +98,10 @@ describe("live world entity factory", () => {
     expect(factory.createBlade(1)).toMatchObject({ tuning: SECOND_TUNING });
     expect(() => factory.createPlayer(1, 2, 2)).toThrow(RangeError);
     expect(factory.createProjectile(3, 4, -5, 6)).toMatchObject({ x: 3, y: 4, vx: -5, vy: 6 });
-    const actors = TEAR_WORLD_ENTITY_FACTORY_IDS.map((id) => factory.createEnemy(id, 40, 50, initialRun));
+    const actors = TEAR_WORLD_ENTITY_FACTORY_IDS.map((id) => factory.createEnemy(id, 40, 50, run));
     const echo = actors[TEAR_WORLD_ENTITY_FACTORY_IDS.indexOf("echo")];
     if (echo === undefined) throw new Error("fixture did not construct Echo");
-    factory.finalizeEnemy?.("echo", echo, restoredRun);
+    factory.finalizeEnemy?.("echo", echo, run, restoredPlayer);
 
     expect(calls.map((call) => call.kind)).toEqual([
       "charger",
@@ -128,19 +129,20 @@ describe("live world entity factory", () => {
       "rootbound-rebuild",
     ]);
     expect(calls.every((call) => call.x === 40 && call.y === 50)).toBe(true);
-    expect(calls.find((call) => call.kind === "echo")?.extra).toEqual([initialRun.mods]);
+    expect(calls.find((call) => call.kind === "echo")?.extra).toEqual([livePlayer.mods]);
     expect(calls.filter((call) => call.kind === "support").map((call) => call.extra[0])).toEqual([
       "priest",
       "herald",
       "mender",
       "anchor",
     ]);
-    expect((echo as { _mods?: unknown })._mods).toBe(restoredRun.mods);
+    expect((echo as { _mods?: unknown })._mods).toBe(restoredPlayer.mods);
   });
 
   it("rehydrates a matching variant name when serialized behavior is missing", () => {
-    const factory = createLiveWorldEntityFactory(fixtureDependencies([]));
-    const run = { mods: {} } as GameRun;
+    const player = { mods: {} } as unknown as GamePlayer;
+    const factory = createLiveWorldEntityFactory(fixtureDependencies([]), () => player);
+    const run = {} as GameRun;
     const actor = factory.createEnemy("charger", 1, 2, run);
     const variant = findVariant("charger", "briar-stalker");
     if (variant === null) throw new Error("briar-stalker fixture variant is missing");
@@ -149,7 +151,7 @@ describe("live world entity factory", () => {
     (actor as unknown as { behavior?: unknown }).behavior = undefined;
     actor.speedMult = 1;
 
-    factory.finalizeEnemy?.("charger", actor, run);
+    factory.finalizeEnemy?.("charger", actor, run, player);
 
     expect(actor.behavior).toBe("briar-stalker");
     expect(actor.speedMult).toBeCloseTo(1.18);

@@ -34,13 +34,13 @@ withJourney({ name: "fresh-run meta progression", deferBoot: true }, async ({ pa
     });
     const current = environment.observe();
     const snapshot = environment.captureSnapshot("fresh-run-head-start-result");
-    const run = snapshot.state["tear.run.v1"];
+    const player = snapshot.state["tear.player.v1"];
     const configuration = snapshot.state["tear.configuration.v1"];
     environment.terminate();
     return {
       mode: current.run.mode,
       bladeState: current.blade.state,
-      keenEdgeStacks: run.mods.owned.keen_edge ?? 0,
+      keenEdgeStacks: player.mods.owned.keen_edge ?? 0,
       bladeDamageScale: configuration.values.blade.damageScale,
     };
   });

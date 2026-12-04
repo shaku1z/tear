@@ -8,6 +8,8 @@ export interface ParryBlade {
 }
 export interface ParryPlayer {
   guardT: number;
+  /** The parrying player's own upgrades. */
+  mods: Readonly<{ parryGuard?: boolean; deflectPierce?: boolean; deflectSplit?: boolean; tempoSurge?: boolean }>;
 }
 export interface ParryProjectile {
   x: number;
@@ -34,7 +36,6 @@ export interface ParryProjectile {
 }
 export interface ParryRun {
   weaponId: string;
-  mods: Readonly<{ parryGuard?: boolean; deflectPierce?: boolean; deflectSplit?: boolean; tempoSurge?: boolean }>;
   weaponStats: { perfectParries: number };
 }
 export interface BladeParryTuning {
@@ -165,7 +166,7 @@ function resolveSweeper(
     hooks.flash(t.flashParry * 1.25);
     hooks.flare(shot.x, shot.y, color, 480, 0.55);
     hooks.slowMotion();
-    if (run.mods.parryGuard) player.guardT = t.parryGuardTime;
+    if (player.mods.parryGuard) player.guardT = t.parryGuardTime;
     recordPerfect(shot, run, hooks);
   }
 }
@@ -206,7 +207,7 @@ function resolveBomb(
     hooks.flare(shot.x, shot.y, t.colors.perfect, 520, 0.6);
     hooks.slowMotion();
     recordPerfect(shot, run, hooks);
-    if (run.mods.parryGuard) player.guardT = t.parryGuardTime;
+    if (player.mods.parryGuard) player.guardT = t.parryGuardTime;
   }
 }
 
@@ -230,11 +231,11 @@ function resolveOrdinary(
   }
   shot.deflect(vx, vy, blade.tipSpeed, perfect, t.deflectBoost);
   hooks.projectileDeflected?.(shot);
-  if (run.mods.deflectPierce) {
+  if (player.mods.deflectPierce) {
     shot.pierce = true;
     shot.pierced = new Set();
   }
-  if (perfect && run.mods.deflectSplit) hooks.split(shot);
+  if (perfect && player.mods.deflectSplit) hooks.split(shot);
   const color = perfect ? t.colors.perfect : t.colors.deflected;
   hooks.burst(shot.x, shot.y, vx, vy, perfect ? 12 : 5, color);
   hooks.floater(shot.x, shot.y - 18, full ? "COUNTER!" : perfect ? "PARRY!" : "deflect", perfect, color);
@@ -249,7 +250,7 @@ function resolveOrdinary(
   hooks.flare(shot.x, shot.y, color, full ? 460 : 320, full ? 0.55 : 0.4);
   hooks.slowMotion();
   if (full) hooks.ring(shot.x, shot.y, 10, t.colors.perfect);
-  if (run.mods.parryGuard) player.guardT = t.parryGuardTime;
+  if (player.mods.parryGuard) player.guardT = t.parryGuardTime;
   recordPerfect(shot, run, hooks);
-  if (run.mods.tempoSurge) hooks.extendSlowMotion(2.4);
+  if (player.mods.tempoSurge) hooks.extendSlowMotion(2.4);
 }
