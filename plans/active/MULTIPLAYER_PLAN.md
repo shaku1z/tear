@@ -166,8 +166,21 @@ One working session does them in order. Each step is one or a few pull requests.
        Still the first player's until the PRs below: what enemies, bosses and projectiles aim at (4), and
        death and the statuses' upgrade owner (5). A world of two players keeps no checkpoint yet, so a watch
        or race of a co-op run re-simulates from its seed; step 4's complete save and restore adds them.
-  4. **Targeting:** failure mode 4's content-wide test and the definition field. The code that reads
-     `players[0]` today (bosses, the Echo, the Aurora Track, the void) takes its player from the rule.
+  4. **Targeting**, in two pull requests. The rule lives in `src/gameplay/combat/player-targeting.ts`: an
+     enemy or boss keeps its target while a move is live (from its tell to its end), and at rest takes the
+     nearest player, leaving the one it has only for a player nearer by more than `TARGET_SWITCH_MARGIN`.
+     It is one rule for all content; a definition field comes with the first enemy that needs another one.
+     - **4a, enemies, bosses and their shots:** every enemy and boss acts on its target; the Echo fights its
+       host's target; a boss watches its target camp on a ledge; a Warlock shot curves toward its shooter's
+       target. Every hostile shot, blast, mine and boss zone reaches every player, and what it does to a
+       player runs with that player acting (`as-player`), so the hit player's own Phase Step, shield and
+       slow apply. Failure mode 4's content-wide test (`tests/unit/enemy-targeting-rule.test.ts`) runs every
+       enemy, support and boss with the near player first and then second in the list and needs the same
+       fight both times.
+     - **4b, stage objects:** the Aurora Track, Bloom Wells, stage contact damage, the White Hart's routes,
+       the Rootbound's cage and the Rootbinder's snare take every player (a snare names the player it marked,
+       one snare and one immunity per player), and the content-wide test runs each enemy on its home stage.
+     The Source's void run is Adventure only (Endless never reaches the Source), so it goes with step 6.
   5. **Credit, down and revive, wave rewards, difficulty:** failure mode 5's scenarios.
   6. **Screen, HUD, joining and the Co-op entry in PLAY.**
 - **Done when:**
@@ -220,7 +233,8 @@ One working session does them in order. Each step is one or a few pull requests.
 
 ### 6. More co-op modes
 
-Gauntlet and boss fights once targeting is checked for every boss. Adventure after cinematics PR 8.
+Gauntlet and boss fights once targeting is checked for every boss. Adventure after cinematics PR 8, with the
+Source's void run for two players (each player's lane, fall and rescue).
 
 ### Not planned
 
@@ -258,3 +272,4 @@ comes back as its own plan once co-op and Duel are played.
 - 2026-12-03 Plan written by the lead from the code on main `0005ad0f`; approved by the owner the same day.
 - 2026-12-03 Step 1, math: `GameMath` and the `tear/exact-math` lint rule; ruleset v26 (#436).
 - 2026-12-03 Step 1, cross-engine check and window size; step 1 done.
+- 2026-12-04 Step 2, PR 4 split into 4a (enemies, bosses and their shots) and 4b (stage objects); the void run moves to step 6. No per-definition targeting field until an enemy needs one.

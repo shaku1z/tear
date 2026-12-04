@@ -153,7 +153,7 @@ describe("Rimehound", () => {
       dt: 1 / 120,
       enemies: [first, second],
       platforms: [],
-      player: player(700),
+      players: [player(700)],
       projectiles: [],
       freeze: false,
       gravity: CONFIG.world.gravity,

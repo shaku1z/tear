@@ -67,6 +67,12 @@ export interface LiveCombatMutableState<
   setStageBeat(value: StageBeat | null): void;
   /** Runs `step` once for each player in order, with that player acting; the first acts again afterwards. */
   eachPlayer(step: (index: number) => void): void;
+  /** Every player, in player order. */
+  players(): readonly CombatPlayer[];
+  /** Every player's blade, in the same order. */
+  blades(): readonly CombatBlade[];
+  /** Runs `step` with one player acting, then hands back. */
+  asPlayer(index: number, step: () => void): void;
   /** The acting player's scene protection. */
   openingProtection(): Opening["protection"];
   setOpeningProtection(value: Opening["protection"]): void;

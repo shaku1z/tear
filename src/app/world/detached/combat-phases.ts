@@ -4,7 +4,7 @@ import type { LiveStyleAchievementOptions } from "../../../gameplay/scoring/live
 import { createFloater } from "../../../gameplay/runtime/game-runtime-state";
 import { aabbOverlap, boxesOverlap, clamp, len, lerp, segCircle, segPointDist } from "../../../domain/geometry";
 import { GFX, THEME } from "../../../config/game-config";
-import { forEachPlayer, requireWorldPlayer } from "../../../gameplay/runtime/tear-world-context";
+import { asPlayer, forEachPlayer, requireWorldPlayer } from "../../../gameplay/runtime/tear-world-context";
 import { worldImpactCue, type WorldImpactBlade } from "../../../gameplay/combat/attack-presentation-cue";
 import { applyWeaponActionEvents, weaponActionTuning } from "../../../gameplay/combat/weapon-action-events";
 import type { FeedbackBannerEvent } from "../../../gameplay/stage-beat";
@@ -264,6 +264,10 @@ export function createProductionCombatPhases(
     actors: () => state.enemies(),
     projectiles: () => state.projectiles(),
     player: () => state.player(),
+    players: () => state.players(),
+    asPlayer: (index: number, step: () => void) => {
+      asPlayer(state, index, step);
+    },
     slowZones: () => state.slowZones(),
     setSlowZones: (zones: never[]) => {
       state.setSlowZones(zones);
@@ -650,7 +654,7 @@ export function createProductionCombatPhases(
         fxq?: FeedbackBannerEvent[];
         color: string;
       };
-      if (updateMirrorCombat(mirror, dt, player(), blade())) outward.push("mirrorShattered");
+      if (updateMirrorCombat(mirror, dt, state.players(), state.blades())) outward.push("mirrorShattered");
       const mirrorFx = mirror.fxq?.splice(0) ?? [];
       if (mirrorFx.length > 0) outward.push(`mirrorFx:${String(mirrorFx.length)}`);
       const drained = replay.factories.enemyTypes.BOSSFX.drain();

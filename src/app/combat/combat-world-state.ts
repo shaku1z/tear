@@ -2,7 +2,7 @@ import type { StageBeat } from "../../gameplay/stage-beat";
 import type { LiveCollisionPhaseState } from "../../gameplay/combat/live-collision-phase";
 import type { LiveOpeningState } from "../../gameplay/combat/live-opening-phase";
 import type { TearWorldTransientState } from "../../gameplay/runtime/tear-world-transient-state";
-import { forEachPlayer } from "../../gameplay/runtime/tear-world-context";
+import { asPlayer, forEachPlayer } from "../../gameplay/runtime/tear-world-context";
 import type { LiveCombatMutableState } from "./combat-action-context";
 import type {
   GameBlade,
@@ -39,6 +39,7 @@ type WorldStatePort = Pick<
     blade(): GameBlade;
     run(): GameRun;
     players(): readonly unknown[];
+    blades(): readonly unknown[];
     actingPlayer(): number;
     setActingPlayer(index: number): void;
   }>;
@@ -90,6 +91,11 @@ export function createLiveCombatWorldState(
     },
     eachPlayer: (step: (index: number) => void) => {
       forEachPlayer(state, step);
+    },
+    players: () => state.players() as readonly GamePlayer[],
+    blades: () => state.blades() as readonly GameBlade[],
+    asPlayer: (index: number, step: () => void) => {
+      asPlayer(state, index, step);
     },
     // The opening prelude writes protection fields in place, so combat must see
     // the owned record itself; opening/impact are copied per read as before.

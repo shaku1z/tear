@@ -21,6 +21,8 @@ export interface CombatActorState {
   readonly range?: number;
   readonly bondedId?: EntityId | null;
   readonly zones?: readonly BossZoneState[];
+  /** The player this actor acts on (`pickEnemyTarget`); absent in solo. */
+  readonly targetPlayer?: number;
 }
 
 export interface ResolvedCombatActorState extends CombatActorState {
@@ -138,7 +140,9 @@ export type CombatEntityIntent =
   | Readonly<{ type: "projectile-patch"; projectileId: EntityId; patch: ProjectilePatch }>
   | Readonly<{ type: "add-slow-zone"; zone: SlowZoneState }>
   | Readonly<{ type: "achievement-max"; stat: string; value: number }>
-  | Readonly<{ type: "achievement-check" }>;
+  | Readonly<{ type: "achievement-check" }>
+  /** Runs `intents` with one player acting: everything the world does to a player is planned inside one. */
+  | Readonly<{ type: "as-player"; player: number; intents: readonly CombatEntityIntent[] }>;
 
 export type DamageCause = "boss-zone" | "projectile" | "sweeper" | "bomb" | "bomber-death";
 
@@ -252,15 +256,17 @@ export interface ProjectilePlayerState {
   readonly dashX: number;
   readonly dashY: number;
   readonly facing: number;
+  /** This player's Phase Step upgrade: a dash through a shot sends it back. */
+  readonly phaseStep: boolean;
+  /** How much faster a shot this player sends back leaves than it came. */
+  readonly deflectBoost: number;
 }
 
 export interface ProjectileCollisionTuning {
   readonly projectileDamage: number;
   readonly projectileSpeed: number;
-  readonly deflectBoost: number;
   readonly deflectDamageMultiplier: number;
   readonly runDamageMultiplier: number;
-  readonly phaseStep: boolean;
   readonly parryStun: boolean;
   readonly aegisParry: boolean;
   readonly sparkCount: number;

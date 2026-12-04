@@ -32,6 +32,7 @@ export function bindBiomeActors(sources: BiomeActorSources): void {
   const { environment, config, player, enemies, entityId } = sources;
   const enemyId = (enemy: object) => entityId(enemy, "enemy");
   // The Aurora Track reads the first player's speeds; a run with two players still has one track.
+  // Stage objects act on the acting player until they take every player (MULTIPLAYER_PLAN.md step 2, PR 4b).
   const tuning = config.players[0];
   bindLiveVerdantActors(environment, player, enemies, enemyId, config);
   bindLiveAuroraTrackActors(

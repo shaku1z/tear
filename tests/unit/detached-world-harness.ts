@@ -25,7 +25,7 @@ import { CombatEntityRuntime, type CombatEntityRuntimeHooks } from "../../src/ga
 import type { LiveKillHost } from "../../src/gameplay/combat/live-kill-runtime";
 import { runLiveCollisionPhase, type LiveCollisionPhaseHost } from "../../src/gameplay/combat/live-collision-phase";
 import { runLiveOpeningPhase, type LiveOpeningPhaseHost } from "../../src/gameplay/combat/live-opening-phase";
-import { forEachPlayer } from "../../src/gameplay/runtime/tear-world-context";
+import { asPlayer, forEachPlayer } from "../../src/gameplay/runtime/tear-world-context";
 import { addKillScore, invokeWeaponHook } from "../../src/gameplay/combat/weapon-runtime-coordinator";
 import { updateMirrorCombat } from "../../src/gameplay/combat/mirror-combat-feedback";
 import { cosmeticRandom } from "../../src/presentation/cosmetic-random";
@@ -439,6 +439,10 @@ export function createDetachedCombatPhases(detached: DetachedWorld, options: Det
     actors: () => world.state.enemies(),
     projectiles: () => world.state.projectiles(),
     player: () => world.state.player(),
+    players: () => world.state.players(),
+    asPlayer: (index: number, step: () => void) => {
+      asPlayer(world.state, index, step);
+    },
     slowZones: () => world.state.slowZones(),
     setSlowZones: (zones: never[]) => {
       world.state.setSlowZones(zones);
@@ -605,7 +609,7 @@ export function createDetachedCombatPhases(detached: DetachedWorld, options: Det
       const mirror = detached.factories.mirrorTypes.Mirror as unknown as Parameters<typeof updateMirrorCombat>[0] & {
         fxq?: unknown[];
       };
-      if (updateMirrorCombat(mirror, dt, player(), blade())) outward.push("mirrorShattered");
+      if (updateMirrorCombat(mirror, dt, world.state.players(), world.state.blades())) outward.push("mirrorShattered");
       if (mirror.fxq !== undefined && mirror.fxq.length > 0) {
         outward.push(`mirrorFx:${String(mirror.fxq.splice(0).length)}`);
       }

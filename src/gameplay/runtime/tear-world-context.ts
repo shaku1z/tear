@@ -66,6 +66,27 @@ export function forEachPlayer(
   }
 }
 
+/**
+ * Runs `step` with one player acting, then hands back to whoever acted before, even if `step` throws. What
+ * the world does to a player (a hit, a root, a slow) runs this way, so its follow-ups read that player.
+ */
+export function asPlayer(
+  state: Pick<
+    TearWorldState<unknown, unknown, unknown, unknown, unknown, unknown, unknown, unknown, unknown, unknown>,
+    "actingPlayer" | "setActingPlayer"
+  >,
+  index: number,
+  step: () => void,
+): void {
+  const before = state.actingPlayer();
+  state.setActingPlayer(index);
+  try {
+    step();
+  } finally {
+    state.setActingPlayer(before);
+  }
+}
+
 /** The world's player, for code that runs only while the world has one. */
 export function requireWorldPlayer<Player>(state: Readonly<{ player(): Player | undefined }>): Player {
   const player = state.player();

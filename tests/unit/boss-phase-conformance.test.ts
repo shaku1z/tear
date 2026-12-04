@@ -522,7 +522,7 @@ function practiceWorld() {
       const run = { voidScroll: stream };
       stepBossRuntime({
         dt,
-        player,
+        players: [player],
         platforms,
         enemies: [boss],
         run,

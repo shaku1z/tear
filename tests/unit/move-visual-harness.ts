@@ -327,7 +327,7 @@ function subjectFor(
         dt: DT,
         enemies,
         platforms,
-        player,
+        players: [player],
         projectiles,
         freeze: false,
         gravity: CONFIG.world.gravity,
