@@ -34,6 +34,8 @@ export interface RunStartChoices {
   readonly cinematics: CinematicPreference;
   /** Adventure chapters already played this session, by stage index; a retry skips their cinematic. */
   readonly playedChapters: readonly number[];
+  /** Each player after the first, in player order, with the weapon they start with. Absent in solo. */
+  readonly otherPlayers?: readonly Readonly<{ weapon: WeaponId }>[];
 }
 
 /** True for a run seed the run start accepts: a non-zero unsigned 32-bit integer. */
