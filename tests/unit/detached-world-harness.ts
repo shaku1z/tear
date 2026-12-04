@@ -25,6 +25,7 @@ import { CombatEntityRuntime, type CombatEntityRuntimeHooks } from "../../src/ga
 import type { LiveKillHost } from "../../src/gameplay/combat/live-kill-runtime";
 import { runLiveCollisionPhase, type LiveCollisionPhaseHost } from "../../src/gameplay/combat/live-collision-phase";
 import { runLiveOpeningPhase, type LiveOpeningPhaseHost } from "../../src/gameplay/combat/live-opening-phase";
+import { forEachPlayer } from "../../src/gameplay/runtime/tear-world-context";
 import { addKillScore, invokeWeaponHook } from "../../src/gameplay/combat/weapon-runtime-coordinator";
 import { updateMirrorCombat } from "../../src/gameplay/combat/mirror-combat-feedback";
 import { cosmeticRandom } from "../../src/presentation/cosmetic-random";
@@ -491,6 +492,9 @@ export function createDetachedCombatPhases(detached: DetachedWorld, options: Det
 
   const opening = {
     config,
+    eachPlayer: (step: (index: number) => void) => {
+      forEachPlayer(world.state, step);
+    },
     // The harness plays no boss arrival: the production composition owns that record.
     world: {
       bossIntro: () => null,
@@ -695,6 +699,9 @@ export function createDetachedCombatPhases(detached: DetachedWorld, options: Det
   };
   const collision = {
     config,
+    eachPlayer: (step: (index: number) => void) => {
+      forEachPlayer(world.state, step);
+    },
     get player() {
       return player();
     },
