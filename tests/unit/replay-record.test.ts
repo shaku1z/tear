@@ -72,16 +72,31 @@ describe("the replay record", () => {
     expect(readReplayRecord(JSON.parse(JSON.stringify(record)))).toEqual({ ok: true, record });
   });
 
-  it("reads a version 3 record as player 0's actions, and a version 4 action names any later player", () => {
+  it("reads a version 3 record as player 0's actions, and a version 4 action names a player the run started with", () => {
     const record = validRecord();
     const earlier: unknown = { ...(JSON.parse(JSON.stringify(record)) as object), version: 3 };
     expect(readReplayRecord(earlier)).toEqual({ ok: true, record });
     const [first] = record.run.actions;
     if (first === undefined) throw new Error("fixture needs an action");
     const second = { ...first, id: 2, player: 1 };
-    const coop = { ...record, run: { ...record.run, ruleset: CURRENT_RULESET_VERSION, actions: [first, second] } };
+    const start = { ...record.run.start, otherPlayers: [{ weapon: "sword" }] };
+    const coop = {
+      ...record,
+      run: { ...record.run, ruleset: CURRENT_RULESET_VERSION, start, actions: [first, second] },
+    };
     const read = readReplayRecord(JSON.parse(JSON.stringify(coop)));
     expect(read.ok && read.record.run.actions.map(commandPlayer)).toEqual([0, 1]);
+    expect(read.ok && read.record.run.start.otherPlayers).toEqual([{ weapon: "sword" }]);
+    const refused = (run: object, path: string): void => {
+      expect(readReplayRecord(JSON.parse(JSON.stringify({ ...coop, run: { ...coop.run, ...run } })))).toMatchObject({
+        ok: false,
+        detail: expect.stringContaining(path) as unknown,
+      });
+    };
+    // An action names only a player the run started with; solo leaves the list out rather than empty.
+    refused({ start: record.run.start }, "run.actions[1].player");
+    refused({ start: { ...start, otherPlayers: [] } }, "run.start.otherPlayers");
+    refused({ start: { ...start, otherPlayers: [{ weapon: "spoon" }] } }, "run.start.otherPlayers[0].weapon");
     // This build's world holds one player, so it reads the record but refuses to play it.
     expect(read.ok && replayPlaybackRefusal(read.record.run)).toBe(
       "This replay has more players than this version of Tear plays.",

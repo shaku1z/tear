@@ -17,7 +17,7 @@
  * one is refused.
  */
 import { isRecord } from "../domain/records";
-import { commandPlayer, hasMonotonicEnvelopes, type CommandEnvelope } from "../domain/envelopes";
+import { hasMonotonicEnvelopes, type CommandEnvelope } from "../domain/envelopes";
 import { isBossDefinitionId, isEngineeringOnlyBoss } from "../gameplay/run/boss-definitions";
 import { DIFFICULTY_IDS, type DifficultyId } from "../gameplay/run/difficulty-catalog";
 import { MODE_IDS } from "../gameplay/run/mode-catalog";
@@ -281,10 +281,26 @@ function readStart(value: unknown): ReplayStart {
     restoredTrail: start.restoredTrail,
     cinematics: oneOf(start.cinematics, ["full", "brief", "off"] as const, "run.start.cinematics"),
     playedChapters: readChapters(start.playedChapters, "run.start.playedChapters"),
+    ...(start.otherPlayers === undefined ? {} : { otherPlayers: readOtherPlayers(start.otherPlayers) }),
   });
 }
 
-function readActions(value: unknown, resultTick: number): readonly ReplayAction[] {
+/** The players after the first: absent in solo, so a solo record has one spelling. */
+function readOtherPlayers(value: unknown): NonNullable<ReplayStart["otherPlayers"]> {
+  const players = list(value, "run.start.otherPlayers");
+  if (players.length === 0) fail("run.start.otherPlayers", "is left out in solo");
+  return Object.freeze(
+    players.map((entry, index) => {
+      const path = `run.start.otherPlayers[${String(index)}]`;
+      const weapon = text(object(entry, path).weapon, `${path}.weapon`);
+      if (!isWeaponId(weapon)) fail(`${path}.weapon`, "is not a weapon");
+      return Object.freeze({ weapon });
+    }),
+  );
+}
+
+/** `players` counts the players after the first that the run started with. */
+function readActions(value: unknown, resultTick: number, players: number): readonly ReplayAction[] {
   const actions = list(value, "run.actions").map((entry, index): ReplayAction => {
     const path = `run.actions[${String(index)}]`;
     const action = object(entry, path);
@@ -298,6 +314,7 @@ function readActions(value: unknown, resultTick: number): readonly ReplayAction[
     // Player 0 is written by leaving `player` out, so a solo record has one spelling.
     const player = count(action.player, `${path}.player`);
     if (player < 1) fail(`${path}.player`, "is left out for player 0");
+    if (player > players) fail(`${path}.player`, "names a player the run did not start with");
     return Object.freeze({ kind: "command", id, tick, player, command: normalized.action });
   });
   if (!hasMonotonicEnvelopes(actions)) fail("run.actions", "must be in tick and number order");
@@ -356,6 +373,7 @@ function readRun(value: unknown): ReplayRun {
   const result = object(run.result, "run.result");
   const resultTick = count(result.tick, "run.result.tick");
   if (resultTick < 1) fail("run.result.tick", "must be at least 1");
+  const start = readStart(run.start);
   return Object.freeze({
     ruleset: text(run.ruleset, "run.ruleset"),
     build: Object.freeze({
@@ -364,8 +382,8 @@ function readRun(value: unknown): ReplayRun {
       target: text(build.target, "run.build.target"),
     }),
     seed: runSeed(run.seed, "run.seed"),
-    start: readStart(run.start),
-    actions: readActions(run.actions, resultTick),
+    start,
+    actions: readActions(run.actions, resultTick, start.otherPlayers?.length ?? 0),
     frames: readFrames(run.frames, resultTick),
     checkpoints: readCheckpoints(run.checkpoints, resultTick),
     result: Object.freeze({
@@ -455,10 +473,13 @@ export function readReplayRecord(value: unknown): ReplayReadResult {
 const PLAYABLE_PLAYERS = 1;
 
 /** Why this build cannot play a record, or null when it can. A retired record is still listed and kept. */
-export function replayPlaybackRefusal(run: Pick<ReplayRun, "ruleset" | "actions">): string | null {
+export function replayPlaybackRefusal(
+  run: Pick<ReplayRun, "ruleset"> & Readonly<{ start: Pick<ReplayStart, "otherPlayers"> }>,
+): string | null {
   const reason = rulesetRefusal(run.ruleset);
   if (reason !== null) return `This replay was ${reason}.`;
-  return run.actions.some((action) => commandPlayer(action) >= PLAYABLE_PLAYERS)
+  // A record's actions name only the players its run started with (readActions), so the start says it all.
+  return 1 + (run.start.otherPlayers?.length ?? 0) > PLAYABLE_PLAYERS
     ? "This replay has more players than this version of Tear plays."
     : null;
 }
