@@ -44,7 +44,7 @@ function enemyRise(kind: ActorKind, change?: (actor: BehaviorActor) => void): { 
     if (wells)
       bindLiveBloomWellActors(
         environment,
-        () => player,
+        () => [player],
         () => [actor],
         () => "enemy:1",
       );
@@ -155,7 +155,7 @@ describe("who a Bloom Well lifts", () => {
       const player = new Player(centre, CONFIG.world.groundY - CONFIG.players[0].player.h / 2, CONFIG.players[0]);
       bindLiveBloomWellActors(
         environment,
-        () => player,
+        () => [player],
         () => [],
         () => "",
       );
@@ -176,5 +176,31 @@ describe("who a Bloom Well lifts", () => {
     const left = ride(BLOOM_WELL_TIMING.warningTicks + 30);
     expect(left.top).toBeGreaterThan(stood.top + 200);
     expect(left.x).toBeGreaterThan(stageWithWells().centre + 85);
+  });
+});
+
+describe("a Bloom Well with two players", () => {
+  it("lifts every player standing in it, each by their own position, and no one outside it", () => {
+    const { environment, centre } = stageWithWells();
+    const inside = [createTestPlayer({ x: centre }), createTestPlayer({ x: centre })];
+    const outside = createTestPlayer({ x: 60 });
+    const players = [outside, ...inside];
+    bindLiveBloomWellActors(
+      environment,
+      () => players,
+      () => [],
+      () => "",
+    );
+    const lowest = players.map(() => 0);
+    for (let tick = 0; tick < BLOOM_WELL_TIMING.totalTicks; tick += 1) {
+      environment.step(tick, DT, () => undefined);
+      players.forEach((player, index) => {
+        lowest[index] = Math.min(lowest[index] ?? 0, player.vy);
+        player.vy = 0;
+      });
+    }
+    expect(lowest[0]).toBe(0);
+    expect(lowest[1]).toBeLessThan(0);
+    expect(lowest[2]).toBe(lowest[1]);
   });
 });

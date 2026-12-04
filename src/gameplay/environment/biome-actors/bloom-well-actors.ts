@@ -1,5 +1,6 @@
 import type { BloomWellActor } from "../bloom-well";
 import { createVerdantEnvironmentFeature } from "../verdant-environment-feature";
+import { playerActorId } from "./actor-entities";
 
 export interface BloomWellEntity {
   x: number;
@@ -20,37 +21,35 @@ interface BloomWellEnvironment {
 /** Binds live mutable actors to the environment phase without exposing weapon routes. */
 export function bindLiveBloomWellActors(
   environment: BloomWellEnvironment,
-  player: () => BloomWellEntity,
+  players: () => readonly BloomWellEntity[],
   enemies: () => readonly BloomWellEntity[],
   actorId: (enemy: BloomWellEntity) => string,
 ): void {
   environment.addFeature(createVerdantEnvironmentFeature());
   environment.setFeatureActorSource("verdant", "bloom-well", () => {
-    const hero = player();
-    const actors: BloomWellActor[] = [
-      {
-        id: "player",
-        kind: "player",
-        get x() {
-          return hero.x;
-        },
-        get y() {
-          return hero.y;
-        },
-        get vx() {
-          return hero.vx;
-        },
-        set vx(value: number) {
-          hero.vx = value;
-        },
-        get vy() {
-          return hero.vy;
-        },
-        set vy(value: number) {
-          hero.vy = value;
-        },
+    // Every player first, in player order, then the enemies.
+    const actors: BloomWellActor[] = players().map((hero, index) => ({
+      id: playerActorId(index),
+      kind: "player",
+      get x() {
+        return hero.x;
       },
-    ];
+      get y() {
+        return hero.y;
+      },
+      get vx() {
+        return hero.vx;
+      },
+      set vx(value: number) {
+        hero.vx = value;
+      },
+      get vy() {
+        return hero.vy;
+      },
+      set vy(value: number) {
+        hero.vy = value;
+      },
+    }));
     for (const enemy of enemies())
       actors.push({
         id: actorId(enemy),

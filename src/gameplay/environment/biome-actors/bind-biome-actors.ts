@@ -6,6 +6,7 @@ import {
   type LiveAuroraBlade,
   type LiveAuroraEnemy,
   type LiveAuroraPlayer,
+  type LiveAuroraPlayerTuning,
   type LiveAuroraProjectile,
 } from "./aurora-track-actors";
 import type { BloomWellEntity } from "./bloom-well-actors";
@@ -15,8 +16,10 @@ import { bindLiveWhiteHartActors } from "./white-hart-actors";
 export interface BiomeActorSources {
   readonly environment: EnvironmentRuntime;
   readonly config: typeof CONFIG;
-  readonly player: () => BiomeActorPlayer & LiveAuroraPlayer & BloomWellEntity;
-  readonly blade: () => LiveAuroraBlade;
+  /** Every player, in player order; stage objects act on each (`playerActorId` names them). */
+  readonly players: () => readonly (BiomeActorPlayer & LiveAuroraPlayer & BloomWellEntity)[];
+  /** Every player's blade, in the same order. */
+  readonly blades: () => readonly LiveAuroraBlade[];
   readonly enemies: () => readonly (BiomeActorEnemy & LiveAuroraEnemy & BloomWellEntity)[];
   readonly projectiles: () => readonly LiveAuroraProjectile[];
   /** Stable combat identity; the combat runtime is constructed after the bindings. */
@@ -29,28 +32,29 @@ export interface BiomeActorSources {
  * Order matters for determinism: Verdant, then Pale's Aurora Track, then the White Hart.
  */
 export function bindBiomeActors(sources: BiomeActorSources): void {
-  const { environment, config, player, enemies, entityId } = sources;
+  const { environment, config, players, enemies, entityId } = sources;
   const enemyId = (enemy: object) => entityId(enemy, "enemy");
-  // The Aurora Track reads the first player's speeds; a run with two players still has one track.
-  // Stage objects act on the acting player until they take every player (MULTIPLAYER_PLAN.md step 2, PR 4b).
-  const tuning = config.players[0];
-  bindLiveVerdantActors(environment, player, enemies, enemyId, config);
+  const [first, ...rest] = config.players.map((tuning): LiveAuroraPlayerTuning => ({
+    playerAcceleration: tuning.player.groundAccel,
+    playerMaximumSpeed: tuning.player.moveSpeed,
+    bladeAcceleration: tuning.blade.throw.speed,
+    bladeMaximumSpeed: tuning.blade.throw.maxSpeed,
+  }));
+  if (first === undefined) throw new Error("A world's configuration holds at least one player's tuning");
+  bindLiveVerdantActors(environment, players, enemies, enemyId, config);
   bindLiveAuroraTrackActors(
     environment,
-    player,
-    sources.blade,
+    players,
+    sources.blades,
     enemies,
     sources.projectiles,
     enemyId,
     (projectile) => entityId(projectile, "projectile"),
     {
-      playerAcceleration: tuning.player.groundAccel,
-      playerMaximumSpeed: tuning.player.moveSpeed,
-      bladeAcceleration: tuning.blade.throw.speed,
-      bladeMaximumSpeed: tuning.blade.throw.maxSpeed,
+      players: [first, ...rest],
       projectileAcceleration: config.proj.speed,
       projectileMaximumSpeed: config.chargedShot.speed,
     },
   );
-  bindLiveWhiteHartActors(environment, player, enemies, enemyId);
+  bindLiveWhiteHartActors(environment, players, enemies, enemyId);
 }

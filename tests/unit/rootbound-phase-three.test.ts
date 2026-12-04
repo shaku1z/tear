@@ -53,7 +53,7 @@ function finale(options: Readonly<{ playerX?: number; arena?: boolean }> = {}) {
   const environment = createEnvironmentRuntime({ stageId: "verdant-sanctum", worldId: "rootbound-phase-three" });
   bindLiveRootboundActors(
     environment,
-    () => player,
+    () => [player],
     () => [boss],
     () => "enemy:boss",
     CONFIG,

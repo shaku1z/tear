@@ -142,7 +142,7 @@ function fight(bossId: (typeof BIOME_BOSSES)[number]["boss"], stageId: string, p
   if (bossId === "rootbound")
     bindLiveRootboundActors(
       environment,
-      () => player,
+      () => [player],
       enemies,
       () => "enemy:boss",
       CONFIG,
@@ -150,7 +150,7 @@ function fight(bossId: (typeof BIOME_BOSSES)[number]["boss"], stageId: string, p
   else
     bindLiveWhiteHartActors(
       environment,
-      () => player,
+      () => [player],
       enemies,
       () => "enemy:boss",
     );

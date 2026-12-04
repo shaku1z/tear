@@ -70,7 +70,7 @@ function garden(options: Readonly<{ arena?: boolean; bare?: boolean; playerX?: n
   const environment = createEnvironmentRuntime({ stageId: "verdant-sanctum", worldId: "rootbound-phase-two" });
   bindLiveRootboundActors(
     environment,
-    () => player,
+    () => [player],
     () => [boss],
     () => "enemy:boss",
     CONFIG,
