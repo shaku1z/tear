@@ -416,6 +416,13 @@
       ],
       "duration": "under-a-minute"
     },
+    "test:browser:replay-cross-engine": {
+      "purpose": "Browser check that live runs recorded in Chromium, in a window not the game's size, verify with every checkpoint hash in Chromium, Firefox and WebKit",
+      "effects": [
+        "launches-browser"
+      ],
+      "duration": "minutes"
+    },
     "test:browser:replay-live-verify": {
       "purpose": "Browser check that live runs are recorded, stored on the device and verify from their seeds, and that a run started before the recorder loads is counted",
       "effects": [
