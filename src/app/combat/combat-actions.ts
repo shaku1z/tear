@@ -5,7 +5,7 @@ import {
   weaponActionTuning,
   type WeaponRound,
 } from "../../gameplay/combat/weapon-action-events";
-import { updateMirrorCombat } from "../../gameplay/combat/mirror-combat-feedback";
+import { mirrorTarget, updateMirrorCombat } from "../../gameplay/combat/mirror-combat-feedback";
 import { overrunMovementMultiplier } from "../../gameplay/combat/overrun";
 import { isObject } from "../../domain/records";
 import { boxesOverlap } from "../../domain/geometry";
@@ -69,6 +69,10 @@ export function createLiveCombatActions<
     actors: enemies,
     projectiles,
     player,
+    players: () => live.players(),
+    asPlayer: (index, step) => {
+      live.asPlayer(index, step);
+    },
     slowZones: () => live.slowZones(),
     setSlowZones: (value) => {
       live.setSlowZones(value);
@@ -679,12 +683,13 @@ function resolveColor(d: LiveCombatActionContext["dependencies"], color?: string
 function updateRuntimeFeedback(context: LiveCombatActionContext, seconds: number): readonly FeedbackBannerBatch[] {
   const { dependencies: d, live, ports } = context,
     f = ports.functions,
-    target = live.player();
+    players = live.players(),
+    target = players[mirrorTarget(d.Mirror, players.length)] ?? live.player();
   let mirrorEvents: CombatFeedbackEvent[] = [];
   if (d.Mirror.active) {
     // The combat read itself is shared simulation; the floater and the queued
     // effect flush below are this host's presentation.
-    if (updateMirrorCombat(d.Mirror, seconds, target, live.blade())) {
+    if (updateMirrorCombat(d.Mirror, seconds, players, live.blades())) {
       f.addFloater(target.x, target.y - 70, "REFLECTION SHATTERED", true, d.Mirror.color);
     }
     mirrorEvents = d.Mirror.fxq.splice(0);

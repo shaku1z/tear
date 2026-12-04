@@ -125,6 +125,7 @@ export function createLiveCombatActionPorts(options: LiveCombatActionPortsOption
       blade: liveBlade,
       run: liveRun,
       players: () => hostState.players(),
+      blades: () => hostState.blades(),
       actingPlayer: () => hostState.actingPlayer(),
       setActingPlayer: (index) => {
         hostState.setActingPlayer(index);

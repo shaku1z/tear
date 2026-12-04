@@ -1,4 +1,5 @@
 import { coordinateRimehoundPack } from "../entities/enemy-types/rimehound";
+import { pickEnemyTarget, type TargetPlayer } from "./player-targeting";
 
 export interface EnemyStepActor {
   x: number;
@@ -28,6 +29,10 @@ export interface EnemyStepActor {
   color?: string;
   _deathCause?: string;
   behavior?: string;
+  /** The player this enemy acts on, by index (`pickEnemyTarget`). Absent until a second player is in the world. */
+  targetPlayer?: number;
+  /** The move this enemy is in, or null at rest (move-lifetime.ts). */
+  liveMove(): string | null;
   packFlank?: -1 | 1;
   packRole?: "line" | "flank";
   packLockT?: number;
@@ -45,7 +50,8 @@ export interface EnemyActorStepOptions {
   readonly dt: number;
   readonly enemies: EnemyStepActor[];
   readonly platforms: readonly unknown[];
-  readonly player: unknown;
+  /** Every player in the world, in player order. Each enemy acts on the one `pickEnemyTarget` gives it. */
+  readonly players: readonly TargetPlayer[];
   readonly projectiles: unknown[];
   readonly freeze: boolean;
   readonly gravity: number;
@@ -91,7 +97,10 @@ export function stepEnemyActors(options: EnemyActorStepOptions): boolean {
       enemy.tickTimers(options.dt);
       continue;
     }
-    enemy.update(options.dt, options.platforms, options.player, options.projectiles);
+    const target = pickEnemyTarget(enemy, options.players);
+    // Solo never records a target, so a solo enemy keeps its fields and the state's hash.
+    if (options.players.length > 1) enemy.targetPlayer = target;
+    enemy.update(options.dt, options.platforms, options.players[target], options.projectiles);
     if (enemy.cinematicRequest && options.startTransformation(enemy, enemy.cinematicRequest)) return true;
   }
   return false;

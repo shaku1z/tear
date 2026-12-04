@@ -6,6 +6,7 @@ import type {
   TemporaryWallState,
   WallRequestState,
 } from "./combat-entity-contracts";
+import { toPlayer } from "./player-targeting";
 
 export interface WorldHazardTuning {
   readonly groundY: number;
@@ -22,7 +23,8 @@ export interface ResolveWorldHazardsInput {
   readonly walls: readonly TemporaryWallState[];
   readonly wallRequests: readonly WallRequestState[];
   readonly nextWallSequence: number;
-  readonly player: Readonly<{ x: number; y: number; hh: number }>;
+  /** Every player, in player order: each one is slowed by the zones they stand in. */
+  readonly players: readonly Readonly<{ x: number; y: number; hh: number }>[];
   readonly tuning: WorldHazardTuning;
 }
 
@@ -30,7 +32,8 @@ export interface WorldHazardResolution {
   readonly slowZones: readonly SlowZoneState[];
   readonly walls: readonly TemporaryWallState[];
   readonly nextWallSequence: number;
-  readonly playerSlowMultiplier: number;
+  /** Each player's slow, in player order. */
+  readonly playerSlowMultipliers: readonly number[];
   readonly intents: readonly CombatEntityIntent[];
 }
 
@@ -70,15 +73,18 @@ export function resolveWorldHazards(input: ResolveWorldHazardsInput): WorldHazar
     );
   }
 
-  let playerSlowMultiplier = 1;
-  const feet = input.player.y + input.player.hh;
-  for (const zone of slowZones) {
-    if (Math.abs(input.player.x - zone.x) < zone.r && feet >= zone.y - 12) {
-      playerSlowMultiplier = Math.min(playerSlowMultiplier, input.tuning.sludgeSlow);
+  const playerSlowMultipliers = input.players.map((player, index) => {
+    let multiplier = 1;
+    const feet = player.y + player.hh;
+    for (const zone of slowZones) {
+      if (Math.abs(player.x - zone.x) < zone.r && feet >= zone.y - 12) {
+        multiplier = Math.min(multiplier, input.tuning.sludgeSlow);
+      }
     }
-  }
-  intents.push({ type: "set-player-slow", multiplier: playerSlowMultiplier });
-  return { slowZones, walls, nextWallSequence, playerSlowMultiplier, intents };
+    intents.push(toPlayer(index, [{ type: "set-player-slow", multiplier }]));
+    return multiplier;
+  });
+  return { slowZones, walls, nextWallSequence, playerSlowMultipliers, intents };
 }
 
 export interface BossZoneTuning {
@@ -92,13 +98,25 @@ function legacyPositiveFallback(value: number | undefined, fallback: number): nu
   return value === undefined || value === 0 ? fallback : value;
 }
 
+/** The boss's zones against every player, in player order: each player standing in one takes its damage. */
 export function planBossZoneCollision(
   actors: readonly CombatActorState[],
-  player: BossZonePlayerState,
+  players: readonly BossZonePlayerState[],
   tuning: BossZoneTuning,
 ): readonly CombatEntityIntent[] {
   const boss = actors.find((actor) => actor.isBoss && actor.zones !== undefined && actor.zones.length > 0);
   if (boss === undefined) return [];
+  return players.flatMap((player, index) => {
+    const hit = planBossZoneHit(boss, player, tuning);
+    return hit.length === 0 ? [] : [toPlayer(index, hit)];
+  });
+}
+
+function planBossZoneHit(
+  boss: CombatActorState,
+  player: BossZonePlayerState,
+  tuning: BossZoneTuning,
+): readonly CombatEntityIntent[] {
   const onFloor = player.y + player.hh >= tuning.groundY - 8;
   let selected: { damage: number; cooldown: number } | null = null;
   for (const zone of boss.zones ?? []) {

@@ -47,6 +47,8 @@ function harness(actors: LiveCombatEntity[] = [], shots: LiveCombatEntity[] = []
     dashX: 0,
     dashY: 0,
     facing: 1,
+    mods: {},
+    tuning: { blade: { deflectBoost: 1 } },
     takeDamage: vi.fn(() => "hit"),
   };
   const events: string[] = [];
@@ -54,6 +56,10 @@ function harness(actors: LiveCombatEntity[] = [], shots: LiveCombatEntity[] = []
     actors: () => actors,
     projectiles: () => shots,
     player: () => player,
+    players: () => [player],
+    asPlayer: (_index, step) => {
+      step();
+    },
     slowZones: () => zones,
     setSlowZones: (next) => {
       zones.splice(0, zones.length, ...next);
@@ -215,10 +221,8 @@ describe("combat entity runtime", () => {
     runtime.resolveProjectilePhases(1 / 120, {
       projectileDamage: 1,
       projectileSpeed: 1,
-      deflectBoost: 1,
       deflectDamageMultiplier: 1,
       runDamageMultiplier: 1,
-      phaseStep: false,
       parryStun: false,
       aegisParry: false,
       sparkCount: 0,

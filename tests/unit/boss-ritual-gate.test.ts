@@ -130,7 +130,7 @@ describe("boss ritual gate", () => {
     const options = {
       enemies: [dummy],
       platforms: [],
-      player: {},
+      players: [{ x: 0, y: 0 }],
       projectiles: [],
       freeze: false,
       gravity: CONFIG.world.gravity,
@@ -222,7 +222,7 @@ describe("boss ritual gate", () => {
       dt: 1 / 120,
       enemies: [boss as never],
       platforms,
-      player,
+      players: [player],
       projectiles: [],
       freeze: false,
       gravity: CONFIG.world.gravity,

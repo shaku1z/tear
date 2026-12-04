@@ -22,6 +22,8 @@ export interface BossStepEnemy {
   onGround?: boolean;
   spiked?: boolean;
   witnessEarned?: boolean;
+  /** The player this boss acts on (`pickEnemyTarget`); absent in solo. */
+  targetPlayer?: number;
   campT?: number;
   campPlat?: BossStepPlatform | null;
   requestVoidCinematic?: boolean;
@@ -48,7 +50,8 @@ export interface BossStepRun {
 }
 export interface BossStepOptions {
   readonly dt: number;
-  readonly player: BossStepPlayer;
+  /** Every player, in player order; the boss watches the one it targets camp on a ledge. */
+  readonly players: readonly BossStepPlayer[];
   readonly platforms: readonly BossStepPlatform[];
   readonly enemies: BossStepEnemy[];
   readonly run: BossStepRun;
@@ -72,17 +75,18 @@ export function stepBossRuntime(options: BossStepOptions): void {
       boss.witnessEarned = false;
       options.unlockWitness();
     }
-    const perch = options.player.onGround
+    const target = options.players[boss.targetPlayer ?? 0] ?? options.players[0];
+    const perch = target?.onGround
       ? options.platforms.find(
           (platform) =>
             platform.oneway === true &&
             platform.floor !== true &&
-            Math.abs(options.player.y + options.player.hh - platform.y) < 6 &&
-            options.player.x + options.player.hw > platform.x &&
-            options.player.x - options.player.hw < platform.x + platform.w,
+            Math.abs(target.y + target.hh - platform.y) < 6 &&
+            target.x + target.hw > platform.x &&
+            target.x - target.hw < platform.x + platform.w,
         )
       : null;
-    if (perch && options.player.y < boss.y - boss.hh * 0.4) {
+    if (target !== undefined && perch && target.y < boss.y - boss.hh * 0.4) {
       boss.campT = (boss.campT ?? 0) + options.dt;
       boss.campPlat = perch;
     } else {

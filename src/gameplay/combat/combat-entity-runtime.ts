@@ -30,6 +30,8 @@ export interface LiveCombatEntity {
   dying?: boolean;
   spawnT?: number;
   stun?: number;
+  /** The player this enemy acts on (`pickEnemyTarget`); absent in solo. */
+  targetPlayer?: number;
   isBoss?: boolean;
   isBomber?: boolean;
   supportType?: "priest" | "herald" | "mender" | "anchor";
@@ -102,6 +104,8 @@ export interface LiveCombatPlayer {
   dashX: number;
   dashY: number;
   facing: number;
+  readonly mods: Readonly<{ phaseStep?: unknown }>;
+  readonly tuning: Readonly<{ blade: Readonly<{ deflectBoost: number }> }>;
   takeDamage(damage: number, sourceX: number, source: LiveCombatEntity | null): string | false;
 }
 
@@ -122,7 +126,12 @@ export interface RuntimeWall {
 export interface CombatEntityRuntimeHooks {
   actors(): LiveCombatEntity[];
   projectiles(): LiveCombatEntity[];
+  /** The acting player. */
   player(): LiveCombatPlayer;
+  /** Every player, in player order. */
+  players(): readonly LiveCombatPlayer[];
+  /** Runs `step` with one player acting (`asPlayer` in tear-world-context.ts). */
+  asPlayer(index: number, step: () => void): void;
   slowZones(): RuntimeSlowZone[];
   setSlowZones(zones: RuntimeSlowZone[]): void;
   walls(): RuntimeWall[];
@@ -174,10 +183,8 @@ export interface CombatEntityIdentityState {
 export interface ProjectilePhaseTuning {
   projectileDamage: number;
   projectileSpeed: number;
-  deflectBoost: number;
   deflectDamageMultiplier: number;
   runDamageMultiplier: number;
-  phaseStep: boolean;
   parryStun: boolean;
   aegisParry: boolean;
   sparkCount: number;
@@ -320,6 +327,7 @@ export class CombatEntityRuntime {
         range: actor.range,
         bondedId: actor.bonded ? this.id(actor.bonded, "enemy") : null,
         zones: actor.zones,
+        ...(actor.targetPlayer === undefined ? {} : { targetPlayer: actor.targetPlayer }),
       } as CombatActorState;
     });
   }
@@ -433,7 +441,7 @@ export class CombatEntityRuntime {
       !liveActors.some((actor) => actor.wallRequest !== null && actor.wallRequest !== undefined)
     ) {
       this.#bindActorIdentities(liveActors);
-      this.#hooks.player().slowMult = 1;
+      for (const player of this.#hooks.players()) player.slowMult = 1;
       return;
     }
     const objects = new Map<string, LiveCombatEntity>(),
@@ -449,14 +457,13 @@ export class CombatEntityRuntime {
       const actor = objects.get(state.id);
       return actor?.wallRequest ? [{ actorId: state.id, x: actor.wallRequest.x }] : [];
     });
-    const player = this.#hooks.player();
     const result = resolveWorldHazards({
       dt,
       slowZones: zones,
       walls,
       wallRequests,
       nextWallSequence: this.#nextWallSequence,
-      player: { x: player.x, y: player.y, hh: player.hh },
+      players: this.#hooks.players().map((player) => ({ x: player.x, y: player.y, hh: player.hh })),
       tuning,
     });
     this.#nextWallSequence = result.nextWallSequence;
@@ -487,12 +494,11 @@ export class CombatEntityRuntime {
       this.#bindActorIdentities(actors);
       return;
     }
-    const objects = new Map<string, LiveCombatEntity>(),
-      player = this.#hooks.player();
+    const objects = new Map<string, LiveCombatEntity>();
     this.execute(
       planBossZoneCollision(
         this.actorSnapshots(objects),
-        {
+        this.#hooks.players().map((player) => ({
           x: player.x,
           y: player.y,
           hw: player.hw,
@@ -500,7 +506,7 @@ export class CombatEntityRuntime {
           invulnerable: !!player.invulnerable,
           hazardT: player.hazardT,
           hazardDmgMult: player.hazardDmgMult,
-        },
+        })),
         tuning,
       ),
       objects,
@@ -509,7 +515,7 @@ export class CombatEntityRuntime {
 
   resolveProjectilePhases(dt: number, tuning: ProjectilePhaseTuning): void {
     if (!Number.isFinite(dt) || dt < 0) throw new RangeError("dt must be finite and non-negative");
-    const player = this.#hooks.player();
+    const players = this.#hooks.players();
     {
       const objects = new Map<string, LiveCombatEntity>(),
         actors = this.actorSnapshots(objects);
@@ -517,7 +523,7 @@ export class CombatEntityRuntime {
         planProjectileCollisions({
           projectiles: this.projectileSnapshots(objects),
           actors,
-          player: {
+          players: players.map((player) => ({
             x: player.x,
             y: player.y,
             hw: player.hw,
@@ -526,7 +532,9 @@ export class CombatEntityRuntime {
             dashX: player.dashX,
             dashY: player.dashY,
             facing: player.facing,
-          },
+            phaseStep: !!player.mods.phaseStep,
+            deflectBoost: player.tuning.blade.deflectBoost,
+          })),
           tuning,
         }),
         objects,
@@ -537,7 +545,8 @@ export class CombatEntityRuntime {
       this.execute(
         resolveProjectileCurves({
           projectiles: this.projectileSnapshots(objects),
-          player: { x: player.x, y: player.y },
+          actors: this.actorSnapshots(objects),
+          players: players.map((player) => ({ x: player.x, y: player.y })),
           dt,
           defaultSpeed: tuning.projectileSpeed,
           enemyShotColor: tuning.enemyShotColor,
@@ -558,7 +567,7 @@ export class CombatEntityRuntime {
       const result = resolveSpecialProjectiles({
         projectiles: this.projectileSnapshots(objects),
         actors,
-        player: { x: player.x, y: player.y, hw: player.hw, hh: player.hh },
+        players: players.map((player) => ({ x: player.x, y: player.y, hw: player.hw, hh: player.hh })),
         dt,
         tuning,
         achievementTracking: tuning.achievementTracking,
@@ -570,7 +579,7 @@ export class CombatEntityRuntime {
   }
 
   resolveBomberDeaths(tuning: ProjectilePhaseTuning): void {
-    const player = this.#hooks.player();
+    const players = this.#hooks.players();
     for (const enemy of this.#hooks.actors()) {
       if (!enemy.dead || !enemy.isBomber || Reflect.get(enemy, "blasted") === true) continue;
       Reflect.set(enemy, "blasted", true);
@@ -582,7 +591,7 @@ export class CombatEntityRuntime {
         this.execute(
           planBomberDeathExplosion(
             bomber,
-            { x: player.x, y: player.y, hw: player.hw },
+            players.map((player) => ({ x: player.x, y: player.y, hw: player.hw })),
             tuning,
             tuning.achievementTracking,
           ),
@@ -696,6 +705,11 @@ export class CombatEntityRuntime {
         else enemy.hit?.(intent.damage, intent.dx, intent.dy);
       }
     } else if (intent.type === "damage-enemy-aoe") this.#damageArea(intent, objects);
+    else if (intent.type === "as-player") {
+      h.asPlayer(intent.player, () => {
+        this.execute(intent.intents, objects);
+      });
+    }
   }
 
   #damagePlayer(

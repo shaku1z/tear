@@ -12,6 +12,7 @@ import {
   resolveSupportAuras,
   resolveWorldHazards,
   type CombatActorState,
+  type CombatEntityIntent,
   type ProjectileCollisionTuning,
   type ProjectilePlayerState,
   type ProjectileState,
@@ -304,15 +305,27 @@ const PROJECTILE_PLAYER: ProjectilePlayerState = {
   dashX: 0,
   dashY: 0,
   facing: 1,
+  phaseStep: false,
+  deflectBoost: CONFIG.players[0].blade.deflectBoost,
 };
+/** A second player standing well away from the first. */
+const FAR_PLAYER: ProjectilePlayerState = { ...PROJECTILE_PLAYER, x: 1400 };
+
+/** The intents as solo play runs them: what a player is planned to take is run in place, for any player. */
+function flat(intents: readonly CombatEntityIntent[]): readonly CombatEntityIntent[] {
+  return intents.flatMap((intent) => (intent.type === "as-player" ? flat(intent.intents) : [intent]));
+}
+
+/** The players the intents act on, in order. */
+function playersHit(intents: readonly CombatEntityIntent[]): readonly number[] {
+  return intents.flatMap((intent) => (intent.type === "as-player" ? [intent.player] : []));
+}
 
 const COLLISION_TUNING: ProjectileCollisionTuning = {
   projectileDamage: CONFIG.proj.dmg,
   projectileSpeed: CONFIG.proj.speed,
-  deflectBoost: CONFIG.players[0].blade.deflectBoost,
   deflectDamageMultiplier: CONFIG.players[0].blade.deflectDmgMult,
   runDamageMultiplier: 1.5,
-  phaseStep: false,
   parryStun: false,
   aegisParry: false,
   sparkCount: CONFIG.juice.sparkCount,
@@ -429,7 +442,10 @@ describe("strict combat entity resolver", () => {
       ],
       wallRequests: [{ actorId: "geomancer", x: 500 }],
       nextWallSequence: 7,
-      player: { x: 100, y: CONFIG.world.groundY - 40, hh: 40 },
+      players: [
+        { x: 100, y: CONFIG.world.groundY - 40, hh: 40 },
+        { x: 900, y: CONFIG.world.groundY - 40, hh: 40 },
+      ],
       tuning: {
         groundY: CONFIG.world.groundY,
         sludgeSlow: CONFIG.exotic.sludgeSlow,
@@ -444,12 +460,15 @@ describe("strict combat entity resolver", () => {
       { id: "live-wall", x: 0, y: 0, w: 26, h: 155, wall: true, life: 0.75, maxLife: 9 },
       { id: "geomancer-wall:7", x: 487, y: CONFIG.world.groundY - 155, w: 26, h: 155, wall: true, life: 9, maxLife: 9 },
     ]);
-    expect(result.playerSlowMultiplier).toBe(CONFIG.exotic.sludgeSlow);
-    expect(result.intents.map((intent) => intent.type)).toEqual([
+    // Each player is slowed by the zones they stand in: the second stands clear of the sludge.
+    expect(result.playerSlowMultipliers).toEqual([CONFIG.exotic.sludgeSlow, 1]);
+    expect(playersHit(result.intents)).toEqual([0, 1]);
+    expect(flat(result.intents).map((intent) => intent.type)).toEqual([
       "remove-wall",
       "materialize-wall",
       "fx-ring",
       "clear-wall-request",
+      "set-player-slow",
       "set-player-slow",
     ]);
   });
@@ -465,23 +484,30 @@ describe("strict combat entity resolver", () => {
         ],
       }),
     ];
-    const result = planBossZoneCollision(
-      actors,
-      {
-        x: 100,
-        y: 100,
-        hw: 20,
-        hh: 40,
-        invulnerable: false,
-        hazardT: 0,
-        hazardDmgMult: 1.5,
-      },
-      {
+    const zonePlayer = {
+      x: 100,
+      y: 100,
+      hw: 20,
+      hh: 40,
+      invulnerable: false,
+      hazardT: 0,
+      hazardDmgMult: 1.5,
+    };
+    const both = planBossZoneCollision(actors, [{ ...zonePlayer, x: 1400 }, zonePlayer], {
+      groundY: CONFIG.world.groundY,
+      defaultWidth: CONFIG.warden.zoneW,
+      defaultDamage: CONFIG.warden.zoneTick,
+      defaultTickCooldown: CONFIG.warden.zoneTickCd,
+    });
+    // Only the second player stands in the zone, so only they take it.
+    expect(playersHit(both)).toEqual([1]);
+    const result = flat(
+      planBossZoneCollision(actors, [zonePlayer], {
         groundY: CONFIG.world.groundY,
         defaultWidth: CONFIG.warden.zoneW,
         defaultDamage: CONFIG.warden.zoneTick,
         defaultTickCooldown: CONFIG.warden.zoneTickCd,
-      },
+      }),
     );
     expect(result[0]).toMatchObject({
       type: "damage-player",
@@ -496,15 +522,17 @@ describe("strict combat entity resolver", () => {
     expect(
       planBossZoneCollision(
         actors,
-        {
-          x: 100,
-          y: 100,
-          hw: 20,
-          hh: 40,
-          invulnerable: true,
-          hazardT: 0,
-          hazardDmgMult: 1,
-        },
+        [
+          {
+            x: 100,
+            y: 100,
+            hw: 20,
+            hh: 40,
+            invulnerable: true,
+            hazardT: 0,
+            hazardDmgMult: 1,
+          },
+        ],
         { groundY: CONFIG.world.groundY, defaultWidth: 200, defaultDamage: 7, defaultTickCooldown: 0.4 },
       ),
     ).toEqual([]);
@@ -512,12 +540,14 @@ describe("strict combat entity resolver", () => {
 
   it("separates hostile projectile damage outcomes from phase-step deflection", () => {
     const shot = projectile("shot", { root: 1.4 });
-    const damage = planProjectileCollisions({
+    const planned = planProjectileCollisions({
       projectiles: [shot],
       actors: [],
-      player: PROJECTILE_PLAYER,
+      players: [PROJECTILE_PLAYER],
       tuning: COLLISION_TUNING,
     });
+    expect(playersHit(planned)).toEqual([0]);
+    const damage = flat(planned);
     expect(damage).toHaveLength(1);
     expect(damage[0]).toMatchObject({
       type: "damage-player",
@@ -528,12 +558,14 @@ describe("strict combat entity resolver", () => {
     if (damage[0]?.type !== "damage-player") throw new Error("expected player damage intent");
     expect(damage[0].onHit.map((intent) => intent.type)).toEqual(["lose-style", "sound", "set-player-root", "floater"]);
 
-    const phase = planProjectileCollisions({
-      projectiles: [shot],
-      actors: [],
-      player: { ...PROJECTILE_PLAYER, dashTimer: 0.2, dashX: -1 },
-      tuning: { ...COLLISION_TUNING, phaseStep: true },
-    });
+    const phase = flat(
+      planProjectileCollisions({
+        projectiles: [shot],
+        actors: [],
+        players: [{ ...PROJECTILE_PLAYER, dashTimer: 0.2, dashX: -1, phaseStep: true }],
+        tuning: COLLISION_TUNING,
+      }),
+    );
     expect(phase.map((intent) => intent.type)).toEqual([
       "deflect-projectile",
       "fx-burst",
@@ -545,12 +577,50 @@ describe("strict combat entity resolver", () => {
     expect(phase[0]).toMatchObject({ dx: -1, dy: 0, perfect: false });
   });
 
+  it("hits the first player a hostile shot touches, with that player's own Phase Step", () => {
+    const shot = projectile("shot", { x: FAR_PLAYER.x, y: FAR_PLAYER.y });
+    const second = planProjectileCollisions({
+      projectiles: [shot],
+      actors: [],
+      players: [PROJECTILE_PLAYER, FAR_PLAYER],
+      tuning: COLLISION_TUNING,
+    });
+    expect(playersHit(second)).toEqual([1]);
+    expect(flat(second)[0]).toMatchObject({ type: "damage-player", cause: "projectile" });
+    // The first player's Phase Step does not save the second player.
+    const firstPhases = planProjectileCollisions({
+      projectiles: [shot],
+      actors: [],
+      players: [{ ...PROJECTILE_PLAYER, phaseStep: true, dashTimer: 0.2 }, FAR_PLAYER],
+      tuning: COLLISION_TUNING,
+    });
+    expect(flat(firstPhases)[0]).toMatchObject({ type: "damage-player" });
+    const secondPhases = planProjectileCollisions({
+      projectiles: [shot],
+      actors: [],
+      players: [PROJECTILE_PLAYER, { ...FAR_PLAYER, phaseStep: true, dashTimer: 0.2 }],
+      tuning: COLLISION_TUNING,
+    });
+    expect(flat(secondPhases)[0]).toMatchObject({ type: "deflect-projectile" });
+    // Two players in the shot: the first in player order takes it.
+    expect(
+      playersHit(
+        planProjectileCollisions({
+          projectiles: [projectile("shot")],
+          actors: [],
+          players: [PROJECTILE_PLAYER, PROJECTILE_PLAYER],
+          tuning: COLLISION_TUNING,
+        }),
+      ),
+    ).toEqual([0]);
+  });
+
   it("resolves reflected shots in enemy order with pierce memory and exact damage ownership", () => {
     const actors = [combatActor("first", { x: 100, y: 100 }), combatActor("second", { x: 105, y: 100 })];
     const stopped = planProjectileCollisions({
       projectiles: [projectile("reflected", { deflected: true, perfect: true })],
       actors,
-      player: { ...PROJECTILE_PLAYER, x: 1000 },
+      players: [{ ...PROJECTILE_PLAYER, x: 1000 }],
       tuning: { ...COLLISION_TUNING, parryStun: true, aegisParry: true },
     });
     expect(stopped.find((intent) => intent.type === "damage-enemy")).toMatchObject({
@@ -566,7 +636,7 @@ describe("strict combat entity resolver", () => {
     const piercing = planProjectileCollisions({
       projectiles: [projectile("pierce", { deflected: true, pierce: true, piercedIds: new Set(["first"]) })],
       actors,
-      player: { ...PROJECTILE_PLAYER, x: 1000 },
+      players: [{ ...PROJECTILE_PLAYER, x: 1000 }],
       tuning: COLLISION_TUNING,
     });
     expect(piercing.find((intent) => intent.type === "damage-enemy")).toMatchObject({ enemyId: "second" });
@@ -580,31 +650,36 @@ describe("strict combat entity resolver", () => {
     const returned = planProjectileCollisions({
       projectiles: [projectile("s", { family: "sweeper", sweeperState: "returned", hasCounteredCallback: true })],
       actors: [owner],
-      player: PROJECTILE_PLAYER,
+      players: [PROJECTILE_PLAYER],
       tuning: COLLISION_TUNING,
     });
     expect(returned.map((intent) => intent.type)).toEqual(["sweeper-countered-callback", "shatter-sweeper"]);
     const hostile = projectile("s", { family: "sweeper", sweeperState: "hostile" });
-    const damage = planProjectileCollisions({
-      projectiles: [hostile],
-      actors: [owner],
-      player: PROJECTILE_PLAYER,
-      tuning: COLLISION_TUNING,
-    });
+    const damage = flat(
+      planProjectileCollisions({
+        projectiles: [hostile],
+        actors: [owner],
+        players: [PROJECTILE_PLAYER],
+        tuning: COLLISION_TUNING,
+      }),
+    );
     expect(damage[0]).toMatchObject({ type: "damage-player", cause: "sweeper" });
-    const phase = planProjectileCollisions({
-      projectiles: [hostile],
-      actors: [owner],
-      player: { ...PROJECTILE_PLAYER, dashTimer: 0.2 },
-      tuning: { ...COLLISION_TUNING, phaseStep: true },
-    });
+    const phase = flat(
+      planProjectileCollisions({
+        projectiles: [hostile],
+        actors: [owner],
+        players: [{ ...PROJECTILE_PLAYER, dashTimer: 0.2, phaseStep: true }],
+        tuning: COLLISION_TUNING,
+      }),
+    );
     expect(phase[0]).toMatchObject({ type: "counter-sweeper", method: "phaseStep" });
   });
 
   it("curves Warlock shots once without changing speed and leaves dead/already-curved shots alone", () => {
     const waiting = resolveProjectileCurves({
       projectiles: [projectile("curve", { curve: true, curveT: 0.5 })],
-      player: { x: 100, y: 300 },
+      actors: [],
+      players: [{ x: 100, y: 300 }],
       dt: 0.2,
       defaultSpeed: CONFIG.proj.speed,
       enemyShotColor: CONFIG.colors.enemyShot,
@@ -612,7 +687,8 @@ describe("strict combat entity resolver", () => {
     expect(waiting).toEqual([{ type: "projectile-patch", projectileId: "curve", patch: { curveT: 0.3 } }]);
     const curved = resolveProjectileCurves({
       projectiles: [projectile("curve", { curve: true, curveT: 0.1, vx: 300, vy: 400 })],
-      player: { x: 100, y: 300 },
+      actors: [],
+      players: [{ x: 100, y: 300 }],
       dt: 0.2,
       defaultSpeed: CONFIG.proj.speed,
       enemyShotColor: CONFIG.colors.enemyShot,
@@ -624,11 +700,31 @@ describe("strict combat entity resolver", () => {
     expect(curved[1]?.type).toBe("fx-burst");
   });
 
+  it("curves a shot toward its shooter's target, or the nearest player once the shooter is gone", () => {
+    const shot = projectile("curve", { curve: true, curveT: 0.1, vx: 300, vy: 400, sourceEnemyId: "warlock" });
+    const players = [
+      { x: 100, y: 300 },
+      { x: 100, y: -300 },
+    ];
+    const aimed = (actors: readonly CombatActorState[]) =>
+      resolveProjectileCurves({
+        projectiles: [shot],
+        actors,
+        players,
+        dt: 0.2,
+        defaultSpeed: CONFIG.proj.speed,
+        enemyShotColor: CONFIG.colors.enemyShot,
+      })[0];
+    // The shooter targets the second player, though the first is nearer.
+    expect(aimed([combatActor("warlock", { targetPlayer: 1 })])).toMatchObject({ patch: { vx: 0, vy: -500 } });
+    expect(aimed([])).toMatchObject({ patch: { vx: 0, vy: 500 } });
+  });
+
   it("materializes mud and preserves mine settle, arming, delayed trigger, and deflected persistence", () => {
     const mud = resolveSpecialProjectiles({
       projectiles: [projectile("mud", { mud: true, y: CONFIG.world.groundY - 5 })],
       actors: [],
-      player: PROJECTILE_PLAYER,
+      players: [PROJECTILE_PLAYER],
       dt: 0.1,
       tuning: SPECIAL_TUNING,
       achievementTracking: true,
@@ -650,7 +746,7 @@ describe("strict combat entity resolver", () => {
     const armed = resolveSpecialProjectiles({
       projectiles: [armingMine],
       actors: [],
-      player: PROJECTILE_PLAYER,
+      players: [PROJECTILE_PLAYER],
       dt: 0.1,
       tuning: SPECIAL_TUNING,
       achievementTracking: true,
@@ -673,13 +769,15 @@ describe("strict combat entity resolver", () => {
     const triggered = resolveSpecialProjectiles({
       projectiles: [{ ...armingMine, armed: true, armT: -0.05 }],
       actors: [],
-      player: { ...PROJECTILE_PLAYER, y: CONFIG.world.groundY - PROJECTILE_PLAYER.hh },
+      // The second player steps on it; the first stands far away.
+      players: [FAR_PLAYER, { ...PROJECTILE_PLAYER, y: CONFIG.world.groundY - PROJECTILE_PLAYER.hh }],
       dt: 0.1,
       tuning: SPECIAL_TUNING,
       achievementTracking: true,
       nextSlowZoneSequence: 0,
     });
-    expect(triggered.intents.map((intent) => intent.type)).toEqual([
+    expect(playersHit(triggered.intents)).toEqual([1]);
+    expect(flat(triggered.intents).map((intent) => intent.type)).toEqual([
       "fx-explode",
       "shake",
       "flash",
@@ -691,7 +789,7 @@ describe("strict combat entity resolver", () => {
     const safe = resolveSpecialProjectiles({
       projectiles: [{ ...armingMine, armed: true, deflected: true }],
       actors: [],
-      player: { ...PROJECTILE_PLAYER, y: CONFIG.world.groundY - PROJECTILE_PLAYER.hh },
+      players: [{ ...PROJECTILE_PLAYER, y: CONFIG.world.groundY - PROJECTILE_PLAYER.hh }],
       dt: 0.1,
       tuning: SPECIAL_TUNING,
       achievementTracking: true,
@@ -713,16 +811,28 @@ describe("strict combat entity resolver", () => {
 
   it("resolves deflected and hostile bomb ownership plus bomber-death betrayal independently", () => {
     const bomber = combatActor("bomber", { x: 200, y: 200, isBomber: true });
-    const deflected = planBombExplosion(200, 200, true, "bomber", [bomber], PROJECTILE_PLAYER, SPECIAL_TUNING, true);
+    const deflected = planBombExplosion(200, 200, true, "bomber", [bomber], [PROJECTILE_PLAYER], SPECIAL_TUNING, true);
     expect(deflected.at(-1)).toMatchObject({
       type: "damage-enemy-aoe",
       playerOwned: true,
       damage: CONFIG.bomber.blastDmg * 1.3,
       achievement: { kind: "deflected-bomb", bomberIds: ["bomber"], minimumKills: 5 },
     });
-    const hostile = planBombExplosion(100, 100, false, "bomber", [], PROJECTILE_PLAYER, SPECIAL_TUNING, true);
-    expect(hostile.at(-1)).toMatchObject({ type: "damage-player", sourceId: "bomber", cause: "bomb" });
-    const death = planBomberDeathExplosion(bomber, PROJECTILE_PLAYER, SPECIAL_TUNING, true);
+    const hostile = planBombExplosion(100, 100, false, "bomber", [], [PROJECTILE_PLAYER], SPECIAL_TUNING, true);
+    expect(flat(hostile).at(-1)).toMatchObject({ type: "damage-player", sourceId: "bomber", cause: "bomb" });
+    // A blast hurts every player in reach, each in their own turn.
+    const both = planBombExplosion(
+      100,
+      100,
+      false,
+      "bomber",
+      [],
+      [PROJECTILE_PLAYER, FAR_PLAYER, { ...PROJECTILE_PLAYER, x: 110 }],
+      SPECIAL_TUNING,
+      true,
+    );
+    expect(playersHit(both)).toEqual([0, 2]);
+    const death = planBomberDeathExplosion(bomber, [PROJECTILE_PLAYER], SPECIAL_TUNING, true);
     expect(death.find((intent) => intent.type === "damage-enemy-aoe")).toMatchObject({
       playerOwned: false,
       sourceId: "bomber",
@@ -737,7 +847,7 @@ describe("strict combat entity resolver", () => {
         projectile("ground-bomb", { bomb: true, x: 900, y: CONFIG.world.groundY }),
       ],
       actors: [combatActor("target", { x: 300, y: 300 })],
-      player: PROJECTILE_PLAYER,
+      players: [PROJECTILE_PLAYER],
       dt: 0.1,
       tuning: SPECIAL_TUNING,
       achievementTracking: false,

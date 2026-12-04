@@ -189,8 +189,7 @@ export function runLiveOpeningPhase(host: LiveOpeningPhaseHost, dt: number): Liv
     dt,
     enemies: host.enemies,
     platforms: host.platforms,
-    // Enemies act on the first player until each attack picks its target (MULTIPLAYER_PLAN.md step 2, PR 4).
-    player: host.player,
+    players: everyPlayer(host),
     projectiles: host.projectiles,
     freeze: run.pg?.freeze === true,
     gravity: config.world.gravity,
@@ -226,6 +225,15 @@ export function runLiveOpeningPhase(host: LiveOpeningPhaseHost, dt: number): Liv
   runBosses(host, dt);
   host.updateEffects(dt);
   return { blocked: preparing };
+}
+
+/** Every player, in player order. */
+function everyPlayer(host: LiveOpeningPhaseHost): LivePlayer[] {
+  const players: LivePlayer[] = [];
+  host.eachPlayer(() => {
+    players.push(host.player);
+  });
+  return players;
 }
 
 /** Every player's prelude, secondary, locomotion and transport; returns true when a scene blocks the tick. */
@@ -453,7 +461,7 @@ function runPlatformLifecycle(host: LiveOpeningPhaseHost, dt: number): void {
 function runBosses(host: LiveOpeningPhaseHost, dt: number): void {
   stepBossRuntime({
     dt,
-    player: host.player,
+    players: everyPlayer(host),
     platforms: host.platforms,
     enemies: host.enemies,
     run: host.run,

@@ -199,9 +199,9 @@ export interface LiveCollisionPhaseHost {
 
 /**
  * Runs the collision-to-death half of a fixed combat tick as one typed phase. Each player's blade hits and
- * the enemies touching them run in that player's slot (`host.eachPlayer`); projectiles, the tick's tail and
- * death run once, for the first player until enemies pick their targets and players go down
- * (MULTIPLAYER_PLAN.md step 2, PRs 4 and 5).
+ * the enemies touching them run in that player's slot (`host.eachPlayer`). Projectiles run once and reach
+ * every player (`as-player` intents); the tick's tail and death run once, for the first player until players
+ * go down (MULTIPLAYER_PLAN.md step 2, PR 5).
  */
 export function runLiveCollisionPhase(host: LiveCollisionPhaseHost, dt: number): void {
   const { run, state, config } = host;
@@ -583,10 +583,8 @@ function projectileTuning(host: LiveCollisionPhaseHost) {
   return {
     projectileDamage: config.proj.dmg,
     projectileSpeed: config.proj.speed,
-    deflectBoost: tuning.blade.deflectBoost,
     deflectDamageMultiplier: tuning.blade.deflectDmgMult,
     runDamageMultiplier: host.runDamageMultiplier(),
-    phaseStep: !!host.player.mods.phaseStep,
     parryStun: !!host.player.mods.parryStun,
     aegisParry: !!host.player.mods.aegisParry,
     sparkCount: config.juice.sparkCount,

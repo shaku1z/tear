@@ -161,10 +161,8 @@ describe("weapon projectile collision", () => {
     runtime.resolveProjectilePhases(1 / 120, {
       projectileDamage: config.proj.dmg,
       projectileSpeed: config.proj.speed,
-      deflectBoost: config.players[0].blade.deflectBoost,
       deflectDamageMultiplier: config.players[0].blade.deflectDmgMult,
       runDamageMultiplier: 1,
-      phaseStep: false,
       parryStun: false,
       aegisParry: false,
       sparkCount: 1,
@@ -254,14 +252,14 @@ describe("weapon projectile collision", () => {
       dashX: 0,
       dashY: 0,
       facing: 1,
+      phaseStep: false,
+      deflectBoost: 1,
     } satisfies ProjectilePlayerState;
     const tuning = {
       projectileDamage: 10,
       projectileSpeed: 500,
-      deflectBoost: 1,
       deflectDamageMultiplier: 1,
       runDamageMultiplier: 1,
-      phaseStep: false,
       parryStun: false,
       aegisParry: false,
       sparkCount: 4,
@@ -272,7 +270,7 @@ describe("weapon projectile collision", () => {
       achievementTracking: false,
     } satisfies ProjectileCollisionTuning;
 
-    const intents = planProjectileCollisions({ projectiles: [projectile], actors: [enemy], player, tuning });
+    const intents = planProjectileCollisions({ projectiles: [projectile], actors: [enemy], players: [player], tuning });
     expect(intents).toContainEqual(
       expect.objectContaining({
         type: "weapon-projectile-hit",

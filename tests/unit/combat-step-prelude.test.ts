@@ -279,7 +279,7 @@ describe("boss step runtime", () => {
       calls: string[] = [];
     stepBossRuntime({
       dt: 0.1,
-      player: { x: 800, y: 700, hw: 15, hh: 30, onGround: true },
+      players: [{ x: 800, y: 700, hw: 15, hh: 30, onGround: true }],
       platforms: [],
       enemies: [boss, spiked],
       run: { voidScroll },
@@ -323,7 +323,7 @@ describe("boss step runtime", () => {
     const step = () => {
       stepBossRuntime({
         dt: 0.1,
-        player: { x: 800, y: 700, hw: 15, hh: 30, onGround: true },
+        players: [{ x: 800, y: 700, hw: 15, hh: 30, onGround: true }],
         platforms: [],
         enemies: [boss],
         run: {},

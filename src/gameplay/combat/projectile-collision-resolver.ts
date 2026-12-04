@@ -10,6 +10,7 @@ import type {
   SlowZoneState,
   SpecialProjectileTuning,
 } from "./combat-entity-contracts";
+import { nearestPlayer, toPlayer } from "./player-targeting";
 
 function distance(ax: number, ay: number, bx: number, by: number): number {
   return GameMath.hypot(ax - bx, ay - by);
@@ -23,10 +24,18 @@ function projectilePatch(projectileId: EntityId, patch: ProjectilePatch): Combat
   return { type: "projectile-patch", projectileId, patch };
 }
 
+type Box = Readonly<{ x: number; y: number; hw: number; hh: number }>;
+
+/** The first player, in player order, whose body a shot of radius `r` at (x, y) overlaps; -1 when none. */
+function playerTouched(players: readonly Box[], x: number, y: number, r: number): number {
+  return players.findIndex((player) => aabbOverlap(x, y, r, r, player.x, player.y, player.hw, player.hh));
+}
+
 export interface ProjectileCollisionInput {
   readonly projectiles: readonly ProjectileState[];
   readonly actors: readonly CombatActorState[];
-  readonly player: ProjectilePlayerState;
+  /** Every player, in player order. A hostile shot hits the first one it touches. */
+  readonly players: readonly ProjectilePlayerState[];
   readonly tuning: ProjectileCollisionTuning;
 }
 
@@ -49,36 +58,33 @@ function planSweeperCollision(
       { type: "shatter-sweeper", projectileId: projectile.id, reason: "ownerReturn" },
     ];
   }
-  if (
-    projectile.sweeperState !== "hostile" ||
-    !aabbOverlap(
-      projectile.x,
-      projectile.y,
-      projectile.r,
-      projectile.r,
-      input.player.x,
-      input.player.y,
-      input.player.hw,
-      input.player.hh,
-    )
-  )
-    return [];
-  if (input.tuning.phaseStep && input.player.dashTimer > 0) {
-    const speed =
-      Math.max(GameMath.hypot(projectile.vx, projectile.vy), input.tuning.projectileSpeed) * input.tuning.deflectBoost;
-    const dx = input.player.dashX || input.player.facing;
-    const dy = input.player.dashY || 0;
+  if (projectile.sweeperState !== "hostile") return [];
+  const index = playerTouched(input.players, projectile.x, projectile.y, projectile.r);
+  const player = input.players[index];
+  if (player === undefined) return [];
+  return [toPlayer(index, planSweeperHit(projectile, player, input.tuning))];
+}
+
+function planSweeperHit(
+  projectile: ProjectileState,
+  player: ProjectilePlayerState,
+  tuning: ProjectileCollisionTuning,
+): readonly CombatEntityIntent[] {
+  if (player.phaseStep && player.dashTimer > 0) {
+    const speed = Math.max(GameMath.hypot(projectile.vx, projectile.vy), tuning.projectileSpeed) * player.deflectBoost;
+    const dx = player.dashX || player.facing;
+    const dy = player.dashY || 0;
     return [
       { type: "counter-sweeper", projectileId: projectile.id, method: "phaseStep", dx, dy, speed },
-      { type: "fx-burst", x: projectile.x, y: projectile.y, dx, dy, count: 9, color: input.tuning.deflectedColor },
-      { type: "fx-flash", x: projectile.x, y: projectile.y, radius: 38, color: input.tuning.deflectedColor },
+      { type: "fx-burst", x: projectile.x, y: projectile.y, dx, dy, count: 9, color: tuning.deflectedColor },
+      { type: "fx-flash", x: projectile.x, y: projectile.y, radius: 38, color: tuning.deflectedColor },
       {
         type: "floater",
         x: projectile.x,
         y: projectile.y - 18,
         text: "PHASE!",
         big: true,
-        color: input.tuning.deflectedColor,
+        color: tuning.deflectedColor,
       },
       { type: "add-style", style: "deflect" },
     ];
@@ -87,14 +93,14 @@ function planSweeperCollision(
   return [
     {
       type: "damage-player",
-      damage: projectile.dmg ?? input.tuning.projectileDamage,
+      damage: projectile.dmg ?? tuning.projectileDamage,
       sourceX: projectile.x,
       sourceId: projectile.ownerId,
       cause: "sweeper",
       projectileId: projectile.id,
       onHit: [shatter, { type: "lose-style" }, { type: "sound", sound: "hurt" }],
       onAbsorbed: [shatter, { type: "shield-absorbed" }],
-      onRejected: input.player.dashTimer > 0 ? [{ type: "dash-dodge", projectileId: projectile.id }] : [],
+      onRejected: player.dashTimer > 0 ? [{ type: "dash-dodge", projectileId: projectile.id }] : [],
     },
   ];
 }
@@ -190,24 +196,21 @@ function planHostileCollision(
   projectile: ProjectileState,
   input: ProjectileCollisionInput,
 ): readonly CombatEntityIntent[] {
-  if (
-    !aabbOverlap(
-      projectile.x,
-      projectile.y,
-      projectile.r,
-      projectile.r,
-      input.player.x,
-      input.player.y,
-      input.player.hw,
-      input.player.hh,
-    )
-  )
-    return [];
-  if (input.tuning.phaseStep && input.player.dashTimer > 0 && !projectile.unparryable) {
-    const speed =
-      Math.max(GameMath.hypot(projectile.vx, projectile.vy), input.tuning.projectileSpeed) * input.tuning.deflectBoost;
-    const dx = input.player.dashX || input.player.facing;
-    const dy = input.player.dashY || 0;
+  const index = playerTouched(input.players, projectile.x, projectile.y, projectile.r);
+  const player = input.players[index];
+  if (player === undefined) return [];
+  return [toPlayer(index, planHostileHit(projectile, player, input.tuning))];
+}
+
+function planHostileHit(
+  projectile: ProjectileState,
+  player: ProjectilePlayerState,
+  tuning: ProjectileCollisionTuning,
+): readonly CombatEntityIntent[] {
+  if (player.phaseStep && player.dashTimer > 0 && !projectile.unparryable) {
+    const speed = Math.max(GameMath.hypot(projectile.vx, projectile.vy), tuning.projectileSpeed) * player.deflectBoost;
+    const dx = player.dashX || player.facing;
+    const dy = player.dashY || 0;
     return [
       {
         type: "deflect-projectile",
@@ -216,25 +219,25 @@ function planHostileCollision(
         dy,
         speed,
         perfect: false,
-        deflectBoost: input.tuning.deflectBoost,
+        deflectBoost: player.deflectBoost,
       },
       {
         type: "fx-burst",
         x: projectile.x,
         y: projectile.y,
-        dx: input.player.dashX,
-        dy: input.player.dashY,
+        dx: player.dashX,
+        dy: player.dashY,
         count: 8,
-        color: input.tuning.deflectedColor,
+        color: tuning.deflectedColor,
       },
-      { type: "fx-flash", x: projectile.x, y: projectile.y, radius: 34, color: input.tuning.deflectedColor },
+      { type: "fx-flash", x: projectile.x, y: projectile.y, radius: 34, color: tuning.deflectedColor },
       {
         type: "floater",
         x: projectile.x,
         y: projectile.y - 16,
         text: "PHASE!",
         big: true,
-        color: input.tuning.deflectedColor,
+        color: tuning.deflectedColor,
       },
       { type: "add-style", style: "deflect" },
       { type: "sound", sound: "deflect" },
@@ -246,18 +249,18 @@ function planHostileCollision(
       { type: "set-player-root", seconds: projectile.root },
       {
         type: "floater",
-        x: input.player.x,
-        y: input.player.y - 34,
+        x: player.x,
+        y: player.y - 34,
         text: "ROOTED",
         big: true,
-        color: input.tuning.rootColor,
+        color: tuning.rootColor,
       },
     );
   }
   return [
     {
       type: "damage-player",
-      damage: projectile.dmg ?? input.tuning.projectileDamage,
+      damage: projectile.dmg ?? tuning.projectileDamage,
       sourceX: projectile.x,
       sourceId: projectile.ownerId,
       cause: "projectile",
@@ -265,7 +268,7 @@ function planHostileCollision(
       acceptedProjectilePatch: { dead: true },
       onHit,
       onAbsorbed: [{ type: "shield-absorbed" }],
-      onRejected: input.player.dashTimer > 0 ? [{ type: "dash-dodge", projectileId: projectile.id }] : [],
+      onRejected: player.dashTimer > 0 ? [{ type: "dash-dodge", projectileId: projectile.id }] : [],
     },
   ];
 }
@@ -285,10 +288,20 @@ export function planProjectileCollisions(input: ProjectileCollisionInput): reado
 
 export interface CurveResolutionInput {
   readonly projectiles: readonly ProjectileState[];
-  readonly player: Pick<ProjectilePlayerState, "x" | "y">;
+  /** The shooters: a shot turns toward the player its shooter targets. */
+  readonly actors: readonly Pick<CombatActorState, "id" | "targetPlayer">[];
+  readonly players: readonly Pick<ProjectilePlayerState, "x" | "y">[];
   readonly dt: number;
   readonly defaultSpeed: number;
   readonly enemyShotColor: string;
+}
+
+/** The player a curving shot turns toward: its shooter's target, or the nearest player once the shooter is gone. */
+function curveTarget(projectile: ProjectileState, input: CurveResolutionInput): number {
+  const source = sourceId(projectile);
+  const held = input.actors.find((actor) => actor.id === source)?.targetPlayer;
+  if (held !== undefined && held < input.players.length) return held;
+  return nearestPlayer(input.players, projectile.x, projectile.y);
 }
 
 export function resolveProjectileCurves(input: CurveResolutionInput): readonly CombatEntityIntent[] {
@@ -302,8 +315,10 @@ export function resolveProjectileCurves(input: CurveResolutionInput): readonly C
       continue;
     }
     const speed = GameMath.hypot(projectile.vx, projectile.vy) || input.defaultSpeed;
-    const dx = input.player.x - projectile.x;
-    const dy = input.player.y - projectile.y;
+    const target = input.players[curveTarget(projectile, input)];
+    if (target === undefined) continue;
+    const dx = target.x - projectile.x;
+    const dy = target.y - projectile.y;
     const magnitude = GameMath.hypot(dx, dy) || 1;
     const vx = (dx / magnitude) * speed;
     const vy = (dy / magnitude) * speed;
@@ -323,7 +338,7 @@ export function resolveProjectileCurves(input: CurveResolutionInput): readonly C
 export interface SpecialProjectileInput {
   readonly projectiles: readonly ProjectileState[];
   readonly actors: readonly CombatActorState[];
-  readonly player: Pick<ProjectilePlayerState, "x" | "y" | "hw" | "hh">;
+  readonly players: readonly Pick<ProjectilePlayerState, "x" | "y" | "hw" | "hh">[];
   readonly dt: number;
   readonly tuning: SpecialProjectileTuning;
   readonly achievementTracking: boolean;
@@ -361,7 +376,7 @@ export function planBombExplosion(
   deflected: boolean,
   source: EntityId | null,
   actors: readonly CombatActorState[],
-  player: Pick<ProjectilePlayerState, "x" | "y" | "hw">,
+  players: readonly Pick<ProjectilePlayerState, "x" | "y" | "hw">[],
   tuning: SpecialProjectileTuning,
   achievementTracking: boolean,
 ): readonly CombatEntityIntent[] {
@@ -383,24 +398,30 @@ export function planBombExplosion(
       sourceId: source,
       achievement: achievementTracking ? { kind: "deflected-bomb", bomberIds, minimumKills: 5 } : null,
     });
-  } else if (distance(player.x, player.y, x, y) <= tuning.blastRadius + player.hw) {
-    intents.push({
-      type: "damage-player",
-      damage: tuning.blastDamage,
-      sourceX: x,
-      sourceId: source,
-      cause: "bomb",
-      onHit: [{ type: "lose-style" }, { type: "sound", sound: "hurt" }],
-      onAbsorbed: [{ type: "shield-absorbed" }],
-      onRejected: [],
+  } else
+    players.forEach((player, index) => {
+      if (distance(player.x, player.y, x, y) > tuning.blastRadius + player.hw) return;
+      intents.push(
+        toPlayer(index, [
+          {
+            type: "damage-player",
+            damage: tuning.blastDamage,
+            sourceX: x,
+            sourceId: source,
+            cause: "bomb",
+            onHit: [{ type: "lose-style" }, { type: "sound", sound: "hurt" }],
+            onAbsorbed: [{ type: "shield-absorbed" }],
+            onRejected: [],
+          },
+        ]),
+      );
     });
-  }
   return intents;
 }
 
 export function planBomberDeathExplosion(
   bomber: CombatActorState,
-  player: Pick<ProjectilePlayerState, "x" | "y" | "hw">,
+  players: readonly Pick<ProjectilePlayerState, "x" | "y" | "hw">[],
   tuning: SpecialProjectileTuning,
   achievementTracking: boolean,
 ): readonly CombatEntityIntent[] {
@@ -420,18 +441,23 @@ export function planBomberDeathExplosion(
       achievement: achievementTracking ? { kind: "bomber-betrayal" } : null,
     },
   ];
-  if (distance(player.x, player.y, bomber.x, bomber.y) <= tuning.blastRadius + player.hw) {
-    intents.push({
-      type: "damage-player",
-      damage: tuning.blastDamage,
-      sourceX: bomber.x,
-      sourceId: bomber.id,
-      cause: "bomber-death",
-      onHit: [{ type: "lose-style" }, { type: "sound", sound: "hurt" }],
-      onAbsorbed: [{ type: "shield-absorbed" }],
-      onRejected: [],
-    });
-  }
+  players.forEach((player, index) => {
+    if (distance(player.x, player.y, bomber.x, bomber.y) > tuning.blastRadius + player.hw) return;
+    intents.push(
+      toPlayer(index, [
+        {
+          type: "damage-player",
+          damage: tuning.blastDamage,
+          sourceX: bomber.x,
+          sourceId: bomber.id,
+          cause: "bomber-death",
+          onHit: [{ type: "lose-style" }, { type: "sound", sound: "hurt" }],
+          onAbsorbed: [{ type: "shield-absorbed" }],
+          onRejected: [],
+        },
+      ]),
+    );
+  });
   return intents;
 }
 
@@ -452,17 +478,7 @@ export function resolveSpecialProjectiles(input: SpecialProjectileInput): Specia
             distance(projectile.x, projectile.y, actor.x, actor.y) <= projectile.r + actor.radius,
         );
       const hitPlayer =
-        !projectile.deflected &&
-        aabbOverlap(
-          projectile.x,
-          projectile.y,
-          projectile.r,
-          projectile.r,
-          input.player.x,
-          input.player.y,
-          input.player.hw,
-          input.player.hh,
-        );
+        !projectile.deflected && playerTouched(input.players, projectile.x, projectile.y, projectile.r) >= 0;
       if (hitGround || hitEnemy || hitPlayer) {
         const y = Math.min(projectile.y, input.tuning.groundY - 2);
         intents.push(
@@ -472,7 +488,7 @@ export function resolveSpecialProjectiles(input: SpecialProjectileInput): Specia
             projectile.deflected,
             sourceId(projectile),
             input.actors,
-            input.player,
+            input.players,
             input.tuning,
             input.achievementTracking,
           ),
@@ -527,7 +543,9 @@ export function resolveSpecialProjectiles(input: SpecialProjectileInput): Specia
       if (
         projectile.armed &&
         !projectile.deflected &&
-        distance(input.player.x, input.player.y, projectile.x, resolvedY) < projectile.r + input.tuning.mineTrigger
+        input.players.some(
+          (player) => distance(player.x, player.y, projectile.x, resolvedY) < projectile.r + input.tuning.mineTrigger,
+        )
       ) {
         intents.push(
           ...planBombExplosion(
@@ -536,7 +554,7 @@ export function resolveSpecialProjectiles(input: SpecialProjectileInput): Specia
             false,
             sourceId(projectile),
             input.actors,
-            input.player,
+            input.players,
             input.tuning,
             input.achievementTracking,
           ),
