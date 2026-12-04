@@ -93,11 +93,11 @@ describe("live combat adapter context", () => {
           blocking: () => openingValues.blocking,
           playerMode: () => openingValues.playerMode,
           protection: () => openingValues.protection,
+          state: () => openingState,
           lowGraphics: () => openingValues.lowGraphics,
           transformationBlocked: () => openingValues.transformationBlocked,
         },
         actions: {},
-        state: openingState,
       },
       collision: {
         values: {

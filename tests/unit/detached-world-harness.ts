@@ -1343,7 +1343,10 @@ export function createDetachedCombatSimulation<State>(
         applyProtection: () => undefined,
       };
     },
-    authoritative: { actionPort: detached.input.actionPort, snapshot: (tick, input) => options.snapshot(tick, input) },
+    authoritative: {
+      actionPort: detached.input.actionPort,
+      snapshot: (tick, inputs) => options.snapshot(tick, inputs.first),
+    },
   });
   return Object.freeze({ ...core, outward: phases.outward, opening: phases.opening, collision: phases.collision });
 }

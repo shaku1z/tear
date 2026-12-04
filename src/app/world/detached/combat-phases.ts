@@ -68,6 +68,7 @@ export function createProductionCombatPhases(
   options: ProductionCombatPhaseOptions = {},
 ) {
   const { world, effects, transient, input, stage } = replay;
+  const { state } = world;
   const config = replay.configuration.value;
   // As in the live opening host, colors resolve at emission from the current theme, not restored state.
   const openingColor = (color?: string): string => {
@@ -85,10 +86,13 @@ export function createProductionCombatPhases(
   const note = (name: string) => () => {
     outward.push(name);
   };
-  const player = () => world.state.player() as never;
-  const own = () => requireWorldPlayer(world.state);
+  const player = () => state.player() as never;
+  const own = () => requireWorldPlayer(state);
   const ownTuning = () => own().tuning;
-  const blade = () => world.state.blade() as never;
+  const blade = () => state.blade() as never;
+  const eachPlayer = (step: (index: number) => void) => {
+    forEachPlayer(state, step);
+  };
   const { presentAttack } = replay;
   const bossArena = createBossArenaRuntimeBridge<ArenaActor>({
     rules: new BossArenaRules(config.bossArena, config.colors),
@@ -106,17 +110,17 @@ export function createProductionCombatPhases(
       replay.factories.enemyTypes.BOSSFX.event(owner as never, event, { color, quiet });
       outward.push(`bossArena:${event}`);
     },
-    run: () => world.state.run(),
+    run: () => state.run(),
     platforms: () => stage.platforms as ArenaPlatform[],
     player: () => player(),
-    enemies: () => world.state.enemies(),
+    enemies: () => state.enemies(),
     lowGraphics: () => GFX.low,
   });
   const style = createLiveStyleAchievementRuntime({
     ...(options.observeStyle === undefined ? {} : { observeStyle: options.observeStyle }),
-    run: () => world.state.run() as never,
+    run: () => state.run() as never,
     player: () => player(),
-    enemies: () => world.state.enemies() as never,
+    enemies: () => state.enemies() as never,
     moving: () => {
       const authoritative = (player() as { aiInput?: { left(): boolean; right(): boolean } }).aiInput;
       return authoritative?.left() === true || authoritative?.right() === true;
@@ -154,7 +158,7 @@ export function createProductionCombatPhases(
     projectileSpeed: () => config.proj.speed,
     createProjectile: (x, y, vx, vy) => world.entities.createProjectile(x, y, vx, vy) as never,
     addProjectile: (projectile) => {
-      world.state.setProjectiles([...world.state.projectiles(), projectile]);
+      state.setProjectiles([...state.projectiles(), projectile]);
     },
   });
 
@@ -173,7 +177,7 @@ export function createProductionCombatPhases(
     terminalProjectiles = new WeakSet();
   const dealArea = (x: number, y: number, radius: number, damage: number, playerOwned = true): number =>
     weaponRuntime?.dealArea(x, y, radius, damage, { playerOwned }) ?? 0;
-  const nativeTracking = () => options.gameplayEvents !== undefined && tracksAchievements(world.state.run());
+  const nativeTracking = () => options.gameplayEvents !== undefined && tracksAchievements(state.run());
   const emitWeaponFact = (
     event: "throw-launch" | "throw-resolved" | "catch",
     throwId?: number,
@@ -181,7 +185,7 @@ export function createProductionCombatPhases(
   ): void => {
     const activeBlade = blade() as { x: number; y: number; throwId: number };
     const activePlayer = player() as { x: number; y: number };
-    const activeRun = world.state.run() as { weaponId: string };
+    const activeRun = state.run() as { weaponId: string };
     options.gameplayEvents?.emit({
       kind: "weapon",
       event,
@@ -257,16 +261,16 @@ export function createProductionCombatPhases(
     });
   };
   const entityHooks = {
-    actors: () => world.state.enemies(),
-    projectiles: () => world.state.projectiles(),
-    player: () => world.state.player(),
-    slowZones: () => world.state.slowZones(),
+    actors: () => state.enemies(),
+    projectiles: () => state.projectiles(),
+    player: () => state.player(),
+    slowZones: () => state.slowZones(),
     setSlowZones: (zones: never[]) => {
-      world.state.setSlowZones(zones);
+      state.setSlowZones(zones);
     },
-    walls: () => world.state.temporaryWalls(),
+    walls: () => state.temporaryWalls(),
     setWalls: (walls: never[]) => {
-      world.state.setTemporaryWalls(walls);
+      state.setTemporaryWalls(walls);
     },
     platforms: () => [...stage.platforms],
     ring: (x: number, y: number, radius: number, color: string) => {
@@ -336,13 +340,13 @@ export function createProductionCombatPhases(
   };
 
   const addFloater = (x: number, y: number, text: string, big?: boolean, color?: string): void => {
-    world.state.setFloaters([...world.state.floaters(), createFloater(x, y, text, big, color)]);
+    state.setFloaters([...state.floaters(), createFloater(x, y, text, big, color)]);
   };
   weaponRuntime = createLiveWeaponRuntime<LiveWeaponEnemy>({
-    run: () => world.state.run(),
+    run: () => state.run(),
     player: () => player(),
     blade: () => blade(),
-    enemies: () => world.state.enemies(),
+    enemies: () => state.enemies(),
     time: () => replay.clock.sim,
     overrun: () => config.overrun,
     stormbank: () => config.stormbank,
@@ -401,7 +405,7 @@ export function createProductionCombatPhases(
     },
   });
   const requireRun = () => {
-    const run = world.state.run();
+    const run = state.run();
     if (run === null) throw new Error("collision gameplay requires an active run");
     return run;
   };
@@ -409,7 +413,7 @@ export function createProductionCombatPhases(
     run: requireRun,
     playerMods: () => own().mods,
     blade: () => {
-      const active = world.state.blade();
+      const active = state.blade();
       if (active == null) throw new Error("collision gameplay requires a blade");
       return active;
     },
@@ -442,7 +446,7 @@ export function createProductionCombatPhases(
   });
   const lobExplode = bindLiveHammerMeteor({
     blade: () => blade(),
-    enemies: () => world.state.enemies(),
+    enemies: () => state.enemies(),
     tuning: () => ownTuning().weapons.hammer,
     maximumThrowSpeed: () => ownTuning().blade.throw.maxSpeed,
     redirect: () => own().mods.redirect,
@@ -472,7 +476,7 @@ export function createProductionCombatPhases(
 
   const opening = {
     config,
-    world: world.state,
+    world: state,
     get player() {
       return player();
     },
@@ -480,23 +484,21 @@ export function createProductionCombatPhases(
       return blade();
     },
     get run() {
-      return world.state.run() as never;
+      return state.run() as never;
     },
     get enemies() {
-      return world.state.enemies() as never;
+      return state.enemies() as never;
     },
     get projectiles() {
-      return world.state.projectiles();
+      return state.projectiles();
     },
     get platforms() {
       return platforms();
     },
     get state() {
-      return transient.openingOf(world.state.actingPlayer());
+      return transient.openingOf(state.actingPlayer());
     },
-    eachPlayer: (step: (index: number) => void) => {
-      forEachPlayer(world.state, step);
-    },
+    eachPlayer,
     width: config.view.w,
     get blocking() {
       return world.context.cinema.active && world.context.cinema.blocksCombat;
@@ -505,7 +507,7 @@ export function createProductionCombatPhases(
       return world.context.cinema.playerMode;
     },
     get protection() {
-      return transient.protectionOf(world.state.actingPlayer());
+      return transient.protectionOf(state.actingPlayer());
     },
     get lowGraphics() {
       return GFX.low;
@@ -530,7 +532,7 @@ export function createProductionCombatPhases(
         tuning: () => weaponActionTuning(config, ownTuning()),
         createRound: (x, y, vx, vy) => world.entities.createProjectile(x, y, vx, vy) as never,
         addRound: (round) => {
-          world.state.setProjectiles([...world.state.projectiles(), round as never]);
+          state.setProjectiles([...state.projectiles(), round as never]);
         },
         weaponEffect: (weaponId, effect) => {
           replay.tutorial.weaponEffect(weaponId, effect);
@@ -624,7 +626,7 @@ export function createProductionCombatPhases(
       const at = { config, blade: active, player: player(), platforms: platforms(), x: active.x, y: active.y };
       const result = invokeWeaponHook(active.weapon, "onWorldImpact", at);
       const effect = isObject(result) ? (result as Readonly<{ mechanic?: string }>) : null;
-      const weaponId = (world.state.run() as { weaponId: string }).weaponId;
+      const weaponId = (state.run() as { weaponId: string }).weaponId;
       const cue = worldImpactCue(weaponId, effect?.mechanic, active, ownTuning().blade.throw.maxSpeed);
       if (cue !== null) presentAttack(cue);
       return effect;
@@ -700,7 +702,7 @@ export function createProductionCombatPhases(
           "charger",
           clamp(source.x + offset * 130, 60, config.view.w - 60),
           config.world.groundY - 22,
-          world.state.run() as never,
+          state.run() as never,
         ) as never as Record<string, unknown>;
         add.behavior = "bull";
         add.hp = Number(add.hp) * 2.2;
@@ -715,7 +717,7 @@ export function createProductionCombatPhases(
         emitBossSupportSpawn(add, source);
         adds.push(add as never);
       }
-      world.state.setEnemies([...world.state.enemies(), ...adds]);
+      state.setEnemies([...state.enemies(), ...adds]);
       return adds;
     },
     spawnBossClone: (boss: never) => {
@@ -731,11 +733,11 @@ export function createProductionCombatPhases(
         "reflection",
         clamp(source.x - (source.facing ?? 1) * 220, 100, config.view.w - 100),
         config.world.groundY - 300,
-        world.state.run() as never,
+        state.run() as never,
       ) as never as Record<string, unknown>;
       clone.spawnT = 0.3;
       emitBossSupportSpawn(clone, source);
-      world.state.setEnemies([...world.state.enemies(), clone as never]);
+      state.setEnemies([...state.enemies(), clone as never]);
       outward.push("bossClone");
     },
     removeBossClone: (clone: never) => {
@@ -770,22 +772,22 @@ export function createProductionCombatPhases(
       transient.impact.shake = value;
     },
     get enemies() {
-      return world.state.enemies();
+      return state.enemies();
     },
     set enemies(value: unknown[]) {
-      world.state.setEnemies(value as never[]);
+      state.setEnemies(value as never[]);
     },
     get projectiles() {
-      return world.state.projectiles();
+      return state.projectiles();
     },
     set projectiles(value: unknown[]) {
-      world.state.setProjectiles(value as never[]);
+      state.setProjectiles(value as never[]);
     },
     get floaters() {
-      return world.state.floaters();
+      return state.floaters();
     },
     set floaters(value: unknown[]) {
-      world.state.setFloaters(value as never[]);
+      state.setFloaters(value as never[]);
     },
   } as unknown as LiveCollisionPhaseHost["state"];
   const collisionEffects = {
@@ -829,9 +831,7 @@ export function createProductionCombatPhases(
     config,
     environment: world.context.environment,
     environmentTick: gameplay.environmentTick,
-    eachPlayer: (step: (index: number) => void) => {
-      forEachPlayer(world.state, step);
-    },
+    eachPlayer,
     get player() {
       return player();
     },
@@ -839,7 +839,7 @@ export function createProductionCombatPhases(
       return blade();
     },
     get run() {
-      return world.state.run() as never;
+      return state.run() as never;
     },
     get combat() {
       if (combat === null) throw new Error("production combat runtime has not been composed");
@@ -989,10 +989,10 @@ export function createProductionCombatPhases(
 
   const kill = {
     config,
-    enemies: () => world.state.enemies() as never,
-    projectiles: () => world.state.projectiles() as never,
-    run: () => world.state.run() as never,
-    player: () => world.state.player() as never,
+    enemies: () => state.enemies() as never,
+    projectiles: () => state.projectiles() as never,
+    run: () => state.run() as never,
+    player: () => state.player() as never,
     now: () => replay.clock.sim,
     stageIndex: () => stage.index,
     finalStageIndex: STAGES.length - 1,
@@ -1001,7 +1001,7 @@ export function createProductionCombatPhases(
     hasStageChapter: () => true,
     achievementsEnabled: nativeTracking,
     addKillScore: () => {
-      addKillScore(world.state.run() as never, config.run.scorePerKill, ownTuning().score.scoreMult);
+      addKillScore(state.run() as never, config.run.scorePerKill, ownTuning().score.scoreMult);
     },
     addStat: () => undefined,
     maxStat: () => undefined,

@@ -409,6 +409,8 @@ export function startLiveGame(
     run: liveRun,
     player: livePlayer,
     blade: liveBlade,
+    players: () => hostState.players(),
+    blades: () => hostState.blades(),
     enemies: () => hostState.enemies(),
     environment,
     tutorial: TUT,

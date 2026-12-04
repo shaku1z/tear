@@ -25,7 +25,8 @@ export interface TearSimulationRuntimeOptions<State> {
   step(seconds: number): void;
   /** Host work between the completed world step and its canonical capture, in that order on every tick. */
   afterWorldStep?(tick: number, input: AuthoritativeInputState): void;
-  snapshot(tick: number, input: AuthoritativeInputState): State | DeferredCanonicalState<State>;
+  /** The canonical state at the end of a tick, from the world and every player's input. */
+  snapshot(tick: number, inputs: AuthoritativeInputs): State | DeferredCanonicalState<State>;
   readonly events?: TearGameplayEventPort;
   readonly ticksPerSecond?: number;
   readonly maxCatchUpSteps?: number;
@@ -93,7 +94,7 @@ export class TearSimulationRuntime<State> {
               options.afterWorldStep?.(tick, this.#inputs.first);
             },
           }),
-      snapshot: (tick) => options.snapshot(tick, this.#inputs.first),
+      snapshot: (tick) => options.snapshot(tick, this.#inputs),
       ...(options.environment === undefined ? {} : { environment: options.environment }),
     });
   }

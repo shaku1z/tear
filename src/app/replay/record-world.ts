@@ -81,6 +81,7 @@ export function startRecordWorld(
       runSeed: start.runSeed,
       mode: start.mode,
       weaponId: start.weapon,
+      ...(start.otherPlayers === undefined ? {} : { otherPlayers: start.otherPlayers }),
       difficulty: start.difficulty,
       firstBoss: start.boss,
       saved: start,

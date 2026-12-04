@@ -3,7 +3,7 @@ import type { GameBlade, GameRun } from "../../gameplay/runtime/game-runtime-sta
 import type { LiveWorldComposition } from "../world/world-composition";
 import type { MusicDirector } from "../../audio/music-director";
 import type { LiveRunStartPort } from "../../gameplay/run/live-run-start-controller";
-import { planRunStart, type RunStartPlan } from "../../gameplay/run/run-start-plan";
+import { planRunStart, startRunPlayer, type RunStartPlan } from "../../gameplay/run/run-start-plan";
 import type { BossId } from "../../gameplay/run/content-director";
 import { isBossDefinitionId } from "../../gameplay/run/boss-definitions";
 import type { RunDifficulty } from "../../gameplay/run/session";
@@ -126,20 +126,23 @@ export function createRunStartWorldPort(context: RunStartWorldContext): RunStart
           ? [{ id: definition.id, oneHit: definition.oneHit === true, mods: definition.mods }]
           : [],
       );
-      startingPlan = planRunStart(start.difficulty, difficulties, REMOTE);
-      const player = world.entities.createPlayer(context.width * 0.5, CONFIG.world.groundY - 60, 0);
-      player.tuning.player.dmgTakenMult *= startingPlan.playerDamageMultiplier;
-      player.oneHit = startingPlan.oneHit;
-      const blade = world.entities.createBlade(0);
-      const weapon = context.dependencies.applyWeapon(player.tuning, start.weapon);
-      // The Echo copies the weapon its player started the run with.
-      player.mods.weaponId = weapon.id;
-      blade.weapon = weapon;
-      blade.model = weapon.model;
+      const plan = planRunStart(start.difficulty, difficulties, REMOTE);
+      startingPlan = plan;
+      const players = {
+        createPlayer: world.entities.createPlayer,
+        createBlade: world.entities.createBlade,
+        applyWeapon: context.dependencies.applyWeapon,
+      };
+      const first = { x: context.width * 0.5, y: CONFIG.world.groundY - 60 };
+      const { player, blade } = startRunPlayer(players, 0, first, plan, start.weapon);
       blade.restoredTrail = start.restoredTrail;
       context.hooks?.dressBlade?.(blade);
       state.setPlayer(player);
       state.setBlade(blade);
+      (start.otherPlayers ?? []).forEach((other, index) => {
+        const joined = startRunPlayer(players, index + 1, first, plan, other.weapon);
+        state.addPlayer(joined.player, joined.blade);
+      });
       state.setEnemies([]);
       state.setProjectiles([]);
       state.setFloaters([]);

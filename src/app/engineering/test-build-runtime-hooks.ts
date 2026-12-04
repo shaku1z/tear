@@ -271,7 +271,7 @@ function installTearBenchBridge(sources: LiveTestBuildHookSources, bridge: typeo
       }),
       canonicalOriginState: () =>
         simulationRuntime.scheduler.tick === 0 && screen() === "playing"
-          ? canonicalState(0, simulationRuntime.input).state
+          ? canonicalState(0, simulationRuntime.inputs).state
           : null,
       random: () => world.context.services.random.snapshot(),
       ...interfaceComposition.capture.ports(

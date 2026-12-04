@@ -260,7 +260,7 @@ export function createProductionHeadlessEnvironment(
     projectProductionReplayCanonicalState(
       value.replay,
       value.simulation.simulationRuntime.scheduler.tick,
-      value.simulation.simulationRuntime.input,
+      value.simulation.simulationRuntime.inputs,
     );
   const policyObservation = (value: ProductionHeadlessCore): TearObservationV1 =>
     projectProductionPolicyObservation(
