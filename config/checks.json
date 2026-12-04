@@ -305,7 +305,7 @@
       {
         "id": "replay-cross-engine",
         "run": "node tests/browser-replay-cross-engine.js",
-        "seconds": 150
+        "seconds": 80
       },
       {
         "id": "replay-file-round-trip",

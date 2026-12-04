@@ -102,10 +102,20 @@ One working session does them in order. Each step is one or a few pull requests.
     "Recorded before the game's math became the same in every browser".
 - **Window size:** the world's size never depends on the browser window. Live play and the detached
   world both take the width from `config.view.w`.
+  - **Found 2026-12-03:** already true. The live surface's width is `CONFIG.view.w`
+    (`src/app/shell/browser-runtime.ts`) and nothing writes the view size; the window only scales and
+    letterboxes the picture. The cross-engine check keeps it so: it records in a 5:4 window of 1280 by 1024.
+- **Cross-engine check (`tests/browser-replay-cross-engine.js`, `browser` gate group):** three live runs
+  (Endless with the sword and the Riftlock, the Warden in Boss Rush) recorded in Chromium verify in
+  Chromium, Firefox and WebKit, and in each engine `GameMath` gives Node's results bit for bit.
+  - **Measured 2026-12-03:** the state hash keeps positions to a thousandth, and the three runs verified in
+    all three engines with the engines' own `Math` too, before #436. The engines' own `Math` differs from
+    Node's in every engine (Chrome: sin, cos, atan2, exp; Firefox: sin, cos, hypot, `**`; WebKit: all six),
+    so the check judges `GameMath` directly as well as the runs. It takes about 80 s.
 - **Players see:** nothing in play. Replays and leaderboard runs recorded before ruleset v26 show
   "Recorded before the game's math became the same in every browser", as for any ruleset step.
 - **Done when:**
-  - [ ] The cross-engine check passes in all three engines.
+  - [x] The cross-engine check passes in all three engines.
   - [x] The lint rule refuses a new inexact `Math` call or `**` under `src/gameplay`, `src/simulation` and
     `src/domain`, with a test listing every function it refuses.
   - [x] `pnpm test:determinism` and the tutorial gold are unchanged.
@@ -216,4 +226,5 @@ comes back as its own plan once co-op and Duel are played.
 ## Log
 
 - 2026-12-03 Plan written by the lead from the code on main `0005ad0f`; approved by the owner the same day.
-- 2026-12-03 Step 1, math: `GameMath` and the `tear/exact-math` lint rule; ruleset v26.
+- 2026-12-03 Step 1, math: `GameMath` and the `tear/exact-math` lint rule; ruleset v26 (#436).
+- 2026-12-03 Step 1, cross-engine check and window size; step 1 done.
