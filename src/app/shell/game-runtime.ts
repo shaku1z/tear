@@ -34,6 +34,7 @@ import { liveTutorialCoachFrame } from "../training/tutorial-coach-frame";
 import { createLiveTutorialPracticeStart } from "../training/tutorial-practice-start";
 import { createLiveAuthoritativeInputAdapter } from "../../gameplay/runtime/authoritative-input-adapter";
 import { bindBiomeActors } from "../../gameplay/environment/biome-actors/bind-biome-actors";
+import { playerActorIds } from "../../gameplay/environment/biome-actors/actor-entities";
 import { countCanonicalStateCost } from "../world/canonical-state-cost";
 import { createLiveInputAuthorityState } from "../world/input-authority-state";
 import { createLiveBrowserRuntime } from "./browser-runtime";
@@ -190,8 +191,8 @@ export function startLiveGame(
   bindBiomeActors({
     environment,
     config: CONFIG,
-    player: livePlayer,
-    blade: liveBlade,
+    players: () => hostState.players(),
+    blades: () => hostState.blades(),
     enemies: () => hostState.enemies(),
     projectiles: () => hostState.projectiles(),
     entityId: (entity, prefix) => combatHost.combatEntityRuntime.id(entity, prefix),
@@ -458,8 +459,7 @@ export function startLiveGame(
     if (__TEAR_TEST_BUILD__) DIAG.count("environmentCleanupSets");
     return new Set([
       stageRuntime.current.id,
-      "player",
-      "blade",
+      ...playerActorIds(hostState.players().length),
       ...hostState.enemies().map((enemy) => combatRuntime.id(enemy, "enemy")),
       ...hostState.projectiles().map((projectile) => combatRuntime.id(projectile, "projectile")),
     ]);

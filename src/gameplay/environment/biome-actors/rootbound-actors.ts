@@ -1,6 +1,6 @@
 import type { EnvironmentRuntime } from "../environment-runtime";
 import { createVerdantEnvironmentFeature, type RootboundEnvironmentActor } from "../verdant-environment-feature";
-import type { BiomeActorEnemy, BiomeActorPlayer } from "./actor-entities";
+import { enemyTarget, type BiomeActorEnemy, type BiomeActorPlayer } from "./actor-entities";
 import type { CONFIG } from "../../../config/game-config";
 import { bindLiveBloomWellActors } from "./bloom-well-actors";
 import { bindLiveRootbinderActors } from "./rootbinder-actors";
@@ -12,26 +12,26 @@ import { bindLiveContactTargets } from "./contact-target-actors";
  */
 export function bindLiveVerdantActors(
   environment: EnvironmentRuntime,
-  player: () => BiomeActorPlayer,
+  players: () => readonly BiomeActorPlayer[],
   enemies: () => readonly BiomeActorEnemy[],
   actorId: (enemy: object) => string,
   config: typeof CONFIG,
 ): void {
-  bindLiveBloomWellActors(environment, player, enemies, actorId);
-  bindLiveRootbinderActors(environment, player, enemies, actorId);
-  bindLiveRootboundActors(environment, player, enemies, actorId, config);
+  bindLiveBloomWellActors(environment, players, enemies, actorId);
+  bindLiveRootbinderActors(environment, players, enemies, actorId);
+  bindLiveRootboundActors(environment, players, enemies, actorId, config);
 }
 
-/** Projects Rootbound attack intent into the world-owned environment phase. */
+/** Projects Rootbound attack intent into the world-owned environment phase. Its cage holds the player it targets. */
 export function bindLiveRootboundActors(
   environment: EnvironmentRuntime,
-  player: () => BiomeActorPlayer | null,
+  players: () => readonly BiomeActorPlayer[],
   enemies: () => readonly BiomeActorEnemy[],
   actorId: (enemy: BiomeActorEnemy) => string,
   config: typeof CONFIG,
 ): void {
   environment.addFeature(createVerdantEnvironmentFeature());
-  bindLiveContactTargets(environment, player, enemies, actorId);
+  bindLiveContactTargets(environment, players, enemies, actorId);
   environment.setFeatureActorSource("verdant", "rootbound", () =>
     enemies()
       .filter((enemy) => enemy.kind === "rootbound")
@@ -57,7 +57,7 @@ export function bindLiveRootboundActors(
           regrowthChannelBroken?: () => boolean;
         };
         const id = actorId(enemy);
-        const target = player();
+        const target = enemyTarget(players(), enemy);
         return Object.freeze({
           id,
           source: enemy,
@@ -103,7 +103,7 @@ export function bindLiveRootboundActors(
             regrowth: actor.regrowthState,
             regrowthCalled: actor.regrowthCalled === true,
           }),
-          ...(target === null
+          ...(target === undefined
             ? {}
             : {
                 player: Object.freeze({

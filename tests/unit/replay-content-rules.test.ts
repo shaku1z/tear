@@ -34,8 +34,8 @@ describe("production replay covers all live content", () => {
       bindBiomeActors({
         environment: new EnvironmentRuntime("probe", "probe"),
         config: CONFIG,
-        player: () => ({}) as never,
-        blade: () => ({}) as never,
+        players: () => [],
+        blades: () => [],
         enemies: () => [],
         projectiles: () => [],
         entityId: (_entity, prefix) => prefix,

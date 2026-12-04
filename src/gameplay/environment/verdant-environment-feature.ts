@@ -52,6 +52,8 @@ export class VerdantEnvironmentFeature implements EnvironmentFeature {
   #bloomActors: (() => readonly BloomWellActor[]) | undefined;
   #rootbinderActors: (() => readonly RootbinderEnvironmentActor[]) | undefined;
   #rootboundActors: (() => readonly RootboundEnvironmentActor[]) | undefined;
+  /** Every player, as snares act on them. */
+  #players: (() => readonly RootSnarePlayer[]) | undefined;
   /** The live roots each planted Rootbinder holds, and how many of this planting's roots the player has cut. */
   readonly #rootLinks = new Map<string, readonly string[]>();
   readonly #rootCuts = new Map<string, number>();
@@ -64,6 +66,7 @@ export class VerdantEnvironmentFeature implements EnvironmentFeature {
       this.#rootbinderActors = source as (() => readonly RootbinderEnvironmentActor[]) | undefined;
     if (slot === "rootbound")
       this.#rootboundActors = source as (() => readonly RootboundEnvironmentActor[]) | undefined;
+    if (slot === "players") this.#players = source as (() => readonly RootSnarePlayer[]) | undefined;
   }
   clear(environment: EnvironmentFeatureContext): void {
     for (const actor of this.#rootboundActors?.() ?? []) {
@@ -253,10 +256,10 @@ export class VerdantEnvironmentFeature implements EnvironmentFeature {
    */
   #advanceRootbinder(environment: EnvironmentFeatureContext, tick: number): void {
     const actors = this.#rootbinderActors?.() ?? [];
-    // Snares first: a snare the player cut counts as a cut root of its owner.
-    const snares = this.#snares.advance(environment, tick, actors.map(snareSource));
+    // Snares first: a snare a player cut counts as a cut root of its owner.
+    const snares = this.#snares.advance(environment, tick, actors.map(snareSource), this.#players?.() ?? []);
     for (const ownerId of snares.cutOwners) this.#rootCuts.set(ownerId, (this.#rootCuts.get(ownerId) ?? 0) + 1);
-    if (snares.started !== null) this.#announceLink(environment, snares.started, tick);
+    for (const started of snares.started) this.#announceLink(environment, started, tick);
     const present = new Set<string>();
     const rooted = new Set<string>();
     for (const actor of actors) {
@@ -372,7 +375,7 @@ export class VerdantEnvironmentFeature implements EnvironmentFeature {
     this.#rootbound(ownerId)?.applyGraftEffects?.(resolveRootboundGraftEffects(environment.combatObjects(), ownerId));
   }
   resolveCollisions(environment: EnvironmentFeatureContext): void {
-    this.#snares.hold(environment, (this.#rootbinderActors?.() ?? []).map(snareSource));
+    this.#snares.hold(environment, this.#players?.() ?? []);
     for (const actor of this.#rootboundActors?.() ?? []) {
       const target = actor.player,
         request = actor.state.rootCagePlacement;
@@ -427,7 +430,8 @@ export interface RootbinderEnvironmentActor {
   /** Its own clock says it may snare now, and the call that restarts that clock. */
   readonly snareReady: boolean;
   readonly snareStarted: () => void;
-  readonly player?: RootSnarePlayer;
+  /** The player it targets, whom its next snare would mark. */
+  readonly target?: RootSnarePlayer;
 }
 function snareSource(actor: RootbinderEnvironmentActor): RootSnareSource {
   return {
@@ -437,7 +441,7 @@ function snareSource(actor: RootbinderEnvironmentActor): RootSnareSource {
     planted: actor.phase === "planted",
     snareReady: actor.snareReady,
     snareStarted: actor.snareStarted,
-    ...(actor.player === undefined ? {} : { player: actor.player }),
+    ...(actor.target === undefined ? {} : { target: actor.target }),
   };
 }
 function isRootLinkToAlly(object: EnvironmentCombatObjectState): boolean {

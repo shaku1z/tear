@@ -58,14 +58,14 @@ function scene(options: SceneOptions = {}) {
   // No player is bound: these tests are about roots on allies; the snare has its own file.
   bindLiveRootbinderActors(
     environment,
-    () => null,
+    () => [],
     () => all,
     idOf,
   );
   if (options.wells === true)
     bindLiveBloomWellActors(
       environment,
-      () => player,
+      () => [player],
       () => all,
       idOf,
     );

@@ -1,6 +1,7 @@
 import type { AuroraTransportActor, AuroraTransportKind } from "../aurora-track-runtime";
 import { fieldEnemyClass } from "../field-runtime";
 import { createPaleEnvironmentFeature } from "../pale-environment-feature";
+import { bladeActorId, playerActorId } from "./actor-entities";
 
 interface DirectionInput {
   right(): boolean;
@@ -40,11 +41,17 @@ interface AuroraEnvironment {
   setFeatureActorSource(featureId: string, slot: string, source: () => readonly AuroraTransportActor[]): void;
 }
 
-export interface LiveAuroraTrackTuning {
+/** How fast one player and their thrown blade move on their own, from that player's tuning. */
+export interface LiveAuroraPlayerTuning {
   readonly playerAcceleration: number;
   readonly playerMaximumSpeed: number;
   readonly bladeAcceleration: number;
   readonly bladeMaximumSpeed: number;
+}
+
+export interface LiveAuroraTrackTuning {
+  /** Each player's own speeds, in player order. A player past the end uses the first player's. */
+  readonly players: readonly [LiveAuroraPlayerTuning, ...LiveAuroraPlayerTuning[]];
   readonly projectileAcceleration: number;
   readonly projectileMaximumSpeed: number;
 }
@@ -56,8 +63,8 @@ function velocityIntent(value: number): number {
 /** Binds live mutable transport subjects to the shared fixed-step environment port. */
 export function bindLiveAuroraTrackActors(
   environment: AuroraEnvironment,
-  player: () => LiveAuroraPlayer,
-  blade: () => LiveAuroraBlade,
+  players: () => readonly LiveAuroraPlayer[],
+  blades: () => readonly LiveAuroraBlade[],
   enemies: () => readonly LiveAuroraEnemy[],
   projectiles: () => readonly LiveAuroraProjectile[],
   actorId: (enemy: LiveAuroraEnemy) => string,
@@ -66,11 +73,14 @@ export function bindLiveAuroraTrackActors(
 ): void {
   environment.addFeature(createPaleEnvironmentFeature());
   environment.setFeatureActorSource("pale", "aurora-track", () => {
-    const hero = player();
-    const input = hero.aiInput;
-    const actors: AuroraTransportActor[] = [
-      {
-        id: "player",
+    const actors: AuroraTransportActor[] = [];
+    // Each player, then their thrown blade, in player order; then enemies and deflected shots.
+    const liveBlades = blades();
+    players().forEach((hero, index) => {
+      const input = hero.aiInput;
+      const own = tuning.players[index] ?? tuning.players[0];
+      actors.push({
+        id: playerActorId(index),
         kind: "player",
         get x() {
           return hero.x;
@@ -81,21 +91,19 @@ export function bindLiveAuroraTrackActors(
         get intentX() {
           return input === undefined ? 0 : (input.right() ? 1 : 0) - (input.left() ? 1 : 0);
         },
-        normalAcceleration: tuning.playerAcceleration,
-        maximumSpeed: tuning.playerMaximumSpeed,
+        normalAcceleration: own.playerAcceleration,
+        maximumSpeed: own.playerMaximumSpeed,
         get vx() {
           return hero.vx;
         },
         set vx(value: number) {
           hero.vx = value;
         },
-      },
-    ];
-
-    const liveBlade = blade();
-    if (liveBlade.state !== "held" && liveBlade.state !== "embedded")
+      });
+      const liveBlade = liveBlades[index];
+      if (liveBlade === undefined || liveBlade.state === "held" || liveBlade.state === "embedded") return;
       actors.push({
-        id: "blade",
+        id: bladeActorId(index),
         kind: "thrown-blade",
         get x() {
           return liveBlade.x;
@@ -106,8 +114,8 @@ export function bindLiveAuroraTrackActors(
         get intentX() {
           return velocityIntent(liveBlade.vx);
         },
-        normalAcceleration: tuning.bladeAcceleration,
-        maximumSpeed: tuning.bladeMaximumSpeed,
+        normalAcceleration: own.bladeAcceleration,
+        maximumSpeed: own.bladeMaximumSpeed,
         get vx() {
           return liveBlade.vx;
         },
@@ -115,6 +123,7 @@ export function bindLiveAuroraTrackActors(
           liveBlade.vx = value;
         },
       });
+    });
 
     for (const enemy of enemies()) {
       const speed = enemy.cfg?.speed ?? Math.max(1, Math.abs(enemy.vx));
