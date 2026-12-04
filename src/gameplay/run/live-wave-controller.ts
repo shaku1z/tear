@@ -52,7 +52,6 @@ export interface LiveWaveRun {
   waveLog: WaveLogEntry[];
   _dmgThisWave: boolean;
   _dmgThisStage: boolean;
-  mods: { owned: Readonly<Record<string, unknown>>; waveHeal?: number };
 }
 
 export interface LiveWaveTuning extends WaveTuning, SpawnTuning {
@@ -63,6 +62,8 @@ export interface LiveWaveTuning extends WaveTuning, SpawnTuning {
 
 export interface LiveWavePort {
   readonly run: () => LiveWaveRun | null;
+  /** The player's own upgrades: how many abilities they own and their wave heal. */
+  readonly playerMods: () => Readonly<{ owned: Readonly<Record<string, unknown>>; waveHeal?: number }>;
   readonly tuning: () => LiveWaveTuning;
   readonly stages: readonly LiveWaveStageSource[];
   readonly bossOnlyStages?: readonly LiveWaveStageSource[];
@@ -236,12 +237,12 @@ export class LiveWaveController {
       enemyCount: this.#port.enemyCount(),
       achievementTracking: this.#port.achievementTracking(),
       playerOneHit: this.#port.playerOneHit(),
-      ownedAbilityCount: Object.values(run.mods.owned).filter(Boolean).length,
+      ownedAbilityCount: Object.values(this.#port.playerMods().owned).filter(Boolean).length,
       stageIndex: stage.index,
       stageCount: this.#stages.length,
       currentStageAccent: stage.accent,
       healEachWave: tuning.healEachWave,
-      waveHealBonus: run.mods.waveHeal ?? 0,
+      waveHealBonus: this.#port.playerMods().waveHeal ?? 0,
       waveClearPause: tuning.waveClearPause,
       availableTierUpCount: this.#port.availableTierUpCount(),
       playerHealth: this.#port.playerHealth(),

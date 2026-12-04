@@ -308,10 +308,10 @@ function installTearBenchBridge(sources: LiveTestBuildHookSources, bridge: typeo
         matches[0].hp = remainingHp;
         matches[0].hpDisplay = remainingHp;
       },
-      captureProgressionRuntime: () => liveRun().mods,
+      captureProgressionRuntime: () => sources.player().mods,
       restoreProgressionRuntime: (runtime) => {
-        const run = liveRun();
-        run.mods = runtime as typeof run.mods;
+        const player = sources.player();
+        player.mods = runtime as typeof player.mods;
       },
       finaleIntents: () => journals.finaleIntentBatches,
       finaleOutwardCalls: () => journals.finaleOutwardCalls,

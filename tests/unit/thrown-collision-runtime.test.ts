@@ -111,8 +111,9 @@ const player: ThrownPlayer = {
   tempoStk: 0,
   claimRally: () => 0,
   tuning: CONFIG.players[0],
+  mods: {},
 };
-const run: ThrownRun = { weaponId: "tear", mods: {}, weaponStats: { throwHits: 0 } };
+const run: ThrownRun = { weaponId: "tear", weaponStats: { throwHits: 0 } };
 
 describe("thrown collision runtime", () => {
   it("cuts a boss part it crosses instead of hitting the body, and stops the enemy pass", () => {
@@ -204,12 +205,9 @@ describe("thrown collision runtime", () => {
     const weapon = { ...blade(), angle: 0.75, preserveRedirectAngle: true };
     const first = enemy({ x: 5, y: 0 });
     const second = enemy({ x: 100, y: 100 });
-    const redirectedRun: ThrownRun = {
-      weaponId: "greatsword",
-      mods: { redirect: true },
-      weaponStats: { throwHits: 0 },
-    };
-    resolveThrownCollisions(weapon, player, [first, second], [], redirectedRun, tuning, hooks());
+    const redirectedRun: ThrownRun = { weaponId: "greatsword", weaponStats: { throwHits: 0 } };
+    const redirecting: ThrownPlayer = { ...player, mods: { redirect: true } };
+    resolveThrownCollisions(weapon, redirecting, [first, second], [], redirectedRun, tuning, hooks());
 
     expect(weapon.vy).toBeGreaterThan(0);
     expect(weapon.angle).toBe(0.75);
@@ -232,7 +230,7 @@ describe("thrown collision runtime", () => {
     const fx = hooks();
     fx.weaponHit = () => ({ mechanic, ...(["meteor", "hook", "capture"].includes(mechanic) ? { stop: true } : {}) });
     fx.presentAttack = presentAttack;
-    const weaponRun: ThrownRun = { weaponId, mods: {}, weaponStats: { throwHits: 0 } };
+    const weaponRun: ThrownRun = { weaponId, weaponStats: { throwHits: 0 } };
 
     resolveThrownCollisions(weapon, player, [enemy()], [], weaponRun, tuning, fx);
 

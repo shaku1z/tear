@@ -33,7 +33,7 @@ interface FixtureProjectile {
 describe("Tear world entity-construction catalog", () => {
   it("selects registered factories without changing caller placement or construction run", () => {
     const calls: Readonly<{ id: string; x: number; y: number; run: FixtureRun }>[] = [];
-    const finalized: Readonly<{ id: string; enemy: FixtureEnemy; run: FixtureRun }>[] = [];
+    const finalized: Readonly<{ id: string; enemy: FixtureEnemy; run: FixtureRun; player: FixturePlayer }>[] = [];
     const catalog: TearWorldEntityConstructionPort<
       FixtureRun,
       FixturePlayer,
@@ -58,21 +58,22 @@ describe("Tear world entity-construction catalog", () => {
         },
       },
       createProjectile: (x, y, vx, vy) => ({ kind: "projectile", x, y, vx, vy }),
-      finalizeEnemy: (id, enemy, run) => {
-        finalized.push({ id, enemy, run });
+      finalizeEnemy: (id, enemy, run, player) => {
+        finalized.push({ id, enemy, run, player });
       },
     });
     const constructionRun = { id: "construction" };
     const finalRun = { id: "final" };
+    const finalPlayer: FixturePlayer = { kind: "player", x: 0, y: 0 };
 
     expect(catalog.createPlayer(12, 34, 1)).toEqual({ kind: "player", x: 12, y: 34, playerIndex: 1 });
     expect(catalog.createBlade(1)).toEqual({ kind: "blade", playerIndex: 1 });
     expect(catalog.createProjectile(1, 2, -3, 4)).toEqual({ kind: "projectile", x: 1, y: 2, vx: -3, vy: 4 });
     const echo = catalog.createEnemy("echo", 56, 78, constructionRun);
-    catalog.finalizeEnemy?.("echo", echo, finalRun);
+    catalog.finalizeEnemy?.("echo", echo, finalRun, finalPlayer);
 
     expect(calls).toEqual([{ id: "echo", x: 56, y: 78, run: constructionRun }]);
-    expect(finalized).toEqual([{ id: "echo", enemy: echo, run: finalRun }]);
+    expect(finalized).toEqual([{ id: "echo", enemy: echo, run: finalRun, player: finalPlayer }]);
     expect(Object.isFrozen(catalog)).toBe(true);
   });
 

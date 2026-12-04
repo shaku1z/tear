@@ -33,10 +33,10 @@ describe("portable reward transition executor", () => {
       specialBlock: -1,
       specialsOffered: 0,
       reservedUpgrade: null,
-      mods: { draftRerolls: 0, tier: { power: 2 } },
     };
+    const mods = { draftRerolls: 0, tier: { power: 2 } };
     const order: string[] = [];
-    executeRewardTransition(transition, run, {
+    executeRewardTransition(transition, run, mods, {
       applyUpgrade: () => order.push("apply"),
       tierUp: vi.fn(),
       emitLoadout: (_id, tier, wave) => order.push(`loadout:${String(tier)}:${String(wave)}`),
@@ -51,8 +51,8 @@ describe("portable reward transition executor", () => {
       specialBlock: 1,
       specialsOffered: 3,
       reservedUpgrade: choice,
-      mods: { draftRerolls: 2 },
     });
+    expect(mods).toMatchObject({ draftRerolls: 2 });
     expect(order).toEqual(["apply", "loadout:2:4", "screen:playing", "pointer"]);
   });
 });

@@ -60,7 +60,7 @@ export function replayLiveStateSetupProgression(
     applyDraft(id, occurrence) {
       const upgrade = d.UPGRADES.find((entry) => entry.id === id);
       if (upgrade === undefined) throw new TypeError(`unknown live upgrade ${id}`);
-      if ((run.mods.owned[id] ?? 0) + 1 !== occurrence) {
+      if ((player.mods.owned[id] ?? 0) + 1 !== occurrence) {
         throw new TypeError(`live occurrence for ${id} does not match canonical ledger`);
       }
       d.applyUpgrade(upgrade, {
@@ -68,13 +68,13 @@ export function replayLiveStateSetupProgression(
         tuning: player.tuning,
         player,
         blade,
-        mods: run.mods,
+        mods: player.mods,
       });
     },
     applyTier(id, tier) {
-      const before = run.mods.tier[id] ?? 1;
-      d.tierUp(id, { config: options.configuration.value, tuning: player.tuning, player, blade, mods: run.mods });
-      if (run.mods.tier[id] !== tier || tier !== before + 1) {
+      const before = player.mods.tier[id] ?? 1;
+      d.tierUp(id, { config: options.configuration.value, tuning: player.tuning, player, blade, mods: player.mods });
+      if (player.mods.tier[id] !== tier || tier !== before + 1) {
         throw new TypeError(`live tier transition for ${id} did not reach tier ${String(tier)}`);
       }
     },

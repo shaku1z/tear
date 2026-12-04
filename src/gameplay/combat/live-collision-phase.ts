@@ -60,7 +60,12 @@ export type LivePlayer = HeldBladePlayer &
   ParryPlayer &
   ContactPlayer &
   TailPlayer &
-  BladePlayerPort & { readonly tuning: PlayerTuning };
+  BladePlayerPort & {
+    readonly tuning: PlayerTuning;
+    mods: HeldBladePlayer["mods"] &
+      ThrownPlayer["mods"] &
+      ParryPlayer["mods"] & { phaseStep?: boolean; parryStun?: boolean; aegisParry?: boolean };
+  };
 export type LiveBlade = HeldBladeWeapon &
   ThrownBlade &
   ParryBlade &
@@ -83,12 +88,7 @@ export type LiveBlade = HeldBladeWeapon &
 /** `introT` is the arrival countdown, which `src/gameplay/run/boss-encounter.ts` writes each tick. */
 export type LiveEnemy = HeldBladeEnemy & ThrownEnemy & ContactEnemy & TailEnemy & { introT?: number };
 export type LiveProjectile = SweeperProjectile & ParryProjectile & TailProjectile;
-export type LiveRun = HeldBladeRun &
-  ThrownRun &
-  TailRun &
-  ParryRun & {
-    mods: HeldBladeRun["mods"] & ThrownRun["mods"] & { phaseStep?: boolean; parryStun?: boolean; aegisParry?: boolean };
-  };
+export type LiveRun = HeldBladeRun & ThrownRun & TailRun & ParryRun;
 
 export interface LiveCollisionPhaseState {
   hitStop: number;
@@ -561,9 +561,9 @@ function projectileTuning(host: LiveCollisionPhaseHost) {
     deflectBoost: tuning.blade.deflectBoost,
     deflectDamageMultiplier: tuning.blade.deflectDmgMult,
     runDamageMultiplier: host.runDamageMultiplier(),
-    phaseStep: !!host.run.mods.phaseStep,
-    parryStun: !!host.run.mods.parryStun,
-    aegisParry: !!host.run.mods.aegisParry,
+    phaseStep: !!host.player.mods.phaseStep,
+    parryStun: !!host.player.mods.parryStun,
+    aegisParry: !!host.player.mods.aegisParry,
     sparkCount: config.juice.sparkCount,
     deflectedColor: config.colors.deflected,
     rootColor: config.colors.armoredShield,

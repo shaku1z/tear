@@ -1,17 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/config/game-config";
-import { playerTuning, type PlayerTuning } from "../../src/config/player-tuning";
+import type { PlayerTuning } from "../../src/config/player-tuning";
 import {
   captureProductionReplayCheckpoint,
   createProductionReplayComposition,
 } from "../../src/app/world/detached/replay-composition";
-import { createTearWorldConfiguration } from "../../src/gameplay/runtime/tear-world-configuration";
-import { UPGRADES, applyUpgrade, newMods, tierUp, type UpgradeApplyContext } from "../../src/gameplay/upgrades";
+import type { GamePlayer } from "../../src/gameplay/runtime/game-runtime-state";
+import { UPGRADE_HOOK_BINDINGS, upgradeHookIdentity } from "../../src/gameplay/upgrade-hooks";
+import { UPGRADES, applyUpgrade, tierUp, type UpgradeApplyContext } from "../../src/gameplay/upgrades";
 import { applyWeapon } from "../../src/gameplay/weapons";
 import { scenarioRunSeed } from "../../src/gameplay/run/run-start-choices";
 
-// MULTIPLAYER_PLAN.md step 2: each player owns their tuning. A weapon, an upgrade or a status one player
-// takes or lands must never reach the other player, whichever of them acted first.
+// MULTIPLAYER_PLAN.md step 2: each player owns their tuning and their upgrades. A weapon, an upgrade or a
+// status one player takes or lands must never reach the other player, whichever of them acted first.
 
 type Build = Readonly<{ weapon: string; upgrades: readonly (readonly [string, number])[] }>;
 
@@ -33,43 +34,71 @@ function upgrade(id: string) {
   return found;
 }
 
-/** Both players' tuning after each takes their build, in the given order of players. */
-function tuningAfter(order: readonly (0 | 1)[]): readonly [PlayerTuning, PlayerTuning] {
-  const configuration = createTearWorldConfiguration(structuredClone(CONFIG));
+/** What a player owns: their tuning record and their upgrades (counts, tiers and bound hooks). */
+type Owned = Readonly<{ tuning: PlayerTuning; owned: object; tier: object; hooks: object }>;
+
+function owned(player: GamePlayer): Owned {
+  const hooks = Object.fromEntries(
+    UPGRADE_HOOK_BINDINGS.map(({ hook }) => [hook, player.mods[hook].map(upgradeHookIdentity)]),
+  );
+  return {
+    tuning: structuredClone(player.tuning),
+    owned: { ...player.mods.owned },
+    tier: { ...player.mods.tier },
+    hooks,
+  };
+}
+
+/** Both players after each takes their build in the given order, built by the production world. */
+function buildsAfter(order: readonly (0 | 1)[]): readonly [Owned, Owned] {
+  const { replay } = createProductionReplayComposition({
+    runSeed: scenarioRunSeed("player-own-builds"),
+    mode: "endless",
+  }).create(undefined);
+  const players = [0, 1].map((index) => replay.world.entities.createPlayer(0, 0, index));
+  const blades = [0, 1].map((index) => replay.world.entities.createBlade(index));
   for (const index of order) {
     const build = BUILDS[index];
-    const tuning = playerTuning(configuration.value, index);
-    applyWeapon(tuning, build.weapon);
+    const player = players[index],
+      blade = blades[index];
+    if (player === undefined || blade === undefined) throw new Error("fixture needs two players");
+    applyWeapon(player.tuning, build.weapon);
     const context: UpgradeApplyContext = {
-      config: configuration.value,
-      tuning,
-      // These upgrades change only tuning and the owner's mods.
-      player: {} as UpgradeApplyContext["player"],
-      blade: {} as UpgradeApplyContext["blade"],
-      mods: newMods(),
+      config: replay.configuration.value,
+      tuning: player.tuning,
+      player,
+      blade,
+      mods: player.mods,
     };
     for (const [id, tier] of build.upgrades) {
       applyUpgrade(upgrade(id), context);
       for (let level = 1; level < tier; level++) tierUp(id, context);
     }
   }
-  return [structuredClone(configuration.value.players[0]), structuredClone(configuration.value.players[1])];
+  const [first, second] = players;
+  if (first === undefined || second === undefined) throw new Error("fixture needs two players");
+  return [owned(first), owned(second)];
 }
 
 describe("each player's own tuning", () => {
-  it("keeps two players' builds apart, whichever player acts first", () => {
-    const firstThenSecond = tuningAfter([0, 1]);
-    const secondThenFirst = tuningAfter([1, 0]);
+  it("keeps two players' builds apart, tuning and upgrades, whichever player acts first", () => {
+    const firstThenSecond = buildsAfter([0, 1]);
+    const secondThenFirst = buildsAfter([1, 0]);
     expect(secondThenFirst).toEqual(firstThenSecond);
 
     const [first, second] = firstThenSecond;
     // Each player ends exactly where their build alone would leave them.
-    expect(first).toEqual(tuningAfter([0])[0]);
-    expect(second).toEqual(tuningAfter([1])[1]);
+    expect(first).toEqual(buildsAfter([0])[0]);
+    expect(second).toEqual(buildsAfter([1])[1]);
     // Cinder and Sunder are the first player's: the second keeps the base status strengths.
-    expect(first.status.burnDps).toBe(30);
-    expect(first.status.markMult).toBe(1.5);
-    expect(second.status).toEqual(CONFIG.players[1].status);
+    expect(first.tuning.status.burnDps).toBe(30);
+    expect(first.tuning.status.markMult).toBe(1.5);
+    expect(second.tuning.status).toEqual(CONFIG.players[1].status);
+    // Each player holds only their own upgrades, and Sunder's hook is bound for the first player alone.
+    expect(first.owned).toEqual({ keen_edge: 1, cinder: 1, sunder: 1 });
+    expect(second.owned).toEqual({ keen_edge: 1 });
+    expect(first.hooks).toMatchObject({ onHit: ["sunder"] });
+    expect(second.hooks).toMatchObject({ onHit: [] });
     expect(first).not.toEqual(second);
   });
 

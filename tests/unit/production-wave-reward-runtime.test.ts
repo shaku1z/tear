@@ -114,7 +114,7 @@ describe("production wave and reward runtime", () => {
       if (!choice) throw new Error("draft missing");
       selected.push(choice.id);
       runtime.reward.selectDraft(0);
-      expect(run.mods.owned[choice.id]).toBeGreaterThan(0);
+      expect(replay.world.state.player()?.mods.owned[choice.id]).toBeGreaterThan(0);
     }
     expect(events.filter((event) => event.type === "draft.selected").map((event) => event.payload.choiceId)).toEqual(
       selected,
@@ -162,7 +162,7 @@ describe("production wave and reward runtime", () => {
     const replay = createProductionReplayWorld({ runSeed: scenarioRunSeed("reward-focus"), mode: "endless" });
     const runtime = createProductionWaveRewardRuntime(replay);
     startDetachedTestRun(replay, runtime);
-    Object.assign(replay.world.state.run()?.mods ?? {}, { draftRerolls: 1 });
+    Object.assign(replay.world.state.player()?.mods ?? {}, { draftRerolls: 1 });
     Object.assign(replay.world.state.run() ?? {}, { spawnQueue: [] });
     replay.world.state.setEnemies([]);
     runtime.update(1);

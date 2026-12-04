@@ -15,7 +15,7 @@ function upgradeContext(replay: ProductionReplayWorld) {
     run = replay.world.state.run();
   if (player === undefined || blade === undefined || run === null)
     throw new Error("production fixture actors are missing");
-  return { config: replay.configuration.value, tuning: player.tuning, player, blade, mods: run.mods };
+  return { config: replay.configuration.value, tuning: player.tuning, player, blade, mods: player.mods };
 }
 
 describe("runtime recovery reward checkpoints", () => {
@@ -155,8 +155,8 @@ describe("runtime recovery reward checkpoints", () => {
       mode: "endless",
     });
     const source = composition.create(undefined);
-    const run = source.replay.world.state.run() as never as { spawnQueue: unknown[]; mods: { reservePick: boolean } };
-    run.mods.reservePick = true;
+    const run = source.replay.world.state.run() as never as { spawnQueue: unknown[] };
+    (source.replay.world.state.player() as never as { mods: { reservePick: boolean } }).mods.reservePick = true;
     run.spawnQueue = [];
     source.replay.world.state.setEnemies([]);
     source.waveReward.update(1.5);
@@ -198,10 +198,7 @@ describe("runtime recovery reward checkpoints", () => {
     const source = composition.create(undefined);
     const upgrade = UPGRADES.find((choice) => choice.id === "bloodrite");
     if (upgrade === undefined) throw new Error("tier-up fixture needs an authored tiered upgrade");
-    const run = source.replay.world.state.run() as never as {
-      spawnQueue: unknown[];
-      mods: Parameters<typeof applyUpgrade>[1]["mods"];
-    };
+    const run = source.replay.world.state.run() as never as { spawnQueue: unknown[] };
     applyUpgrade(upgrade, upgradeContext(source.replay));
     run.spawnQueue = [];
     source.replay.world.state.setEnemies([]);
@@ -214,12 +211,13 @@ describe("runtime recovery reward checkpoints", () => {
     for (const world of [source, restored])
       expect(world.routeAction({ type: "tier-up-choice", choiceId: upgrade.id })).toBe(true);
     expect(restored.replay.configuration.snapshot()).toEqual(source.replay.configuration.snapshot());
-    const restoredRun = restored.replay.world.state.run() as never as typeof run;
-    expect(restoredRun.mods.onKill.map(upgradeHookIdentity)).toEqual(["bloodrite"]);
-    expect(restoredRun.mods.tier[upgrade.id]).toBe(2);
+    const restoredPlayer = restored.replay.world.state.player();
+    if (restoredPlayer === undefined) throw new Error("restored player missing");
+    expect(restoredPlayer.mods.onKill.map(upgradeHookIdentity)).toEqual(["bloodrite"]);
+    expect(restoredPlayer.mods.tier[upgrade.id]).toBe(2);
     const healed: number[] = [];
     const invokeKill = () =>
-      restoredRun.mods.onKill[0]?.({
+      restoredPlayer.mods.onKill[0]?.({
         cause: "skill",
         player: { heal: (amount: number) => healed.push(amount), guardT: 0 },
       } as never);
@@ -292,10 +290,13 @@ describe("runtime recovery reward checkpoints", () => {
       source.waveReward,
       "hostile-hook",
     );
-    const run = snapshot.state["tear.run.v1"] as Readonly<Record<string, unknown>>;
+    const player = snapshot.state["tear.player.v1"] as Readonly<Record<string, unknown>>;
     const invalid = {
       ...snapshot,
-      state: { ...snapshot.state, "tear.run.v1": { ...run, mods: { ...(run.mods as object), onKill: [callback] } } },
+      state: {
+        ...snapshot.state,
+        "tear.player.v1": { ...player, mods: { ...(player.mods as object), onKill: [callback] } },
+      },
     };
     const target = createProductionReplayWorld({ runSeed: scenarioRunSeed("runtime-recovery-hook-target") });
     const before = target.world.state.run();

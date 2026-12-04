@@ -108,7 +108,7 @@ export function seedRaceInitialBuildHash(state: Readonly<Record<string, unknown>
     Object.fromEntries(keys.map((key) => [key, source[key] ?? null]));
   return stableVerificationHash({
     configuration: state["tear.configuration.v1"],
-    mods: run.mods,
+    mods: player.mods,
     player: select(player, [
       "maxHp",
       "maxShield",
@@ -168,8 +168,9 @@ export function validateSeedRaceState(state: Readonly<Record<string, unknown>>):
   if (!isRecord(run)) return;
   const race = readSeedRaceRun(run.seedRace);
   if (!race) return;
+  const player = state["tear.player.v1"];
   const shared = race.shared,
-    mods = run.mods,
+    mods = isRecord(player) ? player.mods : undefined,
     reward = state["tear.reward.v1"];
   if (
     !isRecord(mods) ||

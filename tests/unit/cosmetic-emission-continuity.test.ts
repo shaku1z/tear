@@ -381,7 +381,7 @@ describe("captured cosmetic emission continuity", () => {
         ...(kind === "aldric" ? { bossId: "aldric" } : {}),
       });
       replay.world.state.setEnemies([enemy]);
-      Object.assign(replay.world.state.run()?.mods ?? {}, { sever: 3, bleedNova: true, cinderNova: true });
+      Object.assign(replay.world.state.player()?.mods ?? {}, { sever: 3, bleedNova: true, cinderNova: true });
       const phases = createProductionCombatPhases(replay);
       new LiveKillRuntime(liveHost ? liveActions(replay).kill : phases.kill).resolve(enemy);
       return phases;

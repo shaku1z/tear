@@ -30,7 +30,10 @@ export async function encodeWikiData(server, reference, { modeModule, variantMod
   const world = createProductionReplayWorld({ runSeed: scenarioRunSeed("wiki") });
   const { createLiveWorldEntityFactory } = await load("/src/app/world/world-entity-factory.ts");
   const { planBossPlacement } = await load("/src/gameplay/run/boss-placement.ts");
-  const entities = createLiveWorldEntityFactory({ ...world.factories.enemyTypes, ...world.factories.mirrorTypes });
+  // The Echo copies the world's player.
+  const entities = createLiveWorldEntityFactory({ ...world.factories.enemyTypes, ...world.factories.mirrorTypes }, () =>
+    world.world.state.player(),
+  );
   const measure = (factoryId) => {
     const instance = entities.createEnemy(factoryId, 0, 0, world.run);
     return { hp: instance.maxHp, contactDamage: instance.contactDmg, speed: instance.speed ?? 0 };

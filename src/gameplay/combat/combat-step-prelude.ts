@@ -3,6 +3,8 @@ import type { BladeWeaponEvent } from "../entities/blade-contracts";
 import { GameMath } from "../../domain/geometry";
 
 export interface CombatPreludePlayer {
+  /** This player's own upgrades. */
+  readonly mods: Readonly<CombatPreludeMods>;
   cinematicProtected: boolean;
   cinematicGraceT: number;
   flowDR: number;
@@ -49,7 +51,6 @@ export interface CombatPreludeMods {
   overrunStacks?: number;
 }
 export interface CombatPreludeRun {
-  readonly mods: Readonly<CombatPreludeMods>;
   readonly mult: number;
   lifestealCd: number;
   readonly weaponStats: { distanceMoved: number };
@@ -104,8 +105,8 @@ export function stepCombatPrelude(options: CombatStepPreludeOptions): CombatStep
     options.flushClosingInput();
   }
   player.flowDR =
-    run.mods.flowGuard && run.mult >= options.tuning.flowGuardTier ? options.tuning.flowGuardMultiplier : 1;
-  if (run.mods.flowRegen && run.mult >= 3) player.heal(7 * dt);
+    player.mods.flowGuard && run.mult >= options.tuning.flowGuardTier ? options.tuning.flowGuardMultiplier : 1;
+  if (player.mods.flowRegen && run.mult >= 3) player.heal(7 * dt);
   if (run.lifestealCd > 0) run.lifestealCd -= dt;
   if (options.timers.throwCooldown > 0) options.timers.throwCooldown -= dt;
   options.updateWeaponAbilities(dt);

@@ -485,9 +485,9 @@ export function restoreProductionReplaySnapshot(replay: ProductionReplayWorld, s
   })();
   if (staged.tick !== snapshot.tick) throw new TypeError("recorded snapshot tick does not match its run component");
   restoreUpgradeHooks({
-    mods: staged.run.mods,
+    mods: staged.player.mods,
     config: replay.configuration.value,
-    tuning: replay.configuration.value.players[0],
+    tuning: staged.player.tuning,
   });
   const restoredBossIntro = resolveStateSetupBossIntro(staged.runtime, staged.enemies);
   const destinationWorldId = replay.world.context.environment.worldId;
@@ -523,6 +523,7 @@ export function restoreProductionReplaySnapshot(replay: ProductionReplayWorld, s
   productionRuntimeState(replay, preparedRuntime).validate(
     staged.runtime,
     staged.run,
+    staged.player,
     staged.stageIndex,
     staged.enemies,
     staged.platforms as object[],
@@ -588,7 +589,8 @@ export function restoreProductionReplaySnapshot(replay: ProductionReplayWorld, s
   }
   const reservedUpgrade = hydrateRewardUpgrade(UPGRADES, staged.run.reservedUpgrade);
   if (selectingReward) {
-    const selection = staged.reward,
+    const { mods } = staged.player,
+      selection = staged.reward,
       choices = selection.phase === "reserve" ? selection.reserveChoices : selection.choices;
     if (
       choices.length === 0 ||
@@ -596,19 +598,17 @@ export function restoreProductionReplaySnapshot(replay: ProductionReplayWorld, s
       stableVerificationHash(selection.seedLocked ?? null) !==
         stableVerificationHash(staged.run.seedRace?.shared.draft ?? null) ||
       (selection.phase !== "tierup" && selection.wave !== staged.run.wave) ||
-      selection.rerolls !== staged.run.mods.draftRerolls ||
+      selection.rerolls !== mods.draftRerolls ||
       selection.specialBlock !== staged.run.specialBlock ||
       selection.specialsOffered !== staged.run.specialsOffered ||
-      selection.reservePick !== staged.run.mods.reservePick ||
-      selection.expandedDraft !== staged.run.mods.expandedDraft ||
+      selection.reservePick !== mods.reservePick ||
+      selection.expandedDraft !== mods.expandedDraft ||
       selection.reservedChoice?.id !== reservedUpgrade?.id ||
       (selection.phase === "reserve" && !selection.reservePick) ||
       (selection.phase === "tierup" &&
         choices.some(
           (choice) =>
-            !eligibleTierChoices(UPGRADES, staged.run.mods.owned, staged.run.mods.tier).some(
-              (eligible) => eligible.id === choice.id,
-            ),
+            !eligibleTierChoices(UPGRADES, mods.owned, mods.tier).some((eligible) => eligible.id === choice.id),
         ))
     ) {
       throw new RangeError("production replay reward choices disagree with their source run");

@@ -125,7 +125,11 @@ describe("Seed-Locked Race", () => {
     });
     const source = composition.create(undefined),
       run = requireRaceValue(source.replay.world.state.run());
-    Object.assign(run.mods, { expandedDraft: true, reservePick: true, draftRerolls: 3 });
+    Object.assign(requireRaceValue(source.replay.world.state.player()).mods, {
+      expandedDraft: true,
+      reservePick: true,
+      draftRerolls: 3,
+    });
     const initial = captureProductionReplayCheckpoint(
       source.replay,
       source.combat,
@@ -202,12 +206,13 @@ describe("Seed-Locked Race", () => {
       specialBlock: -1,
       specialsOffered: 0,
       reservedUpgrade: null,
-      mods: { draftRerolls: 1, tier: {}, owned: {}, reservePick: false },
     };
+    const mods = { draftRerolls: 1, tier: {}, owned: {}, reservePick: false };
     const applied: string[] = [];
     const seen: { kind: string; appliedBefore: number }[] = [];
     const runtime = createRewardRuntime({
       run: () => run,
+      playerMods: () => mods,
       roll: roller,
       // The live replay tap's hook (session-services-composition.ts): it must see the state before the pick.
       observeDecision: (decision, before) => {
@@ -285,7 +290,6 @@ describe("Race source category", () => {
         mode: "endless" as const,
         diff: "normal" as const,
         coinMod: 1,
-        mods: { owned: {} },
         wave: 3,
         score: 1200,
         runTime: 20,
@@ -300,6 +304,7 @@ describe("Race source category", () => {
         addProfileStat = vi.fn();
       const economy = createLiveEconomyRuntime({
         run: () => run,
+        playerMods: () => ({ owned: {} }),
         remoteCoinMultiplier: () => 1,
         meta: { coins: () => 55, level: () => 0, addCoins },
         shop: [],

@@ -101,6 +101,7 @@ export function createLiveWaveComposition(options: LiveWaveCompositionOptions): 
   const publishWave = createTearWaveFactPublisher(d.GAMEPLAY_EVENTS);
   createLiveWaveHost({
     run: options.run,
+    playerMods: () => options.player().mods,
     tuning: () => d.CONFIG.run,
     stages: d.STAGES.map((stage) => ({ ...stage, boss: bossId(stage.boss) })),
     // Ordinary mode rosters remain published-only; this lookup lets a
@@ -177,8 +178,8 @@ export function createLiveWaveComposition(options: LiveWaveCompositionOptions): 
         releasePointerLock(document);
       },
       openTierUp: () => {
-        const run = options.run();
-        options.openTier(eligibleTierChoices(d.UPGRADES, run.mods.owned, run.mods.tier));
+        const { mods } = options.player();
+        options.openTier(eligibleTierChoices(d.UPGRADES, mods.owned, mods.tier));
       },
       openDraft: options.openDraft,
     },
@@ -192,8 +193,8 @@ export function createLiveWaveComposition(options: LiveWaveCompositionOptions): 
       return { hp: player.hp, maxHp: player.maxHp };
     },
     availableTierUpCount: () => {
-      const run = options.run();
-      return eligibleTierChoices(d.UPGRADES, run.mods.owned, run.mods.tier).length;
+      const { mods } = options.player();
+      return eligibleTierChoices(d.UPGRADES, mods.owned, mods.tier).length;
     },
     install: (controller) => {
       options.controllers.installWave(controller);

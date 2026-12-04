@@ -332,13 +332,12 @@ describe("production replay composition", () => {
       });
       const source = composition.create(undefined),
         independent = composition.create(undefined);
-      const run = source.replay.world.state.run() as never as {
-        spawnQueue: unknown[];
-        wave: number;
+      const run = source.replay.world.state.run() as never as { spawnQueue: unknown[]; wave: number };
+      const { mods } = source.replay.world.state.player() as never as {
         mods: { reservePick: boolean; draftRerolls: number };
       };
-      run.mods.reservePick = true;
-      run.mods.draftRerolls = 2;
+      mods.reservePick = true;
+      mods.draftRerolls = 2;
       run.spawnQueue = [];
       source.replay.world.state.setEnemies([]);
       source.waveReward.update(1);
@@ -357,7 +356,7 @@ describe("production replay composition", () => {
           tuning: source.replay.configuration.value.players[0],
           player: source.replay.world.state.player() as never,
           blade: source.replay.world.state.blade() as never,
-          mods: source.replay.world.state.run()?.mods as never,
+          mods: source.replay.world.state.player()?.mods as never,
         });
         source.replay.world.lifecycle.restore({
           ...source.replay.world.lifecycle.snapshot(),

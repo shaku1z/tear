@@ -1027,7 +1027,8 @@ function liveBuildMenu(
 ): PlaygroundScreenView {
   let model: PlaygroundScreenModel | undefined;
   createLivePlaygroundPresentation({
-    run: () => ({ diff: "normal", pgArena: 0, pg: {}, mods: { owned: {}, tier: {} } }),
+    run: () => ({ diff: "normal", pgArena: 0, pg: {} }),
+    playerMods: () => ({ owned: {}, tier: {} }),
     inputDevice: () => device,
     oneHit: () => false,
     kinds: [...PLAYGROUND_ALL_KINDS, ...Array.from({ length: extraKinds }, (_, index) => `newkind${String(index)}`)],

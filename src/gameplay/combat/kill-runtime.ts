@@ -40,6 +40,10 @@ export interface KillRun {
   voidDescent?: unknown;
   voidScroll?: { active: boolean; frozen: boolean } | null;
   pendingBossOutro?: unknown;
+}
+
+export interface KillPlayer {
+  /** This player's own upgrades. */
   mods: {
     onKill?: unknown;
     onEnemyDeath?: unknown;
@@ -49,9 +53,6 @@ export interface KillRun {
     bleedNova?: boolean;
     cinderNova?: boolean;
   };
-}
-
-export interface KillPlayer {
   readonly hp: number;
   readonly maxHp: number;
   /** The killer's own tuning: a status a kill spreads has their strength. */
@@ -105,7 +106,7 @@ export interface KillRuntimeOptions {
 
 /** Applies one enemy-death transaction without changing the caller's enemy ordering. */
 export function resolveEnemyKill(options: KillRuntimeOptions): void {
-  const { enemy, run } = options;
+  const { enemy, run, player } = options;
   if (enemy.noScore) {
     options.deathEffect(enemy, 8);
     return;
@@ -119,9 +120,9 @@ export function resolveEnemyKill(options: KillRuntimeOptions): void {
   options.deathEffect(enemy, options.deathShards);
   options.deathSound();
   const event = options.makeDeathEvent(enemy, options.cause, clean);
-  options.fire(run.mods.onKill, event);
-  options.fire(run.mods.onEnemyDeath, event);
-  if (options.cause === "skill") options.fire(run.mods.onSkillKill, event);
+  options.fire(player.mods.onKill, event);
+  options.fire(player.mods.onEnemyDeath, event);
+  if (options.cause === "skill") options.fire(player.mods.onSkillKill, event);
   spreadDeathStatuses(options);
   if (enemy.isBoss) resolveBossDeath(options);
 }
@@ -156,10 +157,10 @@ function trackKillAchievements(options: KillRuntimeOptions): void {
 }
 
 function spreadDeathStatuses(options: KillRuntimeOptions): void {
-  const { enemy, run } = options;
-  const { status } = options.player.tuning;
-  if ((run.mods.sever ?? 0) >= 3 && enemy.severT > 0 && !run.mods.severPulseLock) {
-    run.mods.severPulseLock = true;
+  const { enemy, player } = options;
+  const { status } = player.tuning;
+  if ((player.mods.sever ?? 0) >= 3 && enemy.severT > 0 && !player.mods.severPulseLock) {
+    player.mods.severPulseLock = true;
     for (const other of options.enemies) {
       if (
         other === enemy ||
@@ -170,15 +171,15 @@ function spreadDeathStatuses(options: KillRuntimeOptions): void {
       options.applySever(other, other.severT > 0 ? Math.max(1, other.severTier) : 1);
     }
     options.ring(enemy.x, enemy.y, 18, "#b06cff");
-    run.mods.severPulseLock = false;
+    player.mods.severPulseLock = false;
   }
-  if (run.mods.bleedNova && enemy.bleedStacks > 0) {
+  if (player.mods.bleedNova && enemy.bleedStacks > 0) {
     for (const other of options.enemies)
       if (other !== enemy && !other.dead && GameMath.hypot(other.x - enemy.x, other.y - enemy.y) < 150)
         other.applyBleed?.(3, status);
     options.ring(enemy.x, enemy.y, 12, options.colors.charger);
   }
-  if (run.mods.cinderNova && enemy.burnT > 0) {
+  if (player.mods.cinderNova && enemy.burnT > 0) {
     for (const other of options.enemies)
       if (other !== enemy && !other.dead && GameMath.hypot(other.x - enemy.x, other.y - enemy.y) < 150)
         other.applyBurn?.(status);

@@ -30,6 +30,7 @@ function fixtures() {
     voidMajorWindow: false,
     vx: 3,
     vy: 4,
+    mods: { flowGuard: true, flowRegen: true },
     heal() {
       order.push("heal");
     },
@@ -48,7 +49,6 @@ function fixtures() {
     },
   };
   const run: CombatPreludeRun = {
-    mods: { flowGuard: true, flowRegen: true },
     mult: 3,
     lifestealCd: 1,
     weaponStats: { distanceMoved: 0 },

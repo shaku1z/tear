@@ -1,4 +1,8 @@
-import { createTearWorldState, type TearWorldState } from "../../gameplay/runtime/tear-world-context";
+import {
+  createTearWorldState,
+  requireWorldPlayer,
+  type TearWorldState,
+} from "../../gameplay/runtime/tear-world-context";
 import { createTearWorldComposition } from "../../gameplay/runtime/tear-world-composition";
 import type { RunLifecycleController } from "../../gameplay/run/lifecycle";
 import type { RunResultInfo } from "../../gameplay/run/outcome-planner";
@@ -221,7 +225,7 @@ export function createLiveWorldComposition(
 ): LiveWorldComposition<MusicDirector | null> {
   const { session, mirrors = {} } = options;
   const state = createLiveWorldState(session, mirrors);
-  const entities = createLiveWorldEntityFactory(options.dependencies);
+  const entities = createLiveWorldEntityFactory(options.dependencies, () => requireWorldPlayer(state));
   const music = options.musicDirection ? new MusicDirector(options.dependencies.SFX) : null;
   const worldId = options.worldId ?? "live";
   const environment = createEnvironmentRuntime({

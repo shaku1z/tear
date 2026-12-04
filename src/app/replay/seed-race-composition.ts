@@ -77,13 +77,13 @@ export function createLiveSeedRace(
     },
     apply(): boolean {
       if (!pending) return false;
-      const run = activeRun(),
+      const player = options.player(),
         context = {
           config: d.CONFIG,
-          tuning: options.player().tuning,
-          player: options.player(),
+          tuning: player.tuning,
+          player,
           blade: options.blade(),
-          mods: run.mods,
+          mods: player.mods,
         };
       const { ranks } = pending;
       for (const item of d.SHOP)

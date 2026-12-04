@@ -50,7 +50,7 @@ import { planBossPlacement } from "../../src/gameplay/run/boss-placement";
 import { beginBossEncounter } from "../../src/gameplay/run/boss-encounter";
 import { createBossArena } from "../../src/gameplay/training/arena-rules";
 import { applyWeapon } from "../../src/gameplay/weapons";
-import { newMods, UPGRADES, type UpgradeDefinition } from "../../src/gameplay/upgrades";
+import { UPGRADES, type UpgradeDefinition, type UpgradeMods } from "../../src/gameplay/upgrades";
 import { eligibleTierChoices } from "../../src/gameplay/run/reward-selection";
 import { createProductionWaveRewardRuntime } from "../../src/app/world/detached/wave-reward-runtime";
 import type { ProductionReplayWorld } from "../../src/app/world/detached/world-factory";
@@ -125,7 +125,6 @@ function detachedPresentation(): TearWorldEntityPresentationPorts {
 export function detachedRun(mode = "endless") {
   return {
     mode,
-    mods: newMods(),
     mult: 1,
     lifestealCd: 0,
     weaponId: "sword",
@@ -222,7 +221,7 @@ export function createDetachedWorld(options: DetachedWorldOptions) {
     setWinSeconds: () => undefined,
   };
   const state = createLiveWorldState(session);
-  const entities = createLiveWorldEntityFactory(dependencies);
+  const entities = createLiveWorldEntityFactory(dependencies, () => state.player() as never);
   const world = createTearWorldComposition({
     state,
     entities,
@@ -1383,6 +1382,7 @@ export function createDetachedWaveRuntime(
       : createTearSpawnFactPublisher(nativeFacts.events, nativeFacts.actorId);
   const publishWave = nativeFacts === undefined ? note("recordWave") : createTearWaveFactPublisher(nativeFacts.events);
   const run = () => world.state.run() as never as Record<string, unknown>;
+  const playerMods = () => world.state.player() as never as { mods: UpgradeMods };
   const install = (enemy: unknown) => {
     world.state.setEnemies([...world.state.enemies(), enemy as never]);
   };
@@ -1463,6 +1463,7 @@ export function createDetachedWaveRuntime(
   });
   const waves = createLiveWaveHost({
     run: () => run() as never,
+    playerMods: () => playerMods().mods,
     tuning: () => config.run,
     stages: STAGES,
     presets: PRESETS,
@@ -1513,10 +1514,8 @@ export function createDetachedWaveRuntime(
       winRun: progression?.winRun ?? note("winRun"),
       releasePointer: note("releasePointer"),
       openTierUp: () => {
-        const current = run() as unknown as {
-          mods: { owned: Readonly<Record<string, number>>; tier: Readonly<Record<string, number>> };
-        };
-        progression?.openTier(eligibleTierChoices(UPGRADES, current.mods.owned, current.mods.tier));
+        const { mods } = playerMods();
+        progression?.openTier(eligibleTierChoices(UPGRADES, mods.owned, mods.tier));
         if (progression === undefined) note("openTierUp")();
       },
       openDraft: progression?.openDraft ?? note("openDraft"),
@@ -1533,10 +1532,8 @@ export function createDetachedWaveRuntime(
       return { hp: player.hp, maxHp: player.maxHp };
     },
     availableTierUpCount: () => {
-      const current = run() as unknown as {
-        mods: { owned: Readonly<Record<string, number>>; tier: Readonly<Record<string, number>> };
-      };
-      return eligibleTierChoices(UPGRADES, current.mods.owned, current.mods.tier).length;
+      const { mods } = playerMods();
+      return eligibleTierChoices(UPGRADES, mods.owned, mods.tier).length;
     },
     install: () => undefined,
   });

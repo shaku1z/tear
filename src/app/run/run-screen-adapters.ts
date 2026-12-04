@@ -1,6 +1,7 @@
 import type { GameRuntimeDependencies } from "../shell/game-runtime-dependencies";
 import type { GamePlayer, GameRun } from "../../gameplay/runtime/game-runtime-state";
 import type { RewardRuntime } from "../../gameplay/run/reward-runtime";
+import { requireWorldPlayer } from "../../gameplay/runtime/tear-world-context";
 import type { createLiveScreenRenderers } from "../../presentation/screens/live-screen-renderers";
 import {
   buildAbilityCards,
@@ -135,7 +136,7 @@ export function createLiveRunScreenAdapters(state: RunScreenState, services: Run
   const draftCard = (choice: RewardChoice) =>
     buildDraftCard(
       presentUpgrade(choice),
-      state.run().mods,
+      requireWorldPlayer(state).mods,
       services.categories(),
       services.fallbackCategory(),
       services.abilityBadge(choice),
@@ -144,7 +145,7 @@ export function createLiveRunScreenAdapters(state: RunScreenState, services: Run
   const abilityCards = () =>
     buildAbilityCards(
       d.UPGRADES.map(presentUpgrade),
-      state.run().mods,
+      requireWorldPlayer(state).mods,
       services.categories(),
       services.fallbackCategory(),
       services.categoryOrder,
@@ -241,12 +242,12 @@ export function createLiveRunScreenAdapters(state: RunScreenState, services: Run
         canScrollDown: scroll < maximum,
         cards: buildTierCards(
           snapshot.choices.map(presentUpgrade),
-          state.run().mods,
+          requireWorldPlayer(state).mods,
           services.categories(),
           services.fallbackCategory(),
           (upgrade) => {
             const source = d.UPGRADES.find((entry) => entry.id === upgrade.id);
-            return source ? d.nextTierDesc(source, state.run().mods) : upgrade.desc;
+            return source ? d.nextTierDesc(source, requireWorldPlayer(state).mods) : upgrade.desc;
           },
         ),
       });

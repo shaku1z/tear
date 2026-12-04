@@ -40,6 +40,7 @@ export function createLiveCombatActions<
     projectiles = () => live.projectiles();
   const gameplay = createLiveCollisionGameplayBindings<LiveEnemy, unknown>({
     run,
+    playerMods: () => player().mods,
     blade,
     simulationSeconds: () => d.CLOCK.sim,
     makeEvent: f.makeEvent,
@@ -154,7 +155,7 @@ export function createLiveCombatActions<
     },
     overrunMovementMultiplier: () =>
       overrunMovementMultiplier(
-        { overrun: run().mods.overrun ?? 0, overrunStacks: run().mods.overrunStacks ?? 0 },
+        { overrun: player().mods.overrun ?? 0, overrunStacks: player().mods.overrunStacks ?? 0 },
         d.CONFIG.overrun,
       ),
     runDamageMultiplier: f.runDamageMultiplier,

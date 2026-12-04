@@ -130,11 +130,11 @@ export function resolveHeldBladeEnemyCollisions(input: HeldBladeCollisionInput):
       repeatScale: 1,
       runDamageMultiplier: hooks.runDamageMultiplier(),
       enemyDamageMultiplier: enemy.damageTakenMult(),
-      berserk: !!run.mods.berserk,
-      airBonus: run.mods.airBonus ?? 0,
-      aerialRave: run.mods.aerialRave ?? 0,
-      slipstream: !!run.mods.slipstream,
-      tempo: run.mods.tempo ?? 0,
+      berserk: !!player.mods.berserk,
+      airBonus: player.mods.airBonus ?? 0,
+      aerialRave: player.mods.aerialRave ?? 0,
+      slipstream: !!player.mods.slipstream,
+      tempo: player.mods.tempo ?? 0,
       tuning: { ...t.blade, hitStopThreshold: t.hitStop.threshold, aerialRaveCap: t.style.aerialRaveCap },
     };
     const initial = planHeldStrike(strikeInput);
@@ -217,7 +217,7 @@ export function resolveHeldBladeEnemyCollisions(input: HeldBladeCollisionInput):
       } else if (strike.launch)
         enemy.vy = (-t.blade.launchPower * (1 + strike.riseFraction * t.blade.risingLaunchBonus)) / enemy.weight;
     }
-    if (strike.empoweredLaunch && run.mods.tempest) applyTempest(input, enemy, baseDamage);
+    if (strike.empoweredLaunch && player.mods.tempest) applyTempest(input, enemy, baseDamage);
 
     const presentedAttack = emitHeldAttackPresentation(input, enemy, point, weaponEffect, attackId, quality);
     if (!presentedAttack)
@@ -288,21 +288,21 @@ export function resolveHeldBladeEnemyCollisions(input: HeldBladeCollisionInput):
         hooks.weaponEffect?.(run.weaponId, weaponEffect.mechanic);
     }
     if (strike.slam) hooks.fireSlam(enemy);
-    if (strike.slam && run.mods.bleedDetonate) applyRupture(input, enemy);
-    if (strike.empoweredSlam && run.mods.crater) {
+    if (strike.slam && player.mods.bleedDetonate) applyRupture(input, enemy);
+    if (strike.empoweredSlam && player.mods.crater) {
       const radius = 130 + strike.descentFraction * 110;
       hooks.dealArea(enemy.x, enemy.y, radius, baseDamage * (0.7 + strike.descentFraction));
       fx.explode(enemy.x, enemy.y, t.colors.slam, 1 + strike.descentFraction * 0.8);
       fx.shake(t.juice.shakeBig);
       fx.zoom(t.juice.zoomBig);
     }
-    if (run.mods.lifesteal > 0 && run.lifestealCd <= 0) {
-      player.heal(run.mods.lifesteal);
+    if (player.mods.lifesteal > 0 && run.lifestealCd <= 0) {
+      player.heal(player.mods.lifesteal);
       run.lifestealCd = t.lifestealCooldown;
     }
     if (didEnemyDie(enemy)) {
       hooks.onKill(enemy, strike.slam ? "skill" : "");
-      if (strike.slam && run.mods.slamShield) player.shield = Math.min(player.shield + 1, player.maxShield);
+      if (strike.slam && player.mods.slamShield) player.shield = Math.min(player.shield + 1, player.maxShield);
     }
   }
   return { hitStop };

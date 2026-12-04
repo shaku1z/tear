@@ -31,7 +31,7 @@ describe("weapon projectile collision", () => {
       const enemy = replay.world.entities.createEnemy("armored", 1100, 700, run);
       Object.assign(enemy, { hp: 10000, maxHp: 10000, onGround: true, spawnT: 0 });
       replay.world.state.setEnemies([enemy]);
-      const context = { config: replay.configuration.value, tuning: player.tuning, player, blade, mods: run.mods };
+      const context = { config: replay.configuration.value, tuning: player.tuning, player, blade, mods: player.mods };
       for (const id of ["rupture", "throw_momentum", "storm_recall"]) {
         const u = UPGRADES.find((u) => u.id === id);
         if (!u) throw new Error("upgrade missing");
@@ -131,7 +131,7 @@ describe("weapon projectile collision", () => {
           runDamageMultiplier: weapon.damageMultiplier,
           noteFirstDamage: weapon.noteFirstDamage,
           makeEvent: weapon.makeEvent,
-          modHook: (name: keyof UpgradeMods) => native.run.mods[name],
+          modHook: (name: keyof UpgradeMods) => native.player.mods[name],
           fireMod: weapon.fire,
           emitThrowResolve: weapon.emitThrowResolve,
           addFloater: noop,

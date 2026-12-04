@@ -54,6 +54,7 @@ export type LiveWorldEntityConstructionPort = TearWorldEntityConstructionPort<
  */
 export function createLiveWorldEntityFactory(
   dependencies: LiveWorldEntityDependencies,
+  copiedPlayer: () => GamePlayer,
 ): LiveWorldEntityConstructionPort {
   const enemy = (value: unknown): GameEnemy => makeCombatEnemy(value);
   return createTearWorldLegacyEntityConstruction<
@@ -62,12 +63,13 @@ export function createLiveWorldEntityFactory(
     GameBlade,
     GameEnemy,
     GameProjectile,
-    GameRun["mods"]
+    GamePlayer["mods"]
   >({
     createPlayer: (x, y, playerIndex) => new dependencies.Player(x, y, playerTuning(dependencies.CONFIG, playerIndex)),
     createBlade: (playerIndex) => new dependencies.Blade(playerTuning(dependencies.CONFIG, playerIndex)),
     createProjectile: (x, y, vx, vy) => new dependencies.Projectile(x, y, vx, vy),
-    echoMods: (run) => run.mods,
+    copiedPlayer,
+    echoMods: (player) => player.mods,
     enemy: {
       charger: (x, y) => enemy(new dependencies.Charger(x, y)),
       ranged: (x, y) => enemy(new dependencies.Ranged(x, y)),
@@ -92,9 +94,9 @@ export function createLiveWorldEntityFactory(
         kind === "rootbinder" ? enemy(new dependencies.Rootbinder(x, y)) : enemy(new dependencies.Support(x, y, kind)),
     },
     rebindEchoMods(actor, mods): void {
-      // Codec hydration clones `_mods`; restore the Echo host's live run link
-      // only after the final staged run has been decoded.
-      (actor as GameEnemy & { _mods?: GameRun["mods"] })._mods = mods;
+      // Codec hydration clones `_mods`; restore the Echo host's link to the copied
+      // player's upgrades once that player has been decoded.
+      (actor as GameEnemy & { _mods?: GamePlayer["mods"] })._mods = mods;
     },
     finalizeEnemy(factoryId, actor): void {
       const variantId = actor.variant;

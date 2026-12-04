@@ -30,7 +30,6 @@ function runState(overrides: Partial<LiveWaveRun> = {}): LiveWaveRun {
     waveLog: [],
     _dmgThisWave: false,
     _dmgThisStage: false,
-    mods: { owned: {} },
     ...overrides,
   };
 }
@@ -48,6 +47,7 @@ function harness(
   let enemies = 0;
   const port: LiveWavePort = {
     run: () => initial,
+    playerMods: () => ({ owned: {} }),
     tuning: () => CONFIG.run,
     stages: STAGES,
     presets: PRESETS,

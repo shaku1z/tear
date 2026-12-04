@@ -55,14 +55,14 @@ const ORACLE_PROBE = `
       shot.r = 18; shot.owner = owner; shot.sourceEnemy = owner; shot.dmg = CONFIG.proj.dmg;
       Object.assign(blade, { state: "held", vx: 0, vy: 0,
         tipX: actualTipX - 28, tipY: actualTipY, prevTipX: actualTipX - 28, prevTipY: actualTipY });
-      run.mods.parryGuard = true; run.weaponStats.perfectParries = 0; player.guardT = 0;
+      (player.mods ?? run.mods).parryGuard = true; run.weaponStats.perfectParries = 0; player.guardT = 0;
       enemies = [owner]; projectiles = [shot];
     },
     prepareMirrorPursuitScenario: () => {
       Object.assign(player, { x: 350, y: CONFIG.world.groundY - player.hh,
         vx: 0, vy: 0, onGround: true, lastTrickT: 0, lastTrickKind: "" });
       Mirror.active = false; Mirror.host = null; Mirror.fxq.length = 0;
-      const host = new MirrorHost(1200, CONFIG.world.groundY - CONFIG.echo.h / 2, run.mods);
+      const host = new MirrorHost(1200, CONFIG.world.groundY - CONFIG.echo.h / 2, player.mods ?? run.mods);
       Object.assign(host, {
         _live: true, vx: 0, vy: 0, onGround: true, spawnT: 0, introT: 0,
         stun: 0, hitCd: 0, aliveT: 0, variant: "", variantName: "", affixes: [], affixCount: 0,

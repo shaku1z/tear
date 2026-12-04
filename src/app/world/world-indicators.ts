@@ -80,7 +80,7 @@ export function createWorldIndicators(
     if (!player) return undefined;
     return buildHudSnapshot({
       player,
-      run: { ...run, owned: run.mods.owned },
+      run: { ...run, owned: player.mods.owned },
       ...(boss ? { boss } : {}),
       ...(intro ? { bossIntro: { boss: intro.boss, delay: intro.delay, elapsed: intro.t, duration: intro.dur } } : {}),
       upgrades: style.upgrades,

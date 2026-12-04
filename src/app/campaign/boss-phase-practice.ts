@@ -1,6 +1,7 @@
 import { liveSourceActor } from "../../gameplay/campaign/source-void-runtime";
 import type { CONFIG } from "../../config/game-config";
 import { createBossArena } from "../../gameplay/training/arena-rules";
+import { requireWorldPlayer } from "../../gameplay/runtime/tear-world-context";
 import { beginBossEncounter, cleanupBossEncounterActors } from "../../gameplay/run/boss-encounter";
 import { bossStageOwner } from "../../gameplay/run/boss-definitions";
 import { planBossPlacement } from "../../gameplay/run/boss-placement";
@@ -166,7 +167,7 @@ export function createLiveBossPhasePractice(options: {
         active.mode !== "tutorial" ||
         active.weaponId !== "sword" ||
         active.diff !== "normal" ||
-        Object.keys(active.mods.owned).length !== 0 ||
+        Object.keys((candidate?.player ?? requireWorldPlayer(options.state)).mods.owned).length !== 0 ||
         String(active.runSeed) !== selected.runtime.seed ||
         active.practiceBossEntry?.encounterId !== selected.runtime.encounterId ||
         active.practiceBossEntry.generation !== selected.runtime.generation

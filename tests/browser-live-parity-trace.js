@@ -222,7 +222,7 @@ withJourney({ name: "C27A live parity trace" }, async ({ page, buildInfo }) => {
         const routeProjection = (environment) => {
           const observation = environment.observe();
           const state = environment.captureSnapshot(`route-${String(observation.tick)}`, "recorded-canonical").state;
-          const run = state["tear.run.v1"] ?? {};
+          const player = state["tear.player.v1"] ?? {};
           const world = state["tear.world.v1"] ?? {};
           const reward = state["tear.reward.v1"] ?? {};
           const ui = state["tear.ui.v1"] ?? {};
@@ -240,7 +240,7 @@ withJourney({ name: "C27A live parity trace" }, async ({ page, buildInfo }) => {
                     reserveChoiceIds: reward.selection?.reserveChoices?.map((choice) => choice.id) ?? [],
                   },
             focusableIds: observation.diagnostics?.ui?.focusableIds ?? [],
-            owned: run.mods?.owned ?? {},
+            owned: player.mods?.owned ?? {},
           };
         };
         const trace = (label, replaySegments) => {

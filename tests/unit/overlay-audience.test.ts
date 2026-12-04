@@ -26,7 +26,6 @@ const lowHealthWorld: WorldIndicatorState = {
       mult: 1,
       comboTimer: 0,
       spawnQueue: [],
-      mods: { owned: {} },
       bossOrder: [],
     }) as unknown as ReturnType<WorldIndicatorState["run"]>,
   player: () =>
@@ -41,6 +40,7 @@ const lowHealthWorld: WorldIndicatorState = {
       vy: 0,
       onGround: true,
       tuning: CONFIG.players[0],
+      mods: { owned: {} },
     }) as never,
   blade: () => undefined,
   enemies: () => [],

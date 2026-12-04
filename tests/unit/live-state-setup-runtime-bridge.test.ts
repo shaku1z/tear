@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { GameEnemy, GameRun } from "../../src/gameplay/runtime/game-runtime-state";
+import type { GameEnemy, GamePlayer, GameRun } from "../../src/gameplay/runtime/game-runtime-state";
 import { createLiveStateSetupRuntimeBridge } from "../../src/app/engineering/state-setup-runtime-bridge";
 import type { BossIntroState } from "../../src/app/world/game-host-state";
 import { advanceBossIntro } from "../../src/gameplay/run/boss-encounter";
@@ -18,6 +18,11 @@ function campaignRun(): GameRun {
     _prologueShown: true,
     isBossWave: false,
   } as unknown as GameRun;
+}
+
+/** The staged player the candidate run belongs to; these checks read only its upgrades. */
+function candidatePlayer(): GamePlayer {
+  return { mods: { owned: {}, tier: {} } } as unknown as GamePlayer;
 }
 
 const transient = Object.freeze({
@@ -80,28 +85,34 @@ describe("live State Setup runtime bridge", () => {
     ) as BossIntroState;
     const snapshot = { ...bridge.capture(), bossIntro: hydratedIntro, cinema: INACTIVE_CINEMATIC_DIRECTOR_STATE_V1 };
     expect(() => {
-      bridge.validate(snapshot, campaignRun(), 0, [restoredBoss]);
+      bridge.validate(snapshot, campaignRun(), candidatePlayer(), 0, [restoredBoss]);
     }).not.toThrow();
     expect(() => {
-      bridge.validate(snapshot, campaignRun(), 0, [oldBoss]);
+      bridge.validate(snapshot, campaignRun(), candidatePlayer(), 0, [oldBoss]);
     }).toThrow(/not owned/);
     expect(() => {
-      bridge.validate({ ...snapshot, bossIntro: null }, campaignRun(), 0, [restoredBoss]);
+      bridge.validate({ ...snapshot, bossIntro: null }, campaignRun(), candidatePlayer(), 0, [restoredBoss]);
     }).toThrow(/missing its intro binding/);
     expect(() => {
-      bridge.validate({ ...snapshot, bossIntroVersion: 3 }, campaignRun(), 0, [restoredBoss]);
+      bridge.validate({ ...snapshot, bossIntroVersion: 3 }, campaignRun(), candidatePlayer(), 0, [restoredBoss]);
     }).toThrow(/unsupported/);
     // A version 1 clock counted the slowed arrival; it is refused by name.
     expect(() => {
-      bridge.validate({ ...snapshot, bossIntroVersion: 1 }, campaignRun(), 0, [restoredBoss]);
+      bridge.validate({ ...snapshot, bossIntroVersion: 1 }, campaignRun(), candidatePlayer(), 0, [restoredBoss]);
     }).toThrow(/slowed arrival before ruleset v24/);
     expect(() => {
-      bridge.validate({ ...snapshot, stageBeat: { ...beat, age: 138 } }, campaignRun(), 0, [restoredBoss]);
-    }).toThrow(/Invalid stage beat/);
-    expect(() => {
-      bridge.validate({ ...snapshot, bossIntro: { ...hydratedIntro, t: Number.NaN } }, campaignRun(), 0, [
+      bridge.validate({ ...snapshot, stageBeat: { ...beat, age: 138 } }, campaignRun(), candidatePlayer(), 0, [
         restoredBoss,
       ]);
+    }).toThrow(/Invalid stage beat/);
+    expect(() => {
+      bridge.validate(
+        { ...snapshot, bossIntro: { ...hydratedIntro, t: Number.NaN } },
+        campaignRun(),
+        candidatePlayer(),
+        0,
+        [restoredBoss],
+      );
     }).toThrow(/invalid timers/);
     expect(restoreBossIntro).not.toHaveBeenCalled();
     bridge.restore(snapshot);
@@ -195,10 +206,15 @@ describe("live State Setup runtime bridge", () => {
         activationDeferred: true,
       },
     };
-    bridge.validate(snapshot, campaignRun(), 0);
+    bridge.validate(snapshot, campaignRun(), candidatePlayer(), 0);
     expect(validateState).toHaveBeenCalledWith(snapshot.cinema, binding);
     expect(() => {
-      bridge.validate({ ...snapshot, cinema: { ...snapshot.cinema, beatId: "page-1" } }, campaignRun(), 0);
+      bridge.validate(
+        { ...snapshot, cinema: { ...snapshot.cinema, beatId: "page-1" } },
+        campaignRun(),
+        candidatePlayer(),
+        0,
+      );
     }).toThrow(/inconsistent/);
   });
 
@@ -233,6 +249,7 @@ describe("live State Setup runtime bridge", () => {
           lifecycle: initialRunLifecycleSnapshot(),
         },
         campaignRun(),
+        candidatePlayer(),
         0,
       );
     }).toThrow(/missing its reconstructible binding/);
@@ -265,6 +282,7 @@ describe("live State Setup runtime bridge", () => {
       bridge.validate(
         { ...transient, hitStop: "not-a-number", cinema: INACTIVE_CINEMATIC_DIRECTOR_STATE_V1 },
         campaignRun(),
+        candidatePlayer(),
         0,
       );
     }).toThrow(/hitStop must be finite/);
@@ -282,6 +300,7 @@ describe("live State Setup runtime bridge", () => {
           },
         },
         campaignRun(),
+        candidatePlayer(),
         0,
       );
     }).toThrow(/inconsistent with its phase/);
@@ -303,7 +322,7 @@ describe("live State Setup runtime bridge", () => {
       cinema: INACTIVE_CINEMATIC_DIRECTOR_STATE_V1,
     };
     expect(() => {
-      bridge.validate(legacy, campaignRun(), 0);
+      bridge.validate(legacy, campaignRun(), candidatePlayer(), 0);
     }).not.toThrow();
   });
 });

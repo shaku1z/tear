@@ -53,9 +53,7 @@ interface RunStartHostContext extends Omit<RunStartWorldContext, "dependencies" 
 }
 
 /** Owns the complete new-run transaction and its world-reset side effects. */
-export function createLiveRunStartHost(
-  context: RunStartHostContext,
-): LiveRunStartController<ReturnType<GameRuntimeDependencies["newMods"]>> {
+export function createLiveRunStartHost(context: RunStartHostContext): LiveRunStartController {
   const { dependencies } = context;
   const { state, lifecycle } = context.world;
   const { PROFILE, META, SHOP, SFX, GAMEPLAY_EVENTS, Input, createRunSeed, COSMETICS } = dependencies;

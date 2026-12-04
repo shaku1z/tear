@@ -282,7 +282,7 @@ export function createLiveCombatActionPorts(options: LiveCombatActionPortsOption
           const effect = weaponHook(name, { config: CONFIG, ...detail });
           return isWeaponEffect(effect) ? effect : null;
         },
-        modHook: (name) => liveRun().mods[name],
+        modHook: (name) => livePlayer().mods[name],
         fireMod: fire,
         logWeaponEvent,
         weaponWorldImpact: () => {

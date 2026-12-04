@@ -326,13 +326,15 @@ function presentationDiagnostics(context: LiveDebugHarnessContext) {
 export function installLiveDebugHarness(context: LiveDebugHarnessContext): void {
   if (!context.enabled) return;
   const d = context.dependencies;
+  const ownRun = () => runOf(context.state),
+    ownPlayer = () => requireWorldPlayer(context.state);
   const clearCombat = (): void => {
     context.state.setEnemies([]);
     context.state.setProjectiles([]);
   };
   const prepareCurrentGameplay = (): void => {
     if (context.cinema.active) context.cinema.cancel("tearbench-current-gameplay");
-    const player = requireWorldPlayer(context.state);
+    const player = ownPlayer();
     Object.assign(player, { y: d.CONFIG.world.groundY - player.hh, vy: 0, onGround: true });
   };
   context.install(
@@ -344,7 +346,7 @@ export function installLiveDebugHarness(context: LiveDebugHarnessContext): void 
       prepareCurrentGameplayScenario: prepareCurrentGameplay,
       prepareCalibrationMovement() {
         prepareCurrentGameplay();
-        const run = runOf(context.state);
+        const run = ownRun();
         // Keep the pending wave intact, but defer combat during this short proof.
         if (context.state.enemies().length === 0) {
           context.state.setEnemies([
@@ -385,7 +387,7 @@ export function installLiveDebugHarness(context: LiveDebugHarnessContext): void 
         });
       },
       ...createDebugPerformanceScenarios(context, {
-        run: () => runOf(context.state),
+        run: () => ownRun(),
         prepareCurrentGameplay,
         retireWave: () => {
           clearPreparedOrActiveDebugWave(context.lifecycle);
@@ -393,7 +395,7 @@ export function installLiveDebugHarness(context: LiveDebugHarnessContext): void 
         },
       }),
       prepareVariantSelectionScenario(kind: ExplicitVariantKind, variantId: string) {
-        const run = runOf(context.state);
+        const run = ownRun();
         if (run.mode !== "playground" && run.mode !== "sandbox")
           throw new Error("explicit variant selection is limited to Playground/Enemy Test");
         if (context.spawnExplicitVariant === undefined)
@@ -406,7 +408,7 @@ export function installLiveDebugHarness(context: LiveDebugHarnessContext): void 
       },
       /** PT3-C4 browser fixture: puts one canonical Pale variant at the start of its authored readable action. */
       preparePaleVariantEvidenceScenario(kind: ExplicitVariantKind, variantId: string) {
-        const run = runOf(context.state);
+        const run = ownRun();
         if (run.mode !== "playground" && run.mode !== "sandbox")
           throw new Error("Pale variant evidence requires Playground/Enemy Test");
         if (context.spawnExplicitVariant === undefined)
@@ -476,7 +478,7 @@ export function installLiveDebugHarness(context: LiveDebugHarnessContext): void 
         else Object.assign(actor, { x: 1_000, y: d.CONFIG.world.groundY - actor.hh, onGround: true });
       },
       positionDebugPlayer(x: number) {
-        const player = requireWorldPlayer(context.state);
+        const player = ownPlayer();
         Object.assign(player, {
           x: d.clamp(x, player.hw, context.width - player.hw),
           y: d.CONFIG.world.groundY - player.hh,
@@ -495,7 +497,7 @@ export function installLiveDebugHarness(context: LiveDebugHarnessContext): void 
         if (variantId === "prism-seer" && action === "perfect-parry") {
           const shard = context.state.projectiles().find((projectile) => projectile.kind === "prism-shard");
           if (shard === undefined) throw new Error("Prism counterplay requires a live shard pair");
-          const { blade } = requireWorldPlayer(context.state).tuning;
+          const { blade } = ownPlayer().tuning;
           shard.deflect(1, 0, blade.perfectSpeed, true, blade.deflectBoost);
           return;
         }
@@ -504,7 +506,7 @@ export function installLiveDebugHarness(context: LiveDebugHarnessContext): void 
           return;
         }
         if (variantId === "glacier-guard" && action === "break") {
-          const { hammer } = requireWorldPlayer(context.state).tuning.weapons;
+          const { hammer } = ownPlayer().tuning.weapons;
           actor.applyBreak(hammer.breakThreshold * 2, hammer);
           return;
         }
@@ -512,7 +514,7 @@ export function installLiveDebugHarness(context: LiveDebugHarnessContext): void 
       },
       prepareNaturalWaveClearScenario() {
         prepareCurrentGameplay();
-        const run = runOf(context.state);
+        const run = ownRun();
         if (context.lifecycle.phase === "wave-prepared") context.lifecycle.activateWave();
         if (context.lifecycle.phase !== "wave-active") {
           throw new Error(`Current wave-clear scenario requires an active wave, received ${context.lifecycle.phase}`);
@@ -529,7 +531,7 @@ export function installLiveDebugHarness(context: LiveDebugHarnessContext): void 
           "charger",
           context.width - 180,
           d.CONFIG.world.groundY - d.CONFIG.enemy.h / 2,
-          runOf(context.state),
+          ownRun(),
         );
         Object.assign(actor, {
           vx: 0,
@@ -564,7 +566,7 @@ export function installLiveDebugHarness(context: LiveDebugHarnessContext): void 
       },
       /** Exact-tick parity fixture: author one Charger after the run exists, before its next step. */
       prepareEnemyParityScenario() {
-        const player = requireWorldPlayer(context.state);
+        const player = ownPlayer();
         player.x = context.width / 2;
         player.y = d.CONFIG.world.groundY - player.hh;
         player.vx = 0;
@@ -574,7 +576,7 @@ export function installLiveDebugHarness(context: LiveDebugHarnessContext): void 
           "charger",
           context.width / 2 + 300,
           d.CONFIG.world.groundY - d.CONFIG.enemy.h / 2,
-          runOf(context.state),
+          ownRun(),
         );
         Object.assign(enemy, {
           vx: 0,
@@ -605,7 +607,7 @@ export function installLiveDebugHarness(context: LiveDebugHarnessContext): void 
       /** PT3-C3 browser fixture: compose two real Rimehounds through the live factory. */
       prepareRimehoundScenario() {
         const player = context.state.player(),
-          run = runOf(context.state);
+          run = ownRun();
         if (player === undefined) throw new Error("Rimehound scenario requires a live player");
         Object.assign(player, {
           x: 900,
@@ -642,13 +644,13 @@ export function installLiveDebugHarness(context: LiveDebugHarnessContext): void 
       },
       /** Exact-tick parity fixture: enter the real Ranged telegraph, fire, and kite loop. */
       prepareRangedParityScenario() {
-        const player = requireWorldPlayer(context.state);
+        const player = ownPlayer();
         Object.assign(player, { x: 450, y: d.CONFIG.world.groundY - player.hh, vx: 0, vy: 0, onGround: true });
         const enemy = context.entities.createEnemy(
           "ranged",
           1150,
           d.CONFIG.world.groundY - d.CONFIG.ranged.h / 2,
-          runOf(context.state),
+          ownRun(),
         ) as GameEnemy & { state: string; aimTimer: number; windT: number; windMax: number };
         Object.assign(enemy, {
           vx: 0,
@@ -681,7 +683,7 @@ export function installLiveDebugHarness(context: LiveDebugHarnessContext): void 
       prepareProjectileParryScenario() {
         const player = context.state.player(),
           blade = context.state.blade(),
-          run = runOf(context.state);
+          run = ownRun();
         if (player === undefined || blade === undefined)
           throw new Error("Parry parity scenario requires a live player and blade");
         const owner = context.entities.createEnemy("ranged", 1500, d.CONFIG.world.groundY - d.CONFIG.ranged.h / 2, run);
@@ -726,7 +728,7 @@ export function installLiveDebugHarness(context: LiveDebugHarnessContext): void 
           prevTipX: actualTipX - 28,
           prevTipY: actualTipY,
         });
-        run.mods.parryGuard = true;
+        player.mods.parryGuard = true;
         run.weaponStats.perfectParries = 0;
         player.guardT = 0;
         context.state.setEnemies([owner]);
@@ -735,7 +737,7 @@ export function installLiveDebugHarness(context: LiveDebugHarnessContext): void 
       /** Exact-tick parity fixture: attach THE ECHO and observe deterministic neutral pursuit. */
       prepareMirrorPursuitScenario() {
         const player = context.state.player(),
-          run = runOf(context.state);
+          run = ownRun();
         if (player === undefined) throw new Error("Mirror parity scenario requires a live player");
         Object.assign(player, {
           x: 350,
@@ -779,7 +781,7 @@ export function installLiveDebugHarness(context: LiveDebugHarnessContext): void 
       prepareCombatParityScenario() {
         const player = context.state.player(),
           blade = context.state.blade(),
-          run = runOf(context.state);
+          run = ownRun();
         if (player === undefined || blade === undefined)
           throw new Error("Combat parity scenario requires a live player and blade");
         const dx = blade.tipX - blade.x,
@@ -866,7 +868,7 @@ export function installLiveDebugHarness(context: LiveDebugHarnessContext): void 
       },
       /** Journey-only: enter the normal player-death/outcome path on the next simulation tail. */
       defeatPlayer() {
-        const player = requireWorldPlayer(context.state);
+        const player = ownPlayer();
         player.hp = 0;
       },
       startBoss(boss: BossId, difficulty?: RunDifficulty) {
@@ -888,21 +890,23 @@ export function installLiveDebugHarness(context: LiveDebugHarnessContext): void 
       openDraft(options?: { expanded?: boolean; rerolls?: number; reserve?: boolean; preserveRun?: boolean }) {
         const selected = { expanded: true, rerolls: 2, reserve: true, ...options };
         if (selected.preserveRun !== true) context.startRun("endless", "normal");
-        const run = runOf(context.state);
+        const run = ownRun();
         run.wave = Math.max(1, run.wave);
         run.spawnQueue.length = 0;
         context.state.setEnemies([]);
         clearPreparedOrActiveDebugWave(context.lifecycle);
         context.lifecycle.prepareReward("draft");
-        run.mods.expandedDraft = selected.expanded;
-        run.mods.draftRerolls = Math.max(0, selected.rerolls | 0);
-        run.mods.reservePick = selected.reserve;
+        Object.assign(ownPlayer().mods, {
+          expandedDraft: selected.expanded,
+          draftRerolls: Math.max(0, selected.rerolls | 0),
+          reservePick: selected.reserve,
+        });
         context.openDraft();
         unlockPointer(document);
       },
       openTierUp() {
         context.startRun("endless", "normal");
-        const run = runOf(context.state);
+        const run = ownRun();
         run.wave = Math.max(1, run.wave);
         run.spawnQueue.length = 0;
         context.state.setEnemies([]);
@@ -910,19 +914,21 @@ export function installLiveDebugHarness(context: LiveDebugHarnessContext): void 
         context.lifecycle.prepareReward("boss");
         for (const upgrade of d.UPGRADES.filter((candidate) => candidate.tiers != null).slice(0, 4))
           context.applyUpgrade(upgrade);
-        context.openTier(eligibleTierChoices(d.UPGRADES, run.mods.owned, run.mods.tier));
+        const { mods } = ownPlayer();
+        context.openTier(eligibleTierChoices(d.UPGRADES, mods.owned, mods.tier));
         unlockPointer(document);
       },
       advanceAgentJourney(kind: "draft" | "tier") {
-        const run = runOf(context.state);
+        const run = ownRun(),
+          { mods } = ownPlayer();
         run.spawnQueue.length = 0;
         clearCombat();
         clearPreparedOrActiveDebugWave(context.lifecycle);
         if (kind === "draft") {
           context.lifecycle.prepareReward("draft");
-          run.mods.expandedDraft = false;
-          run.mods.reservePick = false;
-          run.mods.draftRerolls = 0;
+          mods.expandedDraft = false;
+          mods.reservePick = false;
+          mods.draftRerolls = 0;
           context.openDraft();
         } else {
           run.wave = Math.max(10, run.wave);
@@ -930,7 +936,7 @@ export function installLiveDebugHarness(context: LiveDebugHarnessContext): void 
           for (const upgrade of d.UPGRADES.filter((candidate) => candidate.tiers != null).slice(0, 4)) {
             context.applyUpgrade(upgrade);
           }
-          context.openTier(eligibleTierChoices(d.UPGRADES, run.mods.owned, run.mods.tier));
+          context.openTier(eligibleTierChoices(d.UPGRADES, mods.owned, mods.tier));
         }
         unlockPointer(document);
       },
@@ -938,7 +944,7 @@ export function installLiveDebugHarness(context: LiveDebugHarnessContext): void 
         const campaign = kind === "campaignWin";
         context.startRun(campaign ? "campaign" : "endless", "normal");
         if (context.cinema.active) context.cinema.cancel("debug-terminal");
-        const run = runOf(context.state);
+        const run = ownRun();
         run.wave = campaign ? d.STAGES.length * 10 : 8;
         run.score = 12345;
         run.runTime = 96;
@@ -983,7 +989,7 @@ export function installLiveDebugHarness(context: LiveDebugHarnessContext): void 
       startFinale() {
         context.startRun("campaign", "normal");
         if (context.cinema.active) context.cinema.cancel("debug-final-cut");
-        const run = runOf(context.state);
+        const run = ownRun();
         run.wave = d.STAGES.length * 10;
         run.score = 12345;
         run.runTime = 612;

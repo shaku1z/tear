@@ -8,7 +8,7 @@ import { createMetaShop } from "../../../gameplay/progression/meta";
 import { LiveRunStartController } from "../../../gameplay/run/live-run-start-controller";
 import type { RunStartChoices } from "../../../gameplay/run/run-start-choices";
 import { stageAt } from "../../../gameplay/stages";
-import { applyUpgrade, newMods, UPGRADES } from "../../../gameplay/upgrades";
+import { applyUpgrade, UPGRADES } from "../../../gameplay/upgrades";
 import { applyWeapon } from "../../../gameplay/weapons";
 import { createUiState } from "../../../presentation/ui-tokens";
 import type { CinematicDirectorBinding } from "../../../gameplay/runtime/cinematic-director";
@@ -87,9 +87,8 @@ export function detachedRunStartWorld(start: Omit<DetachedRunStart, "choices">):
     REMOTE,
     SHOP: shop,
     GAMEPLAY_EVENTS: replay.dependencies.GAMEPLAY_EVENTS,
-    newMods,
     applyWeapon,
-  } as Pick<GameRuntimeDependencies, "CONFIG" | "REMOTE" | "SHOP" | "GAMEPLAY_EVENTS" | "newMods" | "applyWeapon">;
+  } as Pick<GameRuntimeDependencies, "CONFIG" | "REMOTE" | "SHOP" | "GAMEPLAY_EVENTS" | "applyWeapon">;
   return {
     dependencies,
     world: replay.world,

@@ -25,13 +25,12 @@ export interface RunDifficultyScaling {
   readonly enemyCount: number;
 }
 
-export interface CreateRunSessionOptions<TMods> {
+export interface CreateRunSessionOptions {
   readonly mode: RunMode;
   readonly difficulty: RunDifficulty;
   readonly weaponId: string;
   readonly runSeed: number;
   readonly voidSeed: number;
-  readonly mods: TMods;
   readonly scaling: RunDifficultyScaling;
   readonly achievementSnapshot: readonly string[];
   readonly variantDiscovery?: readonly string[];
@@ -59,13 +58,12 @@ export interface RunWaveLogEntry {
   readonly died?: boolean;
 }
 
-export interface RunSession<TMods> {
+export interface RunSession {
   seedRace?: SeedRaceRun;
   mode: RunMode;
   diff: RunDifficulty;
   wave: number;
   score: number;
-  mods: TMods & { weaponId?: string };
   spawnQueue: WaveSpawnSpec[];
   spawnTimer: number;
   clearTimer: number;
@@ -123,22 +121,17 @@ function finiteNonNegative(value: number, label: string): number {
   return value;
 }
 
-export function createRunSession<TMods extends { weaponId?: string }>(
-  options: CreateRunSessionOptions<TMods>,
-): RunSession<TMods> {
+export function createRunSession(options: CreateRunSessionOptions): RunSession {
   if (!Number.isSafeInteger(options.runSeed) || options.runSeed < 1)
     throw new RangeError("runSeed must be a positive integer");
   if (!Number.isSafeInteger(options.voidSeed) || options.voidSeed < 1)
     throw new RangeError("voidSeed must be a positive integer");
   const weaponId = migrateWeaponSelection(options.weaponId);
-  const mods = options.mods;
-  mods.weaponId = weaponId;
   return {
     mode: options.mode,
     diff: options.difficulty,
     wave: 0,
     score: 0,
-    mods,
     spawnQueue: [],
     spawnTimer: 0,
     clearTimer: -1,

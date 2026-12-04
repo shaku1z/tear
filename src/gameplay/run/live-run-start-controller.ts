@@ -7,12 +7,9 @@ import {
 } from "./session";
 import type { RunStartChoices } from "./run-start-choices";
 
-export type RunSessionBlueprint<TMods> = Omit<
-  CreateRunSessionOptions<TMods>,
-  "mode" | "difficulty" | "runSeed" | "voidSeed"
->;
+export type RunSessionBlueprint = Omit<CreateRunSessionOptions, "mode" | "difficulty" | "runSeed" | "voidSeed">;
 
-export interface LiveRunStartPort<TMods extends { weaponId?: string }> {
+export interface LiveRunStartPort {
   readonly replaceActiveRun: () => void;
   /**
    * The run's start choices, resolved once after the previous run is replaced: the live game reads its
@@ -24,16 +21,16 @@ export interface LiveRunStartPort<TMods extends { weaponId?: string }> {
    * world emits while it initializes (the tick-0 stage and wave marks) as a replay of it does.
    */
   readonly openReplayRecord: (start: RunStartChoices) => void;
-  readonly initializeWorld: (start: RunStartChoices) => RunSessionBlueprint<TMods>;
+  readonly initializeWorld: (start: RunStartChoices) => RunSessionBlueprint;
   readonly resetAuthoritativeClocks: () => void;
   readonly finishWorldReset: () => void;
   readonly resetRunRandom: (runSeed: number) => void;
-  readonly installSession: (session: RunSession<TMods>) => void;
+  readonly installSession: (session: RunSession) => void;
   readonly startLifecycle: (sessionId: string) => void;
   readonly exposeDebugState: () => void;
   readonly updateProgressionTracking: (mode: RunMode) => void;
   readonly startRecording: () => void;
-  readonly publishRunStarted: (session: RunSession<TMods>, runId: string) => void;
+  readonly publishRunStarted: (session: RunSession, runId: string) => void;
   readonly configureMode: (start: RunStartChoices) => void;
   readonly applyMetaProgression: (start: RunStartChoices) => void;
   readonly activateOpeningContent: (mode: RunMode) => void;
@@ -47,14 +44,14 @@ export function deriveVoidSeed(runSeed: number): number {
   return derived || 1;
 }
 
-export class LiveRunStartController<TMods extends { weaponId?: string }> {
-  readonly #port: LiveRunStartPort<TMods>;
+export class LiveRunStartController {
+  readonly #port: LiveRunStartPort;
 
-  constructor(port: LiveRunStartPort<TMods>) {
+  constructor(port: LiveRunStartPort) {
     this.#port = port;
   }
 
-  start(mode: RunMode, difficulty: RunDifficulty): RunSession<TMods> {
+  start(mode: RunMode, difficulty: RunDifficulty): RunSession {
     this.#port.replaceActiveRun();
     const start = this.#port.resolveStart(mode, difficulty);
     this.#port.openReplayRecord(start);

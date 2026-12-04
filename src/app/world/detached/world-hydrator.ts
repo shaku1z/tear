@@ -298,7 +298,7 @@ export function hydrateTearCodecWorld<
   enemyPayloads.forEach((payload, index) => {
     const enemy = enemies[index];
     if (enemy === undefined) throw new Error("enemy finalize index is missing");
-    port.finalizeEnemy?.(stringField(payload, "factoryId"), enemy, run);
+    port.finalizeEnemy?.(stringField(payload, "factoryId"), enemy, run, player);
   });
 
   const worldPayload = component(world, "tear.world.v1");

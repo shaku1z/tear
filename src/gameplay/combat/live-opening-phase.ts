@@ -41,7 +41,6 @@ export type LiveEnemy = LocomotionEnemy & SecondaryEnemy & EnemyStepActor & Boss
 export type LivePlatform = CrackingPlatform & BossStepPlatform;
 export type LiveRun = CombatPreludeRun &
   BossStepRun & {
-    readonly mods: CombatPreludeRun["mods"];
     pg?: { readonly freeze?: boolean };
     readonly weaponId: string;
     readonly weaponStats: CombatPreludeRun["weaponStats"] & { throws: number };
@@ -234,7 +233,7 @@ export function runLiveOpeningPhase(host: LiveOpeningPhaseHost, dt: number): Liv
   stepEnemyStatuses({
     dt,
     enemies: host.enemies,
-    cinderSlow: !!run.mods.cinderSlow,
+    cinderSlow: !!player.mods.cinderSlow,
     random: host.random,
     ember: host.ember,
     drip: host.drip,
@@ -260,17 +259,17 @@ function runSecondary(
   wasReturning: boolean,
   linkBroken: boolean,
 ): void {
-  const { blade, run, config } = host;
-  const tuning = host.player.tuning;
+  const { blade, config, player } = host;
+  const tuning = player.tuning;
   stepWeaponSecondary({
     previousState,
     wasReturning,
     linkBroken,
     blade,
     enemies: host.enemies,
-    secondPass: Number(run.mods.secondPass) || 1,
-    redirect: !!run.mods.redirect,
-    stormBurst: Number(run.mods.stormBurst) || 0,
+    secondPass: Number(player.mods.secondPass) || 1,
+    redirect: !!player.mods.redirect,
+    stormBurst: Number(player.mods.stormBurst) || 0,
     collisionDamage: tuning.weapons.chainblade.collisionDamage,
     slingSpeed: tuning.weapons.chainblade.slingSpeed,
     throwSpeed: tuning.blade.throw.speed,
@@ -326,12 +325,12 @@ function runLocomotion(host: LiveOpeningPhaseHost, dt: number): void {
     blade,
     enemies: host.enemies,
     state: locomotion,
-    concussive: Number(run.mods.concussive) || 0,
-    concussiveStun: !!run.mods.concStun,
-    concussiveRefund: !!run.mods.concRefund,
-    phantomDamage: Number(run.mods.phantomDash) || 0,
-    phantomRefund: !!run.mods.phantomRefund,
-    cinder: !!run.mods.cinder,
+    concussive: Number(player.mods.concussive) || 0,
+    concussiveStun: !!player.mods.concStun,
+    concussiveRefund: !!player.mods.concRefund,
+    phantomDamage: Number(player.mods.phantomDash) || 0,
+    phantomRefund: !!player.mods.phantomRefund,
+    cinder: !!player.mods.cinder,
     maxFall: tuning.player.maxFall,
     ghostInterval: config.juice.dashGhostInterval,
     lowGraphics: host.lowGraphics,

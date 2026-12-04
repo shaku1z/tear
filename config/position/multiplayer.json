@@ -1,9 +1,9 @@
 {
   "id": "multiplayer",
   "name": "Multiplayer",
-  "state": "Step 1 done (ruleset v26; runs and math agree in Chromium, Firefox and WebKit). Step 2 in progress: each player owns a tuning record (CONFIG.players), and a burn, bleed or mark keeps the strength of the player who put it on (ruleset v27)",
+  "state": "Step 1 done (ruleset v26; runs and math agree in Chromium, Firefox and WebKit). Step 2 in progress: each player owns a tuning record (CONFIG.players) and their own upgrades (player.mods), and a burn, bleed or mark keeps the strength of the player who put it on (ruleset v27)",
   "summary": "Co-op and Duel where each player runs the real game and only actions cross the network, on the same seed and actions a replay already re-plays exactly. No game server; one relay passes actions. Steps: the same result in every engine, local co-op, online co-op, rollback, Duel.",
-  "next": "Step 2: each player's upgrade state moves from the run to its player, then the world holds a list of players and each action carries its player.",
+  "next": "Step 2: the world holds a list of players, input is read per player and each action carries its player; then targeting, credit and revive, and the Co-op screen.",
   "owner_action": "None until step 3, which needs the Cloudflare relay set up.",
   "evidence": [
     "plans/active/MULTIPLAYER_PLAN.md"

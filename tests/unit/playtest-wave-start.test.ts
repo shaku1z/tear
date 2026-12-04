@@ -121,8 +121,8 @@ describe("a headless run opened on a chosen wave", () => {
       const environment = createProductionHeadlessEnvironment(build === undefined ? {} : { build });
       try {
         environment.reset(scenario({ mode: "campaign", wave: 31 }));
-        const run = environment.world().run() as unknown as { mods: { owned: Record<string, number> } };
-        return { ...run.mods.owned };
+        const player = environment.world().player() as unknown as { mods: { owned: Record<string, number> } };
+        return { ...player.mods.owned };
       } finally {
         environment.dispose();
       }

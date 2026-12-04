@@ -78,6 +78,10 @@ export const RUN_MODES: readonly string[] = Object.freeze(
 interface RunView {
   readonly wave: number;
   readonly waveLog: readonly Readonly<{ wave: number | string; time: number; kills: number; died?: boolean }>[];
+}
+
+/** The upgrades the player owns. */
+interface PlayerView {
   readonly mods?: Readonly<{ owned?: Readonly<Record<string, number>> }>;
 }
 
@@ -224,7 +228,7 @@ export function playRun(
           kills: logged?.kills ?? 0,
         };
       }),
-      upgrades: { ...(run().mods?.owned ?? {}) },
+      upgrades: { ...((environment.world().player() as PlayerView | undefined)?.mods?.owned ?? {}) },
       appeared: {
         offered: [...appeared.offered].sort(),
         enemies: [...appeared.enemies].sort(),

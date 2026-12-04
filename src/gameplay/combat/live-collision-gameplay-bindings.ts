@@ -27,7 +27,9 @@ type Hook = "onHit" | "onSwingHit" | "onSlam" | "onReturnHit" | "onParry" | "onP
 
 /** Native gameplay event bodies, shared by live and detached collision hosts. */
 export function createLiveCollisionGameplayBindings<Enemy extends CollisionEnemy, Event>(ports: {
-  run(): { weaponId: string; mods: { secondPass?: number; throwRamp?: number; razorStun?: boolean } };
+  run(): { weaponId: string };
+  /** The thrower's own upgrades. */
+  playerMods(): { secondPass?: number; throwRamp?: number; razorStun?: boolean };
   blade(): CollisionBlade;
   simulationSeconds(): number;
   makeEvent(
@@ -106,7 +108,7 @@ export function createLiveCollisionGameplayBindings<Enemy extends CollisionEnemy
     },
     weaponProjectileHit: (projectile: { x: number; y: number; dead: boolean }, enemy: Enemy, hit: Hit) => {
       let damage = hit.damage;
-      if (hit.secondary && Number(ports.run().mods.secondPass)) damage *= Number(ports.run().mods.secondPass);
+      if (hit.secondary && Number(ports.playerMods().secondPass)) damage *= Number(ports.playerMods().secondPass);
       // Preserve native pre-multiplication AND the enemy's own hit resistance.
       damage *= ports.damageMultiplier() * enemy.damageTakenMult();
       const first = enemy.firstPlayerDamageAt == null,
@@ -127,7 +129,7 @@ export function createLiveCollisionGameplayBindings<Enemy extends CollisionEnemy
       if (hit.secondary) ports.dispatch("onReturnHit", event);
       if (hit.remote) {
         ports.emitThrowResolve(enemy, damage);
-        const ramp = Number(ports.run().mods.throwRamp) || 0;
+        const ramp = Number(ports.playerMods().throwRamp) || 0;
         if (ramp > 0) {
           const scale = 1 + ramp,
             weapon = ports.blade();
@@ -141,7 +143,7 @@ export function createLiveCollisionGameplayBindings<Enemy extends CollisionEnemy
           }
         }
       }
-      if (ports.run().mods.razorStun && !enemy.isBoss) enemy.stun = Math.max(enemy.stun, 0.45);
+      if (ports.playerMods().razorStun && !enemy.isBoss) enemy.stun = Math.max(enemy.stun, 0.45);
       ports.presentAttack({
         weaponId: "riftlock",
         attackId: hit.attackId,

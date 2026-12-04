@@ -108,6 +108,8 @@ export function practiceBossLesson(state: PracticeBossState): TutorialLesson {
 
 export interface BossPracticeCandidate {
   readonly run: Readonly<{ mode: string; weaponId: string; diff: string; runSeed: number }>;
+  /** The candidate's player: a practice run starts with no upgrades. */
+  readonly player: Readonly<{ mods: Readonly<{ owned: Readonly<Record<string, number>> }> }>;
   readonly actors: readonly object[];
   readonly cinematicActive: boolean;
 }

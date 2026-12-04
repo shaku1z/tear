@@ -119,6 +119,7 @@ export interface LiveStateSetupAdapterOptions {
   readonly validateCinema: (
     runtime: Readonly<Record<string, unknown>>,
     run: GameRun,
+    player: GamePlayer,
     stageIndex: number,
     enemies: readonly GameEnemy[],
     platforms?: readonly object[],
@@ -303,7 +304,11 @@ function captureWorld(options: LiveStateSetupAdapterOptions): TearCodecWorld {
       ...(run.seedRace === undefined
         ? {}
         : {
-            raceLegality: seedRaceLegality(run.mods.owned, selection?.choices ?? [], selection?.reservedChoice ?? null),
+            raceLegality: seedRaceLegality(
+              player.mods.owned,
+              selection?.choices ?? [],
+              selection?.reservedChoice ?? null,
+            ),
           }),
     }),
   );
@@ -376,9 +381,9 @@ function stageWorld(
     CombatEntityIdentityState
   >(createWorldConstructionPort(options.dependencies, options.entities), world, context);
   restoreUpgradeHooks({
-    mods: candidate.run.mods,
+    mods: candidate.player.mods,
     config: options.worldServices.configuration.value,
-    tuning: options.worldServices.configuration.value.players[0],
+    tuning: candidate.player.tuning,
   });
   // A snapshot taken in another world (practice from a watched replay takes the detached world's) restores
   // here with its generated environment IDs rebased into this world, as the detached world rebases a live one.
@@ -441,6 +446,7 @@ export function createLiveStateSetupAdapter(options: LiveStateSetupAdapterOption
         options.validateCinema(
           candidate.runtime,
           candidate.run,
+          candidate.player,
           candidate.stageIndex,
           candidate.enemies,
           candidate.platforms,

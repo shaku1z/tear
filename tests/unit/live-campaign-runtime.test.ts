@@ -300,7 +300,6 @@ describe("live campaign chapter gate and the wave it holds", () => {
       waveLog: [] as LiveWaveRun["waveLog"],
       _dmgThisWave: false,
       _dmgThisStage: false,
-      mods: { owned: {} },
       chapterState: "LORE_ENTER",
       score: 0,
     });
@@ -357,6 +356,7 @@ describe("live campaign chapter gate and the wave it holds", () => {
     });
     const wave = createLiveWaveHost({
       run: () => run,
+      playerMods: () => ({ owned: {} }),
       tuning: () => CONFIG.run,
       stages: STAGES,
       presets: PRESETS,
