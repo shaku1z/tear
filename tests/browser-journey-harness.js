@@ -1,4 +1,4 @@
-const { chromium } = require("@playwright/test");
+const { chromium, firefox, webkit } = require("@playwright/test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const http = require("node:http");
@@ -74,7 +74,12 @@ const TUTORIAL_SKIPPED_STORAGE = Object.freeze({
   tear_profile: JSON.stringify({ tutorialProgress: { lessons: {}, skipped: true } }),
 });
 
+/** The browser engines a journey can run in (`options.engine`, default Chromium). */
+const ENGINES = Object.freeze({ chromium, firefox, webkit });
+
 async function withJourney(options, run) {
+  const engine = options.engine ?? "chromium";
+  assert.ok(Object.hasOwn(ENGINES, engine), `unknown browser engine ${String(engine)}`);
   const buildDirectory = process.env.TEAR_BROWSER_BUILD_DIR || "test-standalone";
   const root = path.resolve(__dirname, "..", "dist", buildDirectory);
   assert.ok(
@@ -144,9 +149,11 @@ async function withJourney(options, run) {
   try {
     ({ origin: baseUrl } = await listenOnFreePort(server));
     const chromePath = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
+    // Chromium runs as the installed Chrome where there is one; Firefox and WebKit are Playwright's builds.
+    const useChrome = engine === "chromium" && fs.existsSync(chromePath);
     browser = await launchJourney(
-      chromium,
-      { headless: true, ...(fs.existsSync(chromePath) ? { executablePath: chromePath } : {}) },
+      ENGINES[engine],
+      { headless: true, ...(useChrome ? { executablePath: chromePath } : {}) },
       { name: options.name, limitMs: options.limitMs ?? JOURNEY_LIMIT_MS },
     );
     // Journey suites repeatedly navigate the same instrumented page. Keep the
@@ -163,7 +170,8 @@ async function withJourney(options, run) {
     // A call that names no timeout still gets the state-wait ceiling, not Playwright's 30 s.
     page.setDefaultTimeout(STATE_WAIT_MS);
     page.setDefaultNavigationTimeout(STATE_WAIT_MS);
-    await watchForStalls(page, { serverLog });
+    // The stall watcher pauses a busy page through a Chromium DevTools session; elsewhere a stall says less.
+    if (engine === "chromium") await watchForStalls(page, { serverLog });
     await trackScriptLoads(page);
     // The isolated test storage a page starts with. `tutorialSkipped` plays as a player who
     // skipped the tutorial on purpose, so PLAY opens the run setup; without it a fresh profile is

@@ -1,9 +1,9 @@
 {
   "id": "multiplayer",
   "name": "Multiplayer",
-  "state": "Step 1 in progress: game rules use GameMath, which every browser engine rounds alike, and a lint rule keeps it so (ruleset v26)",
+  "state": "Step 1 done: game rules use GameMath (ruleset v26), a lint rule keeps it so, and a browser check proves runs and math agree in Chromium, Firefox and WebKit",
   "summary": "Co-op and Duel where each player runs the real game and only actions cross the network, on the same seed and actions a replay already re-plays exactly. No game server; one relay passes actions. Steps: the same result in every engine, local co-op, online co-op, rollback, Duel.",
-  "next": "Step 1: re-run a replay in Chromium, Firefox and WebKit and compare hashes; take the world width from config.view.w only.",
+  "next": "Step 2: two players in one world (local co-op): the world holds a list of players, each with their own settings.",
   "owner_action": "None until step 3, which needs the Cloudflare relay set up.",
   "evidence": [
     "plans/active/MULTIPLAYER_PLAN.md"

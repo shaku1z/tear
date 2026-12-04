@@ -389,6 +389,10 @@ jobs:
         with:
           job: browser-${{ matrix.shard }}
       - name: Browser checks
+        # The container runs as root, but $HOME is the runner user's /github/home, and Firefox refuses
+        # to start as root in another user's home. Playwright's documented setting for its image.
+        env:
+          HOME: /root
         run: xvfb-run -a node "$TEAR_GATE/run-checks.mjs" browser --shard ${{ matrix.shard }}/4
       # Read by .github/actions/check-results on a re-run of this job (to report flaky checks), which
       # goes on without them, and by scripts/ci-check-times.mjs by hand. Nothing needs them to pass,

@@ -62,6 +62,7 @@
     "test:browser:pale-white-hart-phases": "node tests/browser-pale-white-hart-phases.js",
     "test:browser:current-live-detached-parity": "node scripts/run-current-live-detached-parity.mjs",
     "test:browser:replay-engine-cold": "node tests/browser-replay-engine-cold.js",
+    "test:browser:replay-cross-engine": "node tests/browser-replay-cross-engine.js",
     "test:browser:replay-live-verify": "node tests/browser-replay-live-verify.js",
     "test:browser:replay-matches-live": "node tests/browser-replay-matches-live.js",
     "test:browser:replay-file-round-trip": "node tests/browser-replay-file-round-trip.js",
