@@ -15,6 +15,8 @@ type PlayerConstructor = ReturnType<typeof createPlayer>;
 type BladeConstructor = ReturnType<typeof createBlade>;
 type PlayerEntity = InstanceType<PlayerConstructor>;
 type BladeEntity = InstanceType<BladeConstructor>;
+/** A player's own tuning, as the real Player takes it. */
+type PlayerTuning = ConstructorParameters<PlayerConstructor>[2];
 
 interface Platform {
   x: number;
@@ -40,7 +42,8 @@ type FoeKind = "charger" | "ranged" | "bomber" | "armored" | "flyer" | "wraith";
 export interface AttractVisualPolicy {
   readonly view: Readonly<{ w: number; h: number }>;
   readonly world: Readonly<{ gravity: number; groundY: number }>;
-  readonly blade: Readonly<{ aimRadius: number; minHitSpeed: number }>;
+  /** The tuning the attract fighter's body and blade use. */
+  readonly tuning: PlayerTuning;
   readonly colors: Readonly<Record<FoeKind | "perfect", string>>;
   readonly overscan: Readonly<{ x: number }>;
   readonly lowGraphics: () => boolean;
@@ -149,7 +152,8 @@ interface AttractController {
 
 function createAttract(dependencies: AttractDependencies): AttractController {
   const { Backdrop, Blade, FX, Player, STAGES, clamp, policy } = dependencies;
-  const { blade, colors, lowGraphics, overscan, random, theme, view, world } = policy;
+  const { colors, lowGraphics, overscan, random, theme, tuning, view, world } = policy;
+  const { blade } = tuning;
 
   const Attract: AttractController = {
     get W() {
@@ -207,7 +211,7 @@ function createAttract(dependencies: AttractDependencies): AttractController {
         { x: this.W * 0.3, y: this.GY - 175, w: 250, h: 24, oneway: true },
         { x: this.W * 0.6, y: this.GY - 265, w: 240, h: 24, oneway: true },
       ];
-      this.player = new Player(this.W / 2, this.GY - 60);
+      this.player = new Player(this.W / 2, this.GY - 60, tuning);
       this.player.maxHp = this.player.hp = 99999; // the demo hero never falls
       const ai = (this.ai = { left: false, right: false, up: false, down: false, _dash: false, _jump: false });
       this.player.aiInput = {
@@ -226,7 +230,7 @@ function createAttract(dependencies: AttractDependencies): AttractController {
           return v;
         },
       };
-      this.blade = new Blade();
+      this.blade = new Blade(tuning);
       this.blade.aimOverride = { x: this.W / 2, y: this.GY - 80 };
       this.foes = [];
       this.shots = [];

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { CONFIG } from "../../src/config/game-config";
 import { progressFacts } from "../../src/domain/progress-facts";
 import { resolveEnemyKill, type KillEnemy, type KillRuntimeOptions } from "../../src/gameplay/combat/kill-runtime";
 import { planWaveClear } from "../../src/gameplay/run/wave-clear-planner";
@@ -26,7 +27,7 @@ function options(target: KillEnemy): KillRuntimeOptions {
     cause: "skill",
     now: 4,
     run: { score: 0, wave: 2, mult: 3, waveKills: 1, mode: "campaign", mods: {} },
-    player: { hp: 5, maxHp: 100 },
+    player: { hp: 5, maxHp: 100, tuning: { status: CONFIG.players[0].status } },
     stageIndex: 4,
     finalStageIndex: 4,
     stageAccent: "white",

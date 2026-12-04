@@ -24,7 +24,7 @@ describe("Tear combat simulation", () => {
         stageBeat: () => null,
         setStageBeat: () => undefined,
       },
-      player: { cinematicProtected: false },
+      player: { cinematicProtected: false, tuning: CONFIG.players[0] },
       blade: { state: "held" },
       run: {},
       state: {},

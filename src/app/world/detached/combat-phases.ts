@@ -4,6 +4,7 @@ import type { LiveStyleAchievementOptions } from "../../../gameplay/scoring/live
 import { createFloater } from "../../../gameplay/runtime/game-runtime-state";
 import { aabbOverlap, boxesOverlap, clamp, len, lerp, segCircle, segPointDist } from "../../../domain/geometry";
 import { GFX, THEME } from "../../../config/game-config";
+import { requireWorldPlayer } from "../../../gameplay/runtime/tear-world-context";
 import { worldImpactCue, type WorldImpactBlade } from "../../../gameplay/combat/attack-presentation-cue";
 import { applyWeaponActionEvents, weaponActionTuning } from "../../../gameplay/combat/weapon-action-events";
 import type { FeedbackBannerEvent } from "../../../gameplay/stage-beat";
@@ -85,6 +86,7 @@ export function createProductionCombatPhases(
     outward.push(name);
   };
   const player = () => world.state.player() as never;
+  const ownTuning = () => requireWorldPlayer(world.state).tuning;
   const blade = () => world.state.blade() as never;
   const { presentAttack } = replay;
   const bossArena = createBossArenaRuntimeBridge<ArenaActor>({
@@ -118,7 +120,7 @@ export function createProductionCombatPhases(
       const authoritative = (player() as { aiInput?: { left(): boolean; right(): boolean } }).aiInput;
       return authoritative?.left() === true || authoritative?.right() === true;
     },
-    tuning: () => config.trick,
+    tuning: () => ownTuning().trick,
     colors: () => config.colors,
     styleIntents: {
       tutorialMark: (kind) => {
@@ -327,6 +329,10 @@ export function createProductionCombatPhases(
     },
   } as unknown as CombatEntityRuntimeHooks;
   let combat = options.deferCombatRuntime === true ? null : new CombatEntityRuntime(entityHooks);
+  const requireCombat = () => {
+    if (combat === null) throw new Error("production combat runtime has not been composed");
+    return combat;
+  };
 
   const addFloater = (x: number, y: number, text: string, big?: boolean, color?: string): void => {
     world.state.setFloaters([...world.state.floaters(), createFloater(x, y, text, big, color)]);
@@ -339,7 +345,7 @@ export function createProductionCombatPhases(
     time: () => replay.clock.sim,
     overrun: () => config.overrun,
     stormbank: () => config.stormbank,
-    score: () => ({ perKill: config.run.scorePerKill, multiplier: config.run.scoreMult }),
+    score: () => ({ perKill: config.run.scorePerKill, multiplier: ownTuning().score.scoreMult }),
     colors: () => config.colors,
     juice: () => config.juice,
     shakeScale: () => 1,
@@ -393,12 +399,13 @@ export function createProductionCombatPhases(
       resolveKill(enemy, cause);
     },
   });
+  const requireRun = () => {
+    const run = world.state.run();
+    if (run === null) throw new Error("collision gameplay requires an active run");
+    return run;
+  };
   const gameplay = createLiveCollisionGameplayBindings<NativeEnemy, LiveWeaponEvent<LiveWeaponEnemy>>({
-    run: () => {
-      const run = world.state.run();
-      if (run === null) throw new Error("collision gameplay requires an active run");
-      return run;
-    },
+    run: requireRun,
     blade: () => {
       const active = world.state.blade();
       if (active == null) throw new Error("collision gameplay requires a blade");
@@ -407,9 +414,7 @@ export function createProductionCombatPhases(
     makeEvent: (x, y, enemy: NativeEnemy | null, cause, detail) =>
       requireWeaponRuntime().makeEvent(x, y, enemy, cause, detail),
     dispatch: (name, event) => {
-      const run = world.state.run();
-      if (run === null) throw new Error("collision gameplay requires an active run");
-      requireWeaponRuntime().fire(run.mods[name], event);
+      requireWeaponRuntime().fire(requireRun().mods[name], event);
     },
     simulationSeconds: () => replay.clock.sim,
     applySever: weaponRuntime.applySever,
@@ -419,7 +424,7 @@ export function createProductionCombatPhases(
       emitWeaponFact("throw-resolved", undefined, damage);
       requireWeaponRuntime().emitThrowResolve(enemy, damage);
     },
-    maximumThrowSpeed: () => config.blade.throw.maxSpeed,
+    maximumThrowSpeed: () => ownTuning().blade.throw.maxSpeed,
     projectileSpeed: () => config.proj.speed,
     perfectColor: () => config.colors.perfect,
     clamp,
@@ -436,8 +441,8 @@ export function createProductionCombatPhases(
   const lobExplode = bindLiveHammerMeteor({
     blade: () => blade(),
     enemies: () => world.state.enemies(),
-    tuning: () => config.weapons.hammer,
-    maximumThrowSpeed: () => config.blade.throw.maxSpeed,
+    tuning: () => ownTuning().weapons.hammer,
+    maximumThrowSpeed: () => ownTuning().blade.throw.maxSpeed,
     redirect: () => !!(world.state.run() as never as { mods: { redirect?: boolean } }).mods.redirect,
     slamColor: () => config.colors.slam,
     bigShake: () => config.juice.shakeBig,
@@ -513,7 +518,7 @@ export function createProductionCombatPhases(
     },
     flushWeaponActions: (events: readonly BladeWeaponEvent[]) => {
       applyWeaponActionEvents(events, {
-        tuning: () => weaponActionTuning(config),
+        tuning: () => weaponActionTuning(config, ownTuning()),
         createRound: (x, y, vx, vy) => world.entities.createProjectile(x, y, vx, vy) as never,
         addRound: (round) => {
           world.state.setProjectiles([...world.state.projectiles(), round as never]);
@@ -528,8 +533,7 @@ export function createProductionCombatPhases(
       });
     },
     updateWorldHazards: (dt: number) => {
-      if (combat === null) throw new Error("production combat runtime has not been composed");
-      combat.updateWorldHazards(dt, {
+      requireCombat().updateWorldHazards(dt, {
         groundY: config.world.groundY,
         sludgeSlow: config.exotic.sludgeSlow,
         geoWallW: config.exotic.geoWallW,
@@ -612,7 +616,7 @@ export function createProductionCombatPhases(
       const result = invokeWeaponHook(active.weapon, "onWorldImpact", at);
       const effect = isObject(result) ? (result as Readonly<{ mechanic?: string }>) : null;
       const weaponId = (world.state.run() as { weaponId: string }).weaponId;
-      const cue = worldImpactCue(weaponId, effect?.mechanic, active, config.blade.throw.maxSpeed);
+      const cue = worldImpactCue(weaponId, effect?.mechanic, active, ownTuning().blade.throw.maxSpeed);
       if (cue !== null) presentAttack(cue);
       return effect;
     },
@@ -652,13 +656,11 @@ export function createProductionCombatPhases(
     startTransformation: (owner: never, cue: never) =>
       replay.practiceCinematic.runtime.startBossTransformation(owner, cue),
     updateSupports: (dt: number) => {
-      if (combat === null) throw new Error("production combat runtime has not been composed");
-      combat.updateSupports(dt, config.support, config.colors.anchor);
+      requireCombat().updateSupports(dt, config.support, config.colors.anchor);
     },
     armorBypass: note("armorBypass"),
     resolveBossZones: () => {
-      if (combat === null) throw new Error("production combat runtime has not been composed");
-      combat.resolveBossZones({
+      requireCombat().resolveBossZones({
         groundY: config.world.groundY,
         defaultWidth: config.warden.zoneW,
         defaultDamage: config.warden.zoneTick,
@@ -987,7 +989,7 @@ export function createProductionCombatPhases(
     hasStageChapter: () => true,
     achievementsEnabled: nativeTracking,
     addKillScore: () => {
-      addKillScore(world.state.run() as never, config.run.scorePerKill, config.run.scoreMult);
+      addKillScore(world.state.run() as never, config.run.scorePerKill, ownTuning().score.scoreMult);
     },
     addStat: () => undefined,
     maxStat: () => undefined,

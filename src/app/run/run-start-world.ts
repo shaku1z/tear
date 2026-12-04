@@ -129,11 +129,11 @@ export function createRunStartWorldPort(context: RunStartWorldContext): RunStart
           : [],
       );
       startingPlan = planRunStart(start.difficulty, difficulties, REMOTE);
-      CONFIG.player.dmgTakenMult *= startingPlan.playerDamageMultiplier;
-      const player = world.entities.createPlayer(context.width * 0.5, CONFIG.world.groundY - 60);
+      const player = world.entities.createPlayer(context.width * 0.5, CONFIG.world.groundY - 60, 0);
+      player.tuning.player.dmgTakenMult *= startingPlan.playerDamageMultiplier;
       player.oneHit = startingPlan.oneHit;
-      const blade = world.entities.createBlade();
-      const weapon = context.dependencies.applyWeapon(CONFIG, start.weapon);
+      const blade = world.entities.createBlade(0);
+      const weapon = context.dependencies.applyWeapon(player.tuning, start.weapon);
       blade.weapon = weapon;
       blade.model = weapon.model;
       blade.restoredTrail = start.restoredTrail;
@@ -234,6 +234,8 @@ export function createRunStartWorldPort(context: RunStartWorldContext): RunStart
       if (!tutorialUsesBaselineLoadout(run.mode) && context.baselinePractice?.() !== true) {
         if (context.race?.apply() !== true)
           applyMetaRanks(SHOP, start.metaRanks, {
+            config: CONFIG,
+            tuning: requireValue(state.player(), "player").tuning,
             player: requireValue(state.player(), "player"),
             blade: requireValue(state.blade(), "blade"),
             mods: run.mods,

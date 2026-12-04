@@ -560,8 +560,10 @@ describe("C30 production headless environment", () => {
         selection.choices = [];
       },
       (value) => {
-        const config = recordAt(value, "tear.configuration.v1").values as { player: Record<string, unknown> };
-        config.player.moveSpeed = "malformed";
+        const config = recordAt(value, "tear.configuration.v1").values as {
+          players: [{ player: Record<string, unknown> }];
+        };
+        config.players[0].player.moveSpeed = "malformed";
       },
     ];
     for (const mutate of mutations) {
@@ -904,7 +906,7 @@ describe("C30 production headless environment", () => {
     expectLegacyTerminalFixture(fixture, terminal);
     expect(terminal?.terminal).toEqual({
       tick: 403,
-      semanticHash: "d0ddc2f82de25158",
+      semanticHash: "b13b7ff5403a8dc1",
       terminated: true,
       truncated: false,
     });

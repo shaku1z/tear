@@ -236,13 +236,13 @@ export function createDetachedWorld(options: DetachedWorldOptions) {
   world.context.services.random.resetRun(options.seed);
   const run = detachedRun(options.mode);
   world.state.setRun(run as never);
-  world.state.setPlayer(world.entities.createPlayer(400, config.world.groundY - 80));
-  const blade = world.entities.createBlade() as { weapon?: unknown; model?: unknown };
+  world.state.setPlayer(world.entities.createPlayer(400, config.world.groundY - 80, 0));
+  const blade = world.entities.createBlade(0) as { weapon?: unknown; model?: unknown };
   // Run start resets configuration to base and then installs the weapon
   // definition on the blade. applyWeapon mutates tuning, so without the reset a
   // second world in the same process would inherit the first world's tuning.
   configuration.resetToBase();
-  const weapon = applyWeapon(config, run.weaponId);
+  const weapon = applyWeapon(config.players[0], run.weaponId);
   blade.weapon = weapon;
   blade.model = weapon.model;
   world.state.setBlade(blade as never);
@@ -252,7 +252,7 @@ export function createDetachedWorld(options: DetachedWorldOptions) {
   const input = createLiveAuthoritativeInputAdapter({
     player: () => world.state.player() as never,
     blade: () => world.state.blade() as never,
-    aimRadius: () => config.blade.aimRadius,
+    aimRadius: () => config.players[0].blade.aimRadius,
   });
   // Platforms are mutable world state: a boss encounter swaps in its arena,
   // and both the wave runtime and the combat phases must see the same array.
@@ -393,7 +393,7 @@ export function createDetachedCombatPhases(detached: DetachedWorld, options: Det
       const authoritative = (player() as { aiInput?: { left(): boolean; right(): boolean } }).aiInput;
       return authoritative?.left() === true || authoritative?.right() === true;
     },
-    tuning: () => config.trick,
+    tuning: () => config.players[0].trick,
     colors: () => config.colors,
     styleIntents: {
       tutorialMark: (kind) => {
@@ -540,7 +540,7 @@ export function createDetachedCombatPhases(detached: DetachedWorld, options: Det
         blade: blade(),
         platforms: platforms(),
         gravity: config.world.gravity,
-        maxFall: config.player.maxFall,
+        maxFall: config.players[0].player.maxFall,
         descentLiftVelocity: config.source.descentLiftV,
         viewportWidth: config.view.w,
         finale: options.finale?.snapshot() ?? null,
@@ -832,7 +832,7 @@ export function createDetachedCombatPhases(detached: DetachedWorld, options: Det
     hasStageChapter: () => true,
     achievementsEnabled: nativeTracking,
     addKillScore: () => {
-      addKillScore(world.state.run() as never, config.run.scorePerKill, config.run.scoreMult);
+      addKillScore(world.state.run() as never, config.run.scorePerKill, config.players[0].score.scoreMult);
     },
     addStat: () => undefined,
     maxStat: () => undefined,

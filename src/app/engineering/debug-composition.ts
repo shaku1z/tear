@@ -79,6 +79,7 @@ export function installLiveGameDebug(options: LiveDebugCompositionOptions): void
     applyUpgrade: (upgrade) => {
       options.applyUpgrade(upgrade, {
         config: options.dependencies.CONFIG,
+        tuning: options.player().tuning,
         player: options.player(),
         blade: options.blade(),
         mods: options.run().mods,

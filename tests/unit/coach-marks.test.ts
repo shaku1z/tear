@@ -124,12 +124,12 @@ describe("plated call-outs on every Playground palette", () => {
 
     it(`${stage.name}: a call-out, named or not, covers no enemy, the player or the blade`, () => {
       const groundY = CONFIG.world.groundY,
-        reach = CONFIG.blade.aimRadius + CONFIG.blade.length;
+        reach = CONFIG.players[0].blade.aimRadius + CONFIG.players[0].blade.length;
       const player = {
         x: CONFIG.view.w / 2,
-        y: groundY - CONFIG.player.h / 2,
-        hw: CONFIG.player.w / 2,
-        hh: CONFIG.player.h / 2,
+        y: groundY - CONFIG.players[0].player.h / 2,
+        hw: CONFIG.players[0].player.w / 2,
+        hh: CONFIG.players[0].player.h / 2,
       };
       const box = (x: number, surface: number) => ({ x, y: surface - 18, hw: 18, hh: 18 });
       // An enemy on every platform of the stage and on the ground on both sides of the player.

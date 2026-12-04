@@ -122,6 +122,8 @@ export type CombatEntityIntent =
       dy: number;
       speed: number;
       perfect: false;
+      /** The deflecting player's boost. */
+      deflectBoost: number;
     }>
   | Readonly<{
       type: "counter-sweeper";

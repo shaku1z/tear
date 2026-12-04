@@ -138,8 +138,9 @@ export function applyTearCodecPayload(
   if (!isRecord(value)) throw new TypeError("live instance payload must be an object");
   for (const [key, entry] of Object.entries(value)) {
     if (key === "id" || key === "factoryId" || key === "ownerId" || transientInputProjectionKeys.has(key)) continue;
-    // Constructors retain the world's stable tuning owner; its codec restores values.
-    if (key === "config" && "config" in target) continue;
+    // Constructors retain the world's stable tuning owner (a player's or blade's `tuning` is their record in
+    // the world configuration); the configuration codec restores its values.
+    if ((key === "config" || key === "tuning") && key in target) continue;
     if (key === "variantId") {
       Reflect.set(target, "variant", decodeTearCodecValue(entry, identities));
       continue;
@@ -236,8 +237,8 @@ export function hydrateTearCodecWorld<
   const projectilePayloads = arrayComponent(world, "tear.projectile.v1");
   context.requireIdentity("player");
   context.requireIdentity("blade");
-  const player = port.createPlayer(numberField(playerPayload, "x"), numberField(playerPayload, "y"));
-  const blade = port.createBlade();
+  const player = port.createPlayer(numberField(playerPayload, "x"), numberField(playerPayload, "y"), 0);
+  const blade = port.createBlade(0);
   const identities = new Map<string, object>([
     ["player", player],
     ["blade", blade],

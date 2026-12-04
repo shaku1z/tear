@@ -48,7 +48,7 @@ describe("production TearBench combat parity", () => {
     source.acquire("riposte", 2);
     source.player.hp = source.player.maxHp - 12;
     const { blade } = source,
-      speed = source.host.replay.configuration.value.blade.perfectSpeed * 1.1;
+      speed = source.host.replay.configuration.value.players[0].blade.perfectSpeed * 1.1;
     Object.assign(blade, { x: 800, y: 600, tipX: 900, tipY: 600, tipVX: speed, tipVY: 0, tipSpeed: speed });
     const shot = source.host.replay.world.entities.createProjectile(880, 600, -100, 0);
     source.host.replay.world.state.setProjectiles([shot]);
@@ -128,7 +128,7 @@ describe("production TearBench combat parity", () => {
     Object.assign(bladeNear, { spawnT: 0 });
     Object.assign(shotNear, { spawnT: 0 });
     replay.world.state.setEnemies([bladeNear, shotNear]);
-    const speed = replay.configuration.value.blade.perfectSpeed * 1.1;
+    const speed = replay.configuration.value.players[0].blade.perfectSpeed * 1.1;
     Object.assign(blade, {
       state: "held",
       x: 800,
@@ -175,7 +175,7 @@ describe("production TearBench combat parity", () => {
     // A real shot recoils left, but cannot move the player backwards retroactively.
     expect(player.x).toBeGreaterThan(beforeX);
     expect(player.vx).toBeLessThan(0);
-    expect(blade.riftChambers).toBe(source.replay.configuration.value.weapons.riftlock.chambers - 1);
+    expect(blade.riftChambers).toBe(source.replay.configuration.value.players[0].weapons.riftlock.chambers - 1);
     const checkpoint = captureProductionReplayCheckpoint(
       source.replay,
       source.combat,
@@ -238,7 +238,7 @@ describe("production TearBench combat parity", () => {
         homeD: Math.hypot(blade.x - handBefore.x, blade.y - handBefore.y),
         retraceDone: Reflect.get(blade, "retraceDone"),
         origin: blade.throwOrigin,
-        gate: Math.max(26, (CONFIG.blade.throw.returnSpeed * blade.channel("returnSpeed")) / 120),
+        gate: Math.max(26, (CONFIG.players[0].blade.throw.returnSpeed * blade.channel("returnSpeed")) / 120),
         caught: blade.caughtNew,
         enemy: { hp: enemy.hp, hitCd: enemy.hitCd, dead: enemy.dead, spawn: enemy.spawnT },
         segment: [blade.x, blade.y, blade.tipX, blade.tipY],
@@ -249,7 +249,7 @@ describe("production TearBench combat parity", () => {
         const hand = blade.handPos(player);
         if (
           Math.hypot(blade.x - hand.x, blade.y - hand.y) <=
-          Math.max(26, (CONFIG.blade.throw.returnSpeed * blade.channel("returnSpeed")) / 120)
+          Math.max(26, (CONFIG.players[0].blade.throw.returnSpeed * blade.channel("returnSpeed")) / 120)
         ) {
           catching = true;
           enemy.x = hand.x + Math.cos(blade.angle) * 45;
@@ -537,7 +537,7 @@ function semanticBindingFixture() {
   const target = host.replay.world.entities.createEnemy("charger", 1100, 600, run);
   Object.assign(target, { spawnT: 0, hp: 10000, maxHp: 10000, stun: 10 });
   host.replay.world.state.setEnemies([target]);
-  const context = { mods: run.mods, player, blade, config: host.replay.configuration.value };
+  const context = { mods: run.mods, player, blade, config: host.replay.configuration.value, tuning: player.tuning };
   return {
     host,
     run,

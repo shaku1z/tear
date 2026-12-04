@@ -50,7 +50,7 @@ function scene(options: Readonly<{ binders?: readonly number[]; attackHold?: num
     len,
   });
   const floor: PlayerPlatformPort = { x: 0, y: FLOOR, w: CONFIG.view.w, h: 100, floor: true };
-  const player = new Player(PLAYER_X, FLOOR - CONFIG.player.h / 2);
+  const player = new Player(PLAYER_X, FLOOR - CONFIG.players[0].player.h / 2, CONFIG.players[0]);
   const harness = createEnemyHarness([0.5]);
   const binders = (options.binders ?? [BINDER_X]).map((x) => {
     const binder = new harness.types.Rootbinder(x, FLOOR - CONFIG.rootbinder.h / 2);
@@ -179,7 +179,7 @@ describe("way out 1: leave the mark before it closes", () => {
     setup.held.add("jump");
     setup.until(() => setup.snare() === undefined);
     expect(setup.strayed()).toBe(0);
-    expect(setup.highest()).toBeLessThan(FLOOR - CONFIG.player.h / 2 - RULES.catchHeight);
+    expect(setup.highest()).toBeLessThan(FLOOR - CONFIG.players[0].player.h / 2 - RULES.catchHeight);
   });
 });
 
@@ -199,7 +199,7 @@ describe("caught: what the hold does", () => {
     expect(setup.strayed()).toBeLessThanOrEqual(RULES.holdRadius);
     expect(setup.strayed()).toBeGreaterThan(RULES.holdRadius - 1);
     // The jump is theirs: they left the ground while held.
-    expect(setup.highest()).toBeLessThan(FLOOR - CONFIG.player.h / 2 - 30);
+    expect(setup.highest()).toBeLessThan(FLOOR - CONFIG.players[0].player.h / 2 - 30);
     expect(setup.player.hp).toBe(setup.player.maxHp);
   });
 

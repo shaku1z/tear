@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { CONFIG } from "../../src/config/game-config";
 import type { SaveProblem } from "../../src/domain/save-problems";
 import { createMetaProgression } from "../../src/gameplay/progression/meta";
 import { createProfileStore } from "../../src/persistence/profile-store";
@@ -99,7 +98,6 @@ describe("the stores report what they cannot read", () => {
       const problems: SaveProblem[] = [];
       createMetaProgression({
         store: { get: () => text, set: () => undefined },
-        config: structuredClone(CONFIG),
         cloud: { loggedIn: () => false, push: () => Promise.resolve() },
         random: { next: () => 0 },
         upgrades: [],

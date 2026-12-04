@@ -8,7 +8,7 @@
       "target": "production-headless",
       "rulesetVersion": "live",
       "contentHash": "c823f6249ab3ef05",
-      "configHash": "8ac2ee89467f5b8f"
+      "configHash": "358baec5364e4fdf"
     },
     "rng": {
       "legacy": { "algorithm": "mulberry32", "seed": 3418060622, "state": 3418060622, "cursor": 0 },
@@ -49,7 +49,7 @@
   "actions": [],
   "terminal": {
     "tick": 403,
-    "semanticHash": "d0ddc2f82de25158",
+    "semanticHash": "b13b7ff5403a8dc1",
     "terminated": true,
     "truncated": false
   }

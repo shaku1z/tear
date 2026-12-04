@@ -36,7 +36,7 @@ describe("gold coach presentation", () => {
   it("uses a brief real successful segment, finite display clocks and meaningful actions without pointer-drift credit", () => {
     const corpus = shippingTutorialGold();
     if (!corpus) throw new Error("Gold fixture missing");
-    const coach = new TutorialGhostCoach(() => corpus, CONFIG.blade.minHitSpeed);
+    const coach = new TutorialGhostCoach(() => corpus, CONFIG.players[0].blade.minHitSpeed);
     coach.select("slam", 2);
     expect(coach.play("preview")).toBe(true);
     const view = coach.view(false, true);
@@ -67,7 +67,7 @@ describe("gold coach presentation", () => {
   });
   it("never tells a movement lesson that a swing missed", () => {
     const corpus = shippingTutorialGold();
-    const coach = new TutorialGhostCoach(() => corpus, CONFIG.blade.minHitSpeed);
+    const coach = new TutorialGhostCoach(() => corpus, CONFIG.players[0].blade.minHitSpeed);
     coach.select("jump", 2);
     const frame = corpus?.references.find((entry) => entry.lessonId === "jump")?.frames[0];
     if (!frame) throw new Error("Jump reference missing");
@@ -114,7 +114,7 @@ describe("tutorial production ghost traces", () => {
         return previous === undefined ? 0 : Math.abs(frame[1] - previous[1]) / (frame[0] - previous[0]);
       }),
     );
-    expect(dashPeakSpeed).toBeGreaterThan(CONFIG.player.moveSpeed);
+    expect(dashPeakSpeed).toBeGreaterThan(CONFIG.players[0].player.moveSpeed);
   });
 });
 

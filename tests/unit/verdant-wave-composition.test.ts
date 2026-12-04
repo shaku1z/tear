@@ -137,7 +137,9 @@ describe("Verdant wave composition budget", () => {
         oneHit: boolean;
         takeDamage(damage: number, sourceX: number): string;
       };
-      expect(replay.dependencies.CONFIG.player.dmgTakenMult).toBeCloseTo(difficulty.modifiers.playerDamageTaken);
+      expect(replay.dependencies.CONFIG.players[0].player.dmgTakenMult).toBeCloseTo(
+        difficulty.modifiers.playerDamageTaken,
+      );
       expect(player.oneHit).toBe(difficulty.oneHit);
       expect(player.takeDamage(10, 0)).toBe("hit");
       expect(player.hp).toBe(difficulty.oneHit ? 0 : player.maxHp - 10 * difficulty.modifiers.playerDamageTaken);

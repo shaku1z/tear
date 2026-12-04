@@ -15,7 +15,7 @@ export interface MoveAim {
   readonly maxStep: number;
 }
 
-/** The player's dash timing, in seconds, as the game config holds it (`CONFIG.dash`). */
+/** The player's dash timing, in seconds, as their tuning holds it (`PlayerTuning`'s `dash`). */
 export interface DashTiming {
   readonly cooldown: number;
   readonly iframe: number;

@@ -128,6 +128,10 @@ export function createMirrorTestHarness(randomValues: readonly number[] = [0.5])
   const host = new types.MirrorHost(800, CONFIG.world.groundY - CONFIG.echo.h / 2, { weaponId: "sword" });
   host._live = true;
   types.Mirror.attach(host, host._mods);
-  const mirrorPlayer = new MirrorTestPlayer(1120, CONFIG.world.groundY - CONFIG.player.h / 2);
+  const mirrorPlayer = new MirrorTestPlayer(
+    1120,
+    CONFIG.world.groundY - CONFIG.players[0].player.h / 2,
+    CONFIG.players[0],
+  );
   return { ...enemyHarness, ...types, host, mirrorPlayer };
 }

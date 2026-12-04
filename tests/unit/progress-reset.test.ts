@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { resetProgress, type ProgressResetPorts } from "../../src/app/progress/progress-reset";
-import { CONFIG } from "../../src/config/game-config";
 import { createMetaProgression } from "../../src/gameplay/progression/meta";
 import { PROFILE_ENVELOPE_VERSION } from "../../src/persistence/profile-envelope";
 import { createProfileStore } from "../../src/persistence/profile-store";
@@ -50,7 +49,6 @@ const earnedMeta = JSON.stringify({ lifetimeEarned: 500, lifetimeSpent: 200, buy
 const newMeta = (store: ReturnType<typeof fakeStore>["store"]) =>
   createMetaProgression({
     store,
-    config: structuredClone(CONFIG),
     cloud: { loggedIn: () => false, push: () => Promise.resolve() },
     random: { next: () => 0 },
     upgrades: [],

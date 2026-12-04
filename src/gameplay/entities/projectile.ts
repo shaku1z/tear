@@ -528,11 +528,14 @@ function createProjectile(dependencies: ProjectileDependencies) {
       }
     }
 
-    // reflect along a direction (blade travel, or toward a target for a perfect parry)
-    deflect(dirX: number, dirY: number, speed: number, perfect: boolean): void {
+    /**
+     * Reflects along a direction (blade travel, or toward a target for a perfect parry). `deflectBoost` is the
+     * deflecting player's: how much faster the shot leaves than it came.
+     */
+    deflect(dirX: number, dirY: number, speed: number, perfect: boolean, deflectBoost: number): void {
       const inSpeed = len(this.vx, this.vy) || CONFIG.proj.speed; // the incoming shot's speed
       const m = len(dirX, dirY) || 1;
-      const boost = perfect ? CONFIG.blade.deflectBoost * 1.6 : CONFIG.blade.deflectBoost;
+      const boost = perfect ? deflectBoost * 1.6 : deflectBoost;
       const s = Math.max(speed, CONFIG.proj.speed) * boost;
       this.vx = (dirX / m) * s;
       this.vy = (dirY / m) * s;

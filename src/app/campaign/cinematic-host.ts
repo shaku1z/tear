@@ -161,7 +161,7 @@ export function createLiveCinematicHost(context: LiveCinematicHostContext) {
     policy: context.policy,
     reducedMotion: () => d.A11Y.reducedMotion,
     gravity: () => d.CONFIG.world.gravity,
-    maxFall: () => d.CONFIG.player.maxFall,
+    maxFall: () => player().tuning.player.maxFall,
     descentLiftVelocity: () => d.CONFIG.source.descentLiftV,
     viewportWidth: context.width,
     groundY: () => d.CONFIG.world.groundY,

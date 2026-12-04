@@ -48,12 +48,13 @@ export function createLiveSourceVoidController(
       voidSlowDuration: CONFIG.source.voidSlowDur,
     },
     { width, height, groundY: CONFIG.world.groundY },
+    // The void's platforms are spaced for the first player's movement.
     {
-      jumpSpeed: CONFIG.player.jumpSpeed,
+      jumpSpeed: CONFIG.players[0].player.jumpSpeed,
       gravity: CONFIG.world.gravity,
-      moveSpeed: CONFIG.player.moveSpeed,
-      dashSpeed: CONFIG.dash.speed,
-      dashDuration: CONFIG.dash.duration,
+      moveSpeed: CONFIG.players[0].player.moveSpeed,
+      dashSpeed: CONFIG.players[0].dash.speed,
+      dashDuration: CONFIG.players[0].dash.duration,
     },
     {
       unmakeMix: CONFIG.presentation.voidUnmakeMix,

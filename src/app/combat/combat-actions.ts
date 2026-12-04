@@ -50,7 +50,7 @@ export function createLiveCombatActions<
     damageMultiplier: f.runDamageMultiplier,
     noteFirstDamage: f.noteFirstDamage,
     emitThrowResolve: f.emitThrowResolve,
-    maximumThrowSpeed: () => d.CONFIG.blade.throw.maxSpeed,
+    maximumThrowSpeed: () => player().tuning.blade.throw.maxSpeed,
     projectileSpeed: () => d.CONFIG.proj.speed,
     perfectColor: () => d.CONFIG.colors.perfect,
     clamp: d.clamp,
@@ -165,7 +165,7 @@ export function createLiveCombatActions<
     updateWeaponAbilities: f.updateWeaponAbilities,
     flushWeaponActions(events) {
       applyWeaponActionEvents(events, {
-        tuning: () => weaponActionTuning(d.CONFIG),
+        tuning: () => weaponActionTuning(d.CONFIG, player().tuning),
         createRound: (x, y, vx, vy) => new d.Projectile(x, y, vx, vy) as unknown as WeaponRound,
         addRound: (round) => {
           projectiles().push(round as unknown as Projectile);
@@ -296,7 +296,7 @@ export function createLiveCombatActions<
     },
     weaponWorldImpact() {
       const effect = f.weaponWorldImpact();
-      const cue = worldImpactCue(run().weaponId, effect?.mechanic, blade(), d.CONFIG.blade.throw.maxSpeed);
+      const cue = worldImpactCue(run().weaponId, effect?.mechanic, blade(), player().tuning.blade.throw.maxSpeed);
       if (cue !== null) context.attackPresentation.emit(cue);
       return effect;
     },

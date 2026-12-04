@@ -186,7 +186,7 @@ function pressEachClosingBeatInPage(deviceName) {
       reached.frames += 1;
       const trace = now.playerTrace;
       const hit = [
-        // A jump buffers the press or launches at -920 px/s (CONFIG.player.jumpSpeed). A grounded
+        // A jump buffers the press or launches at -920 px/s (the player's `player.jumpSpeed`). A grounded
         // player on a slow frame jitters by up to about -100 px/s, which is not a jump.
         trace.jumpBuffer > 0 || trace.vy < -460 ? "jump" : null,
         trace.dashTimer > 0 ? "dash" : null,

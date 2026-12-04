@@ -67,7 +67,11 @@ function particleFixture(enabled = true, realOwner?: ParticleSystem, lowGraphics
     enabled,
     dependencies: {
       FX: fx,
-      CONFIG: { effects, blade: { handOffsetX: 5, handOffsetY: -5 }, colors: { eye: "#fff", perfect: "#abc" } },
+      CONFIG: {
+        effects,
+        players: [{ blade: { handOffsetX: 5, handOffsetY: -5 } }],
+        colors: { eye: "#fff", perfect: "#abc" },
+      },
       GFX: { low: lowGraphics },
       A11Y: { reducedMotion: false, highContrast: true, flashScale: 0.5 },
       CLOCK: { sim: 1.25 },

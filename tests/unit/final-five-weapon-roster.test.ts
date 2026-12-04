@@ -27,7 +27,7 @@ function makeBlade(weaponId: "sword" | "hammer" | "greatsword" | "chainblade" | 
     lerp,
     lerpAngle,
   });
-  const blade = new Blade();
+  const blade = new Blade(config.players[0]);
   const weapon = getWeapon(weaponId);
   blade.weapon = weapon;
   blade.model = weapon.model;
@@ -57,7 +57,7 @@ describe("Final Five weapon roster", () => {
     expect(Array.isArray(blade.reversals)).toBe(true);
     expect(structuredClone(blade.reversals)).toHaveLength(1);
 
-    blade.tipX = config.weapons.sword.reversalExitRadius + 1;
+    blade.tipX = config.players[0].weapons.sword.reversalExitRadius + 1;
     blade._updateReversalState();
     blade.swingId = 2;
     blade.tipVX = -900;
@@ -86,7 +86,7 @@ describe("Final Five weapon roster", () => {
     blade.tipVX = 900;
     blade.tipVY = 0;
     expect(weapon.onHeldHit(context(first))).toBeNull();
-    blade.tipX = config.weapons.sword.reversalExitRadius + 1;
+    blade.tipX = config.players[0].weapons.sword.reversalExitRadius + 1;
     blade._updateReversalState();
     blade.swingId = 2;
     blade.tipVX = -900;
@@ -94,7 +94,7 @@ describe("Final Five weapon roster", () => {
     expect(weapon.onHeldHit(context(second))).toBeNull();
     expect(weapon.onHeldHit(context(first))).toMatchObject({
       mechanic: "reversal",
-      damageMult: config.weapons.sword.reversalDamageMult,
+      damageMult: config.players[0].weapons.sword.reversalDamageMult,
     });
   });
 
@@ -108,7 +108,10 @@ describe("Final Five weapon roster", () => {
     blade.tipVY = 0;
     expect(blade.primeReversal(target)).toBe(true);
     blade.tipX +=
-      Math.max(config.weapons.sword.reversalExitRadius, target.radius + config.weapons.sword.reversalExitPadding) + 1;
+      Math.max(
+        config.players[0].weapons.sword.reversalExitRadius,
+        target.radius + config.players[0].weapons.sword.reversalExitPadding,
+      ) + 1;
     blade._updateReversalState();
     blade.swingId = 4;
     blade.tipVX = -1000;
@@ -287,12 +290,12 @@ describe("Final Five weapon roster", () => {
     blade.hookTarget = target;
     blade.linkT = 2;
     blade.aimX = 0;
-    blade.aimY = config.weapons.chainblade.maxRadius;
+    blade.aimY = config.players[0].weapons.chainblade.maxRadius;
     input.tetherHeld = true;
 
     blade._updateHookThrown(0.1, player, []);
 
-    expect(blade.slingRadius).toBeGreaterThanOrEqual(config.weapons.chainblade.minRadius);
+    expect(blade.slingRadius).toBeGreaterThanOrEqual(config.players[0].weapons.chainblade.minRadius);
     expect(blade.slingRadius).toBeLessThan(150);
     expect(Math.abs(target.vx) + Math.abs(target.vy)).toBeGreaterThan(0);
     const beforeRelease = { vx: target.vx, vy: target.vy };
@@ -376,12 +379,12 @@ describe("Final Five weapon roster", () => {
     blade.throwId = 7;
 
     expect(blade._fireRazorRound(player)).toBe(true);
-    expect(blade.riftChambers).toBe(config.weapons.riftlock.chambers - 1);
+    expect(blade.riftChambers).toBe(config.players[0].weapons.riftlock.chambers - 1);
     expect(blade._fireRazorRound(player)).toBe(false);
     const [razorRound] = blade.drainWeaponEvents();
     expect(razorRound?.type).toBe("razorRound");
     if (razorRound?.type !== "razorRound") throw new Error("expected a Razor Round event");
-    expect(razorRound.damage).toBe(config.weapons.riftlock.razorDamage);
+    expect(razorRound.damage).toBe(config.players[0].weapons.riftlock.razorDamage);
     expect(razorRound.throwId).toBe(7);
     expect(razorRound.attackId).toEqual(expect.any(Number));
     expect(razorRound.remote).toBe(false);
@@ -430,14 +433,14 @@ describe("Final Five weapon roster", () => {
     blade.vy = 0;
     blade._launchLooseCannon();
     for (let index = 0; index < 26; index++) blade._updateLooseCannon(0.1, player, []);
-    expect(blade.flyTime).toBeGreaterThan(config.blade.throw.maxLife);
+    expect(blade.flyTime).toBeGreaterThan(config.players[0].blade.throw.maxLife);
     expect(blade.state).toBe("flying");
     blade.freeRecall = true;
     expect(blade._beginBackblast(player)).toBe("recalled");
     const [round] = blade.drainWeaponEvents();
     expect(round).toMatchObject({ type: "backblastRound", secondary: true, remote: true });
     blade._updateLooseCannon(1 / 120, player, []);
-    expect(Math.hypot(blade.vx, blade.vy)).toBeGreaterThanOrEqual(config.weapons.riftlock.backblastSpeed);
+    expect(Math.hypot(blade.vx, blade.vy)).toBeGreaterThanOrEqual(config.players[0].weapons.riftlock.backblastSpeed);
   });
 
   it("captures a normal target with Riftlock and transfers bounded remote recoil by target mass", () => {

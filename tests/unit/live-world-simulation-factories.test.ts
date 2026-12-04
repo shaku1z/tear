@@ -60,15 +60,15 @@ describe("live world simulation factories", () => {
     const worldB = createTearWorldSimulationFactories(second.options);
     const chargerA = new worldA.enemyTypes.Charger(360, CONFIG.world.groundY - CONFIG.enemy.h / 2);
     const chargerB = new worldB.enemyTypes.Charger(360, CONFIG.world.groundY - CONFIG.enemy.h / 2);
-    chargerA.applyBleed(1);
-    chargerB.applyBleed(1);
+    chargerA.applyBleed(1, CONFIG.players[0].status);
+    chargerB.applyBleed(1, CONFIG.players[0].status);
 
     // A shared module clock would have stamped both enemies with one value.
     expect(chargerA.firstPlayerDamageAt).toBe(5);
     expect(chargerB.firstPlayerDamageAt).toBe(9);
     first.clock.sim = 41;
     const laterA = new worldA.enemyTypes.Charger(360, CONFIG.world.groundY - CONFIG.enemy.h / 2);
-    laterA.applyBleed(1);
+    laterA.applyBleed(1, CONFIG.players[0].status);
     expect(laterA.firstPlayerDamageAt).toBe(41);
     expect(chargerB.firstPlayerDamageAt).toBe(9);
   });

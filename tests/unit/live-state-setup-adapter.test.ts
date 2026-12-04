@@ -574,6 +574,7 @@ describe("live Race state ownership", () => {
     if (!upgrade) throw new Error("upgrade missing");
     applyUpgrade(upgrade, {
       config: f.replay.configuration.value,
+      tuning: requireRaceValue(f.state.player()).tuning,
       player: requireRaceValue(f.state.player()),
       blade: requireRaceValue(f.state.blade()),
       mods: requireRaceValue(f.state.run()).mods,

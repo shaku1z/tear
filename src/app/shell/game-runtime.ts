@@ -327,7 +327,7 @@ export function startLiveGame(
   const liveInputAdapter = createLiveAuthoritativeInputAdapter({
     player: livePlayer,
     blade: liveBlade,
-    aimRadius: () => CONFIG.blade.aimRadius,
+    aimRadius: () => livePlayer().tuning.blade.aimRadius,
   });
   const frameContext = createLiveCombatFramePorts({
     dependencies,

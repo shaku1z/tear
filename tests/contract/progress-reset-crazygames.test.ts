@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { resetProgress } from "../../src/app/progress/progress-reset";
-import { CONFIG } from "../../src/config/game-config";
 import { createMetaProgression } from "../../src/gameplay/progression/meta";
 import { PROFILE_ENVELOPE_VERSION } from "../../src/persistence/profile-envelope";
 import { asRecord } from "../../src/domain/records";
@@ -64,7 +63,6 @@ describe("resetting progress on the CrazyGames build", () => {
     });
     const meta = createMetaProgression({
       store: CG.store,
-      config: structuredClone(CONFIG),
       cloud: { loggedIn: () => false, push: () => Promise.resolve() },
       random: { next: () => 0 },
       upgrades: [],

@@ -1,5 +1,6 @@
 // ------- player: run, jump, dash -------
 import type { CONFIG as GAME_CONFIG } from "../../config/game-config";
+import type { PlayerTuning } from "../../config/player-tuning";
 import type { VoidLane, VoidPlatform } from "../voidgen-contracts";
 
 type GameConfig = typeof GAME_CONFIG;
@@ -141,18 +142,21 @@ function createPlayer(dependencies: PlayerDependencies) {
     supportPlatform: VoidPlatform | null;
     rallySource: PlayerDamageSource | null;
     tookHit = false;
+    /** This player's own tuning (`CONFIG.players`), which their weapon and upgrades change. */
+    readonly tuning: PlayerTuning;
 
-    constructor(x: number, y: number) {
+    constructor(x: number, y: number, tuning: PlayerTuning) {
+      this.tuning = tuning;
       this.x = x;
       this.y = y;
       this.vx = 0;
       this.vy = 0;
-      this.hw = CONFIG.player.w / 2;
-      this.hh = CONFIG.player.h / 2;
+      this.hw = this.tuning.player.w / 2;
+      this.hh = this.tuning.player.h / 2;
       this.onGround = false;
       this.facing = 1; // 1 right, -1 left
-      this.hp = CONFIG.player.hp;
-      this.maxHp = CONFIG.player.hp;
+      this.hp = this.tuning.player.hp;
+      this.maxHp = this.tuning.player.hp;
       this.oneHit = false; // Hard difficulty: any hit kills
       this.iframe = 0;
       this.cinematicProtected = false; // held while a blocking scene runs (a lock, not a timer)
@@ -229,8 +233,8 @@ function createPlayer(dependencies: PlayerDependencies) {
     }
 
     update(dt: number, platforms: readonly PlayerPlatformPort[]): void {
-      const P = CONFIG.player,
-        D = CONFIG.dash;
+      const P = this.tuning.player,
+        D = this.tuning.dash;
       const IN = this.aiInput ?? Input; // attract-mode drives a synthetic controller; real play reads Input
 
       // timers
@@ -418,12 +422,12 @@ function createPlayer(dependencies: PlayerDependencies) {
       // Aegis: a stored pip absorbs the hit entirely (works even in one-hit mode)
       if (this.shield > 0) {
         this.shield--;
-        this.iframe = CONFIG.player.hitIframe * 0.7;
+        this.iframe = this.tuning.player.hitIframe * 0.7;
         return "absorbed";
       }
-      dmg *= CONFIG.player.dmgTakenMult * this.flowDR; // Flow Guard
+      dmg *= this.tuning.player.dmgTakenMult * this.flowDR; // Flow Guard
       if (!this.onGround) dmg *= this.airborneDmgMult; // Aerial Bracing
-      if (this.guardT > 0) dmg *= CONFIG.resilience.parryGuardMult; // Riposte window
+      if (this.guardT > 0) dmg *= this.tuning.resilience.parryGuardMult; // Riposte window
       const hpBefore = this.hp;
       this.hp = this.oneHit ? 0 : Math.max(0, this.hp - dmg);
       const actualLost = Math.max(0, hpBefore - this.hp);
@@ -446,10 +450,10 @@ function createPlayer(dependencies: PlayerDependencies) {
           rallyOwner.bossName === "THE BERSERKER KING" ||
           rallyOwner.constructor?.name === "Aldric");
       if (actualLost > 0 && fromAldric) this.beginRally(actualLost, rallyOwner);
-      this.iframe = CONFIG.player.hitIframe;
+      this.iframe = this.tuning.player.hitIframe;
       this.tookHit = true; // consumed by the game for no-hit achievement tracking
       const dir = Math.sign(this.x - fromX) || 1;
-      const knockback = CONFIG.player.knockbackMult;
+      const knockback = this.tuning.player.knockbackMult;
       this.vx = dir * 380 * knockback;
       this.vy = -260 * knockback;
       // the hit reads on the body: a crimson spray away from the blow + a couple of drips

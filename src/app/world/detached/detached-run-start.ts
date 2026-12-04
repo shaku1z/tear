@@ -76,7 +76,6 @@ export function detachedRunStartWorld(start: Omit<DetachedRunStart, "choices">):
   const { replay, waveReward, combat } = start;
   const config = replay.configuration.value;
   const shop = createMetaShop({
-    config,
     random: replay.random.streams.stream("draft"),
     upgrades: UPGRADES,
     applyUpgrade: (upgrade, context) => {

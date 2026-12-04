@@ -152,7 +152,7 @@ describe("who a Bloom Well lifts", () => {
     const floor: PlayerPlatformPort = { x: 0, y: CONFIG.world.groundY, w: CONFIG.view.w, h: 100, floor: true };
     const ride = (walkOutAt: number): { top: number; x: number } => {
       const { environment, centre } = stageWithWells();
-      const player = new Player(centre, CONFIG.world.groundY - CONFIG.player.h / 2);
+      const player = new Player(centre, CONFIG.world.groundY - CONFIG.players[0].player.h / 2, CONFIG.players[0]);
       bindLiveBloomWellActors(
         environment,
         () => player,
@@ -171,7 +171,7 @@ describe("who a Bloom Well lifts", () => {
     };
     const highestPlatform = 250;
     const stood = ride(Number.POSITIVE_INFINITY);
-    expect(stood.top).toBeLessThan(highestPlatform - CONFIG.player.h / 2);
+    expect(stood.top).toBeLessThan(highestPlatform - CONFIG.players[0].player.h / 2);
     // Walking out a quarter of a second into the lift ends the ride low: the player keeps control across it.
     const left = ride(BLOOM_WELL_TIMING.warningTicks + 30);
     expect(left.top).toBeGreaterThan(stood.top + 200);

@@ -4,7 +4,7 @@ import { WEAPON_IDS, type WeaponId } from "./weapon-selection";
  * The authored Final Five weapon numbers.
  *
  * This module is intentionally pure: it contains no runtime ports, browser
- * state, remote configuration, or entity behavior. `CONFIG.weapons` is a
+ * state, remote configuration, or entity behavior. Each player's `weapons` (`PlayerTuning`) is a
  * mutable legacy adapter created from this authority at boot.
  */
 

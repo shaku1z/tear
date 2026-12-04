@@ -17,8 +17,8 @@ export interface TearWorldLegacyEntityConstructorPorts<
   Projectile extends object,
   EchoMods,
 > {
-  readonly createPlayer: (x: number, y: number) => Player;
-  readonly createBlade: () => Blade;
+  readonly createPlayer: (x: number, y: number, playerIndex: number) => Player;
+  readonly createBlade: (playerIndex: number) => Blade;
   readonly createProjectile: (x: number, y: number, vx: number, vy: number) => Projectile;
   readonly echoMods: (run: Run) => EchoMods;
   readonly enemy: Readonly<{

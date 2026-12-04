@@ -16,7 +16,7 @@ vi.mock(
 describe("the coach's demonstrations arriving after the lesson starts", () => {
   it("plays the lesson without them, then shows them mid-lesson once they arrive", async () => {
     const config = structuredClone(CONFIG);
-    applyWeapon(config, "sword");
+    applyWeapon(config.players[0], "sword");
     const enemy = { kind: "charger", dead: false, tutDummy: true, hp: 10, maxHp: 100, stun: 0, x: 0, y: 0, hh: 20 };
     const drawGhost = vi.fn();
     const runtime = createLiveTutorialRuntime({

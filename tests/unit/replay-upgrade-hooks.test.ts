@@ -64,7 +64,7 @@ describe("every upgrade hook runs in the production replay world", () => {
       const world = replayWorld();
       const trigger = triggers[hook];
       if (trigger === undefined) throw new Error(`add a replay-world trigger for the ${hook} hook list`);
-      bindUpgradeHook(id, { mods: world.mods, config: CONFIG });
+      bindUpgradeHook(id, { mods: world.mods, config: CONFIG, tuning: CONFIG.players[0] });
       const handlers = world.mods[hook];
       const handler = handlers[handlers.length - 1];
       if (handler === undefined) throw new Error(`${id} did not bind a ${hook} handler`);

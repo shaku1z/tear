@@ -9,7 +9,7 @@ export interface HammerMeteorEnemy {
   vx: number;
   vy: number;
   stun: number;
-  applyBreak?(amount: number): void;
+  applyBreak?(amount: number, hammer: BreakTuning): void;
 }
 export interface HammerMeteorBlade {
   readonly attackId?: number;
@@ -22,7 +22,8 @@ export interface HammerMeteorBlade {
   throwOrigin?: Readonly<{ x: number; y: number }> | null;
   throwDmg: number;
 }
-export interface HammerMeteorTuning {
+/** The thrower's hammer. */
+export interface HammerMeteorTuning extends BreakTuning {
   readonly meteorRadius: number;
   readonly meteorStun: number;
   readonly meteorBreak: number;
@@ -89,7 +90,7 @@ export function bindLiveHammerMeteor(options: LiveHammerMeteorOptions): (x: numb
       if (enemy.dead || options.distance(enemy.x - x, enemy.y - y) > tuning.meteorRadius * commitment + enemy.radius)
         continue;
       enemy.stun = Math.max(enemy.stun, enemy.isBoss ? 0.24 : tuning.meteorStun);
-      enemy.applyBreak?.(tuning.meteorBreak * commitment);
+      enemy.applyBreak?.(tuning.meteorBreak * commitment, tuning);
       if (!enemy.anchored) {
         const dx = enemy.x - x,
           dy = enemy.y - y,
@@ -110,3 +111,4 @@ export function bindLiveHammerMeteor(options: LiveHammerMeteorOptions): (x: numb
 }
 
 import type { AttackPresentationCue } from "./attack-presentation-cue";
+import type { BreakTuning } from "../../config/player-tuning";

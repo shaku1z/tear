@@ -21,8 +21,8 @@ import { aimedTellTicks as aimedTell, minAimedTellTicks } from "../../src/gamepl
 import { createEnemyHarness, createTestPlayer, type TestPlayer } from "./enemy-test-harness";
 
 const DT = 1 / 120;
-const aimedTellTicks = (ticks: number) => aimedTell(ticks, CONFIG.dash);
-const MIN_AIMED_TELL_TICKS = minAimedTellTicks(CONFIG.dash);
+const aimedTellTicks = (ticks: number) => aimedTell(ticks, CONFIG.players[0].dash);
+const MIN_AIMED_TELL_TICKS = minAimedTellTicks(CONFIG.players[0].dash);
 const GROUND = CONFIG.world.groundY;
 
 function setup(bossX: number, player: Partial<TestPlayer> = {}) {

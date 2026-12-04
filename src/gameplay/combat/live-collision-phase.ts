@@ -1,5 +1,6 @@
 import type { TutorialAttemptFact } from "../training/tutorial-failure-coach";
 import type { CONFIG as GameConfiguration } from "../../config/game-config";
+import type { PlayerTuning } from "../../config/player-tuning";
 import { isObject } from "../../domain/records";
 import type {
   HeldBladeCollisionInput,
@@ -54,7 +55,12 @@ import {
   type EnvironmentWeaponContactPort,
 } from "./environment-weapon-contact-runtime";
 
-export type LivePlayer = HeldBladePlayer & ThrownPlayer & ParryPlayer & ContactPlayer & TailPlayer & BladePlayerPort;
+export type LivePlayer = HeldBladePlayer &
+  ThrownPlayer &
+  ParryPlayer &
+  ContactPlayer &
+  TailPlayer &
+  BladePlayerPort & { readonly tuning: PlayerTuning };
 export type LiveBlade = HeldBladeWeapon &
   ThrownBlade &
   ParryBlade &
@@ -199,7 +205,7 @@ export function runLiveCollisionPhase(host: LiveCollisionPhaseHost, dt: number):
     run,
     segment: held,
     currentHitStop: state.hitStop,
-    tuning: heldTuning(config, host.width, host.run.mode === "tutorial"),
+    tuning: heldTuning(config, player.tuning, host.width, host.run.mode === "tutorial"),
     effects: heldEffects(host),
     hooks: heldHooks(host),
     segmentCircle: (segment, x, y, radius) =>
@@ -292,34 +298,36 @@ export function runLiveCollisionPhase(host: LiveCollisionPhaseHost, dt: number):
 
 function heldTuning(
   config: typeof GameConfiguration,
+  tuning: PlayerTuning,
   width: number,
   tutorial: boolean,
 ): HeldBladeCollisionInput["tuning"] {
   return {
     width,
+    hammer: tuning.weapons.hammer,
     groundY: config.world.groundY,
     blade: {
-      minHitSpeed: config.blade.minHitSpeed,
-      launchPower: config.blade.launchPower,
-      risingLaunchBonus: config.blade.risingLaunchBonus,
+      minHitSpeed: tuning.blade.minHitSpeed,
+      launchPower: tuning.blade.launchPower,
+      risingLaunchBonus: tuning.blade.risingLaunchBonus,
       slamMinDownSpeed: tutorial
-        ? Math.min(config.blade.slamMinDownSpeed, config.blade.minHitSpeed * 0.85)
-        : config.blade.slamMinDownSpeed,
+        ? Math.min(tuning.blade.slamMinDownSpeed, tuning.blade.minHitSpeed * 0.85)
+        : tuning.blade.slamMinDownSpeed,
       launchMinUpSpeed: tutorial
-        ? Math.min(config.blade.launchMinUpSpeed, config.blade.minHitSpeed)
-        : config.blade.launchMinUpSpeed,
-      risingSpeedRef: config.blade.risingSpeedRef,
-      slamPowerSpeed: config.blade.slamPowerSpeed,
-      slamEmpowerAt: config.blade.slamEmpowerAt,
-      slamMultiplier: config.blade.slamMultiplier,
-      slamPowerBonus: config.blade.slamPowerBonus,
-      risingDmgBonus: config.blade.risingDmgBonus,
+        ? Math.min(tuning.blade.launchMinUpSpeed, tuning.blade.minHitSpeed)
+        : tuning.blade.launchMinUpSpeed,
+      risingSpeedRef: tuning.blade.risingSpeedRef,
+      slamPowerSpeed: tuning.blade.slamPowerSpeed,
+      slamEmpowerAt: tuning.blade.slamEmpowerAt,
+      slamMultiplier: tuning.blade.slamMultiplier,
+      slamPowerBonus: tuning.blade.slamPowerBonus,
+      risingDmgBonus: tuning.blade.risingDmgBonus,
       tutorialRecognition: tutorial,
     },
     style: {
-      styleDamage: config.skill.styleDamage,
-      styleDamageMax: config.skill.styleDamageMax,
-      aerialRaveCap: config.skill.aerialRaveCap,
+      styleDamage: tuning.skill.styleDamage,
+      styleDamageMax: tuning.skill.styleDamageMax,
+      aerialRaveCap: tuning.skill.aerialRaveCap,
     },
     hitStop: { small: config.hitStop.small, big: config.hitStop.big, threshold: config.hitStop.threshold },
     juice: {
@@ -334,7 +342,7 @@ function heldTuning(
       slam: config.colors.slam,
       charger: config.colors.charger,
     },
-    lifestealCooldown: config.resilience.lifestealCd,
+    lifestealCooldown: tuning.resilience.lifestealCd,
   };
 }
 function heldEffects(host: LiveCollisionPhaseHost): HeldBladeCollisionInput["effects"] {
@@ -374,6 +382,7 @@ function heldHooks(host: LiveCollisionPhaseHost): HeldBladeCollisionInput["hooks
 
 function runThrown(host: LiveCollisionPhaseHost): void {
   const { blade, player, run, state, config } = host;
+  const tuning = host.player.tuning;
   resolveThrownCollisions(
     blade,
     player,
@@ -382,13 +391,13 @@ function runThrown(host: LiveCollisionPhaseHost): void {
     run,
     {
       duelCooldown: config.exotic.duelCd,
-      throwLowMultiplier: config.blade.throw.loMult,
-      throwHighMultiplier: config.blade.throw.hiMult,
-      recallMultiplier: config.blade.throw.recallMult,
-      maxThrowSpeed: config.blade.throw.maxSpeed,
-      throwSpeed: config.blade.throw.speed,
-      chainbladeHookDuration: config.weapons.chainblade.hookDuration,
-      riftCaptureDuration: config.weapons.riftlock.captureDuration,
+      throwLowMultiplier: tuning.blade.throw.loMult,
+      throwHighMultiplier: tuning.blade.throw.hiMult,
+      recallMultiplier: tuning.blade.throw.recallMult,
+      maxThrowSpeed: tuning.blade.throw.maxSpeed,
+      throwSpeed: tuning.blade.throw.speed,
+      chainbladeHookDuration: tuning.weapons.chainblade.hookDuration,
+      riftCaptureDuration: tuning.weapons.riftlock.captureDuration,
       hitStopSmall: config.hitStop.small,
       shakeSmall: config.juice.shakeSmall,
       sparkCount: config.juice.sparkCount,
@@ -462,16 +471,18 @@ function runThrown(host: LiveCollisionPhaseHost): void {
 
 function runParries(host: LiveCollisionPhaseHost, held: HeldBladeCollisionInput["segment"]): void {
   const { blade, player, run, state, config } = host;
+  const tuning = host.player.tuning;
   resolveHeldBladeParries(
     state.projectiles,
     blade,
     player,
     run,
     {
-      deflectMinSpeed: config.blade.deflectMinSpeed,
-      perfectSpeed: config.blade.perfectSpeed,
-      counterParryFactor: config.blade.counterParryFactor,
-      parryGuardTime: config.resilience.parryGuardTime,
+      deflectMinSpeed: tuning.blade.deflectMinSpeed,
+      perfectSpeed: tuning.blade.perfectSpeed,
+      counterParryFactor: tuning.blade.counterParryFactor,
+      deflectBoost: tuning.blade.deflectBoost,
+      parryGuardTime: tuning.resilience.parryGuardTime,
       hitStopSmall: config.hitStop.small,
       hitStopBig: config.hitStop.big,
       shakeSmall: config.juice.shakeSmall,
@@ -520,7 +531,7 @@ function runParries(host: LiveCollisionPhaseHost, held: HeldBladeCollisionInput[
       },
       logPerfectParry: (source) => {
         if (host.blade.weapon?.id === "riftlock")
-          host.blade.refillRiftChambers(config.weapons.riftlock.perfectParryRefill);
+          host.blade.refillRiftChambers(tuning.weapons.riftlock.perfectParryRefill);
         if (host.blade.weapon?.id === "sword" && isObject(source)) host.blade.primeReversal(source);
         host.logWeapon("perfectParry", {
           source: isObject(source) && "kind" in source ? Reflect.get(source, "kind") : undefined,
@@ -543,11 +554,12 @@ function runParries(host: LiveCollisionPhaseHost, held: HeldBladeCollisionInput[
 
 function projectileTuning(host: LiveCollisionPhaseHost) {
   const { config } = host;
+  const tuning = host.player.tuning;
   return {
     projectileDamage: config.proj.dmg,
     projectileSpeed: config.proj.speed,
-    deflectBoost: config.blade.deflectBoost,
-    deflectDamageMultiplier: config.blade.deflectDmgMult,
+    deflectBoost: tuning.blade.deflectBoost,
+    deflectDamageMultiplier: tuning.blade.deflectDmgMult,
     runDamageMultiplier: host.runDamageMultiplier(),
     phaseStep: !!host.run.mods.phaseStep,
     parryStun: !!host.run.mods.parryStun,

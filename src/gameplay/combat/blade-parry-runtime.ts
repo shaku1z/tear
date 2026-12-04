@@ -30,7 +30,7 @@ export interface ParryProjectile {
   pierced?: Set<unknown> | null;
   sweeperClang(): boolean;
   counterSweeper(method: string, vx: number, vy: number, speed: number): boolean;
-  deflect(vx: number, vy: number, speed: number, perfect: boolean): void;
+  deflect(vx: number, vy: number, speed: number, perfect: boolean, deflectBoost: number): void;
 }
 export interface ParryRun {
   weaponId: string;
@@ -41,6 +41,8 @@ export interface BladeParryTuning {
   deflectMinSpeed: number;
   perfectSpeed: number;
   counterParryFactor: number;
+  /** How much faster a deflected shot leaves than it came (the deflecting player's). */
+  deflectBoost: number;
   parryGuardTime: number;
   hitStopSmall: number;
   hitStopBig: number;
@@ -226,7 +228,7 @@ function resolveOrdinary(
     vx = target.x - shot.x;
     vy = target.y - shot.y;
   }
-  shot.deflect(vx, vy, blade.tipSpeed, perfect);
+  shot.deflect(vx, vy, blade.tipSpeed, perfect, t.deflectBoost);
   hooks.projectileDeflected?.(shot);
   if (run.mods.deflectPierce) {
     shot.pierce = true;

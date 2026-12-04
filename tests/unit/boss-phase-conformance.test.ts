@@ -340,11 +340,11 @@ function practiceWorld() {
     },
     { width: CONFIG.view.w, height: CONFIG.view.h, groundY: CONFIG.world.groundY },
     {
-      jumpSpeed: CONFIG.player.jumpSpeed,
+      jumpSpeed: CONFIG.players[0].player.jumpSpeed,
       gravity: CONFIG.world.gravity,
-      moveSpeed: CONFIG.player.moveSpeed,
-      dashSpeed: CONFIG.dash.speed,
-      dashDuration: CONFIG.dash.duration,
+      moveSpeed: CONFIG.players[0].player.moveSpeed,
+      dashSpeed: CONFIG.players[0].dash.speed,
+      dashDuration: CONFIG.players[0].dash.duration,
     },
     {
       unmakeMix: CONFIG.presentation.voidUnmakeMix,

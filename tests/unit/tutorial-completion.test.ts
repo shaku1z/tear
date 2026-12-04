@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { CONFIG } from "../../src/config/game-config";
 import { createProfileStore } from "../../src/persistence/profile-store";
 import { createMetaProgression } from "../../src/gameplay/progression/meta";
 import { createAchievements } from "../../src/gameplay/progression/achievements";
@@ -53,7 +52,6 @@ function owners(store: LegacyCrazyGamesFacade["store"], ids = [idA, idB]) {
   });
   const { META: meta, SHOP } = createMetaProgression({
     store,
-    config: structuredClone(CONFIG),
     cloud: { loggedIn: () => false, push: () => Promise.resolve() },
     random: { next: () => 0 },
     upgrades: [],

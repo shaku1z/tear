@@ -1,6 +1,7 @@
 import { bossKillStat } from "../../domain/progress-facts";
 import { cleanupBossEncounterActors } from "../run/boss-encounter";
 import { GameMath } from "../../domain/geometry";
+import type { StatusTuning } from "../../config/player-tuning";
 
 export interface KillEnemy {
   readonly x: number;
@@ -20,8 +21,8 @@ export interface KillEnemy {
   readonly freezeVoid?: boolean;
   dead: boolean;
   zones?: readonly unknown[] | undefined;
-  applyBleed?(stacks: number): void;
-  applyBurn?(): void;
+  applyBleed?(stacks: number, status: StatusTuning): void;
+  applyBurn?(status: StatusTuning): void;
   cleanupEncounter?(reason: "death"): void;
 }
 
@@ -53,6 +54,8 @@ export interface KillRun {
 export interface KillPlayer {
   readonly hp: number;
   readonly maxHp: number;
+  /** The killer's own tuning: a status a kill spreads has their strength. */
+  readonly tuning: { readonly status: StatusTuning };
 }
 export interface KillProjectile {
   readonly owner?: unknown;
@@ -154,6 +157,7 @@ function trackKillAchievements(options: KillRuntimeOptions): void {
 
 function spreadDeathStatuses(options: KillRuntimeOptions): void {
   const { enemy, run } = options;
+  const { status } = options.player.tuning;
   if ((run.mods.sever ?? 0) >= 3 && enemy.severT > 0 && !run.mods.severPulseLock) {
     run.mods.severPulseLock = true;
     for (const other of options.enemies) {
@@ -171,13 +175,13 @@ function spreadDeathStatuses(options: KillRuntimeOptions): void {
   if (run.mods.bleedNova && enemy.bleedStacks > 0) {
     for (const other of options.enemies)
       if (other !== enemy && !other.dead && GameMath.hypot(other.x - enemy.x, other.y - enemy.y) < 150)
-        other.applyBleed?.(3);
+        other.applyBleed?.(3, status);
     options.ring(enemy.x, enemy.y, 12, options.colors.charger);
   }
   if (run.mods.cinderNova && enemy.burnT > 0) {
     for (const other of options.enemies)
       if (other !== enemy && !other.dead && GameMath.hypot(other.x - enemy.x, other.y - enemy.y) < 150)
-        other.applyBurn?.();
+        other.applyBurn?.(status);
     options.ring(enemy.x, enemy.y, 12, options.colors.slam);
   }
 }

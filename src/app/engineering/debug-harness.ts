@@ -13,6 +13,7 @@ import type { AppScreen } from "../../domain/screen-catalog";
 import { WHITE_HART_PHASE_ATTACKS, type WhiteHartAttackId } from "../../gameplay/entities/enemy-types/white-hart";
 import type { EnvironmentRuntimeState } from "../../gameplay/environment/environment-contracts";
 import { asRecord, isObject } from "../../domain/records";
+import { requireWorldPlayer } from "../../gameplay/runtime/tear-world-context";
 import { createDebugPerformanceScenarios } from "./debug-performance-scenarios";
 
 export interface DebugLifecycle {
@@ -308,7 +309,11 @@ function presentationDiagnostics(context: LiveDebugHarnessContext) {
         player: playerInput,
         blade: bladeInput,
         clockSeconds: d.CLOCK.sim,
-        handOffset: diagnosticProjection(d.CONFIG.blade, ["handOffsetX", "handOffsetY"], rendererDiagnosticArrayQuota),
+        handOffset: diagnosticProjection(
+          d.CONFIG.players[0].blade,
+          ["handOffsetX", "handOffsetY"],
+          rendererDiagnosticArrayQuota,
+        ),
         theme: { dark: d.THEME.dark, ink: d.THEME.ink, rim: d.THEME.rim },
         colors: { eye: d.CONFIG.colors.eye, perfect: d.CONFIG.colors.perfect },
       },
@@ -327,8 +332,7 @@ export function installLiveDebugHarness(context: LiveDebugHarnessContext): void 
   };
   const prepareCurrentGameplay = (): void => {
     if (context.cinema.active) context.cinema.cancel("tearbench-current-gameplay");
-    const player = context.state.player();
-    if (player === undefined) throw new Error("Current gameplay scenario requires a live player");
+    const player = requireWorldPlayer(context.state);
     Object.assign(player, { y: d.CONFIG.world.groundY - player.hh, vy: 0, onGround: true });
   };
   context.install(
@@ -472,8 +476,7 @@ export function installLiveDebugHarness(context: LiveDebugHarnessContext): void 
         else Object.assign(actor, { x: 1_000, y: d.CONFIG.world.groundY - actor.hh, onGround: true });
       },
       positionDebugPlayer(x: number) {
-        const player = context.state.player();
-        if (player === undefined) throw new Error("Debug player positioning requires a live player");
+        const player = requireWorldPlayer(context.state);
         Object.assign(player, {
           x: d.clamp(x, player.hw, context.width - player.hw),
           y: d.CONFIG.world.groundY - player.hh,
@@ -492,7 +495,8 @@ export function installLiveDebugHarness(context: LiveDebugHarnessContext): void 
         if (variantId === "prism-seer" && action === "perfect-parry") {
           const shard = context.state.projectiles().find((projectile) => projectile.kind === "prism-shard");
           if (shard === undefined) throw new Error("Prism counterplay requires a live shard pair");
-          shard.deflect(1, 0, d.CONFIG.blade.perfectSpeed, true);
+          const { blade } = requireWorldPlayer(context.state).tuning;
+          shard.deflect(1, 0, blade.perfectSpeed, true, blade.deflectBoost);
           return;
         }
         if (variantId === "glacier-guard" && action === "launch") {
@@ -500,7 +504,8 @@ export function installLiveDebugHarness(context: LiveDebugHarnessContext): void 
           return;
         }
         if (variantId === "glacier-guard" && action === "break") {
-          actor.applyBreak(d.CONFIG.weapons.hammer.breakThreshold * 2);
+          const { hammer } = requireWorldPlayer(context.state).tuning.weapons;
+          actor.applyBreak(hammer.breakThreshold * 2, hammer);
           return;
         }
         throw new RangeError(`unsupported Pale counterplay action ${variantId}/${action}`);
@@ -559,8 +564,7 @@ export function installLiveDebugHarness(context: LiveDebugHarnessContext): void 
       },
       /** Exact-tick parity fixture: author one Charger after the run exists, before its next step. */
       prepareEnemyParityScenario() {
-        const player = context.state.player();
-        if (player === undefined) throw new Error("Enemy parity scenario requires a live player");
+        const player = requireWorldPlayer(context.state);
         player.x = context.width / 2;
         player.y = d.CONFIG.world.groundY - player.hh;
         player.vx = 0;
@@ -638,8 +642,7 @@ export function installLiveDebugHarness(context: LiveDebugHarnessContext): void 
       },
       /** Exact-tick parity fixture: enter the real Ranged telegraph, fire, and kite loop. */
       prepareRangedParityScenario() {
-        const player = context.state.player();
-        if (player === undefined) throw new Error("Ranged parity scenario requires a live player");
+        const player = requireWorldPlayer(context.state);
         Object.assign(player, { x: 450, y: d.CONFIG.world.groundY - player.hh, vx: 0, vy: 0, onGround: true });
         const enemy = context.entities.createEnemy(
           "ranged",
@@ -863,8 +866,7 @@ export function installLiveDebugHarness(context: LiveDebugHarnessContext): void 
       },
       /** Journey-only: enter the normal player-death/outcome path on the next simulation tail. */
       defeatPlayer() {
-        const player = context.state.player();
-        if (player === undefined) throw new Error("No live player to defeat");
+        const player = requireWorldPlayer(context.state);
         player.hp = 0;
       },
       startBoss(boss: BossId, difficulty?: RunDifficulty) {

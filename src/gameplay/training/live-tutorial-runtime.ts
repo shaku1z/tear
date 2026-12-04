@@ -95,8 +95,8 @@ export function resetTutorialActors(
     tookHit: false,
   });
   if (blade === undefined) return;
-  const handX = actor.x + config.blade.handOffsetX,
-    handY = actor.y + config.blade.handOffsetY;
+  const handX = actor.x + config.players[0].blade.handOffsetX,
+    handY = actor.y + config.players[0].blade.handOffsetY;
   blade.state = "held";
   blade.flyTime = 0;
   blade.throwOrigin = null;
@@ -158,8 +158,8 @@ export function recoverTutorialBlade(
 ): void {
   if (blade === undefined) return;
   blade.state = "held";
-  blade.x = actor.x + config.blade.handOffsetX;
-  blade.y = actor.y + config.blade.handOffsetY;
+  blade.x = actor.x + config.players[0].blade.handOffsetX;
+  blade.y = actor.y + config.players[0].blade.handOffsetY;
   blade.vx = 0;
   blade.vy = 0;
   blade.flyTime = 0;
@@ -311,7 +311,7 @@ export function createLiveTutorialRuntime<TEnemy extends LiveTutorialEnemy>(
   const coach = new TutorialGhostCoach(() => {
     const corpus = shippingTutorialGold();
     return corpus?.compatibility.configurationHash === stableVerificationHash(port.config) ? corpus : undefined;
-  }, port.config.blade.minHitSpeed);
+  }, port.config.players[0].blade.minHitSpeed);
   const emptyGhost: TutorialGhostSnapshot = {
     visible: false,
     demonstrating: false,

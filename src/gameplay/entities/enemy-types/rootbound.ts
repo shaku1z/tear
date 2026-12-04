@@ -92,7 +92,7 @@ export function createRootboundType(
       const target: MutableBox = { x: 0, y: 0, hw: 0, hh: 0 };
       const blocked = new Set<string>();
       const arena = { width: CONFIG.view.w, groundY: CONFIG.world.groundY };
-      const walker = { speed: CONFIG.player.moveSpeed / BOSS_ATTACK_TICKS_PER_SECOND, blocked: true };
+      const walker = { speed: CONFIG.players[0].player.moveSpeed / BOSS_ATTACK_TICKS_PER_SECOND, blocked: true };
       const context: MoveContext = {
         tick: 0,
         phase: 1,

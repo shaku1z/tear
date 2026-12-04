@@ -6,6 +6,7 @@
 // (read by the combat loop) or push handlers into hook arrays.
 
 import type { CONFIG as GAME_CONFIG } from "../config/game-config";
+import type { PlayerTuning, StatusTuning } from "../config/player-tuning";
 import { bindUpgradeHook } from "./upgrade-hooks";
 
 export type UpgradeCategory = "offense" | "throw" | "parry" | "mobility" | "resilience" | "utility";
@@ -49,8 +50,8 @@ export interface UpgradeEnemyPort {
   markT: number;
   enraged: boolean;
   cfg?: { breakSpeed?: number };
-  applyBleed?(stacks: number): void;
-  applyMark?(): void;
+  applyBleed?(stacks: number, status: StatusTuning): void;
+  applyMark?(status: StatusTuning): void;
 }
 
 export interface UpgradeEvent {
@@ -169,7 +170,10 @@ export interface UpgradeMods {
 }
 
 export interface UpgradeApplyContext {
+  /** The world's shared tuning: enemies, colours and the upgrade mechanics' constants. */
   config: typeof GAME_CONFIG;
+  /** The owner's own tuning, which their upgrades change. */
+  tuning: PlayerTuning;
   player: UpgradePlayerPort;
   blade: UpgradeBladePort;
   mods: UpgradeMods;
@@ -324,9 +328,9 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     unique: false,
     cat: "offense",
     desc: "+12% swing damage.",
-    apply: ({ config }) => {
-      config.blade.damageScale *= 1.12;
-      config.blade.maxDamage = Math.round(config.blade.maxDamage * 1.06);
+    apply: ({ tuning }) => {
+      tuning.blade.damageScale *= 1.12;
+      tuning.blade.maxDamage = Math.round(tuning.blade.maxDamage * 1.06);
     },
   },
   {
@@ -335,9 +339,9 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     unique: false,
     cat: "mobility",
     desc: "+8% move speed, higher jump.",
-    apply: ({ config }) => {
-      config.player.moveSpeed *= 1.08;
-      config.player.jumpSpeed *= 1.03;
+    apply: ({ tuning }) => {
+      tuning.player.moveSpeed *= 1.08;
+      tuning.player.jumpSpeed *= 1.03;
     },
   },
   {
@@ -346,8 +350,8 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     unique: false,
     cat: "mobility",
     desc: "-25% dash cooldown.",
-    apply: ({ config }) => {
-      config.dash.cooldown *= 0.75;
+    apply: ({ tuning }) => {
+      tuning.dash.cooldown *= 0.75;
     },
   },
   {
@@ -356,10 +360,10 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     unique: false,
     cat: "utility",
     desc: "+ blade reach and length.",
-    apply: ({ config }) => {
-      config.blade.aimRadius += 18;
-      config.blade.length += 8;
-      config.blade.maxReach += 18;
+    apply: ({ tuning }) => {
+      tuning.blade.aimRadius += 18;
+      tuning.blade.length += 8;
+      tuning.blade.maxReach += 18;
     },
   },
   {
@@ -368,10 +372,10 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     unique: false,
     cat: "offense",
     desc: "+25% knockback, stronger launches.",
-    apply: ({ config }) => {
+    apply: ({ config, tuning }) => {
       config.enemy.knockbackTaken *= 1.25;
       config.ranged.knockbackTaken *= 1.25;
-      config.blade.launchPower *= 1.1;
+      tuning.blade.launchPower *= 1.1;
     },
   },
   {
@@ -391,8 +395,8 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     unique: false,
     cat: "resilience",
     desc: "Swings trickle back a sliver of HP (once per swing).",
-    apply: ({ mods, config }) => {
-      mods.lifesteal += config.resilience.lifestealPerSwing;
+    apply: ({ mods, tuning }) => {
+      mods.lifesteal += tuning.resilience.lifestealPerSwing;
     },
   },
   {
@@ -411,8 +415,8 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     unique: false,
     cat: "resilience",
     desc: "Take 12% less damage.",
-    apply: ({ config }) => {
-      config.player.dmgTakenMult *= 0.88;
+    apply: ({ tuning }) => {
+      tuning.player.dmgTakenMult *= 0.88;
     },
   },
   {
@@ -455,8 +459,8 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     unique: false,
     cat: "utility",
     desc: "+15% score from kills.",
-    apply: ({ config }) => {
-      config.run.scoreMult *= 1.15;
+    apply: ({ tuning }) => {
+      tuning.score.scoreMult *= 1.15;
     },
   },
   {
@@ -465,12 +469,12 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     unique: false,
     cat: "offense",
     desc: "+30% ALL damage (swing + throw), but you take +25% more.",
-    apply: ({ config }) => {
-      config.blade.damageScale *= 1.3;
-      config.blade.maxDamage = Math.round(config.blade.maxDamage * 1.2);
-      config.blade.throw.damage *= 1.3;
-      config.blade.throw.damageFromSpeed *= 1.3;
-      config.player.dmgTakenMult *= 1.25;
+    apply: ({ tuning }) => {
+      tuning.blade.damageScale *= 1.3;
+      tuning.blade.maxDamage = Math.round(tuning.blade.maxDamage * 1.2);
+      tuning.blade.throw.damage *= 1.3;
+      tuning.blade.throw.damageFromSpeed *= 1.3;
+      tuning.player.dmgTakenMult *= 1.25;
     },
   },
 
@@ -483,22 +487,22 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     rare: true,
     cat: "resilience",
     desc: "Slam, spike (airborne foe into the floor) and perfect-parry kills restore HP.",
-    apply: ({ mods, config }) => {
-      mods.bloodrite = true;
-      bindUpgradeHook("bloodrite", { mods, config });
+    apply: (context) => {
+      context.mods.bloodrite = true;
+      bindUpgradeHook("bloodrite", context);
     },
     tiers: [
       {
         desc: "Slam, spike and perfect-parry kills restore much more HP and grant 1s of invincibility.",
-        apply: ({ mods, config }) => {
-          config.resilience.bloodriteHeal = 16;
+        apply: ({ mods, tuning }) => {
+          tuning.resilience.bloodriteHeal = 16;
           mods.bloodGuard = true;
         },
       },
       {
         desc: "Slam, spike and perfect-parry kills restore massive HP and grant 1s of invincibility; other kills trickle HP.",
-        apply: ({ mods, config }) => {
-          config.resilience.bloodriteHeal = 22;
+        apply: ({ mods, tuning }) => {
+          tuning.resilience.bloodriteHeal = 22;
           mods.killHeal = 4;
         },
       },
@@ -516,17 +520,17 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     tiers: [
       {
         desc: "After a perfect parry, restore HP and take 75% less damage for 1.8s.",
-        apply: ({ mods, config }) => {
-          config.resilience.parryGuardTime = 1.8;
-          config.resilience.parryGuardMult = 0.25;
-          bindUpgradeHook("riposte:2", { mods, config });
+        apply: (context) => {
+          context.tuning.resilience.parryGuardTime = 1.8;
+          context.tuning.resilience.parryGuardMult = 0.25;
+          bindUpgradeHook("riposte:2", context);
         },
       },
       {
         desc: "After a perfect parry, restore HP and become completely INVINCIBLE for 2.3s.",
-        apply: ({ config }) => {
-          config.resilience.parryGuardTime = 2.3;
-          config.resilience.parryGuardMult = 0.0;
+        apply: ({ tuning }) => {
+          tuning.resilience.parryGuardTime = 2.3;
+          tuning.resilience.parryGuardMult = 0.0;
         },
       },
     ],
@@ -543,15 +547,15 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     tiers: [
       {
         desc: "Take 50% less damage while your multiplier is ×3 or higher.",
-        apply: ({ config }) => {
-          config.resilience.flowGuardMult = 0.5;
+        apply: ({ tuning }) => {
+          tuning.resilience.flowGuardMult = 0.5;
         },
       },
       {
         desc: "Take 50% less damage from a ×2 multiplier. At ×3 or higher you also regenerate HP fast.",
-        apply: ({ mods, config }) => {
-          config.resilience.flowGuardMult = 0.5;
-          config.resilience.flowGuardTier = 2;
+        apply: ({ mods, tuning }) => {
+          tuning.resilience.flowGuardMult = 0.5;
+          tuning.resilience.flowGuardTier = 2;
           mods.flowRegen = true;
         },
       },
@@ -563,23 +567,23 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     unique: true,
     cat: "resilience",
     desc: "Slam kills grant a shield that blocks the next hit (max 2 shields).",
-    apply: ({ player, mods, config }) => {
+    apply: ({ player, mods, tuning }) => {
       mods.slamShield = true;
-      player.maxShield = config.resilience.maxShield;
+      player.maxShield = tuning.resilience.maxShield;
     },
     tiers: [
       {
         desc: "Slam and Perfect-Parry kills grant a shield that blocks the next hit (max 3).",
-        apply: ({ player, mods, config }) => {
-          config.resilience.maxShield = 3;
+        apply: ({ player, mods, tuning }) => {
+          tuning.resilience.maxShield = 3;
           player.maxShield = 3;
           mods.aegisParry = true;
         },
       },
       {
         desc: "Slam and Perfect-Parry kills grant a blocking shield (max 4). When a shield breaks, it erupts in a damaging shockwave.",
-        apply: ({ player, mods, config }) => {
-          config.resilience.maxShield = 4;
+        apply: ({ player, mods, tuning }) => {
+          tuning.resilience.maxShield = 4;
           player.maxShield = 4;
           mods.shieldBurst = true;
         },
@@ -630,16 +634,16 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     tiers: [
       {
         desc: "Staying airborne ramps up your swing damage much faster (up to +80%).",
-        apply: ({ mods, config }) => {
+        apply: ({ mods, tuning }) => {
           mods.aerialRave = 0.42;
-          config.skill.aerialRaveCap = 0.8;
+          tuning.skill.aerialRaveCap = 0.8;
         },
       },
       {
         desc: "Staying airborne ramps up your swing damage incredibly fast (up to +130%).",
-        apply: ({ mods, config }) => {
+        apply: ({ mods, tuning }) => {
           mods.aerialRave = 0.6;
-          config.skill.aerialRaveCap = 1.3;
+          tuning.skill.aerialRaveCap = 1.3;
         },
       },
     ],
@@ -905,8 +909,8 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     unique: false,
     cat: "parry",
     desc: "Perfect parries land more easily — a more forgiving window.",
-    apply: ({ config }) => {
-      config.blade.perfectSpeed *= 0.93;
+    apply: ({ tuning }) => {
+      tuning.blade.perfectSpeed *= 0.93;
     },
   },
   {
@@ -915,8 +919,8 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     unique: false,
     cat: "parry",
     desc: "Deflect shots even with slower swings.",
-    apply: ({ config }) => {
-      config.blade.deflectMinSpeed *= 0.87;
+    apply: ({ tuning }) => {
+      tuning.blade.deflectMinSpeed *= 0.87;
     },
   },
   {
@@ -925,9 +929,9 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     unique: false,
     cat: "parry",
     desc: "Reflected shots fly faster and hit +18% harder.",
-    apply: ({ config }) => {
-      config.blade.deflectBoost *= 1.1;
-      config.blade.deflectDmgMult *= 1.18;
+    apply: ({ tuning }) => {
+      tuning.blade.deflectBoost *= 1.1;
+      tuning.blade.deflectDmgMult *= 1.18;
     },
   },
   {
@@ -936,9 +940,9 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     unique: false,
     cat: "mobility",
     desc: "Higher jump and sharper air control.",
-    apply: ({ config }) => {
-      config.player.jumpSpeed *= 1.05;
-      config.player.airAccel *= 1.16;
+    apply: ({ tuning }) => {
+      tuning.player.jumpSpeed *= 1.05;
+      tuning.player.airAccel *= 1.16;
     },
   },
   {
@@ -947,9 +951,9 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     unique: false,
     cat: "mobility",
     desc: "+9% dash distance, and longer dash i-frames.",
-    apply: ({ config }) => {
-      config.dash.speed *= 1.09;
-      config.dash.iframe *= 1.16;
+    apply: ({ tuning }) => {
+      tuning.dash.speed *= 1.09;
+      tuning.dash.iframe *= 1.16;
     },
   },
   {
@@ -968,9 +972,9 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     unique: false,
     cat: "utility",
     desc: "Your trick meter lingers — it drains 25% slower.",
-    apply: ({ config }) => {
-      config.trick.decay *= 1.3;
-      config.trick.drainRate *= 0.8;
+    apply: ({ tuning }) => {
+      tuning.trick.decay *= 1.3;
+      tuning.trick.drainRate *= 0.8;
     },
   },
   {
@@ -991,9 +995,9 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     unique: true,
     cat: "offense",
     desc: "Cuts inflict BLEED—a stacking wound that damages over time.",
-    apply: ({ mods, config }) => {
-      mods.bleedHit = 1;
-      bindUpgradeHook("rupture", { mods, config });
+    apply: (context) => {
+      context.mods.bleedHit = 1;
+      bindUpgradeHook("rupture", context);
     },
     tiers: [
       {
@@ -1018,22 +1022,22 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     unique: true,
     cat: "offense",
     desc: "Hits MARK enemies, making them take +30% damage from all sources for 4s.",
-    apply: ({ mods, config }) => {
-      mods.sunderHit = true;
-      bindUpgradeHook("sunder", { mods, config });
+    apply: (context) => {
+      context.mods.sunderHit = true;
+      bindUpgradeHook("sunder", context);
     },
     tiers: [
       {
         desc: "MARKED enemies take +40% damage. Marking armored or shielded foes instantly SHATTERS their guard.",
-        apply: ({ mods, config }) => {
-          config.status.markMult = 1.4;
+        apply: ({ mods, tuning }) => {
+          tuning.status.markMult = 1.4;
           mods.sunderShatter = true;
         },
       },
       {
         desc: "MARKED enemies take +50% damage. Marks SHATTER guards, and striking a marked foe SPREADS the mark to nearby enemies.",
-        apply: ({ mods, config }) => {
-          config.status.markMult = 1.5;
+        apply: ({ mods, tuning }) => {
+          tuning.status.markMult = 1.5;
           mods.sunderSpread = true;
         },
       },
@@ -1075,10 +1079,10 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     unique: true,
     cat: "throw",
     desc: "Slam, spike and perfect-parry kills bank charge; your next landed throw releases chain lightning.",
-    apply: ({ mods, config }) => {
-      mods.stormbank = 1;
-      bindUpgradeHook("stormbank:charge", { mods, config });
-      bindUpgradeHook("stormbank:resolve", { mods, config });
+    apply: (context) => {
+      context.mods.stormbank = 1;
+      bindUpgradeHook("stormbank:charge", context);
+      bindUpgradeHook("stormbank:resolve", context);
     },
     tiers: [
       {
@@ -1101,9 +1105,9 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     unique: true,
     cat: "offense",
     desc: "Eliminate enemies quickly after first contact to build damage.",
-    apply: ({ mods, config }) => {
-      mods.overrun = 1;
-      bindUpgradeHook("overrun", { mods, config });
+    apply: (context) => {
+      context.mods.overrun = 1;
+      bindUpgradeHook("overrun", context);
     },
     tiers: [
       {
@@ -1126,10 +1130,10 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     unique: true,
     cat: "parry",
     desc: "Perfect parries Sever enemy power, reducing the damage they deal.",
-    apply: ({ mods, config }) => {
-      mods.sever = 1;
-      bindUpgradeHook("sever:parry", { mods, config });
-      bindUpgradeHook("sever:reflected", { mods, config });
+    apply: (context) => {
+      context.mods.sever = 1;
+      bindUpgradeHook("sever:parry", context);
+      bindUpgradeHook("sever:reflected", context);
     },
     tiers: [
       {
@@ -1153,9 +1157,9 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     unique: true,
     cat: "parry",
     desc: "Perfect parries grant TEMPO (+25% damage, faster speed, refreshes dash) for 4s.",
-    apply: ({ mods, config }) => {
-      mods.tempo = 0.25;
-      bindUpgradeHook("tempo", { mods, config });
+    apply: (context) => {
+      context.mods.tempo = 0.25;
+      bindUpgradeHook("tempo", context);
     },
     tiers: [
       {
@@ -1180,9 +1184,9 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     unique: true,
     cat: "parry",
     desc: "A perfect parry erupts a COUNTER-SHOCK, damaging and stunning nearby enemies.",
-    apply: ({ mods, config }) => {
-      mods.backlash = 26;
-      bindUpgradeHook("backlash", { mods, config });
+    apply: (context) => {
+      context.mods.backlash = 26;
+      bindUpgradeHook("backlash", context);
     },
     tiers: [
       {
@@ -1214,16 +1218,16 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     tiers: [
       {
         desc: "Dashing inflicts a hotter BURN that damages and SLOWS enemies over time.",
-        apply: ({ mods, config }) => {
-          config.status.burnDps = 30;
-          config.status.burnDur = 3.4;
+        apply: ({ mods, tuning }) => {
+          tuning.status.burnDps = 30;
+          tuning.status.burnDur = 3.4;
           mods.cinderSlow = true;
         },
       },
       {
         desc: "Dashing inflicts a massive, slowing BURN. Dying burned enemies erupt, igniting everything nearby.",
-        apply: ({ mods, config }) => {
-          config.status.burnDps = 34;
+        apply: ({ mods, tuning }) => {
+          tuning.status.burnDps = 34;
           mods.cinderNova = true;
         },
       },
@@ -1271,22 +1275,13 @@ function upWeight(u: UpgradeDefinition): number {
   return 1;
 }
 
+const REQUIRED_CONTEXT_KEYS = ["config", "tuning", "player", "blade", "mods"] as const;
+
 function assertUpgradeContext(context: UpgradeApplyContext | null | undefined): asserts context is UpgradeApplyContext {
-  const candidate = context as Partial<UpgradeApplyContext>;
-  if (context === undefined || context === null) {
-    throw new TypeError("Upgrade context is required");
-  }
-  if (candidate.config === undefined) {
-    throw new TypeError("Upgrade context missing config");
-  }
-  if (candidate.player === undefined) {
-    throw new TypeError("Upgrade context missing player");
-  }
-  if (candidate.blade === undefined) {
-    throw new TypeError("Upgrade context missing blade");
-  }
-  if (candidate.mods === undefined) {
-    throw new TypeError("Upgrade context missing mods");
+  if (context === undefined || context === null) throw new TypeError("Upgrade context is required");
+  for (const key of REQUIRED_CONTEXT_KEYS) {
+    if ((context as Partial<UpgradeApplyContext>)[key] === undefined)
+      throw new TypeError(`Upgrade context missing ${key}`);
   }
 }
 // roll N distinct choices; owned unique/special abilities are excluded.

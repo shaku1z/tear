@@ -75,7 +75,7 @@ describe("captured cosmetic emission continuity", () => {
         if (route === "hard landing")
           Object.assign(replay.transient.opening, {
             wasOnGround: false,
-            landingVelocity: replay.configuration.value.player.maxFall,
+            landingVelocity: replay.configuration.value.players[0].player.maxFall,
           });
         else {
           const enemy = replay.world.entities.createEnemy(

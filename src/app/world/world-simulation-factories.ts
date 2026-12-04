@@ -8,6 +8,11 @@ import { createProjectileRenderer } from "../../presentation/entities/projectile
 
 type EnemyPresentationOptions = Parameters<typeof createEnemyPresentation>[0];
 
+/** The part of a player's tuning a blade's drawing reads. */
+type BladeCountTuning = Readonly<{
+  weapons: Readonly<{ chainblade: Readonly<{ linkSegments: number }>; riftlock: Readonly<{ chambers: number }> }>;
+}>;
+
 /**
  * The application-facing renderer adapter for one world. It binds Canvas
  * renderers to structural entity ports; constructor selection remains in the
@@ -22,7 +27,7 @@ export interface LiveWorldSimulationPresentationAdapterOptions {
     config: EnemyPresentationOptions["policy"] &
       Readonly<{
         juice: Readonly<{ trailAlpha: number }>;
-        weapons: Readonly<{ chainblade: Readonly<{ linkSegments: number }>; riftlock: Readonly<{ chambers: number }> }>;
+        players: readonly [BladeCountTuning, ...BladeCountTuning[]];
       }>;
     graphics: EnemyPresentationOptions["GFX"];
     theme: EnemyPresentationOptions["THEME"];
@@ -59,8 +64,9 @@ export function createLiveWorldSimulationPresentationAdapter(
     policy: {
       colors,
       juice,
-      chainSegments: config.weapons.chainblade.linkSegments,
-      chamberCount: config.weapons.riftlock.chambers,
+      // No upgrade changes these, so every player's blade draws with the first player's counts.
+      chainSegments: config.players[0].weapons.chainblade.linkSegments,
+      chamberCount: config.players[0].weapons.riftlock.chambers,
     },
     graphics,
     theme,

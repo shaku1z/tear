@@ -33,7 +33,7 @@ function makeBlade(weaponId: "sword" | "hammer" | "greatsword" | "chainblade" | 
     lerp,
     lerpAngle,
   });
-  const blade = new Blade(),
+  const blade = new Blade(config.players[0]),
     weapon = getWeapon(weaponId);
   blade.weapon = weapon;
   blade.model = weapon.model;
@@ -169,7 +169,7 @@ describe("environment weapon contact runtime", () => {
     const player = { x: 0, y: 0, vx: 0, vy: 0, facing: 1 };
     expect(blade.throwBlade()).toBe(true);
     expect(blade.state).toBe("flying");
-    expect(blade.throwGravity).toBe(config.weapons.hammer.meteorGravity);
+    expect(blade.throwGravity).toBe(config.players[0].weapons.hammer.meteorGravity);
     const vy = blade.vy;
     blade._updateBallisticThrown(1 / 120, player, []);
     expect(blade.vy).toBeGreaterThan(vy);
@@ -319,10 +319,10 @@ describe("environment weapon contact runtime", () => {
     blade.hookTarget = target;
     blade.linkT = 2;
     blade.aimX = 0;
-    blade.aimY = config.weapons.chainblade.maxRadius;
+    blade.aimY = config.players[0].weapons.chainblade.maxRadius;
     input.tetherHeld = true;
     blade._updateHookThrown(0.1, player, []);
-    expect(blade.slingRadius).toBeGreaterThanOrEqual(config.weapons.chainblade.minRadius);
+    expect(blade.slingRadius).toBeGreaterThanOrEqual(config.players[0].weapons.chainblade.minRadius);
     expect(blade._releaseHook(player)).toBe("recalled");
     expect(blade.hookTarget).toBeNull();
     blade.x = 0;

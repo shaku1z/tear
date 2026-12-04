@@ -1,4 +1,6 @@
 export interface ThrownPlayer {
+  /** The thrower's own tuning: their bleed and break have their strength. */
+  readonly tuning: { readonly status: StatusTuning; readonly weapons: { readonly hammer: BreakTuning } };
   x: number;
   y: number;
   hp: number;
@@ -90,9 +92,9 @@ export interface ThrownEnemy {
   damageTakenMult(): number;
   hit(damage: number, vx: number, vy: number): number;
   applySeam(seam: number | undefined, throwId: number): void;
-  applyBleed(stacks: number): void;
+  applyBleed(stacks: number, status: StatusTuning): void;
   detonateBleed(): number;
-  applyBreak?(amount: number): boolean;
+  applyBreak?(amount: number, hammer: BreakTuning): boolean;
 }
 export interface ThrownRun {
   weaponId: string;
@@ -384,7 +386,7 @@ function applyThrowMods(
 ): void {
   if (run.mods.impale) {
     if (blade.state === "flying" && (run.mods.impaleAll || blade.pierced.size === 1)) {
-      enemy.applyBleed(run.mods.impale);
+      enemy.applyBleed(run.mods.impale, player.tuning.status);
       if (!enemy.isBoss) enemy.stun = Math.max(enemy.stun, 1.2);
       hooks.ring(enemy.x, enemy.y, 8, t.colors.charger);
     }
@@ -398,7 +400,7 @@ function applyThrowMods(
   if (run.mods.capture && !secondary) {
     const control = 0.45 + run.mods.capture * 0.25;
     if (!enemy.isBoss) enemy.stun = Math.max(enemy.stun, control);
-    else enemy.applyBreak?.(18 * run.mods.capture);
+    else enemy.applyBreak?.(18 * run.mods.capture, player.tuning.weapons.hammer);
     enemy.boundT = Math.max(enemy.boundT ?? 0, control);
   }
   if (run.mods.throwRamp) {
@@ -452,3 +454,4 @@ function projectileIsDead(projectile: SweeperProjectile): boolean {
 import type { BurstSource } from "../../domain/cosmetic-types";
 import type { AttackPresentationCue } from "./attack-presentation-cue";
 import { GameMath } from "../../domain/geometry";
+import type { BreakTuning, StatusTuning } from "../../config/player-tuning";

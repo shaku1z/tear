@@ -467,7 +467,7 @@ export function createLiveWorldPresentationAdapters(
       camera: lastCamera,
       player: state.player(),
       enemies: state.enemies().filter((enemy) => !enemy.dead),
-      bladeReach: d.CONFIG.blade.aimRadius + d.CONFIG.blade.length,
+      bladeReach: d.CONFIG.players[0].blade.aimRadius + d.CONFIG.players[0].blade.length,
       ...(exercise ? { exercise } : {}),
       lessonCard,
       touchLayout: Input.touchActive() ? Input.touchLayout() : undefined,

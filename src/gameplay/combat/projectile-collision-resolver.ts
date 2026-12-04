@@ -209,7 +209,15 @@ function planHostileCollision(
     const dx = input.player.dashX || input.player.facing;
     const dy = input.player.dashY || 0;
     return [
-      { type: "deflect-projectile", projectileId: projectile.id, dx, dy, speed, perfect: false },
+      {
+        type: "deflect-projectile",
+        projectileId: projectile.id,
+        dx,
+        dy,
+        speed,
+        perfect: false,
+        deflectBoost: input.tuning.deflectBoost,
+      },
       {
         type: "fx-burst",
         x: projectile.x,

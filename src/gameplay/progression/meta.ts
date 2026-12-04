@@ -49,7 +49,8 @@ export interface ProgressionRandomPort {
   next(): number;
 }
 
-export interface ProgressionConfigPort {
+/** The part of one player's tuning their META ranks change (`PlayerTuning` in player-tuning.ts). */
+export interface ProgressionTuning {
   readonly blade: {
     damageScale: number;
     maxDamage: number;
@@ -92,6 +93,8 @@ export interface ProgressionApplyContext {
   readonly player: ProgressionPlayer;
   readonly blade: ProgressionBlade;
   readonly mods: ProgressionMods;
+  /** The owner's own tuning, which their ranks change. */
+  readonly tuning: ProgressionTuning;
   readonly [key: string]: unknown;
 }
 
@@ -143,7 +146,6 @@ export interface MetaProgressionDependencies<
   ApplyContext extends ProgressionApplyContext = ProgressionApplyContext,
 > {
   readonly store: MetaStorePort;
-  readonly config: ProgressionConfigPort;
   readonly cloud: MetaCloudPort;
   readonly random: ProgressionRandomPort;
   readonly upgrades: readonly Upgrade[];
@@ -196,7 +198,7 @@ export function mergeMetaData(local: MetaData, remote: unknown): MetaData {
 export type MetaShopDependencies<
   Upgrade extends UpgradeDefinition = UpgradeDefinition,
   ApplyContext extends ProgressionApplyContext = ProgressionApplyContext,
-> = Pick<MetaProgressionDependencies<Upgrade, ApplyContext>, "config" | "random" | "upgrades" | "applyUpgrade">;
+> = Pick<MetaProgressionDependencies<Upgrade, ApplyContext>, "random" | "upgrades" | "applyUpgrade">;
 
 /**
  * The META shop over one world. The live game builds it over its configuration; a detached world builds
@@ -205,7 +207,7 @@ export type MetaShopDependencies<
 export function createMetaShop<Upgrade extends UpgradeDefinition, ApplyContext extends ProgressionApplyContext>(
   dependencies: MetaShopDependencies<Upgrade, ApplyContext>,
 ): readonly ShopItem<ApplyContext>[] {
-  const { config, random } = dependencies;
+  const { random } = dependencies;
   return Object.freeze([
     {
       id: "tough",
@@ -230,9 +232,9 @@ export function createMetaShop<Upgrade extends UpgradeDefinition, ApplyContext e
       cat: "blade",
       glyph: "⚔",
       now: (level) => `+${String(Math.round((GameMath.powInt(1.06, level) - 1) * 100))}% dmg`,
-      apply: (level) => {
-        config.blade.damageScale *= GameMath.powInt(1.06, level);
-        config.blade.maxDamage = Math.round(config.blade.maxDamage * GameMath.powInt(1.05, level));
+      apply: (level, { tuning }) => {
+        tuning.blade.damageScale *= GameMath.powInt(1.06, level);
+        tuning.blade.maxDamage = Math.round(tuning.blade.maxDamage * GameMath.powInt(1.05, level));
       },
     },
     {
@@ -244,8 +246,8 @@ export function createMetaShop<Upgrade extends UpgradeDefinition, ApplyContext e
       cat: "tempo",
       glyph: "≫",
       now: (level) => `+${String(Math.round((GameMath.powInt(1.04, level) - 1) * 100))}% speed`,
-      apply: (level) => {
-        config.player.moveSpeed *= GameMath.powInt(1.04, level);
+      apply: (level, { tuning }) => {
+        tuning.player.moveSpeed *= GameMath.powInt(1.04, level);
       },
     },
     {
@@ -257,8 +259,8 @@ export function createMetaShop<Upgrade extends UpgradeDefinition, ApplyContext e
       cat: "tempo",
       glyph: "↯",
       now: (level) => `−${String(Math.round((1 - GameMath.powInt(0.94, level)) * 100))}% dash cd`,
-      apply: (level) => {
-        config.dash.cooldown *= GameMath.powInt(0.94, level);
+      apply: (level, { tuning }) => {
+        tuning.dash.cooldown *= GameMath.powInt(0.94, level);
       },
     },
     {
@@ -273,7 +275,7 @@ export function createMetaShop<Upgrade extends UpgradeDefinition, ApplyContext e
       apply: (_level, context) => {
         const pool = dependencies.upgrades.filter((upgrade) => !upgrade.unique);
         const upgrade = pool[Math.floor(random.next() * pool.length)];
-        if (upgrade) dependencies.applyUpgrade(upgrade, { ...context, config });
+        if (upgrade) dependencies.applyUpgrade(upgrade, context);
       },
     },
     {
@@ -298,10 +300,10 @@ export function createMetaShop<Upgrade extends UpgradeDefinition, ApplyContext e
       cat: "blade",
       glyph: "↔",
       now: (level) => `+${String(12 * level)} reach`,
-      apply: (level) => {
-        config.blade.aimRadius += 12 * level;
-        config.blade.length += 6 * level;
-        config.blade.maxReach += 12 * level;
+      apply: (level, { tuning }) => {
+        tuning.blade.aimRadius += 12 * level;
+        tuning.blade.length += 6 * level;
+        tuning.blade.maxReach += 12 * level;
       },
     },
     {
@@ -313,9 +315,9 @@ export function createMetaShop<Upgrade extends UpgradeDefinition, ApplyContext e
       cat: "blade",
       glyph: "➹",
       now: (level) => `+${String(Math.round((GameMath.powInt(1.08, level) - 1) * 100))}% throw dmg`,
-      apply: (level) => {
-        config.blade.throw.damage *= GameMath.powInt(1.08, level);
-        config.blade.throw.damageFromSpeed *= GameMath.powInt(1.08, level);
+      apply: (level, { tuning }) => {
+        tuning.blade.throw.damage *= GameMath.powInt(1.08, level);
+        tuning.blade.throw.damageFromSpeed *= GameMath.powInt(1.08, level);
       },
     },
     {
@@ -327,8 +329,8 @@ export function createMetaShop<Upgrade extends UpgradeDefinition, ApplyContext e
       cat: "vit",
       glyph: "▣",
       now: (level) => `−${String(Math.round((1 - GameMath.powInt(0.96, level)) * 100))}% dmg taken`,
-      apply: (level) => {
-        config.player.dmgTakenMult *= GameMath.powInt(0.96, level);
+      apply: (level, { tuning }) => {
+        tuning.player.dmgTakenMult *= GameMath.powInt(0.96, level);
       },
     },
     {

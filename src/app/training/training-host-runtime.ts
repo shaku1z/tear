@@ -175,7 +175,7 @@ export function createLiveTrainingHostRuntime(context: LiveTrainingHostContext) 
       return state.enemies();
     },
     scalePlayerDamage: (ratio) => {
-      d.CONFIG.player.dmgTakenMult *= ratio;
+      trainingActors(state).tuning.player.dmgTakenMult *= ratio;
     },
     clearProjectiles: () => {
       state.setProjectiles([]);
@@ -291,5 +291,5 @@ function trainingActors(state: LiveGameHostState) {
   const blade = state.blade();
   const run = state.run();
   if (player === undefined || blade === undefined || run === null) throw new Error("Training actors are unavailable");
-  return { player, blade, mods: run.mods };
+  return { player, blade, mods: run.mods, tuning: player.tuning };
 }

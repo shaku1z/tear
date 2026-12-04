@@ -668,7 +668,7 @@ describe("production tutorial reconstructed-byte continuation", () => {
         expect(tutorial.session().progress[0]).toBe(0); // A generic cut is not a Reversal.
         const reversal = blade.reversals[0];
         if (!reversal) throw new Error("first real cut did not arm Reversal");
-        blade.tipX = reversal.x + CONFIG.weapons.sword.reversalExitRadius + 2;
+        blade.tipX = reversal.x + CONFIG.players[0].weapons.sword.reversalExitRadius + 2;
         blade.tipY = reversal.y;
         blade._updateReversalState();
         heldContact(-2200);
@@ -688,7 +688,7 @@ describe("production tutorial reconstructed-byte continuation", () => {
         expect(tutorial.session().progress[0]).toBe(1);
         expect(blade.hookTarget).toBe(enemy);
         if (weaponId === "chainblade") {
-          blade.aimX = CONFIG.weapons.chainblade.minRadius;
+          blade.aimX = CONFIG.players[0].weapons.chainblade.minRadius;
           blade.aimY = 0;
           blade._updateHookThrown(1 / 120, player, []);
           expect(blade._releaseHook(player as never)).toBe("recalled");

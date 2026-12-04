@@ -146,7 +146,7 @@ function restorePreFinale(artifact: CampaignVictoryArtifact) {
   world.state.setTemporaryWalls(staged.walls as never);
 
   detached.configuration.resetToBase();
-  const weapon = applyWeapon(detached.configuration.value, staged.weaponId);
+  const weapon = applyWeapon(detached.configuration.value.players[0], staged.weaponId);
   const restoredConfiguration = detached.configuration.snapshot();
   applyTearCodecConfiguration(restoredConfiguration, staged.configuration);
   detached.configuration.restore(restoredConfiguration);

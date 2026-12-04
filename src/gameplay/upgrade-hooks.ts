@@ -2,7 +2,7 @@ import { len } from "../domain/geometry";
 import { isObject } from "../domain/records";
 import type { UpgradeApplyContext, UpgradeEventHandler, UpgradeMods } from "./upgrades";
 
-type HookContext = Pick<UpgradeApplyContext, "mods" | "config">;
+type HookContext = Pick<UpgradeApplyContext, "mods" | "config" | "tuning">;
 export type UpgradeHookName = {
   [K in keyof UpgradeMods]-?: UpgradeMods[K] extends UpgradeEventHandler[] ? K : never;
 }[keyof UpgradeMods];
@@ -33,10 +33,10 @@ const bindings = {
   bloodrite: {
     hook: "onKill",
     create:
-      ({ mods, config }) =>
+      ({ mods, tuning }) =>
       (ev) => {
         if (ev.cause === "skill") {
-          ev.player.heal(config.resilience.bloodriteHeal);
+          ev.player.heal(tuning.resilience.bloodriteHeal);
           if (mods.bloodGuard) ev.player.guardT = Math.max(ev.player.guardT, 1.0);
         } else if (mods.killHeal) ev.player.heal(mods.killHeal);
       },
@@ -74,23 +74,23 @@ const bindings = {
   rupture: {
     hook: "onHit",
     create:
-      ({ mods }) =>
+      ({ mods, tuning }) =>
       (ev) => {
-        if (mods.bleedHit && ev.enemy?.applyBleed) ev.enemy.applyBleed(mods.bleedHit);
+        if (mods.bleedHit && ev.enemy?.applyBleed) ev.enemy.applyBleed(mods.bleedHit, tuning.status);
       },
   },
   sunder: {
     hook: "onHit",
     create:
-      ({ mods }) =>
+      ({ mods, tuning }) =>
       (ev) => {
         const e = ev.enemy;
         if (!mods.sunderHit || !e?.applyMark) return;
         if (mods.sunderSpread && e.markT > 0)
           for (const o of ev.enemies) {
-            if (o !== e && !o.dead && o.applyMark && len(o.x - e.x, o.y - e.y) < 150) o.applyMark();
+            if (o !== e && !o.dead && o.applyMark && len(o.x - e.x, o.y - e.y) < 150) o.applyMark(tuning.status);
           }
-        e.applyMark();
+        e.applyMark(tuning.status);
         if (mods.sunderShatter && e.cfg?.breakSpeed && !e.enraged) {
           e.enraged = true;
           e.stun = Math.max(e.stun, 0.5);
@@ -153,7 +153,7 @@ const bindings = {
   backlash: {
     hook: "onParry",
     create:
-      ({ mods, config }) =>
+      ({ mods, config, tuning }) =>
       (ev) => {
         if (!mods.backlash) return;
         const r = mods.backlashSurge ? 250 : 175;
@@ -161,7 +161,7 @@ const bindings = {
         for (const e of ev.enemies) {
           if (!e.dead && len(e.x - ev.x, e.y - ev.y) < r) {
             if (!e.isBoss) e.stun = Math.max(e.stun, mods.backlashSurge ? 1.1 : 0.55);
-            if (mods.backlashMark && e.applyMark) e.applyMark();
+            if (mods.backlashMark && e.applyMark) e.applyMark(tuning.status);
           }
         }
         ev.fx.ring(ev.x, ev.y, mods.backlashSurge ? 16 : 11, config.colors.perfect);

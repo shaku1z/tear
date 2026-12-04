@@ -356,7 +356,7 @@ function stageWorld(
     if (options.particlesPresentation === undefined) throw new Error("particle presentation owner is not bound");
     const configuration = options.worldServices.configuration.baseSnapshot();
     if (typeof bladeRecord?.weaponId === "string")
-      options.dependencies.applyWeapon(configuration, bladeRecord.weaponId);
+      options.dependencies.applyWeapon(configuration.players[0], bladeRecord.weaponId);
     applyTearCodecConfiguration(configuration, world.components.get("tear.configuration.v1") ?? null, new Map());
     validateParticlePresentationBinding(particles, configuration.effects);
   }
@@ -375,7 +375,11 @@ function stageWorld(
     RunRandomStreamsSnapshot,
     CombatEntityIdentityState
   >(createWorldConstructionPort(options.dependencies, options.entities), world, context);
-  restoreUpgradeHooks({ mods: candidate.run.mods, config: options.worldServices.configuration.value });
+  restoreUpgradeHooks({
+    mods: candidate.run.mods,
+    config: options.worldServices.configuration.value,
+    tuning: options.worldServices.configuration.value.players[0],
+  });
   // A snapshot taken in another world (practice from a watched replay takes the detached world's) restores
   // here with its generated environment IDs rebased into this world, as the detached world rebases a live one.
   const worldId = options.environment().snapshot().worldId;
@@ -478,7 +482,10 @@ export function createLiveStateSetupAdapter(options: LiveStateSetupAdapterOption
       options.restoreIdentityState(candidate.identityState);
       for (const binding of candidate.identityBindings) options.bindActorId(binding.entity, binding.id);
       options.worldServices.configuration.resetToBase();
-      const weapon = options.dependencies.applyWeapon(options.worldServices.configuration.value, candidate.weaponId);
+      const weapon = options.dependencies.applyWeapon(
+        options.worldServices.configuration.value.players[0],
+        candidate.weaponId,
+      );
       // Hydrate codec values into a detached snapshot, then reconcile them
       // through the service. Entity constructors retain nested config records.
       const restoredConfiguration = options.worldServices.configuration.snapshot();

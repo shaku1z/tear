@@ -110,7 +110,7 @@ function replayDetached(trace: LiveTrace) {
   // configuration over it, then install the weapon on the blade. Any other
   // order leaves the world tuned differently from the one it came from.
   detached.configuration.resetToBase();
-  const weapon = applyWeapon(detached.configuration.value, staged.weaponId);
+  const weapon = applyWeapon(detached.configuration.value.players[0], staged.weaponId);
   const restoredConfiguration = detached.configuration.snapshot();
   applyTearCodecConfiguration(restoredConfiguration, staged.configuration);
   detached.configuration.restore(restoredConfiguration);

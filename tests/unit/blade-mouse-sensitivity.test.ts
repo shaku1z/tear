@@ -7,7 +7,7 @@ import { createBlade } from "../../src/gameplay/entities/blade";
 describe("blade mouse sensitivity contract", () => {
   it("scales captured relative mouse deltas using the applied sensitivity", () => {
     const config = structuredClone(CONFIG);
-    config.blade.aimSensitivity = 0.4;
+    config.players[0].blade.aimSensitivity = 0.4;
     const Input = {
       touchAim: false,
       stickAim: null,
@@ -27,7 +27,7 @@ describe("blade mouse sensitivity contract", () => {
       lerp,
       lerpAngle,
     });
-    const blade = new Blade();
+    const blade = new Blade(config.players[0]);
     blade.aimX = 0;
     blade.aimY = 0;
 
@@ -39,7 +39,7 @@ describe("blade mouse sensitivity contract", () => {
 
   it("samples captured mouse movement before a recorded aim override is applied", () => {
     const config = structuredClone(CONFIG);
-    config.blade.aimSensitivity = 0.4;
+    config.players[0].blade.aimSensitivity = 0.4;
     let consumed = 0;
     const Blade = createBlade({
       CLOCK: { sim: 0 },
@@ -62,7 +62,7 @@ describe("blade mouse sensitivity contract", () => {
       lerp,
       lerpAngle,
     });
-    const blade = new Blade();
+    const blade = new Blade(config.players[0]);
     blade.aimX = 0;
     blade.aimY = -80;
     blade.aimOverride = { x: -500, y: 500 };

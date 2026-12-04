@@ -106,7 +106,7 @@ export interface SplitProjectile {
   perfect: boolean;
   pierce?: boolean;
   pierced?: Set<unknown> | null;
-  deflect(x: number, y: number, speed: number, perfect: boolean): void;
+  deflect(x: number, y: number, speed: number, perfect: boolean, deflectBoost: number): void;
 }
 
 export function splitParryProjectile<T extends SplitProjectile>(
@@ -126,7 +126,8 @@ export function splitParryProjectile<T extends SplitProjectile>(
     const shard = create(parent.x, parent.y, GameMath.cos(angle) * speed, GameMath.sin(angle) * speed);
     shard.owner = parent.owner;
     shard.sourceEnemy = parent.sourceEnemy ?? parent.owner;
-    shard.deflect(GameMath.cos(angle), GameMath.sin(angle), speed, parent.perfect);
+    // Its speed is set just below, so the boost leaves it as it is.
+    shard.deflect(GameMath.cos(angle), GameMath.sin(angle), speed, parent.perfect, 1);
     shard.vx = GameMath.cos(angle) * speed;
     shard.vy = GameMath.sin(angle) * speed;
     shard.deflectDmg = parent.deflectDmg;

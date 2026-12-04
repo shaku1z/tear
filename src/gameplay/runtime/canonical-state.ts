@@ -15,6 +15,8 @@ export const ENEMY_STATUS_FIELDS = Object.freeze([
   "bleedT",
   "burnT",
   "burnDps",
+  "bleedDps",
+  "markMult",
   "markT",
   "slowStatus",
   "stun",

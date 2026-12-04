@@ -96,14 +96,14 @@ describe("deterministic scripted agent hierarchy", () => {
       lerp,
       lerpAngle,
     });
-    const blade = new Blade(),
+    const blade = new Blade(config.players[0]),
       player = { x: 400, y: 500, vx: 0, vy: 0, facing: 1 };
-    blade.weapon = applyWeapon(config, "riftlock");
+    blade.weapon = applyWeapon(config.players[0], "riftlock");
     blade.resetRiftlock();
     const adapter = createLiveAuthoritativeInputAdapter({
       player: () => player,
       blade: () => blade,
-      aimRadius: () => config.blade.aimRadius,
+      aimRadius: () => config.players[0].blade.aimRadius,
     });
     const motor = new BladeMotorModule(),
       input = new AuthoritativeInputState(),
@@ -137,7 +137,7 @@ describe("deterministic scripted agent hierarchy", () => {
     expect(releases).toBeGreaterThan(0);
     // Holding the trigger between rounds draws the tether in, as it does for a player.
     expect(tether).toBeLessThan(0.9);
-    expect(blade.riftChambers).toBe(config.weapons.riftlock.chambers - 2);
+    expect(blade.riftChambers).toBe(config.players[0].weapons.riftlock.chambers - 2);
   });
   it("exercises slash, secondary, throw, recall, parry, navigation, jump, and dash mechanics", () => {
     const competent = new TearScriptedPolicy("competent");
