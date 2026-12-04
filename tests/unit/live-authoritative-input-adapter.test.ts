@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { EnvelopeSequencer } from "../../src/domain/envelopes";
-import { AuthoritativeInputState } from "../../src/gameplay/runtime/authoritative-input";
+import { AuthoritativeInputs } from "../../src/gameplay/runtime/authoritative-input";
 import type { PlayerInputPort } from "../../src/gameplay/entities/player";
 import { createLiveAuthoritativeInputAdapter } from "../../src/gameplay/runtime/authoritative-input-adapter";
 import { CONFIG } from "../../src/config/game-config";
@@ -35,15 +35,15 @@ describe("live authoritative input adapter", () => {
       lerpAngle,
     });
     const blade = new Blade(config.players[0]),
-      player = { x: 400, y: 500, vx: 0, vy: 0, facing: 1 };
+      player = { x: 400, y: 500, vx: 0, vy: 0, facing: 1, tuning: config.players[0] };
     blade.weapon = applyWeapon(config.players[0], "riftlock");
     blade.resetRiftlock();
     const adapter = createLiveAuthoritativeInputAdapter({
+      players: () => [player],
+      blades: () => [blade],
       player: () => player,
-      blade: () => blade,
-      aimRadius: () => config.players[0].blade.aimRadius,
     });
-    const input = new AuthoritativeInputState(),
+    const input = new AuthoritativeInputs(),
       sequence = new EnvelopeSequencer();
     let tick = 0,
       rounds = 0;
@@ -84,35 +84,44 @@ describe("live authoritative input adapter", () => {
     expect(blade.riftChambers).toBe(config.players[0].weapons.riftlock.chambers - 3);
   });
   it.each([0, 250])("projects restored held aim magnitude %s on the next command-free tick", (magnitude) => {
-    const player = { x: 0, y: 0, vx: 0, vy: 0, facing: 1 };
+    const player = { x: 0, y: 0, vx: 0, vy: 0, facing: 1, tuning: { blade: { aimRadius: 100 } } };
     const blade: { aimOverride?: { x: number; y: number }; handPos(): { x: number; y: number }; reseatHeld(): void } = {
       handPos: () => ({ x: 14, y: 16 }),
       reseatHeld: () => undefined,
     };
     const adapter = createLiveAuthoritativeInputAdapter({
+      players: () => [player],
+      blades: () => [blade],
       player: () => player,
-      blade: () => blade,
-      aimRadius: () => 100,
     });
-    const input = new AuthoritativeInputState();
+    const input = new AuthoritativeInputs();
     adapter.actionPort.apply(input, 1, [
       { kind: "command", id: 1, tick: 1, command: { type: "aim", turn: 0, magnitude } },
     ]);
     const before = blade.aimOverride,
-      restored = new AuthoritativeInputState();
-    restored.restore(input.snapshot());
+      restored = new AuthoritativeInputs();
+    restored.first.restore(input.first.snapshot());
     adapter.clear();
     adapter.actionPort.apply(restored, 2, []);
     expect(blade.aimOverride).toEqual(before);
     expect(blade.aimOverride).toEqual({ x: 14 + magnitude / 10, y: 16 });
   });
   it("contains legacy player and blade overrides behind the simulation action port", () => {
-    const player: { x: number; y: number; vx: number; vy: number; facing: number; aiInput?: PlayerInputPort } = {
+    const player: {
+      x: number;
+      y: number;
+      vx: number;
+      vy: number;
+      facing: number;
+      aiInput?: PlayerInputPort;
+      tuning: { blade: { aimRadius: number } };
+    } = {
       x: 10,
       y: 20,
       vx: 0,
       vy: 0,
       facing: 1,
+      tuning: { blade: { aimRadius: 100 } },
     };
     const blade: {
       lmbOverride?: boolean;
@@ -124,18 +133,18 @@ describe("live authoritative input adapter", () => {
       reseatHeld: () => undefined,
     };
     const adapter = createLiveAuthoritativeInputAdapter({
+      players: () => [player],
+      blades: () => [blade],
       player: () => player,
-      blade: () => blade,
-      aimRadius: () => 100,
     });
     const sequencer = new EnvelopeSequencer();
-    const input = new AuthoritativeInputState();
+    const input = new AuthoritativeInputs();
     adapter.actionPort.apply(input, 1, [
       sequencer.command(1, { type: "aim", turn: 0 }),
       sequencer.command(1, { type: "weapon", intent: "primary", phase: "pressed" }),
     ]);
 
-    expect(player.aiInput).toBe(input);
+    expect(player.aiInput).toBe(input.first);
     expect(blade.lmbOverride).toBe(true);
     expect(blade.aimOverride).toEqual({ x: 114, y: 16 });
     adapter.clear();
@@ -145,12 +154,12 @@ describe("live authoritative input adapter", () => {
   });
 
   it("routes throw consumption through the adapter before falling back to physical input", () => {
-    const player = { x: 0, y: 0, vx: 0, vy: 0, facing: 1 };
+    const player = { x: 0, y: 0, vx: 0, vy: 0, facing: 1, tuning: { blade: { aimRadius: 1 } } };
     const blade = { handPos: () => ({ x: 0, y: 0 }), reseatHeld: () => undefined };
     const adapter = createLiveAuthoritativeInputAdapter({
+      players: () => [player],
+      blades: () => [blade],
       player: () => player,
-      blade: () => blade,
-      aimRadius: () => 1,
     });
     let fallbackCalls = 0;
     expect(
@@ -187,13 +196,13 @@ describe("live authoritative input adapter", () => {
         lerpAngle,
       });
       const blade = new Blade(config.players[0]),
-        player = { x: 400, y: 500, vx: 0, vy: 0, facing: 1 };
+        player = { x: 400, y: 500, vx: 0, vy: 0, facing: 1, tuning: config.players[0] };
       const adapter = createLiveAuthoritativeInputAdapter({
+        players: () => [player],
+        blades: () => [blade],
         player: () => player,
-        blade: () => blade,
-        aimRadius: () => config.players[0].blade.aimRadius,
       });
-      const input = new AuthoritativeInputState(),
+      const input = new AuthoritativeInputs(),
         sequence = new EnvelopeSequencer();
       const up = { type: "aim" as const, turn: (AIM_TURN_SCALE * 3) / 4 },
         left = { type: "aim" as const, turn: AIM_TURN_SCALE / 2 };

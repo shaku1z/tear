@@ -249,9 +249,9 @@ export function createDetachedWorld(options: DetachedWorldOptions) {
     (options.enemies ?? []).map((spawn) => world.entities.createEnemy(spawn.id, spawn.x, spawn.y, run as never)),
   );
   const input = createLiveAuthoritativeInputAdapter({
+    players: () => world.state.players(),
+    blades: () => world.state.blades() as never,
     player: () => world.state.player() as never,
-    blade: () => world.state.blade() as never,
-    aimRadius: () => config.players[0].blade.aimRadius,
   });
   // Platforms are mutable world state: a boss encounter swaps in its arena,
   // and both the wave runtime and the combat phases must see the same array.

@@ -2,7 +2,7 @@ import type { CommandEnvelope } from "../../domain/envelopes";
 import type { GameAction } from "../../input/game-action";
 import { FixedStepScheduler, type FrameAdvance } from "../../simulation/fixed-step";
 import { TearGameplayEventBus, type TearGameplayEventPort } from "./gameplay-events";
-import { AuthoritativeInputState } from "./authoritative-input";
+import { AuthoritativeInputs, type AuthoritativeInputState } from "./authoritative-input";
 import {
   AuthoritativeStepController,
   type AuthoritativeStepResult,
@@ -16,7 +16,7 @@ import type { EnvironmentStepPort } from "../environment/environment-runtime";
  * implement this without exposing their world representation to callers.
  */
 export interface TearSimulationActionPort {
-  apply(input: AuthoritativeInputState, tick: number, actions: readonly CommandEnvelope<GameAction>[]): void;
+  apply(inputs: AuthoritativeInputs, tick: number, actions: readonly CommandEnvelope<GameAction>[]): void;
 }
 
 export interface TearSimulationRuntimeOptions<State> {
@@ -67,7 +67,7 @@ export interface TearSimulationExactAdvance<State> {
  */
 export class TearSimulationRuntime<State> {
   readonly #scheduler: FixedStepScheduler;
-  readonly #input = new AuthoritativeInputState();
+  readonly #inputs = new AuthoritativeInputs();
   readonly #events: TearGameplayEventPort;
   readonly #authoritativeStep: AuthoritativeStepController<State>;
   readonly #environment: EnvironmentStepPort | undefined;
@@ -81,7 +81,7 @@ export class TearSimulationRuntime<State> {
     this.#events = options.events ?? new TearGameplayEventBus(() => this.#scheduler.tick);
     this.#authoritativeStep = new AuthoritativeStepController<State>({
       applyActions: (tick, actions) => {
-        options.actionPort.apply(this.#input, tick, actions);
+        options.actionPort.apply(this.#inputs, tick, actions);
       },
       step: (seconds) => {
         options.step(seconds);
@@ -90,10 +90,10 @@ export class TearSimulationRuntime<State> {
         ? {}
         : {
             afterWorldStep: (tick: number) => {
-              options.afterWorldStep?.(tick, this.#input);
+              options.afterWorldStep?.(tick, this.#inputs.first);
             },
           }),
-      snapshot: (tick) => options.snapshot(tick, this.#input),
+      snapshot: (tick) => options.snapshot(tick, this.#inputs.first),
       ...(options.environment === undefined ? {} : { environment: options.environment }),
     });
   }
@@ -101,8 +101,12 @@ export class TearSimulationRuntime<State> {
   get scheduler(): FixedStepScheduler {
     return this.#scheduler;
   }
+  /** The first player's input. */
   get input(): AuthoritativeInputState {
-    return this.#input;
+    return this.#inputs.first;
+  }
+  get inputs(): AuthoritativeInputs {
+    return this.#inputs;
   }
   get events(): TearGameplayEventPort {
     return this.#events;
@@ -184,7 +188,7 @@ export class TearSimulationRuntime<State> {
 
   reset(tick = 0, environmentReason?: EnvironmentClearReason): void {
     this.#scheduler.reset(tick);
-    this.#input.reset();
+    this.#inputs.reset();
     this.#authoritativeStep.reset();
     if (environmentReason !== undefined) this.#environment?.clear(environmentReason);
   }

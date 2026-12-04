@@ -4,7 +4,7 @@ import type { LiveStyleAchievementOptions } from "../../../gameplay/scoring/live
 import { createFloater } from "../../../gameplay/runtime/game-runtime-state";
 import { aabbOverlap, boxesOverlap, clamp, len, lerp, segCircle, segPointDist } from "../../../domain/geometry";
 import { GFX, THEME } from "../../../config/game-config";
-import { requireWorldPlayer } from "../../../gameplay/runtime/tear-world-context";
+import { forEachPlayer, requireWorldPlayer } from "../../../gameplay/runtime/tear-world-context";
 import { worldImpactCue, type WorldImpactBlade } from "../../../gameplay/combat/attack-presentation-cue";
 import { applyWeaponActionEvents, weaponActionTuning } from "../../../gameplay/combat/weapon-action-events";
 import type { FeedbackBannerEvent } from "../../../gameplay/stage-beat";
@@ -491,7 +491,12 @@ export function createProductionCombatPhases(
     get platforms() {
       return platforms();
     },
-    state: transient.opening,
+    get state() {
+      return transient.openingOf(world.state.actingPlayer());
+    },
+    eachPlayer: (step: (index: number) => void) => {
+      forEachPlayer(world.state, step);
+    },
     width: config.view.w,
     get blocking() {
       return world.context.cinema.active && world.context.cinema.blocksCombat;
@@ -499,7 +504,9 @@ export function createProductionCombatPhases(
     get playerMode() {
       return world.context.cinema.playerMode;
     },
-    protection: transient.protection,
+    get protection() {
+      return transient.protectionOf(world.state.actingPlayer());
+    },
     get lowGraphics() {
       return GFX.low;
     },
@@ -822,6 +829,9 @@ export function createProductionCombatPhases(
     config,
     environment: world.context.environment,
     environmentTick: gameplay.environmentTick,
+    eachPlayer: (step: (index: number) => void) => {
+      forEachPlayer(world.state, step);
+    },
     get player() {
       return player();
     },

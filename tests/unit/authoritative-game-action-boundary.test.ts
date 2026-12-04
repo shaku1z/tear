@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AuthoritativeInputState } from "../../src/gameplay/runtime/authoritative-input";
+import { AuthoritativeInputs, AuthoritativeInputState } from "../../src/gameplay/runtime/authoritative-input";
 import type { GameAction } from "../../src/input/game-action";
 
 function envelope(id: number, tick: number, command: GameAction) {
@@ -89,10 +89,21 @@ describe("authoritative GameAction boundary", () => {
     }).toThrow("action envelope tick does not match");
   });
 
-  it("refuses an action for a player the world does not hold", () => {
-    const input = new AuthoritativeInputState();
+  it("gives each player the actions that name them, and refuses a player the world does not hold", () => {
+    const inputs = new AuthoritativeInputs();
+    const second = (id: number, command: GameAction) => ({ ...envelope(id, 1, command), player: 1 });
+    inputs.beginTick(
+      1,
+      [envelope(1, 1, { type: "move", x: -1, y: 0 }), second(2, { type: "jump", phase: "pressed" })],
+      2,
+    );
+    expect([inputs.of(0).left(), inputs.of(0).jumpPressed()]).toEqual([true, false]);
+    expect([inputs.of(1).left(), inputs.of(1).jumpPressed()]).toEqual([false, true]);
+    // A held move stays with its player on the next tick, which names nobody.
+    inputs.beginTick(2, [], 2);
+    expect([inputs.of(0).left(), inputs.of(1).left()]).toEqual([true, false]);
     expect(() => {
-      input.beginTick(1, [{ ...envelope(1, 1, { type: "jump", phase: "pressed" }), player: 1 }]);
+      inputs.beginTick(3, [{ ...envelope(3, 3, { type: "jump", phase: "pressed" }), player: 1 }], 1);
     }).toThrow("an action names player 1, who is not in this world");
   });
 });

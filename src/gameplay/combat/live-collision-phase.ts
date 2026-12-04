@@ -101,10 +101,14 @@ export interface LiveCollisionPhaseState {
 export interface LiveCollisionPhaseHost {
   /** The owning world's mutable configuration, captured before any actors. */
   readonly config: typeof GameConfiguration;
+  /** The acting player: the one `eachPlayer` is stepping, else the first. */
   readonly player: LivePlayer;
+  /** The acting player's blade. */
   readonly blade: LiveBlade;
   readonly run: LiveRun;
   readonly combat: CombatEntityRuntime;
+  /** Runs `step` once for each player in order, with that player acting; the first acts again afterwards. */
+  eachPlayer(step: (index: number) => void): void;
   readonly width: number;
   readonly reducedMotion?: () => boolean;
   readonly state: LiveCollisionPhaseState;
@@ -193,10 +197,58 @@ export interface LiveCollisionPhaseHost {
   endRun: () => void;
 }
 
-/** Runs the collision-to-death half of a fixed combat tick as one typed phase. */
+/**
+ * Runs the collision-to-death half of a fixed combat tick as one typed phase. Each player's blade hits and
+ * the enemies touching them run in that player's slot (`host.eachPlayer`); projectiles, the tick's tail and
+ * death run once, for the first player until enemies pick their targets and players go down
+ * (MULTIPLAYER_PLAN.md step 2, PRs 4 and 5).
+ */
 export function runLiveCollisionPhase(host: LiveCollisionPhaseHost, dt: number): void {
-  const { player, blade, run, state, config } = host;
+  const { run, state, config } = host;
   for (const projectile of state.projectiles) host.observeProjectile(projectile);
+  host.eachPlayer(() => {
+    runPlayerBladeHits(host);
+  });
+  host.combat.resolveProjectilePhases(dt, projectileTuning(host));
+  host.eachPlayer(() => {
+    runEnemiesTouchingPlayer(host, dt);
+  });
+  markFallenEnemies(state.enemies, config.view.h + 40);
+  host.combat.resolveBomberDeaths(projectileTuning(host));
+  for (const projectile of state.projectiles)
+    if (projectile.dead) {
+      if (run.mode === "tutorial" && !projectile.deflected)
+        host.observeTutorialAttempt?.({
+          kind: "projectile",
+          event: "expired",
+          projectileId: host.combat.id(projectile, "projectile"),
+        });
+      host.projectileExpired(projectile);
+    }
+  const tail = finalizeCombatTick({
+    dt,
+    enemies: state.enemies,
+    projectiles: state.projectiles,
+    floaters: state.floaters,
+    shake: state.shake,
+    shakeDecay: config.juice.shakeDecay,
+    floaterMotionScale: host.reducedMotion?.() ? 0 : 1,
+    player: host.player,
+    run,
+    hooks: tailHooks(host),
+  });
+  state.enemies = tail.enemies as LiveEnemy[];
+  state.projectiles = tail.projectiles as LiveProjectile[];
+  state.floaters = tail.floaters;
+  state.shake = tail.shake;
+  // Only now that the surviving lists are installed may training spawn onto them.
+  runTrainingTick(run.mode, dt, { updateTutorial: host.updateTutorial, updatePlayground: host.updatePlayground });
+  resolveDeath(host);
+}
+
+/** The acting player's held blade, thrown blade and parries against enemies, projectiles and the stage. */
+function runPlayerBladeHits(host: LiveCollisionPhaseHost): void {
+  const { player, blade, run, state, config } = host;
   const held = blade.heldCollisionSegment(player);
   state.hitStop = resolveHeldBladeEnemyCollisions({
     player,
@@ -239,7 +291,11 @@ export function runLiveCollisionPhase(host: LiveCollisionPhaseHost, dt: number):
     });
   runThrown(host);
   runParries(host, held);
-  host.combat.resolveProjectilePhases(dt, projectileTuning(host));
+}
+
+/** Enemies, their bodies and a stolen blade against the acting player. */
+function runEnemiesTouchingPlayer(host: LiveCollisionPhaseHost, dt: number): void {
+  const { player, blade, state, config } = host;
   resolveBodyBlocks(state.enemies, player, host.width, dt, host.overlap);
   resolveEnemyContact(state.enemies, player, {
     overlaps: host.overlap,
@@ -263,37 +319,6 @@ export function runLiveCollisionPhase(host: LiveCollisionPhaseHost, dt: number):
       host.effects.burst(target.x, target.y, weapon.vx, weapon.vy, 8, config.colors.perfect);
     },
   });
-  markFallenEnemies(state.enemies, config.view.h + 40);
-  host.combat.resolveBomberDeaths(projectileTuning(host));
-  for (const projectile of state.projectiles)
-    if (projectile.dead) {
-      if (run.mode === "tutorial" && !projectile.deflected)
-        host.observeTutorialAttempt?.({
-          kind: "projectile",
-          event: "expired",
-          projectileId: host.combat.id(projectile, "projectile"),
-        });
-      host.projectileExpired(projectile);
-    }
-  const tail = finalizeCombatTick({
-    dt,
-    enemies: state.enemies,
-    projectiles: state.projectiles,
-    floaters: state.floaters,
-    shake: state.shake,
-    shakeDecay: config.juice.shakeDecay,
-    floaterMotionScale: host.reducedMotion?.() ? 0 : 1,
-    player,
-    run,
-    hooks: tailHooks(host),
-  });
-  state.enemies = tail.enemies as LiveEnemy[];
-  state.projectiles = tail.projectiles as LiveProjectile[];
-  state.floaters = tail.floaters;
-  state.shake = tail.shake;
-  // Only now that the surviving lists are installed may training spawn onto them.
-  runTrainingTick(run.mode, dt, { updateTutorial: host.updateTutorial, updatePlayground: host.updatePlayground });
-  resolveDeath(host);
 }
 
 function heldTuning(

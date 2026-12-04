@@ -37,7 +37,7 @@ function createKernel(): KernelRun {
     ticksPerSecond: 60,
     actionPort: {
       apply(input, tick, actions): void {
-        input.beginTick(tick, actions);
+        input.beginTick(tick, actions, 1);
       },
     },
     step(seconds): void {
@@ -98,7 +98,7 @@ describe("TearSimulationRuntime", () => {
     const runtime = new TearSimulationRuntime<Readonly<{ tick: number; observed: number }>>({
       actionPort: {
         apply(input, tick, actions): void {
-          input.beginTick(tick, actions);
+          input.beginTick(tick, actions, 1);
         },
       },
       step(): void {

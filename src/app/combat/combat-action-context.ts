@@ -65,8 +65,13 @@ export interface LiveCombatMutableState<
   setBossIntro(value: null): void;
   stageBeat(): StageBeat | null;
   setStageBeat(value: StageBeat | null): void;
+  /** Runs `step` once for each player in order, with that player acting; the first acts again afterwards. */
+  eachPlayer(step: (index: number) => void): void;
+  /** The acting player's scene protection. */
   openingProtection(): Opening["protection"];
   setOpeningProtection(value: Opening["protection"]): void;
+  /** The acting player's own opening carry-over, the record itself. */
+  openingCarry(): LiveOpeningState;
   openingState(): LiveOpeningState;
   setOpeningState(value: LiveOpeningState): void;
   collisionState(): Omit<LiveCollisionPhaseState, "enemies" | "projectiles" | "floaters">;

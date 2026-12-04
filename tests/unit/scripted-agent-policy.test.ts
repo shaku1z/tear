@@ -14,7 +14,7 @@ import { applyWeapon } from "../../src/gameplay/weapons";
 import { CONFIG } from "../../src/config/game-config";
 import { clamp, len, lerp, lerpAngle } from "../../src/domain/geometry";
 import { createLiveAuthoritativeInputAdapter } from "../../src/gameplay/runtime/authoritative-input-adapter";
-import { AuthoritativeInputState } from "../../src/gameplay/runtime/authoritative-input";
+import { AuthoritativeInputs } from "../../src/gameplay/runtime/authoritative-input";
 import { EnvelopeSequencer } from "../../src/domain/envelopes";
 import { projectLiveBladeMechanics } from "../../src/tearbench/live-observation-actors";
 
@@ -97,16 +97,16 @@ describe("deterministic scripted agent hierarchy", () => {
       lerpAngle,
     });
     const blade = new Blade(config.players[0]),
-      player = { x: 400, y: 500, vx: 0, vy: 0, facing: 1 };
+      player = { x: 400, y: 500, vx: 0, vy: 0, facing: 1, tuning: config.players[0] };
     blade.weapon = applyWeapon(config.players[0], "riftlock");
     blade.resetRiftlock();
     const adapter = createLiveAuthoritativeInputAdapter({
+      players: () => [player],
+      blades: () => [blade],
       player: () => player,
-      blade: () => blade,
-      aimRadius: () => config.players[0].blade.aimRadius,
     });
     const motor = new BladeMotorModule(),
-      input = new AuthoritativeInputState(),
+      input = new AuthoritativeInputs(),
       sequence = new EnvelopeSequencer();
     let rounds = 0,
       releases = 0,

@@ -57,18 +57,28 @@ export interface CombatPreludeRun {
   readonly voidScroll?: unknown;
 }
 
-export interface CombatStepPreludeOptions {
-  readonly dt: number;
-  readonly blocking: boolean;
-  readonly playerMode: string;
+/** One player's part of the prelude: the player, their blade and what carries over between their ticks. */
+export interface CombatPreludeSlot {
   readonly player: CombatPreludePlayer;
   readonly blade: CombatPreludeBlade;
-  readonly run: CombatPreludeRun;
-  readonly platforms: readonly BladePlatformPort[];
   readonly protection: { active: boolean; lastMode: string | null };
   readonly timers: { throwCooldown: number };
   readonly tuning: { flowGuardTier: number; flowGuardMultiplier: number; thrownMoveBoost: number };
   readonly overrunMovementMultiplier: number;
+}
+
+export interface CombatStepPreludeOptions {
+  readonly dt: number;
+  readonly blocking: boolean;
+  readonly playerMode: string;
+  readonly run: CombatPreludeRun;
+  readonly platforms: readonly BladePlatformPort[];
+  /**
+   * Runs `step` for each player in order with that player acting, so the hooks below act for them. Each
+   * part of the prelude runs for every player before the next part, and the world's parts run once
+   * between them, in the order solo play has always had.
+   */
+  eachPlayer(step: (slot: CombatPreludeSlot) => void): void;
   stepCinematic(dt: number): void;
   flushClosingInput(): void;
   updateWeaponAbilities(dt: number): void;
@@ -78,43 +88,64 @@ export interface CombatStepPreludeOptions {
   activateThrowSecondary(): void;
 }
 
-export interface CombatStepPreludeResult {
-  readonly blocked: boolean;
+/** What one player's blade did in the prelude, for the secondary step that follows it. */
+export interface CombatPreludePlayerResult {
   readonly previousBladeState: string;
   readonly wasReturning: boolean;
   readonly linkBreakReason: string | false;
 }
 
+export interface CombatStepPreludeResult {
+  readonly blocked: boolean;
+  /** One entry per player, in player order; empty when a scene blocks the tick. */
+  readonly players: readonly CombatPreludePlayerResult[];
+}
+
 export function stepCombatPrelude(options: CombatStepPreludeOptions): CombatStepPreludeResult {
-  const { dt, player, blade, run } = options;
+  const { dt, run } = options;
   if (options.blocking) {
-    player.cinematicProtected = true;
-    options.protection.active = true;
-    options.protection.lastMode = options.playerMode;
+    options.eachPlayer(({ player, protection }) => {
+      player.cinematicProtected = true;
+      protection.active = true;
+      protection.lastMode = options.playerMode;
+    });
     options.stepCinematic(dt);
-    return { blocked: true, previousBladeState: blade.state, wasReturning: false, linkBreakReason: false };
+    return { blocked: true, players: [] };
   }
-  if (options.protection.active) {
-    player.cinematicProtected = false;
-    player.cinematicGraceT = Math.max(
-      player.cinematicGraceT,
-      options.protection.lastMode === "landing" || options.protection.lastMode === "finalLanding" ? 0.7 : 0.45,
-    );
-    options.protection.lastMode = null;
-    options.protection.active = false;
-    options.flushClosingInput();
-  }
-  player.flowDR =
-    player.mods.flowGuard && run.mult >= options.tuning.flowGuardTier ? options.tuning.flowGuardMultiplier : 1;
-  if (player.mods.flowRegen && run.mult >= 3) player.heal(7 * dt);
+  options.eachPlayer(({ player, protection, tuning }) => {
+    if (protection.active) {
+      player.cinematicProtected = false;
+      player.cinematicGraceT = Math.max(
+        player.cinematicGraceT,
+        protection.lastMode === "landing" || protection.lastMode === "finalLanding" ? 0.7 : 0.45,
+      );
+      protection.lastMode = null;
+      protection.active = false;
+      options.flushClosingInput();
+    }
+    player.flowDR = player.mods.flowGuard && run.mult >= tuning.flowGuardTier ? tuning.flowGuardMultiplier : 1;
+    if (player.mods.flowRegen && run.mult >= 3) player.heal(7 * dt);
+  });
   if (run.lifestealCd > 0) run.lifestealCd -= dt;
-  if (options.timers.throwCooldown > 0) options.timers.throwCooldown -= dt;
-  options.updateWeaponAbilities(dt);
-  if (player.hazardT > 0) player.hazardT = Math.max(0, player.hazardT - dt);
+  options.eachPlayer(({ player, timers }) => {
+    if (timers.throwCooldown > 0) timers.throwCooldown -= dt;
+    options.updateWeaponAbilities(dt);
+    if (player.hazardT > 0) player.hazardT = Math.max(0, player.hazardT - dt);
+  });
   options.updateZonesAndWalls(dt);
+  const players: CombatPreludePlayerResult[] = [];
+  options.eachPlayer((slot) => {
+    players.push(movePlayerAndBlade(options, slot));
+  });
+  return { blocked: false, players };
+}
+
+function movePlayerAndBlade(options: CombatStepPreludeOptions, slot: CombatPreludeSlot): CombatPreludePlayerResult {
+  const { dt, run } = options;
+  const { player, blade, tuning } = slot;
   player.moveBoost =
-    (blade.state !== "held" ? options.tuning.thrownMoveBoost : 1) *
-    options.overrunMovementMultiplier *
+    (blade.state !== "held" ? tuning.thrownMoveBoost : 1) *
+    slot.overrunMovementMultiplier *
     (player.tempoT > 0 ? 1.18 : 1) *
     (player.afterimageT > 0 ? player.afterimageSpeedMult : 1);
   player.update(dt, options.platforms);
@@ -135,5 +166,5 @@ export function stepCombatPrelude(options: CombatStepPreludeOptions): CombatStep
   }
   const linkBreakReason = blade.linkBrokenNew;
   if (linkBreakReason) blade.linkBrokenNew = false;
-  return { blocked: false, previousBladeState, wasReturning, linkBreakReason };
+  return { previousBladeState, wasReturning, linkBreakReason };
 }

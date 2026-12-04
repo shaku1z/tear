@@ -67,7 +67,7 @@ describe("Tear combat simulation", () => {
         actionPort: {
           apply(input, tick, actions): void {
             order.push(`actions:${String(tick)}`);
-            input.beginTick(tick, actions);
+            input.beginTick(tick, actions, 1);
           },
         },
         snapshot(tick): { readonly tick: number } {

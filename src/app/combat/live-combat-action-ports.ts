@@ -67,7 +67,7 @@ export function createLiveCombatActionPorts(options: LiveCombatActionPortsOption
   const { CONFIG, GAMEPLAY_EVENTS, GFX, Input, SFX, weaponCapsuleIntersectsSegment } = dependencies;
   const { state: hostState, entities: worldEntities, environment } = world;
   const { transient } = world.context;
-  const { impact, feel, opening: openingCarry } = transient;
+  const { impact, feel } = transient;
   const CINEMA = world.context.cinema;
   const W = options.surface.width;
   const { stage: stageRuntime, story } = campaignTraining.campaign;
@@ -124,6 +124,11 @@ export function createLiveCombatActionPorts(options: LiveCombatActionPortsOption
       player: livePlayer,
       blade: liveBlade,
       run: liveRun,
+      players: () => hostState.players(),
+      actingPlayer: () => hostState.actingPlayer(),
+      setActingPlayer: (index) => {
+        hostState.setActingPlayer(index);
+      },
       enemies: () => hostState.enemies(),
       setEnemies: (value) => {
         hostState.setEnemies(value);
@@ -394,11 +399,11 @@ export function createLiveCombatActionPorts(options: LiveCombatActionPortsOption
         blocking: () => CINEMA.active && CINEMA.blocksCombat,
         playerMode: () => CINEMA.playerMode,
         protection: () => combatWorldState.openingProtection(),
+        state: () => combatWorldState.openingCarry(),
         lowGraphics: () => GFX.low,
         transformationBlocked: () => CINEMA.active && CINEMA.blocksCombat,
       },
       actions: combatActions.opening,
-      state: openingCarry,
     },
     collision: {
       values: {

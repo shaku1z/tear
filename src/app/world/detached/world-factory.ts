@@ -310,9 +310,9 @@ export function createProductionReplayWorld(options: ProductionReplayWorldOption
     (options.enemies ?? []).map((spawn) => world.entities.createEnemy(spawn.id, spawn.x, spawn.y, run as never)),
   );
   const input = createLiveAuthoritativeInputAdapter({
+    players: () => world.state.players(),
+    blades: () => world.state.blades() as never,
     player: () => world.state.player() as never,
-    blade: () => world.state.blade() as never,
-    aimRadius: () => player.tuning.blade.aimRadius,
   });
   const stage = new StageRuntimeState<ReturnType<typeof stageAt>, unknown[]>(stageAt, (index) =>
     stagePlatforms(index, config).map((platform) => ({ ...platform })),
