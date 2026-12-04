@@ -2,7 +2,14 @@ export interface CommandEnvelope<TCommand> {
   readonly kind: "command";
   readonly id: number;
   readonly tick: number;
+  /** The player who acted, counting from 0. Written only for a player after the first: absent is player 0. */
+  readonly player?: number;
   readonly command: TCommand;
+}
+
+/** The player an action belongs to: its `player`, or player 0 when it has none. */
+export function commandPlayer(envelope: Readonly<{ player?: number }>): number {
+  return envelope.player ?? 0;
 }
 
 export interface DomainEventEnvelope<TEvent> {

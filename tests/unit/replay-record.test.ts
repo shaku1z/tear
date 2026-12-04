@@ -8,7 +8,10 @@ import {
   REPLAY_FORMAT,
   REPLAY_VERSION,
   readReplayRecord,
+  replayPlaybackRefusal,
 } from "../../src/replay/record";
+import { commandPlayer } from "../../src/domain/envelopes";
+import { CURRENT_RULESET_VERSION } from "../../src/gameplay/run/ruleset-version";
 import { createReplayRecorder } from "../../src/replay/recorder";
 import cosmeticSlots from "../../src/gameplay/progression/cosmetics/slots.json";
 
@@ -67,6 +70,29 @@ describe("the replay record", () => {
       marks: [{ tick: 2, kind: "wave", value: 1 }],
     });
     expect(readReplayRecord(JSON.parse(JSON.stringify(record)))).toEqual({ ok: true, record });
+  });
+
+  it("reads a version 3 record as player 0's actions, and a version 4 action names any later player", () => {
+    const record = validRecord();
+    const earlier: unknown = { ...(JSON.parse(JSON.stringify(record)) as object), version: 3 };
+    expect(readReplayRecord(earlier)).toEqual({ ok: true, record });
+    const [first] = record.run.actions;
+    if (first === undefined) throw new Error("fixture needs an action");
+    const second = { ...first, id: 2, player: 1 };
+    const coop = { ...record, run: { ...record.run, ruleset: CURRENT_RULESET_VERSION, actions: [first, second] } };
+    const read = readReplayRecord(JSON.parse(JSON.stringify(coop)));
+    expect(read.ok && read.record.run.actions.map(commandPlayer)).toEqual([0, 1]);
+    // This build's world holds one player, so it reads the record but refuses to play it.
+    expect(read.ok && replayPlaybackRefusal(read.record.run)).toBe(
+      "This replay has more players than this version of Tear plays.",
+    );
+    expect(replayPlaybackRefusal({ ...record.run, ruleset: CURRENT_RULESET_VERSION })).toBeNull();
+    // Player 0 has one spelling: no `player` at all.
+    const spelled = { ...record, run: { ...record.run, actions: [{ ...first, player: 0 }] } };
+    expect(readReplayRecord(JSON.parse(JSON.stringify(spelled)))).toMatchObject({
+      ok: false,
+      detail: expect.stringContaining("run.actions[0].player") as unknown,
+    });
   });
 
   it("refuses earlier formats as an earlier version, without throwing", () => {

@@ -154,8 +154,15 @@ One working session does them in order. Each step is one or a few pull requests.
      moves from the run to its player (`player.mods`). No ruleset step: the canonical state a replay
      hashes holds no upgrades. The Echo copies the upgrades and starting weapon of the player it copies.
      The upgrade half of failure mode 3's test comes with it.
-  3. **Players list and actions:** the world holds a list of players, input is read per player, and each
-     action carries its player (record format version step).
+  3. **Players list and actions**, in two pull requests:
+     - **3a, actions carry their player:** an action names its player (`player`, left out for player 0, so
+       a solo record keeps its bytes) and the record format steps to version 4; this build reads version 3
+       records as player 0's actions. Until 3b, an action or a record for a player the world does not hold
+       is refused by name.
+     - **3b, every player steps:** the world holds a list of players and blades, input is read per player,
+       and each player's movement, blade and hits run through a per-player slot in both the live and the
+       detached host. Its first user is a scripted two-player Endless run that re-plays exactly from its
+       record.
   4. **Targeting:** failure mode 4's content-wide test and the definition field. The code that reads
      `players[0]` today (bosses, the Echo, the Aurora Track, the void) takes its player from the rule.
   5. **Credit, down and revive, wave rewards, difficulty:** failure mode 5's scenarios.

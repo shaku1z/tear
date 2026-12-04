@@ -20,7 +20,7 @@
  * The live composition holds one slot (live-replay-tap-slot.ts) and calls it at each seam; a tap from
  * here fills it. This module is not part of live startup: it carries the recorder and the record.
  */
-import type { CommandEnvelope } from "../../domain/envelopes";
+import { commandPlayer, type CommandEnvelope } from "../../domain/envelopes";
 import type { RewardDecision } from "../../gameplay/run/reward-runtime";
 import { CURRENT_RULESET_VERSION } from "../../gameplay/run/ruleset-version";
 import type { RunStartChoices } from "../../gameplay/run/run-start-choices";
@@ -89,8 +89,14 @@ export function createLiveReplayTap(header: Readonly<{ build: ReplayBuild; look:
       if (open === null) return;
       const run = open;
       run.inFlight = tick;
-      const commands = [...run.pending.splice(0), ...actions.map((action) => action.command)];
-      run.tickActions = commands.map((command) => Object.freeze({ kind: "command", id: ++run.lastId, tick, command }));
+      // Reward decisions are player 0's until each player picks their own rewards (MULTIPLAYER_PLAN.md step 2).
+      const acted = [
+        ...run.pending.splice(0).map((command) => ({ command, player: 0 })),
+        ...actions.map((action) => ({ command: action.command, player: commandPlayer(action) })),
+      ];
+      run.tickActions = acted.map(({ command, player }) =>
+        Object.freeze({ kind: "command", id: ++run.lastId, tick, ...(player === 0 ? {} : { player }), command }),
+      );
     },
     stepped(tick: number, hash: () => string): void {
       if (open === null) return;

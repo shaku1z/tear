@@ -88,4 +88,11 @@ describe("authoritative GameAction boundary", () => {
       input.beginTick(2, [envelope(1, 1, { type: "interact" })]);
     }).toThrow("action envelope tick does not match");
   });
+
+  it("refuses an action for a player the world does not hold", () => {
+    const input = new AuthoritativeInputState();
+    expect(() => {
+      input.beginTick(1, [{ ...envelope(1, 1, { type: "jump", phase: "pressed" }), player: 1 }]);
+    }).toThrow("an action names player 1, who is not in this world");
+  });
 });

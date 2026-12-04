@@ -209,7 +209,7 @@ describe("ruleset steps", () => {
 
   it("refuses a kept record of an older ruleset on the replay screen with the named change", () => {
     // The replay screen refuses a kept record of that ruleset with the same named change.
-    expect(replayPlaybackRefusal({ ruleset: SIX_BIOME_PALE_PREVIEW_V5_RULESET_VERSION })).toBe(
+    expect(replayPlaybackRefusal({ ruleset: SIX_BIOME_PALE_PREVIEW_V5_RULESET_VERSION, actions: [] })).toBe(
       "This replay was recorded before the Gauntlet became a run of trials.",
     );
   });

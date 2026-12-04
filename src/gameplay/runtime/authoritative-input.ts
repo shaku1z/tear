@@ -1,4 +1,4 @@
-import type { CommandEnvelope } from "../../domain/envelopes";
+import { commandPlayer, type CommandEnvelope } from "../../domain/envelopes";
 import { AIM_MAGNITUDE_SCALE, AIM_TURN_SCALE, INPUT_AXIS_SCALE } from "../../domain/input-scales";
 import type { GameAction } from "../../input/game-action";
 import { GameMath } from "../../domain/geometry";
@@ -39,6 +39,9 @@ export class AuthoritativeInputState {
     this.#resumed = false;
     for (const envelope of envelopes) {
       if (envelope.tick !== tick) throw new RangeError("action envelope tick does not match the authoritative step");
+      // A world holds one player until the players list arrives (MULTIPLAYER_PLAN.md step 2).
+      if (commandPlayer(envelope) !== 0)
+        throw new RangeError(`an action names player ${String(commandPlayer(envelope))}, who is not in this world`);
       const action = envelope.command;
       switch (action.type) {
         case "move":
