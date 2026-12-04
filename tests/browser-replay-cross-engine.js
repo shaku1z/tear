@@ -77,7 +77,9 @@ function mathDigests(body) {
     return seed / 4_294_967_296;
   };
   const signed = (scale) => (random() * 2 - 1) * scale;
-  const spread = () => signed(10 ** (random() * 10 - 5));
+  // Inputs from exact arithmetic only: `**` itself rounds differently in Firefox, which would change the inputs.
+  const SCALES = [1e-5, 1e-4, 1e-3, 0.01, 0.1, 1, 10, 100, 1e3, 1e4, 1e5];
+  const spread = () => signed(SCALES[Math.floor(random() * SCALES.length)]) * (0.5 + random());
   const words = new DataView(new ArrayBuffer(8));
   const digest = (values) => {
     let hash = 0x81_1c_9d_c5;
