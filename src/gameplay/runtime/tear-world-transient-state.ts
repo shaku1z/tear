@@ -48,8 +48,14 @@ export interface TearWorldFeelState {
  * phases write single fields per step; ownership is the world, not a closure.
  */
 export interface TearWorldTransientState {
+  /** The first player's scene protection. */
   readonly protection: TearWorldOpeningProtection;
+  /** The first player's opening carry-over. */
   readonly opening: TearWorldOpeningState;
+  /** A player's scene protection, counting from 0 (`protection` for the first). */
+  protectionOf(player: number): TearWorldOpeningProtection;
+  /** A player's opening carry-over, counting from 0 (`opening` for the first). */
+  openingOf(player: number): TearWorldOpeningState;
   readonly impact: TearWorldImpactState;
   readonly feel: TearWorldFeelState;
   assignProtection(value: Readonly<TearWorldOpeningProtection>): void;
@@ -94,11 +100,20 @@ export function createTearWorldTransientState(options: TearWorldTransientStateOp
   const opening: TearWorldOpeningState = { ...NEUTRAL_OPENING, ...options.opening };
   const impact: TearWorldImpactState = { hitStop: 0, slowMotion: 0, shake: 0, ...options.impact };
   const feel: TearWorldFeelState = { ...NEUTRAL_FEEL, ...options.feel };
+  // Each player after the first, from 1, gets their own records when they first step.
+  const protections: TearWorldOpeningProtection[] = [protection];
+  const openings: TearWorldOpeningState[] = [opening];
   return Object.freeze({
     protection,
     opening,
     impact,
     feel,
+    protectionOf(player) {
+      return (protections[player] ??= { active: false, lastMode: null });
+    },
+    openingOf(player) {
+      return (openings[player] ??= { ...NEUTRAL_OPENING });
+    },
     assignProtection(value) {
       protection.active = value.active;
       protection.lastMode = value.lastMode;
@@ -118,6 +133,8 @@ export function createTearWorldTransientState(options: TearWorldTransientStateOp
     },
     resetOpening() {
       Object.assign(opening, NEUTRAL_OPENING);
+      openings.length = 1;
+      protections.length = 1;
     },
     // Run reset deliberately restores dilation and framing without clearing the
     // rank popup, matching the live host's prior reset boundary exactly.

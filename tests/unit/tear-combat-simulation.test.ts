@@ -26,6 +26,9 @@ describe("Tear combat simulation", () => {
       },
       player: { cinematicProtected: false, tuning: CONFIG.players[0] },
       blade: { state: "held" },
+      eachPlayer: (step: (index: number) => void) => {
+        step(0);
+      },
       run: {},
       state: {},
       blocking: true,
@@ -67,7 +70,7 @@ describe("Tear combat simulation", () => {
         actionPort: {
           apply(input, tick, actions): void {
             order.push(`actions:${String(tick)}`);
-            input.beginTick(tick, actions);
+            input.beginTick(tick, actions, 1);
           },
         },
         snapshot(tick): { readonly tick: number } {

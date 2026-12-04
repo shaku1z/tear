@@ -13,6 +13,7 @@ export interface AuthoritativeInputSnapshot {
   readonly primaryHeld: boolean;
 }
 
+/** One player's input, held between ticks. */
 export class AuthoritativeInputState {
   #tick = 0;
   #moveX = 0;
@@ -39,9 +40,6 @@ export class AuthoritativeInputState {
     this.#resumed = false;
     for (const envelope of envelopes) {
       if (envelope.tick !== tick) throw new RangeError("action envelope tick does not match the authoritative step");
-      // A world holds one player until the players list arrives (MULTIPLAYER_PLAN.md step 2).
-      if (commandPlayer(envelope) !== 0)
-        throw new RangeError(`an action names player ${String(commandPlayer(envelope))}, who is not in this world`);
       const action = envelope.command;
       switch (action.type) {
         case "move":
@@ -175,5 +173,45 @@ export class AuthoritativeInputState {
     this.#dashY = 0;
     this.#throwPressed = false;
     this.#resumed = false;
+  }
+}
+
+/** Every player's input, in player order. Each action goes to the player it names. */
+export class AuthoritativeInputs {
+  readonly #players: AuthoritativeInputState[] = [new AuthoritativeInputState()];
+
+  /** The first player's input: solo play's, and the one a checkpoint keeps. */
+  get first(): AuthoritativeInputState {
+    return this.of(0);
+  }
+
+  of(player: number): AuthoritativeInputState {
+    const input = this.#players[player];
+    if (input === undefined) throw new RangeError(`player ${String(player)} has no input in this world`);
+    return input;
+  }
+
+  /** Starts a tick for a world of `players` players, giving each player the actions that name them. */
+  beginTick(tick: number, envelopes: readonly CommandEnvelope<GameAction>[], players: number): void {
+    for (const envelope of envelopes)
+      if (commandPlayer(envelope) >= players)
+        throw new RangeError(`an action names player ${String(commandPlayer(envelope))}, who is not in this world`);
+    while (this.#players.length < players) this.#players.push(new AuthoritativeInputState());
+    this.#players.length = Math.max(1, players);
+    if (this.#players.length === 1) {
+      this.first.beginTick(tick, envelopes);
+      return;
+    }
+    this.#players.forEach((input, player) => {
+      input.beginTick(
+        tick,
+        envelopes.filter((envelope) => commandPlayer(envelope) === player),
+      );
+    });
+  }
+
+  reset(): void {
+    this.#players.length = 1;
+    this.first.reset();
   }
 }

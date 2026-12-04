@@ -203,6 +203,8 @@ function captureWorld(options: LiveStateSetupAdapterOptions): TearCodecWorld {
   const run = options.state.run();
   if (player === undefined || blade === undefined || run === null)
     throw new Error("State Setup capture requires a live run");
+  // A snapshot holds one player. A watch or race of a co-op run re-simulates from the seed instead.
+  if (options.state.players().length > 1) throw new Error("no checkpoint: this world holds more than one player");
   const enemies = options.state.enemies();
   const projectiles = options.state.projectiles();
   const environment = options.environment().snapshot();

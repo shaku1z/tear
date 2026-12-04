@@ -38,12 +38,13 @@ import {
 } from "../../engineering/state-setup-runtime-bridge";
 import type { RunDifficulty } from "../../../gameplay/run/session";
 import { RunRandomStreams, type RunRandomStreamsSnapshot } from "../../../simulation/run-random";
-import { captureCanonicalGameplayState, type CanonicalGameplayState } from "../../../gameplay/runtime/canonical-state";
+import {
+  canonicalOtherPlayers,
+  captureCanonicalGameplayState,
+  type CanonicalGameplayState,
+} from "../../../gameplay/runtime/canonical-state";
 import { projectLiveCanonicalEnemy } from "../canonical-enemy-projection";
-import type {
-  AuthoritativeInputSnapshot,
-  AuthoritativeInputState,
-} from "../../../gameplay/runtime/authoritative-input";
+import type { AuthoritativeInputs, AuthoritativeInputSnapshot } from "../../../gameplay/runtime/authoritative-input";
 import type { TearGameplayEventPort } from "../../../gameplay/runtime/gameplay-events";
 import { CAMPAIGN_STAGE_IDS, stageAt } from "../../../gameplay/stages";
 import { stableVerificationHash } from "../../../domain/hash";
@@ -98,6 +99,7 @@ export interface ProductionReplayCompositionOptions {
   readonly runSeed: number;
   readonly mode?: string;
   readonly weaponId?: string;
+  readonly otherPlayers?: ProductionReplayWorldOptions["otherPlayers"];
   readonly difficulty?: RunDifficulty;
   readonly firstBoss?: string;
   /** The bosses the world's phase practice opens; the published roster when absent (headless engineering only). */
@@ -127,27 +129,29 @@ export interface ProductionReplayCheckpointCapture {
 export function projectProductionReplayCanonicalState(
   replay: ProductionReplayWorld,
   tick: number,
-  input: AuthoritativeInputState,
+  inputs: AuthoritativeInputs,
 ): CanonicalGameplayState {
-  return captureProductionReplayCanonicalState(replay, tick, input).state;
+  return captureProductionReplayCanonicalState(replay, tick, inputs).state;
 }
 
 /** The same projection, captured at the end of a tick and projected only when read. */
 export function captureProductionReplayCanonicalState(
   replay: ProductionReplayWorld,
   tick: number,
-  input: AuthoritativeInputState,
+  inputs: AuthoritativeInputs,
 ) {
+  const { state } = replay.world;
   return captureCanonicalGameplayState(
     tick,
-    input.snapshot(),
-    replay.world.state.run(),
-    replay.world.state.player() as never,
-    replay.world.state.blade() as never,
+    inputs.first.snapshot(),
+    state.run(),
+    state.player() as never,
+    state.blade() as never,
     // The same enemy rows live play hashes (canonical-enemy-projection.ts).
-    replay.world.state.enemies().map(projectLiveCanonicalEnemy),
+    state.enemies().map(projectLiveCanonicalEnemy),
     replay.world.context.environment.snapshot(),
     replay.tutorial.captureSession(),
+    canonicalOtherPlayers(state.players(), state.blades(), inputs),
   );
 }
 
@@ -241,7 +245,10 @@ interface PreparedRuntimeOwners {
 }
 
 function productionRuntimeState(replay: ProductionReplayWorld, prepared?: PreparedRuntimeOwners) {
-  const transient = replay.world.context.transient;
+  const {
+    state,
+    context: { transient },
+  } = replay.world;
   return createLiveStateSetupRuntimeBridge({
     finale: {
       capture: replay.finale.runtime.captureBinding,
@@ -251,17 +258,17 @@ function productionRuntimeState(replay: ProductionReplayWorld, prepared?: Prepar
     tutorial: replay.tutorial,
     practiceCinema: replay.practiceCinematic.runtime,
     practiceWorld: () => ({
-      run: replay.world.state.run() as never,
-      actors: replay.world.state.enemies(),
+      run: state.run() as never,
+      actors: state.enemies(),
       platforms: replay.stage.platforms as object[],
     }),
-    captureBossIntro: () => replay.world.state.bossIntro(),
+    captureBossIntro: () => state.bossIntro(),
     restoreBossIntro: (intro) => {
-      replay.world.state.setBossIntro(intro);
+      state.setBossIntro(intro);
     },
-    captureStageBeat: () => replay.world.state.stageBeat(),
+    captureStageBeat: () => state.stageBeat(),
     restoreStageBeat: (beat) => {
-      replay.world.state.setStageBeat(beat);
+      state.setStageBeat(beat);
     },
     captureTransient: () =>
       Object.freeze({
@@ -284,32 +291,32 @@ function productionRuntimeState(replay: ProductionReplayWorld, prepared?: Prepar
         rankPopText: transient.feel.rankPopupText,
         frameTicksOwed: frameDebtOf(replay).ticksOwed,
       }),
-    restoreTransient: (state) => {
+    restoreTransient: (saved) => {
       transient.assignImpact({
-        hitStop: Number(state.hitStop),
-        slowMotion: Number(state.slowmo),
-        shake: Number(state.shake),
+        hitStop: Number(saved.hitStop),
+        slowMotion: Number(saved.slowmo),
+        shake: Number(saved.shake),
       });
       transient.assignOpening({
-        throwCooldown: Number(state.throwCd),
-        dashGhostTime: Number(state.dashGhostT),
-        landingVelocity: Number(state.landingV),
-        wasDashing: Boolean(state.wasDashing),
-        wasSwinging: Boolean(state.wasSwinging),
-        wasOnGround: Boolean(state.wasOnGround),
+        throwCooldown: Number(saved.throwCd),
+        dashGhostTime: Number(saved.dashGhostT),
+        landingVelocity: Number(saved.landingV),
+        wasDashing: Boolean(saved.wasDashing),
+        wasSwinging: Boolean(saved.wasSwinging),
+        wasOnGround: Boolean(saved.wasOnGround),
       });
       Object.assign(transient.feel, {
-        timeScale: Number(state.timeScale),
-        zoom: Number(state.zoom),
-        flash: Number(state.flash),
-        bannerSeconds: Number(state.bannerT),
-        worldZoom: Number(state.worldZoom),
-        worldZoomTarget: Number(state.worldZoomTarget),
-        rankPopupSeconds: Number(state.rankPopT),
-        rankPopupText: String(state.rankPopText),
+        timeScale: Number(saved.timeScale),
+        zoom: Number(saved.zoom),
+        flash: Number(saved.flash),
+        bannerSeconds: Number(saved.bannerT),
+        worldZoom: Number(saved.worldZoom),
+        worldZoomTarget: Number(saved.worldZoomTarget),
+        rankPopupSeconds: Number(saved.rankPopT),
+        rankPopupText: String(saved.rankPopText),
       });
       // Play's checkpoints carry no frame debt (play's scheduler keeps its own): such a world starts on a frame.
-      const owed = state.frameTicksOwed ?? 0;
+      const owed = saved.frameTicksOwed ?? 0;
       if (typeof owed !== "number" || !Number.isFinite(owed) || owed < 0)
         throw new TypeError("checkpoint frame debt is invalid");
       frameDebtOf(replay).ticksOwed = owed;
@@ -436,7 +443,7 @@ export function captureProductionReplayCheckpoint(
     visualHash: stableVerificationHash("not-captured"),
     executionClass: "engineering",
   });
-  const state = projectProductionReplayCanonicalState(replay, tick, simulation.simulationRuntime.input);
+  const state = projectProductionReplayCanonicalState(replay, tick, simulation.simulationRuntime.inputs);
   return Object.freeze({
     snapshot,
     input: simulation.simulationRuntime.input.snapshot(),
@@ -615,15 +622,16 @@ export function restoreProductionReplaySnapshot(replay: ProductionReplayWorld, s
     }
   }
   staged.run.reservedUpgrade = reservedUpgrade;
-  replay.world.state.setRun(staged.run);
+  const { state } = replay.world;
+  state.setRun(staged.run);
   productionFocus.set(replay, staged.focus);
-  replay.world.state.setPlayer(staged.player);
-  replay.world.state.setBlade(staged.blade);
-  replay.world.state.setEnemies(staged.enemies);
-  replay.world.state.setProjectiles(staged.projectiles);
-  replay.world.state.setFloaters(staged.floaters as never);
-  replay.world.state.setSlowZones(staged.slowZones as never);
-  replay.world.state.setTemporaryWalls(staged.walls as never);
+  state.setPlayer(staged.player);
+  state.setBlade(staged.blade);
+  state.setEnemies(staged.enemies);
+  state.setProjectiles(staged.projectiles);
+  state.setFloaters(staged.floaters as never);
+  state.setSlowZones(staged.slowZones as never);
+  state.setTemporaryWalls(staged.walls as never);
   replay.configuration.restore(candidateConfiguration);
   const blade = staged.blade as { weapon: unknown; model: unknown };
   blade.weapon = weapon;
@@ -665,6 +673,7 @@ export function createProductionReplayComposition(options: ProductionReplayCompo
           "gameplayEvents",
           "mode",
           "weaponId",
+          "otherPlayers",
           "difficulty",
           "firstBoss",
           "looks",
@@ -676,7 +685,7 @@ export function createProductionReplayComposition(options: ProductionReplayCompo
         },
       });
       const choices = scenarioRunStartChoices({
-        ...definedFields(options, ["mode", "weaponId", "difficulty", "firstBoss", "saved"]),
+        ...definedFields(options, ["mode", "weaponId", "otherPlayers", "difficulty", "firstBoss", "saved"]),
         runSeed: options.runSeed,
       });
       const unbindChapter = () => {
@@ -823,7 +832,7 @@ export function createProductionReplayComposition(options: ProductionReplayCompo
           projectProductionReplayCanonicalState(
             replay,
             core.simulationRuntime.scheduler.tick,
-            core.simulationRuntime.input,
+            core.simulationRuntime.inputs,
           ),
       });
       return session;

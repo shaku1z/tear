@@ -1,6 +1,6 @@
 import type { CombatEntityRuntime, CombatEntityRuntimeHooks } from "../../gameplay/combat/combat-entity-runtime";
 import type { LiveCollisionPhaseHost, LiveCollisionPhaseState } from "../../gameplay/combat/live-collision-phase";
-import type { LiveOpeningPhaseHost, LiveOpeningState } from "../../gameplay/combat/live-opening-phase";
+import type { LiveOpeningPhaseHost } from "../../gameplay/combat/live-opening-phase";
 import type { LiveKillHost } from "../../gameplay/combat/live-kill-runtime";
 
 type OpeningValues = Pick<
@@ -15,10 +15,11 @@ type OpeningValues = Pick<
   | "blocking"
   | "playerMode"
   | "protection"
+  | "state"
   | "lowGraphics"
   | "transformationBlocked"
 >;
-type OpeningActions = Omit<LiveOpeningPhaseHost, keyof OpeningValues | "state">;
+type OpeningActions = Omit<LiveOpeningPhaseHost, keyof OpeningValues>;
 type CollisionValues = Pick<LiveCollisionPhaseHost, "player" | "blade" | "run" | "width">;
 type CollisionActions = Omit<LiveCollisionPhaseHost, keyof CollisionValues | "state" | "combat">;
 type ValuePort<T> = { readonly [Key in keyof T]: () => T[Key] };
@@ -28,7 +29,6 @@ export interface LiveCombatAdapterContext {
   readonly opening: Readonly<{
     values: ValuePort<OpeningValues>;
     actions: OpeningActions;
-    state: LiveOpeningState;
   }>;
   readonly collision: Readonly<{
     values: ValuePort<CollisionValues>;
@@ -86,7 +86,7 @@ export function createLiveCombatAdapters(context: LiveCombatAdapterContext): Liv
   let collisionOwner: CombatEntityRuntime | null = null;
   let collisionHost: LiveCollisionPhaseHost | null = null;
   const opening = Object.defineProperties(
-    { ...context.opening.actions, state: context.opening.state },
+    { ...context.opening.actions },
     {
       player: lazy(context.opening.values.player),
       blade: lazy(context.opening.values.blade),
@@ -98,6 +98,7 @@ export function createLiveCombatAdapters(context: LiveCombatAdapterContext): Liv
       blocking: lazy(context.opening.values.blocking),
       playerMode: lazy(context.opening.values.playerMode),
       protection: lazy(context.opening.values.protection),
+      state: lazy(context.opening.values.state),
       lowGraphics: lazy(context.opening.values.lowGraphics),
       transformationBlocked: lazy(context.opening.values.transformationBlocked),
     },

@@ -97,10 +97,13 @@ describe("the replay record", () => {
     refused({ start: record.run.start }, "run.actions[1].player");
     refused({ start: { ...start, otherPlayers: [] } }, "run.start.otherPlayers");
     refused({ start: { ...start, otherPlayers: [{ weapon: "spoon" }] } }, "run.start.otherPlayers[0].weapon");
-    // This build's world holds one player, so it reads the record but refuses to play it.
-    expect(read.ok && replayPlaybackRefusal(read.record.run)).toBe(
-      "This replay has more players than this version of Tear plays.",
-    );
+    // This build plays two players; it reads a record with more but refuses to play it.
+    expect(read.ok && replayPlaybackRefusal(read.record.run)).toBeNull();
+    const crowd = {
+      ...coop.run,
+      start: { ...start, otherPlayers: [{ weapon: "sword" as const }, { weapon: "hammer" as const }] },
+    };
+    expect(replayPlaybackRefusal(crowd)).toBe("This replay has more players than this version of Tear plays.");
     expect(replayPlaybackRefusal({ ...record.run, ruleset: CURRENT_RULESET_VERSION })).toBeNull();
     // Player 0 has one spelling: no `player` at all.
     const spelled = { ...record, run: { ...record.run, actions: [{ ...first, player: 0 }] } };

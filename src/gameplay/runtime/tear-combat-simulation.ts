@@ -1,5 +1,5 @@
 import type { FixedStepScheduler } from "../../simulation/fixed-step";
-import type { AuthoritativeInputState } from "./authoritative-input";
+import type { AuthoritativeInputs, AuthoritativeInputState } from "./authoritative-input";
 import type { AuthoritativeStepController, DeferredCanonicalState } from "./authoritative-step";
 import { CombatEntityRuntime } from "../combat/combat-entity-runtime";
 import { LiveCombatRuntime, type LiveCombatRuntimeOptions } from "../combat/live-combat-runtime";
@@ -38,7 +38,7 @@ export interface TearCombatSimulationOptions<State> {
   readonly authoritative: Readonly<{
     readonly actionPort: TearSimulationActionPort;
     afterWorldStep?(tick: number, input: AuthoritativeInputState): void;
-    snapshot(tick: number, input: AuthoritativeInputState): State | DeferredCanonicalState<State>;
+    snapshot(tick: number, inputs: AuthoritativeInputs): State | DeferredCanonicalState<State>;
   }>;
 }
 

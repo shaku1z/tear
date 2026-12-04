@@ -25,6 +25,7 @@ import { CombatEntityRuntime, type CombatEntityRuntimeHooks } from "../../src/ga
 import type { LiveKillHost } from "../../src/gameplay/combat/live-kill-runtime";
 import { runLiveCollisionPhase, type LiveCollisionPhaseHost } from "../../src/gameplay/combat/live-collision-phase";
 import { runLiveOpeningPhase, type LiveOpeningPhaseHost } from "../../src/gameplay/combat/live-opening-phase";
+import { forEachPlayer } from "../../src/gameplay/runtime/tear-world-context";
 import { addKillScore, invokeWeaponHook } from "../../src/gameplay/combat/weapon-runtime-coordinator";
 import { updateMirrorCombat } from "../../src/gameplay/combat/mirror-combat-feedback";
 import { cosmeticRandom } from "../../src/presentation/cosmetic-random";
@@ -249,9 +250,9 @@ export function createDetachedWorld(options: DetachedWorldOptions) {
     (options.enemies ?? []).map((spawn) => world.entities.createEnemy(spawn.id, spawn.x, spawn.y, run as never)),
   );
   const input = createLiveAuthoritativeInputAdapter({
+    players: () => world.state.players(),
+    blades: () => world.state.blades(),
     player: () => world.state.player() as never,
-    blade: () => world.state.blade() as never,
-    aimRadius: () => config.players[0].blade.aimRadius,
   });
   // Platforms are mutable world state: a boss encounter swaps in its arena,
   // and both the wave runtime and the combat phases must see the same array.
@@ -491,6 +492,9 @@ export function createDetachedCombatPhases(detached: DetachedWorld, options: Det
 
   const opening = {
     config,
+    eachPlayer: (step: (index: number) => void) => {
+      forEachPlayer(world.state, step);
+    },
     // The harness plays no boss arrival: the production composition owns that record.
     world: {
       bossIntro: () => null,
@@ -695,6 +699,9 @@ export function createDetachedCombatPhases(detached: DetachedWorld, options: Det
   };
   const collision = {
     config,
+    eachPlayer: (step: (index: number) => void) => {
+      forEachPlayer(world.state, step);
+    },
     get player() {
       return player();
     },
@@ -1343,7 +1350,10 @@ export function createDetachedCombatSimulation<State>(
         applyProtection: () => undefined,
       };
     },
-    authoritative: { actionPort: detached.input.actionPort, snapshot: (tick, input) => options.snapshot(tick, input) },
+    authoritative: {
+      actionPort: detached.input.actionPort,
+      snapshot: (tick, inputs) => options.snapshot(tick, inputs.first),
+    },
   });
   return Object.freeze({ ...core, outward: phases.outward, opening: phases.opening, collision: phases.collision });
 }

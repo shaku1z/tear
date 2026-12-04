@@ -161,21 +161,38 @@ export interface CanonicalWhiteHartState {
   readonly candidateRoutes: readonly (readonly Readonly<{ x: number; y: number }>[])[];
 }
 
+export type CanonicalPlayer = Readonly<{
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  hp: number;
+  status: StatusValues<PlayerStatusField>;
+}>;
+export type CanonicalBlade = Readonly<{ state: string; x: number; y: number; vx: number; vy: number }>;
+
+/** A player after the first, as the world holds them at a tick. */
+export interface RuntimeOtherPlayer {
+  readonly input: AuthoritativeInputSnapshot;
+  readonly player: RuntimePlayerState;
+  readonly blade: RuntimeBladeState;
+}
+
 export interface CanonicalGameplayState {
   /** Behavior only. Display/help/ghost cadence never affects simulation verification. */
   readonly tutorial?: TutorialSessionCheckpoint;
   readonly tick: number;
+  /** The first player's input, player and blade. */
   readonly input: AuthoritativeInputSnapshot;
   readonly run: Readonly<{ mode: string; wave: number; score: number; time: number; seed: number }> | null;
-  readonly player: Readonly<{
-    x: number;
-    y: number;
-    vx: number;
-    vy: number;
-    hp: number;
-    status: StatusValues<PlayerStatusField>;
-  }> | null;
-  readonly blade: Readonly<{ state: string; x: number; y: number; vx: number; vy: number }> | null;
+  readonly player: CanonicalPlayer | null;
+  readonly blade: CanonicalBlade | null;
+  /** Each player after the first, in player order. Absent in solo, so a solo state keeps its hash. */
+  readonly others?: readonly Readonly<{
+    input: AuthoritativeInputSnapshot;
+    player: CanonicalPlayer;
+    blade: CanonicalBlade;
+  }>[];
   readonly enemies: readonly Readonly<{
     id: number;
     kind: string;
@@ -214,6 +231,40 @@ export function canonicalReplayTotals(
 }
 
 /** Canonical, renderer-neutral projection hashed by live runs and replay verification. */
+/** The players after the first, each with their own input, as `captureCanonicalGameplayState` takes them. */
+export function canonicalOtherPlayers(
+  players: readonly RuntimePlayerState[],
+  blades: readonly RuntimeBladeState[],
+  inputs: Readonly<{ of(player: number): Readonly<{ snapshot(): AuthoritativeInputSnapshot }> }>,
+): RuntimeOtherPlayer[] {
+  return players.slice(1).map((player, index) => {
+    const blade = blades[index + 1];
+    if (blade === undefined) throw new Error(`player ${String(index + 1)} has no blade`);
+    return { input: inputs.of(index + 1).snapshot(), player, blade };
+  });
+}
+
+function projectPlayer(player: RuntimePlayerState): CanonicalPlayer {
+  return Object.freeze({
+    x: fixed(player.x),
+    y: fixed(player.y),
+    vx: fixed(player.vx),
+    vy: fixed(player.vy),
+    hp: fixed(player.hp),
+    status: projectStatus(PLAYER_STATUS_FIELDS, player),
+  });
+}
+
+function projectBlade(blade: RuntimeBladeState): CanonicalBlade {
+  return Object.freeze({
+    state: blade.state,
+    x: fixed(blade.x),
+    y: fixed(blade.y),
+    vx: fixed(blade.vx),
+    vy: fixed(blade.vy),
+  });
+}
+
 export function projectCanonicalGameplayState(
   tick: number,
   input: AuthoritativeInputSnapshot,
@@ -223,6 +274,7 @@ export function projectCanonicalGameplayState(
   enemies: readonly RuntimeEnemyState[],
   environment?: EnvironmentSnapshot,
   tutorial?: TutorialSessionCheckpoint,
+  others: readonly RuntimeOtherPlayer[] = [],
 ): CanonicalGameplayState {
   return Object.freeze({
     tick,
@@ -237,27 +289,21 @@ export function projectCanonicalGameplayState(
             time: canonicalRunTime(run.runTime),
             seed: run.runSeed,
           }),
-    player:
-      player === null
-        ? null
-        : Object.freeze({
-            x: fixed(player.x),
-            y: fixed(player.y),
-            vx: fixed(player.vx),
-            vy: fixed(player.vy),
-            hp: fixed(player.hp),
-            status: projectStatus(PLAYER_STATUS_FIELDS, player),
-          }),
-    blade:
-      blade === null
-        ? null
-        : Object.freeze({
-            state: blade.state,
-            x: fixed(blade.x),
-            y: fixed(blade.y),
-            vx: fixed(blade.vx),
-            vy: fixed(blade.vy),
-          }),
+    player: player === null ? null : projectPlayer(player),
+    blade: blade === null ? null : projectBlade(blade),
+    ...(others.length === 0
+      ? {}
+      : {
+          others: Object.freeze(
+            others.map((other) =>
+              Object.freeze({
+                input: other.input,
+                player: projectPlayer(other.player),
+                blade: projectBlade(other.blade),
+              }),
+            ),
+          ),
+        }),
     enemies: Object.freeze(
       enemies
         .map((enemy) =>
@@ -361,24 +407,45 @@ export function captureCanonicalGameplayState(
   enemies: readonly RuntimeEnemyState[],
   environment?: EnvironmentSnapshot,
   tutorial?: TutorialSessionCheckpoint,
+  others: readonly RuntimeOtherPlayer[] = [],
 ): DeferredCanonicalState<CanonicalGameplayState> {
   const runValue =
     run === null
       ? null
       : { mode: run.mode, wave: run.wave, score: run.score, runTime: run.runTime, runSeed: run.runSeed };
-  const playerValue =
-    player === null
-      ? null
-      : {
-          x: player.x,
-          y: player.y,
-          vx: player.vx,
-          vy: player.vy,
-          hp: player.hp,
-          ...copyStatus(PLAYER_STATUS_FIELDS, player),
-        };
-  const bladeValue = blade === null ? null : { state: blade.state, x: blade.x, y: blade.y, vx: blade.vx, vy: blade.vy };
+  const playerValue = player === null ? null : copyPlayer(player);
+  const bladeValue = blade === null ? null : copyBlade(blade);
+  const otherValues = others.map((other) => ({
+    input: other.input,
+    player: copyPlayer(other.player),
+    blade: copyBlade(other.blade),
+  }));
   return new DeferredCanonicalState(() =>
-    projectCanonicalGameplayState(tick, input, runValue, playerValue, bladeValue, enemies, environment, tutorial),
+    projectCanonicalGameplayState(
+      tick,
+      input,
+      runValue,
+      playerValue,
+      bladeValue,
+      enemies,
+      environment,
+      tutorial,
+      otherValues,
+    ),
   );
+}
+
+function copyPlayer(player: RuntimePlayerState): RuntimePlayerState {
+  return {
+    x: player.x,
+    y: player.y,
+    vx: player.vx,
+    vy: player.vy,
+    hp: player.hp,
+    ...copyStatus(PLAYER_STATUS_FIELDS, player),
+  };
+}
+
+function copyBlade(blade: RuntimeBladeState): RuntimeBladeState {
+  return { state: blade.state, x: blade.x, y: blade.y, vx: blade.vx, vy: blade.vy };
 }

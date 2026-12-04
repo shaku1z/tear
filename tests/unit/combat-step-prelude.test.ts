@@ -5,11 +5,28 @@ import {
   type CombatPreludeBlade,
   type CombatPreludePlayer,
   type CombatPreludeRun,
+  type CombatPreludeSlot,
 } from "../../src/gameplay/combat/combat-step-prelude";
 import { applyCombatFeedback } from "../../src/gameplay/combat/combat-feedback-runtime";
 import { advancePlatformLifecycle, type BrokenPlatform } from "../../src/gameplay/combat/platform-lifecycle-runtime";
 import { stepBossRuntime } from "../../src/gameplay/combat/boss-step-runtime";
 import { handleWeaponTransport } from "../../src/gameplay/combat/weapon-transport-runtime";
+
+function slot(
+  player: CombatPreludePlayer,
+  blade: CombatPreludeBlade,
+  protection: { active: boolean; lastMode: string | null },
+  timers: { throwCooldown: number },
+): CombatPreludeSlot {
+  return {
+    player,
+    blade,
+    protection,
+    timers,
+    tuning: { flowGuardTier: 3, flowGuardMultiplier: 0.7, thrownMoveBoost: 1.1 },
+    overrunMovementMultiplier: 1,
+  };
+}
 
 function fixtures() {
   const order: string[] = [];
@@ -64,14 +81,11 @@ describe("combat step prelude", () => {
       dt: 0.1,
       blocking: true,
       playerMode: "landing",
-      player,
-      blade,
       run,
       platforms: [],
-      protection: { active: false, lastMode: null },
-      timers: { throwCooldown: 1 },
-      tuning: { flowGuardTier: 3, flowGuardMultiplier: 0.7, thrownMoveBoost: 1.1 },
-      overrunMovementMultiplier: 1,
+      eachPlayer: (step) => {
+        step(slot(player, blade, { active: false, lastMode: null }, { throwCooldown: 1 }));
+      },
       stepCinematic() {
         order.push("cinematic");
       },
@@ -107,14 +121,11 @@ describe("combat step prelude", () => {
       dt: 0.1,
       blocking: false,
       playerMode: "",
-      player,
-      blade,
       run,
       platforms: [],
-      protection,
-      timers,
-      tuning: { flowGuardTier: 3, flowGuardMultiplier: 0.7, thrownMoveBoost: 1.1 },
-      overrunMovementMultiplier: 1,
+      eachPlayer: (step) => {
+        step(slot(player, blade, protection, timers));
+      },
       stepCinematic() {
         order.push("cinematic");
       },
@@ -150,13 +161,61 @@ describe("combat step prelude", () => {
     ]);
     expect(result).toEqual({
       blocked: false,
-      previousBladeState: "returning",
-      wasReturning: true,
-      linkBreakReason: "range",
+      players: [{ previousBladeState: "returning", wasReturning: true, linkBreakReason: "range" }],
     });
     expect(player.cinematicGraceT).toBe(0.7);
     expect(timers.throwCooldown).toBeCloseTo(0.4);
     expect(run.weaponStats.distanceMoved).toBeCloseTo(0.5);
+  });
+
+  it("runs each part for every player before the next, and the world's parts once between them", () => {
+    const first = fixtures(),
+      second = fixtures();
+    const order: string[] = [];
+    const tag = (name: string, fixture: ReturnType<typeof fixtures>) => {
+      fixture.player.heal = () => order.push(`heal:${name}`);
+      fixture.player.update = () => order.push(`player:${name}`);
+      fixture.blade.update = () => order.push(`blade:${name}`);
+      return slot(fixture.player, fixture.blade, { active: false, lastMode: null }, { throwCooldown: 0 });
+    };
+    const slots = [tag("a", first), tag("b", second)];
+    const result = stepCombatPrelude({
+      dt: 0.1,
+      blocking: false,
+      playerMode: "",
+      run: first.run,
+      platforms: [],
+      eachPlayer: (step) => {
+        slots.forEach(step);
+      },
+      stepCinematic: () => order.push("cinematic"),
+      flushClosingInput: () => order.push("flush"),
+      updateWeaponAbilities: () => order.push("weapon"),
+      updateZonesAndWalls: () => order.push("zones"),
+      flushWeaponActions: () => order.push("weapon-actions"),
+      syncVoidSupport: () => order.push("support"),
+      activateThrowSecondary: () => order.push("secondary"),
+    });
+    expect(order).toEqual([
+      "heal:a",
+      "heal:b",
+      "weapon",
+      "weapon",
+      "zones",
+      "player:a",
+      "support",
+      "blade:a",
+      "weapon-actions",
+      "secondary",
+      "player:b",
+      "support",
+      "blade:b",
+      "weapon-actions",
+      "secondary",
+    ]);
+    expect(result.players).toHaveLength(2);
+    // The run's lifesteal cooldown is the world's: it counts down once a tick, not once per player.
+    expect(first.run.lifestealCd).toBeCloseTo(0.9);
   });
 });
 

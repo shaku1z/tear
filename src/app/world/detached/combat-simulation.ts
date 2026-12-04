@@ -1,5 +1,5 @@
 import { liveTutorialCoachFrame } from "../../training/tutorial-coach-frame";
-import type { AuthoritativeInputState } from "../../../gameplay/runtime/authoritative-input";
+import type { AuthoritativeInputs } from "../../../gameplay/runtime/authoritative-input";
 import { createTearCombatSimulation } from "../../../gameplay/runtime/tear-combat-simulation";
 import type { DeferredCanonicalState } from "../../../gameplay/runtime/authoritative-step";
 import type { ProductionReplayWorld } from "./world-factory";
@@ -7,7 +7,7 @@ import { createProductionCombatPhases, type ProductionCombatPhaseOptions } from 
 import { bindBiomeActors } from "../../../gameplay/environment/biome-actors/bind-biome-actors";
 
 export interface ProductionCombatSimulationOptions<State> extends ProductionCombatPhaseOptions {
-  snapshot(tick: number, input: AuthoritativeInputState): State | DeferredCanonicalState<State>;
+  snapshot(tick: number, inputs: AuthoritativeInputs): State | DeferredCanonicalState<State>;
 }
 
 /**
@@ -57,7 +57,7 @@ export function createProductionCombatSimulation<State>(
           input.snapshot(),
         );
       },
-      snapshot: (tick, input) => options.snapshot(tick, input),
+      snapshot: (tick, inputs) => options.snapshot(tick, inputs),
     },
   });
   // The same registration path live play uses, so replayed biome actors match the recorded run.

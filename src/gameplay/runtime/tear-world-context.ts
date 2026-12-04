@@ -10,10 +10,24 @@ import type { EnvironmentRuntimeState } from "../environment/environment-contrac
 export interface TearWorldState<Run, Player, Blade, Enemy, Projectile, Floater, SlowZone, Wall, BossIntro, StageBeat> {
   run(): Run | null;
   setRun(value: Run | null): void;
+  /** The acting player: the one whose slot is stepping (`forEachPlayer`), else the first. */
   player(): Player | undefined;
+  /** Sets the first player and starts the list over: a run starts with one player, and `addPlayer` adds the rest. */
   setPlayer(value: Player | undefined): void;
+  /** The acting player's blade. */
   blade(): Blade | undefined;
+  /** Sets the first player's blade. */
   setBlade(value: Blade | undefined): void;
+  /** Every player, in player order. Solo is a list of one. */
+  players(): readonly Player[];
+  /** Every player's blade, in the same order. */
+  blades(): readonly Blade[];
+  /** Adds the next player and their blade after the first. */
+  addPlayer(player: Player, blade: Blade): void;
+  /** The index of the acting player, counting from 0. */
+  actingPlayer(): number;
+  /** Makes another player the acting one. Use `forEachPlayer`, which always hands back to the first. */
+  setActingPlayer(index: number): void;
   enemies(): Enemy[];
   setEnemies(value: readonly Enemy[]): void;
   projectiles(): Projectile[];
@@ -28,6 +42,28 @@ export interface TearWorldState<Run, Player, Blade, Enemy, Projectile, Floater, 
   setBossIntro(value: BossIntro | null): void;
   stageBeat(): StageBeat | null;
   setStageBeat(value: StageBeat | null): void;
+}
+
+/**
+ * Runs `step` once for each player in order, with that player acting, so the code inside reads that
+ * player's `player()` and `blade()`. The first player acts again afterwards, even if `step` throws.
+ */
+export function forEachPlayer(
+  state: Pick<
+    TearWorldState<unknown, unknown, unknown, unknown, unknown, unknown, unknown, unknown, unknown, unknown>,
+    "players" | "setActingPlayer"
+  >,
+  step: (index: number) => void,
+): void {
+  const count = state.players().length;
+  try {
+    for (let index = 0; index < Math.max(1, count); index += 1) {
+      state.setActingPlayer(index);
+      step(index);
+    }
+  } finally {
+    state.setActingPlayer(0);
+  }
 }
 
 /** The world's player, for code that runs only while the world has one. */
@@ -88,8 +124,10 @@ export function createTearWorldState<
   > = {},
 ): TearWorldState<Run, Player, Blade, Enemy, Projectile, Floater, SlowZone, Wall, BossIntro, StageBeat> {
   let run: Run | null = options.run ?? null;
-  let player = options.player;
-  let blade = options.blade;
+  // A player and their blade share an index. Before a run starts both lists may be empty.
+  let players: readonly Player[] = options.player === undefined ? [] : [options.player];
+  let blades: readonly Blade[] = options.blade === undefined ? [] : [options.blade];
+  let acting = 0;
   let enemies = [...(options.enemies ?? [])];
   let projectiles = [...(options.projectiles ?? [])];
   let floaters = [...(options.floaters ?? [])];
@@ -102,13 +140,29 @@ export function createTearWorldState<
     setRun: (value) => {
       run = value;
     },
-    player: () => player,
+    player: () => players[acting],
     setPlayer: (value) => {
-      player = value;
+      players = value === undefined ? [] : [value];
+      blades = blades.slice(0, 1);
+      acting = 0;
     },
-    blade: () => blade,
+    blade: () => blades[acting],
     setBlade: (value) => {
-      blade = value;
+      blades = value === undefined ? [] : [value, ...blades.slice(1)];
+    },
+    players: () => players,
+    blades: () => blades,
+    addPlayer: (player, blade) => {
+      if (players.length === 0 || blades.length !== players.length)
+        throw new Error("A world adds a player after the first player and blade");
+      players = [...players, player];
+      blades = [...blades, blade];
+    },
+    actingPlayer: () => acting,
+    setActingPlayer: (index) => {
+      if (!Number.isSafeInteger(index) || index < 0 || index >= Math.max(1, players.length))
+        throw new RangeError(`player ${String(index)} is not in this world`);
+      acting = index;
     },
     enemies: () => enemies,
     setEnemies: (value) => {

@@ -6,6 +6,7 @@ import { CONFIG } from "../../src/config/game-config";
 import { len } from "../../src/domain/geometry";
 import { runLiveOpeningPhase, type LiveOpeningPhaseHost } from "../../src/gameplay/combat/live-opening-phase";
 import { TearSimulationRuntime } from "../../src/gameplay/runtime/tear-simulation-runtime";
+import { forEachPlayer } from "../../src/gameplay/runtime/tear-world-context";
 import { createDetachedWorld, detachedPlatforms } from "./detached-world-harness";
 
 const PLATFORMS = detachedPlatforms(CONFIG) as unknown as LiveOpeningPhaseHost["platforms"];
@@ -46,6 +47,9 @@ function createDetachedOpeningWorld(seed: string) {
     },
     platforms: PLATFORMS,
     state: transient.opening,
+    eachPlayer: (step: (index: number) => void) => {
+      forEachPlayer(world.state, step);
+    },
     width: CONFIG.view.w,
     blocking: false,
     playerMode: "play",

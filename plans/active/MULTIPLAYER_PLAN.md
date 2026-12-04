@@ -162,14 +162,17 @@ One working session does them in order. Each step is one or a few pull requests.
      - **3b, every player steps:** the world holds a list of players and blades, input is read per player,
        and each player's movement, blade and hits run through a per-player slot in both the live and the
        detached host. Its first user is a scripted two-player Endless run that re-plays exactly from its
-       record.
+       record. Each part of a tick runs for every player before the next part, so solo keeps its order.
+       Still the first player's until the PRs below: what enemies, bosses and projectiles aim at (4), and
+       death and the statuses' upgrade owner (5). A world of two players keeps no checkpoint yet, so a watch
+       or race of a co-op run re-simulates from its seed; step 4's complete save and restore adds them.
   4. **Targeting:** failure mode 4's content-wide test and the definition field. The code that reads
      `players[0]` today (bosses, the Echo, the Aurora Track, the void) takes its player from the rule.
   5. **Credit, down and revive, wave rewards, difficulty:** failure mode 5's scenarios.
   6. **Screen, HUD, joining and the Co-op entry in PLAY.**
 - **Done when:**
   - [ ] Failure modes 1, 3, 4 and 5 have their tests, and they pass.
-  - [ ] A scripted two-player Endless run re-plays exactly from its record.
+  - [x] A scripted two-player Endless run re-plays exactly from its record (`tests/unit/coop-endless-replay.test.ts`).
   - [ ] The owner has played local co-op.
 
 ### 3. Online co-op

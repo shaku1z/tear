@@ -144,6 +144,15 @@ export function createLiveWorldState(session: LiveWorldSessionPort, mirrors: Liv
         mirrors.blade?.(value);
       }
     },
+    players: () => portable.players(),
+    blades: () => portable.blades(),
+    addPlayer: (player, blade) => {
+      portable.addPlayer(player, blade);
+    },
+    actingPlayer: () => portable.actingPlayer(),
+    setActingPlayer: (index) => {
+      portable.setActingPlayer(index);
+    },
     enemies: () => portable.enemies(),
     setEnemies: (value) => {
       portable.setEnemies(value);

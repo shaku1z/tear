@@ -27,7 +27,7 @@ import type { SceneConfirm } from "../gameplay/runtime/cinematic-director";
 import type { TearGameplayEvent } from "../gameplay/runtime/gameplay-events";
 import { isWeaponId, type WeaponId } from "../gameplay/weapon-selection";
 import { normalizeGameAction, type GameAction } from "../input/game-action";
-import { isRunSeed, type RunStartChoices } from "../gameplay/run/run-start-choices";
+import { MAX_RUN_PLAYERS, isRunSeed, type RunStartChoices } from "../gameplay/run/run-start-choices";
 import cosmeticSlots from "../gameplay/progression/cosmetics/slots.json";
 
 export const REPLAY_FORMAT = "tear-replay";
@@ -470,7 +470,6 @@ export function readReplayRecord(value: unknown): ReplayReadResult {
 }
 
 /** The most players a world holds in this build; one until the players list arrives (MULTIPLAYER_PLAN.md). */
-const PLAYABLE_PLAYERS = 1;
 
 /** Why this build cannot play a record, or null when it can. A retired record is still listed and kept. */
 export function replayPlaybackRefusal(
@@ -479,7 +478,7 @@ export function replayPlaybackRefusal(
   const reason = rulesetRefusal(run.ruleset);
   if (reason !== null) return `This replay was ${reason}.`;
   // A record's actions name only the players its run started with (readActions), so the start says it all.
-  return 1 + (run.start.otherPlayers?.length ?? 0) > PLAYABLE_PLAYERS
+  return 1 + (run.start.otherPlayers?.length ?? 0) > MAX_RUN_PLAYERS
     ? "This replay has more players than this version of Tear plays."
     : null;
 }

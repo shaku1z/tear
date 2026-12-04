@@ -72,16 +72,22 @@ export interface LiveOpeningPhaseHost {
   /** The owning world's mutable configuration, captured before any actors. */
   readonly config: typeof GameConfiguration;
   readonly world: OpeningWorld;
+  /** The acting player: the one `eachPlayer` is stepping, else the first. */
   readonly player: LivePlayer;
+  /** The acting player's blade. */
   readonly blade: LiveBlade;
   readonly run: LiveRun;
   readonly enemies: LiveEnemy[];
   readonly projectiles: unknown[];
   readonly platforms: LivePlatform[];
+  /** The acting player's carry-over between ticks. */
   readonly state: LiveOpeningState;
+  /** Runs `step` once for each player in order, with that player acting; the first acts again afterwards. */
+  eachPlayer(step: (index: number) => void): void;
   readonly width: number;
   readonly blocking: boolean;
   readonly playerMode: string;
+  /** The acting player's scene protection. */
   readonly protection: { active: boolean; lastMode: string | null };
   readonly lowGraphics: boolean;
   readonly transformationBlocked: boolean;
@@ -148,10 +154,12 @@ export interface LiveOpeningPhaseResult {
   readonly blocked: boolean;
 }
 
-/** Runs the movement, actor, arena, and boss half of one deterministic fixed tick. */
+/**
+ * Runs the movement, actor, arena, and boss half of one deterministic fixed tick. Each player's movement and
+ * blade run in their own slot (`host.eachPlayer`); enemies, bosses and the arena run once.
+ */
 export function runLiveOpeningPhase(host: LiveOpeningPhaseHost, dt: number): LiveOpeningPhaseResult {
-  const { player, blade, run, state, config, world } = host;
-  const tuning = host.player.tuning;
+  const { run, config, world } = host;
   world.setStageBeat(stepStageBeat(world.stageBeat()));
   const intro = world.bossIntro();
   if (intro !== null) {
@@ -163,61 +171,26 @@ export function runLiveOpeningPhase(host: LiveOpeningPhaseHost, dt: number): Liv
       if (banner !== null) world.setStageBeat(banner);
     }
   }
-  const timers = { throwCooldown: state.throwCooldown };
   const preparing = host.practicePreparing === true && !host.blocking;
   if (preparing) {
-    player.cinematicProtected = true;
-    host.protection.active = true;
-    host.protection.lastMode = "locked";
-    host.flushClosingInput();
-    host.consumeThrow();
-    blade.update(dt, player, host.platforms);
-    blade.drainWeaponEvents();
-  }
-  const prelude = preparing
-    ? { blocked: false, previousBladeState: blade.state, wasReturning: false, linkBreakReason: false as const }
-    : stepCombatPrelude({
-        dt,
-        blocking: host.blocking,
-        playerMode: host.playerMode,
-        player,
-        blade,
-        run,
-        platforms: host.platforms,
-        protection: host.protection,
-        timers,
-        tuning: {
-          flowGuardTier: tuning.resilience.flowGuardTier,
-          flowGuardMultiplier: tuning.resilience.flowGuardMult,
-          thrownMoveBoost: tuning.player.thrownMoveBoost,
-        },
-        overrunMovementMultiplier: host.overrunMovementMultiplier(),
-        stepCinematic: host.stepCinematic,
-        flushClosingInput: host.flushClosingInput,
-        updateWeaponAbilities: host.updateWeaponAbilities,
-        flushWeaponActions: (events) => {
-          host.flushWeaponActions?.(events);
-        },
-        updateZonesAndWalls: host.updateWorldHazards,
-        syncVoidSupport: host.syncVoidSupport,
-        activateThrowSecondary: host.activateThrowSecondary,
-      });
-  state.throwCooldown = timers.throwCooldown;
-  if (prelude.blocked) return { blocked: true };
-  if (prelude.linkBreakReason) host.linkBroken(prelude.linkBreakReason);
-  if (!preparing) {
-    runSecondary(host, dt, prelude.previousBladeState, prelude.wasReturning, !!prelude.linkBreakReason);
-    const banner = lastFeedbackBanner(...host.updateFeedback(dt));
-    if (banner !== null) world.setStageBeat(banner);
-    runLocomotion(host, dt);
-    runTransport(host);
-  }
+    host.eachPlayer(() => {
+      const { player, blade } = host;
+      player.cinematicProtected = true;
+      host.protection.active = true;
+      host.protection.lastMode = "locked";
+      host.flushClosingInput();
+      host.consumeThrow();
+      blade.update(dt, player, host.platforms);
+      blade.drainWeaponEvents();
+    });
+  } else if (stepPlayers(host, dt)) return { blocked: true };
   host.updateWave(dt);
   const transformed = stepEnemyActors({
     dt,
     enemies: host.enemies,
     platforms: host.platforms,
-    player,
+    // Enemies act on the first player until each attack picks its target (MULTIPLAYER_PLAN.md step 2, PR 4).
+    player: host.player,
     projectiles: host.projectiles,
     freeze: run.pg?.freeze === true,
     gravity: config.world.gravity,
@@ -227,13 +200,16 @@ export function runLiveOpeningPhase(host: LiveOpeningPhaseHost, dt: number): Liv
     startTransformation: (enemy, request) => host.startTransformation(enemy as LiveEnemy, request),
   });
   if (transformed || host.transformationBlocked) return { blocked: true };
-  const bladeThief = resolveEnemyBladeCatch(host.enemies, blade, player);
-  if (bladeThief !== null) host.onBladeStolen(bladeThief);
+  host.eachPlayer(() => {
+    const bladeThief = resolveEnemyBladeCatch(host.enemies, host.blade, host.player);
+    if (bladeThief !== null) host.onBladeStolen(bladeThief);
+  });
   host.updateSupports(dt);
   stepEnemyStatuses({
     dt,
     enemies: host.enemies,
-    cinderSlow: !!player.mods.cinderSlow,
+    // The first player's upgrade until each status remembers who put it on (MULTIPLAYER_PLAN.md step 2, PR 5).
+    cinderSlow: !!host.player.mods.cinderSlow,
     random: host.random,
     ember: host.ember,
     drip: host.drip,
@@ -250,6 +226,62 @@ export function runLiveOpeningPhase(host: LiveOpeningPhaseHost, dt: number): Liv
   runBosses(host, dt);
   host.updateEffects(dt);
   return { blocked: preparing };
+}
+
+/** Every player's prelude, secondary, locomotion and transport; returns true when a scene blocks the tick. */
+function stepPlayers(host: LiveOpeningPhaseHost, dt: number): boolean {
+  // Read before the prelude starts, as solo play always has.
+  const overrun: number[] = [];
+  host.eachPlayer(() => {
+    overrun.push(host.overrunMovementMultiplier());
+  });
+  const prelude = stepCombatPrelude({
+    dt,
+    blocking: host.blocking,
+    playerMode: host.playerMode,
+    run: host.run,
+    platforms: host.platforms,
+    eachPlayer: (step) => {
+      host.eachPlayer((index) => {
+        const tuning = host.player.tuning;
+        step({
+          player: host.player,
+          blade: host.blade,
+          protection: host.protection,
+          timers: host.state,
+          tuning: {
+            flowGuardTier: tuning.resilience.flowGuardTier,
+            flowGuardMultiplier: tuning.resilience.flowGuardMult,
+            thrownMoveBoost: tuning.player.thrownMoveBoost,
+          },
+          overrunMovementMultiplier: overrun[index] ?? 1,
+        });
+      });
+    },
+    stepCinematic: host.stepCinematic,
+    flushClosingInput: host.flushClosingInput,
+    updateWeaponAbilities: host.updateWeaponAbilities,
+    flushWeaponActions: (events) => {
+      host.flushWeaponActions?.(events);
+    },
+    updateZonesAndWalls: host.updateWorldHazards,
+    syncVoidSupport: host.syncVoidSupport,
+    activateThrowSecondary: host.activateThrowSecondary,
+  });
+  if (prelude.blocked) return true;
+  host.eachPlayer((index) => {
+    const moved = prelude.players[index];
+    if (moved === undefined) throw new Error(`player ${String(index)} has no prelude result`);
+    if (moved.linkBreakReason) host.linkBroken(moved.linkBreakReason);
+    runSecondary(host, dt, moved.previousBladeState, moved.wasReturning, !!moved.linkBreakReason);
+  });
+  const banner = lastFeedbackBanner(...host.updateFeedback(dt));
+  if (banner !== null) host.world.setStageBeat(banner);
+  host.eachPlayer(() => {
+    runLocomotion(host, dt);
+    runTransport(host);
+  });
+  return false;
 }
 
 function runSecondary(

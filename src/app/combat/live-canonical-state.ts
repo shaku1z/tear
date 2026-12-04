@@ -1,6 +1,7 @@
 import type { EnvironmentRuntime } from "../../gameplay/environment/environment-runtime";
-import type { AuthoritativeInputState } from "../../gameplay/runtime/authoritative-input";
+import type { AuthoritativeInputs } from "../../gameplay/runtime/authoritative-input";
 import {
+  canonicalOtherPlayers,
   captureCanonicalGameplayState,
   type projectCanonicalGameplayState,
 } from "../../gameplay/runtime/canonical-state";
@@ -15,25 +16,29 @@ export type LiveCanonicalCombatHost = LiveCombatHostRuntimeApi<LiveCanonicalComb
 
 export interface LiveCanonicalStateSources {
   readonly run: () => GameRun;
+  /** The first player. */
   readonly player: () => GamePlayer;
   readonly blade: () => GameBlade;
+  readonly players: () => readonly GamePlayer[];
+  readonly blades: () => readonly GameBlade[];
   readonly enemies: () => GameEnemy[];
   readonly environment: Pick<EnvironmentRuntime, "snapshot">;
   readonly tutorial: Pick<LiveTrainingHost["tutorial"], "captureSession">;
 }
 
-/** Captures the live world's canonical gameplay state at a tick with the given authoritative input. */
+/** Captures the live world's canonical gameplay state at a tick with every player's authoritative input. */
 export function createLiveCanonicalStateCapture(sources: LiveCanonicalStateSources) {
-  return (tick: number, input: AuthoritativeInputState) =>
+  return (tick: number, inputs: AuthoritativeInputs) =>
     captureCanonicalGameplayState(
       tick,
-      input.snapshot(),
+      inputs.first.snapshot(),
       sources.run(),
       sources.player(),
       sources.blade(),
       sources.enemies().map(projectLiveCanonicalEnemy),
       sources.environment.snapshot(),
       sources.tutorial.captureSession(),
+      canonicalOtherPlayers(sources.players(), sources.blades(), inputs),
     );
 }
 

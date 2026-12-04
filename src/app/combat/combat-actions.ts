@@ -116,6 +116,9 @@ export function createLiveCombatActions<
   const opening: Omit<LiveOpeningPhaseHost, "state"> = {
     config: d.CONFIG,
     world: live,
+    eachPlayer: (step) => {
+      live.eachPlayer(step);
+    },
     get player() {
       return player();
     },
@@ -424,6 +427,9 @@ function createCollision(
     reducedMotion: () => d.A11Y.reducedMotion,
     environment: context.environment,
     environmentTick: gameplay.environmentTick,
+    eachPlayer: (step) => {
+      live.eachPlayer(step);
+    },
     get player() {
       return live.player();
     },

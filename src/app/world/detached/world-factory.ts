@@ -8,7 +8,6 @@ import { createLiveSourceVoidController } from "../../run/source-void-controller
 import { stageAt } from "../../../gameplay/stages";
 import type { EnemyKind } from "../../../gameplay/run/content-director";
 import { A11Y, CONFIG, GFX, REMOTE, THEME } from "../../../config/game-config";
-import type { PlayerTuning } from "../../../config/player-tuning";
 import type { AttackPresentationCue } from "../../../gameplay/combat/attack-presentation-cue";
 import { createAttackPresentation } from "../../combat/attack-presentation";
 import { createLiveAuthoritativeInputAdapter } from "../../../gameplay/runtime/authoritative-input-adapter";
@@ -23,7 +22,7 @@ import {
   type TearWorldEntityPresentationPorts,
   type TearWorldSimulationFactoryOptions,
 } from "../../../gameplay/runtime/tear-world-simulation-factories";
-import { planRunStart } from "../../../gameplay/run/run-start-plan";
+import { planRunStart, startRunPlayer } from "../../../gameplay/run/run-start-plan";
 import type { RunDifficulty } from "../../../gameplay/run/session";
 import { stagePlatforms } from "../../../gameplay/stages";
 import { cosmeticRandom } from "../../../presentation/cosmetic-random";
@@ -60,6 +59,8 @@ export interface ProductionReplayWorldOptions {
   readonly enemies?: readonly Readonly<{ id: string; x: number; y: number }>[];
   readonly mode?: string;
   readonly weaponId?: string;
+  /** Each player after the first, in player order, with the weapon they start with. Absent in solo. */
+  readonly otherPlayers?: readonly Readonly<{ weapon: string }>[];
   readonly difficulty?: RunDifficulty;
   /** Boss-only mode: the boss chosen on the start screen. It is fought first; the roster is drawn after it. */
   readonly firstBoss?: string;
@@ -288,31 +289,33 @@ export function createProductionReplayWorld(options: ProductionReplayWorldOption
   // Match the live run-start host: source replay/headless natural openings
   // begin at the centered, ground-relative player coordinate, not a detached
   // harness convenience position.
-  const player = world.entities.createPlayer(config.view.w * 0.5, config.world.groundY - 60, 0) as {
-    oneHit: boolean;
-    tuning: PlayerTuning;
-    mods: { weaponId?: string };
+  const players = {
+    createPlayer: (x: number, y: number, index: number) => world.entities.createPlayer(x, y, index),
+    createBlade: (index: number) => world.entities.createBlade(index),
+    applyWeapon,
   };
-  player.oneHit = difficultyPlan.oneHit;
-  player.tuning.player.dmgTakenMult *= difficultyPlan.playerDamageMultiplier;
-  world.state.setPlayer(player as never);
-  const blade = world.entities.createBlade(0) as InstanceType<typeof factories.Blade>;
-  const weapon = applyWeapon(player.tuning, run.weaponId);
-  // The Echo copies the weapon its player started the run with.
-  player.mods.weaponId = weapon.id;
-  blade.weapon = weapon;
-  blade.model = weapon.model;
-  // Fresh-run initialization precedes any retained snapshot hydration. Restored
-  // chambers, cooldowns and trigger state remain owned by that snapshot.
-  weapon.onReset?.({ blade });
+  const first = { x: config.view.w * 0.5, y: config.world.groundY - 60 };
+  const startPlayer = (index: number, weaponId: string) => {
+    const started = startRunPlayer(players, index, first, difficultyPlan, weaponId);
+    // Fresh-run initialization precedes any retained snapshot hydration. Restored
+    // chambers, cooldowns and trigger state remain owned by that snapshot.
+    started.weapon.onReset?.({ blade: started.blade });
+    return started;
+  };
+  const { player, blade } = startPlayer(0, run.weaponId);
+  world.state.setPlayer(player);
   world.state.setBlade(blade);
+  (options.otherPlayers ?? []).forEach((other, index) => {
+    const joined = startPlayer(index + 1, other.weapon);
+    world.state.addPlayer(joined.player, joined.blade);
+  });
   world.state.setEnemies(
     (options.enemies ?? []).map((spawn) => world.entities.createEnemy(spawn.id, spawn.x, spawn.y, run as never)),
   );
   const input = createLiveAuthoritativeInputAdapter({
+    players: () => world.state.players(),
+    blades: () => world.state.blades(),
     player: () => world.state.player() as never,
-    blade: () => world.state.blade() as never,
-    aimRadius: () => player.tuning.blade.aimRadius,
   });
   const stage = new StageRuntimeState<ReturnType<typeof stageAt>, unknown[]>(stageAt, (index) =>
     stagePlatforms(index, config).map((platform) => ({ ...platform })),

@@ -13,6 +13,9 @@ import { MODE_IDS } from "./mode-catalog";
  * before it becomes an action, so the simulation never reads them. The cinematics preference is here
  * because it decides whether a chapter holds a stage's first wave.
  */
+/** The most players a run holds. `CONFIG.players` has a tuning record for each. */
+export const MAX_RUN_PLAYERS = 2;
+
 export interface RunStartChoices {
   readonly mode: RunMode;
   readonly difficulty: RunDifficulty;
@@ -76,6 +79,8 @@ export interface ScenarioRunStart {
   readonly weaponId?: string;
   readonly difficulty?: RunDifficulty;
   readonly firstBoss?: string;
+  /** Each player after the first, with the weapon they start with. Absent in solo. */
+  readonly otherPlayers?: readonly Readonly<{ weapon: string }>[];
   readonly saved?: SavedRunStart;
 }
 
@@ -97,5 +102,12 @@ export function scenarioRunStartChoices(scenario: ScenarioRunStart): RunStartCho
     restoredTrail: saved.restoredTrail ?? false,
     cinematics: saved.cinematics ?? "full",
     playedChapters: Object.freeze([...(saved.playedChapters ?? [])]),
+    ...(scenario.otherPlayers === undefined
+      ? {}
+      : {
+          otherPlayers: Object.freeze(
+            scenario.otherPlayers.map((other) => Object.freeze({ weapon: migrateWeaponSelection(other.weapon) })),
+          ),
+        }),
   });
 }

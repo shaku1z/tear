@@ -51,3 +51,53 @@ export function planRunStart(
     }),
   });
 }
+
+/** How far apart players stand when a run starts: each one after the first stands this far to the right. */
+export const RUN_START_PLAYER_SPACING = 90;
+
+/** The parts of a player a fresh run sets. */
+export interface RunStartPlayer {
+  oneHit: boolean;
+  readonly tuning: Readonly<{ player: { dmgTakenMult: number } }>;
+  readonly mods: { weaponId?: string };
+}
+
+/** The parts of a blade a fresh run sets. */
+export interface RunStartBlade {
+  weapon?: unknown;
+  model?: unknown;
+}
+
+/** What a run start needs from its world to make a player: the world's entity factory and weapons. */
+export interface RunStartPlayerPort<Player extends RunStartPlayer, Blade, Weapon> {
+  createPlayer(x: number, y: number, playerIndex: number): Player;
+  createBlade(playerIndex: number): Blade;
+  applyWeapon(tuning: Player["tuning"], weaponId: string): Weapon;
+}
+
+/**
+ * Makes one player of a fresh run and their blade: the player's own tuning and upgrades (from the factory),
+ * the run's difficulty, and the weapon they start with. Every host starts every player through this.
+ */
+export function startRunPlayer<
+  Player extends RunStartPlayer,
+  Blade extends RunStartBlade,
+  Weapon extends Readonly<{ id: string; model?: unknown }>,
+>(
+  port: RunStartPlayerPort<Player, Blade, Weapon>,
+  playerIndex: number,
+  first: Readonly<{ x: number; y: number }>,
+  plan: Pick<RunStartPlan, "oneHit" | "playerDamageMultiplier">,
+  weaponId: string,
+): Readonly<{ player: Player; blade: Blade; weapon: Weapon }> {
+  const player = port.createPlayer(first.x + RUN_START_PLAYER_SPACING * playerIndex, first.y, playerIndex);
+  player.oneHit = plan.oneHit;
+  player.tuning.player.dmgTakenMult *= plan.playerDamageMultiplier;
+  const blade = port.createBlade(playerIndex);
+  const weapon = port.applyWeapon(player.tuning, weaponId);
+  // The Echo copies the weapon its player started the run with.
+  player.mods.weaponId = weapon.id;
+  blade.weapon = weapon;
+  blade.model = weapon.model;
+  return Object.freeze({ player, blade, weapon });
+}
