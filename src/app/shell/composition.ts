@@ -288,7 +288,7 @@ export function composeTearApplication(options: TearCompositionOptions): void {
     policy: {
       view: worldConfig.view,
       world: worldConfig.world,
-      blade: worldConfig.blade,
+      tuning: worldConfig.players[0],
       colors: worldConfig.colors,
       overscan: OVERSCAN,
       lowGraphics: () => GFX.low,
@@ -357,7 +357,6 @@ export function composeTearApplication(options: TearCompositionOptions): void {
   const { META, SHOP } = createMetaProgression<UpgradeDefinition, UpgradeApplyContext & ProgressionApplyContext>({
     store: CG.store,
     reportProblem: saveNotice.report,
-    config: worldConfig,
     cloud: Cloud,
     random: GAME_RANDOM_STREAMS.stream("draft"),
     upgrades: UPGRADES,

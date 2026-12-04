@@ -140,6 +140,25 @@ One working session does them in order. Each step is one or a few pull requests.
   Solo records of the current version stay readable and verify as before.
 - **Players see:** PLAY gets **Co-op**. A second player joins by pressing a button on a controller.
   Endless first.
+- **Pull requests, in order** (each ships with its first user; solo stays unchanged by
+  `pnpm test:determinism` and the tutorial gold unless a ruleset step says otherwise):
+  1. **Own tuning:** each player owns a tuning record in `CONFIG.players` (`src/config/player-tuning.ts`:
+     `player`, `dash`, `blade`, `weapons`, `skill`, `resilience`, `status`, `trick` and the score and coin
+     multipliers). Weapons, upgrades, meta upgrades and difficulty write the owner's record, and the
+     player's and blade's code reads it. Rules decided 2026-12-03 by the lead: an upgrade changes its
+     owner's own tuning, and the few that change enemies (`enemy.knockbackTaken`, `ranged.knockbackTaken`)
+     change the world's shared tuning, for both players. A burn, bleed or mark takes the strength of the
+     player who put it on and keeps it (ruleset v27). The Echo reads the record of the player it copies.
+     The tuning half of failure mode 3's test comes with it.
+  2. **Own upgrades:** each player's upgrade state (`run.mods`: owned upgrades, their hooks and counters)
+     moves from the run to its player; about 240 reads in 33 files. The upgrade half of failure mode 3's
+     test comes with it.
+  3. **Players list and actions:** the world holds a list of players, input is read per player, and each
+     action carries its player (record format version step).
+  4. **Targeting:** failure mode 4's content-wide test and the definition field. The code that reads
+     `players[0]` today (bosses, the Echo, the Aurora Track, the void) takes its player from the rule.
+  5. **Credit, down and revive, wave rewards, difficulty:** failure mode 5's scenarios.
+  6. **Screen, HUD, joining and the Co-op entry in PLAY.**
 - **Done when:**
   - [ ] Failure modes 1, 3, 4 and 5 have their tests, and they pass.
   - [ ] A scripted two-player Endless run re-plays exactly from its record.

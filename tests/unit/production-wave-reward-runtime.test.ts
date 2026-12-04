@@ -31,9 +31,9 @@ describe("production wave and reward runtime", () => {
     expect(blade._fireRazorRound(player)).toBe(true);
     const spent = riftResetState(blade),
       attackId = blade.attackId;
-    expect(spent.chambers).toBeLessThan(replay.configuration.value.weapons.riftlock.chambers);
+    expect(spent.chambers).toBeLessThan(replay.configuration.value.players[0].weapons.riftlock.chambers);
     expect(spent.bayonet).toBe(blade.swingId);
-    const nativeBlade = new replay.factories.Blade();
+    const nativeBlade = new replay.factories.Blade(replay.configuration.value.players[0]);
     nativeBlade.weapon = blade.weapon;
     const weapon = WEAPONS.find((candidate) => candidate.id === run.weaponId);
     if (!weapon?.onReset) throw new Error("Canonical Riftlock hook missing");

@@ -5,6 +5,7 @@
 // FLYING/RETURNING/EMBEDDED: thrown blade. It pierces, embeds where it lands, and
 //   is reclaimed by getting within tether range and recalling it.
 import type { CONFIG as GAME_CONFIG } from "../../config/game-config";
+import type { BreakTuning, PlayerTuning } from "../../config/player-tuning";
 import type {
   WeaponActionResult,
   WeaponBladeContext,
@@ -16,6 +17,7 @@ import type {
 import type { EnvironmentCounterplayTag } from "../environment/environment-definitions";
 
 export type GameConfig = typeof GAME_CONFIG;
+export type { PlayerTuning };
 
 export interface BladePoint {
   x: number;
@@ -86,7 +88,7 @@ export interface BladeEnemyPort {
   anchored?: boolean;
   stun: number;
   cfg?: { knockbackTaken?: number };
-  applyBreak?: ((power: number) => void) | undefined;
+  applyBreak?: ((power: number, hammer: BreakTuning) => void) | undefined;
   hit(damage: number, fromX: number, fromY: number): void;
 }
 

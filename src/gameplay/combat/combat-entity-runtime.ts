@@ -81,7 +81,7 @@ export interface LiveCombatEntity {
   remote?: boolean;
   secondary?: boolean;
   hit?(damage: number, dx: number, dy: number): number;
-  deflect?(dx: number, dy: number, speed: number, perfect: boolean): void;
+  deflect?(dx: number, dy: number, speed: number, perfect: boolean, deflectBoost: number): void;
   counterSweeper?(method: string, dx: number, dy: number, speed: number): boolean;
   shatterSweeper?(reason: string): void;
 }
@@ -676,7 +676,7 @@ export class CombatEntityRuntime {
     else if (intent.type === "set-player-slow") h.player().slowMult = intent.multiplier;
     else if (intent.type === "projectile-patch") this.#patch(projectile, intent.patch, objects);
     else if (intent.type === "deflect-projectile") {
-      projectile?.deflect?.(intent.dx, intent.dy, intent.speed, false);
+      projectile?.deflect?.(intent.dx, intent.dy, intent.speed, false, intent.deflectBoost);
     } else if (intent.type === "counter-sweeper") {
       projectile?.counterSweeper?.(intent.method, intent.dx, intent.dy, intent.speed);
     } else if (intent.type === "shatter-sweeper") projectile?.shatterSweeper?.(intent.reason);

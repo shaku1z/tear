@@ -94,7 +94,7 @@ describe("source-owned current weapon scenario mechanics", () => {
       const origin = blade.reversals[0];
       if (origin === undefined) throw new Error("source Sword contact did not arm a reversal");
       expect(origin.target).toBe(enemy);
-      blade.tipX = origin.x + CONFIG.weapons.sword.reversalExitRadius + 2;
+      blade.tipX = origin.x + CONFIG.players[0].weapons.sword.reversalExitRadius + 2;
       blade.tipY = origin.y;
       blade._updateReversalState();
       blade.swingId = 2;
@@ -116,7 +116,7 @@ describe("source-owned current weapon scenario mechanics", () => {
       blade.x = 120;
       blade.y = 180;
       blade.tipX = blade.x;
-      blade.tipY = blade.y + CONFIG.blade.length + 30;
+      blade.tipY = blade.y + CONFIG.players[0].blade.length + 30;
       blade.aimX = 300;
       blade.aimY = 0;
       blade.tipSpeed = 900;
@@ -143,7 +143,7 @@ describe("source-owned current weapon scenario mechanics", () => {
       expect(blade.state).toBe("hooked");
       expect(blade.hookTarget).toBe(enemy);
       expect(enemy.boundT).toBeGreaterThan(0);
-      blade.aimX = CONFIG.weapons.chainblade.minRadius;
+      blade.aimX = CONFIG.players[0].weapons.chainblade.minRadius;
       blade.aimY = 0;
       blade._updateHookThrown(0.1, player as never, []);
       expect(Math.abs(enemy.vx) + Math.abs(enemy.vy)).toBeGreaterThan(0);

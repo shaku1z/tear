@@ -25,6 +25,7 @@ import {
   SIX_BIOME_PALE_PREVIEW_V23_RULESET_VERSION,
   SIX_BIOME_PALE_PREVIEW_V24_RULESET_VERSION,
   SIX_BIOME_PALE_PREVIEW_V25_RULESET_VERSION,
+  SIX_BIOME_PALE_PREVIEW_V26_RULESET_VERSION,
   SIX_BIOME_PALE_PREVIEW_V9_RULESET_VERSION,
   UNKNOWN_RULESET_REFUSAL,
   rulesetRefusal,
@@ -126,12 +127,15 @@ describe("ruleset steps", () => {
     const versions = RULESET_STEPS.map((step) => step.version);
     expect(new Set(versions).size).toBe(versions.length);
     expect(versions.at(-1)).toBe(CURRENT_RULESET_VERSION);
-    expect(versions.at(-2)).toBe(SIX_BIOME_PALE_PREVIEW_V25_RULESET_VERSION);
+    expect(versions.at(-2)).toBe(SIX_BIOME_PALE_PREVIEW_V26_RULESET_VERSION);
     for (const step of RULESET_STEPS) expect(step.change.length).toBeGreaterThan(0);
   });
 
   it("admits only the current ruleset, in every mode, and names the first change an older recording missed", () => {
     expect(rulesetRefusal(CURRENT_RULESET_VERSION)).toBeNull();
+    expect(rulesetRefusal(SIX_BIOME_PALE_PREVIEW_V26_RULESET_VERSION)).toBe(
+      "recorded before a burn, bleed or mark began keeping the strength of the player who put it on",
+    );
     expect(rulesetRefusal(SIX_BIOME_PALE_PREVIEW_V25_RULESET_VERSION)).toBe(
       "recorded before the game's math became the same in every browser",
     );

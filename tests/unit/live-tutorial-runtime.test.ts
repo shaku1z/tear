@@ -249,7 +249,7 @@ describe("live tutorial runtime", () => {
   });
   it("owns tutorial state, spawning, stabilization and ghost presentation", () => {
     const config = structuredClone(CONFIG);
-    applyWeapon(config, "sword");
+    applyWeapon(config.players[0], "sword");
     const enemies = [
       { kind: "charger", dead: false, tutDummy: true, hp: 10, maxHp: 100, stun: 0, x: 0, y: 0, hh: 20, contactDmg: 5 },
     ];

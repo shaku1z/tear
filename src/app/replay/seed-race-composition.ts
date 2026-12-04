@@ -78,7 +78,13 @@ export function createLiveSeedRace(
     apply(): boolean {
       if (!pending) return false;
       const run = activeRun(),
-        context = { player: options.player(), blade: options.blade(), mods: run.mods };
+        context = {
+          config: d.CONFIG,
+          tuning: options.player().tuning,
+          player: options.player(),
+          blade: options.blade(),
+          mods: run.mods,
+        };
       const { ranks } = pending;
       for (const item of d.SHOP)
         if (item.id !== "headstart" && (ranks[item.id] ?? 0) > 0) item.apply(ranks[item.id] ?? 0, context);
@@ -90,7 +96,7 @@ export function createLiveSeedRace(
             ?.id ?? null;
         const upgrade = d.UPGRADES.find((u) => u.id === headstartId);
         if (!upgrade) throw new Error("Race headstart unavailable");
-        d.applyUpgrade(upgrade, { ...context, config: d.CONFIG });
+        d.applyUpgrade(upgrade, context);
       }
       // The shared data is finalized at the settled opening, after native content initialization.
       prepared = { ranks, headstartId };

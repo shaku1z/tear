@@ -78,6 +78,7 @@ export function createLiveSessionServices(options: LiveSessionServicesOptions) {
       applyUpgrade: (choice) => {
         d.applyUpgrade(choice, {
           config: d.CONFIG,
+          tuning: options.player().tuning,
           player: options.player(),
           blade: options.blade(),
           mods: options.run().mods,
@@ -86,6 +87,7 @@ export function createLiveSessionServices(options: LiveSessionServicesOptions) {
       tierUp: (choice) => {
         d.tierUp(choice.id, {
           config: d.CONFIG,
+          tuning: options.player().tuning,
           player: options.player(),
           blade: options.blade(),
           mods: options.run().mods,

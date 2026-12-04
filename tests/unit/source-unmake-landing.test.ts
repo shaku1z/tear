@@ -32,7 +32,7 @@ const CHANNEL_TICKS = Math.round(CONFIG.source.unmakeChannel * TICKS);
  * The lowest the player's centre may be: the stream's rescue line (the bottom of the screen plus 70 px, in
  * arena-rules.ts `updateHazards`) and one tick of the fastest fall past it, before the rescue applies.
  */
-const LOWEST_PLAYER_Y = CONFIG.view.h + 70 + CONFIG.player.maxFall / TICKS + 1;
+const LOWEST_PLAYER_Y = CONFIG.view.h + 70 + CONFIG.players[0].player.maxFall / TICKS + 1;
 
 interface RawPlayer {
   x: number;

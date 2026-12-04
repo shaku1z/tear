@@ -18,6 +18,7 @@ export * from "./mirror-contracts";
 export function createMirrorTypes(dependencies: MirrorDependencies) {
   const { Blade, CONFIG, Enemy, FX, GAME_RANDOM, Player, Projectile, SFX, presentation, clamp, getWeapon, lerp } =
     dependencies;
+  // The Echo copies the first player: its body, its blade and what it reads of yours use their tuning.
   // ------- THE ECHO (reborn): a real momentum-blade boss that reads, mirrors, and answers you -------
   // One boss, two layers:
   //   MirrorHost (bottom of file) — a REAL Enemy in enemies[]: it carries the boss HP bar, takes
@@ -32,8 +33,8 @@ export function createMirrorTypes(dependencies: MirrorDependencies) {
   const Mirror: MirrorController = {
     active: false,
     host: null, // the MirrorHost enemy (HP source of truth, boss bar, statuses)
-    actor: new Player(0, 0), // replaced atomically by attach()
-    blade: new Blade(), // replaced atomically by attach()
+    actor: new Player(0, 0, CONFIG.players[0]), // replaced atomically by attach()
+    blade: new Blade(CONFIG.players[0]), // replaced atomically by attach()
     facing: 1,
     color: "#b06cff", // the tear-violet identity
     ai: { left: false, right: false, up: false, down: false, _dash: false, _jump: false },
@@ -112,7 +113,7 @@ export function createMirrorTypes(dependencies: MirrorDependencies) {
     // ---- attach the brain to a freshly spawned host ----
     attach(host, mods) {
       this.host = host;
-      const a = (this.actor = new Player(host.x, host.y));
+      const a = (this.actor = new Player(host.x, host.y, CONFIG.players[0]));
       a.maxHp = a.hp = 99999; // the actor never "dies" — the host's HP is the fight
       a.maxDashCharges = 2;
       a.dashCharges = 2;
@@ -133,7 +134,7 @@ export function createMirrorTypes(dependencies: MirrorDependencies) {
           return v;
         },
       };
-      const b = (this.blade = new Blade());
+      const b = (this.blade = new Blade(CONFIG.players[0]));
       // Echo mirrors the equipped silhouette and the already-active global handling
       // tune, but deliberately keeps the shared straight throw. Full Hook, Wheel Cut, or remote
       // control states would let boss AI create impossible control loops against the player.
@@ -233,8 +234,8 @@ export function createMirrorTypes(dependencies: MirrorDependencies) {
         this.actor.vy = lerp(this.actor.vy, 0, clamp(9 * dt, 0, 1));
         this._aimAng = GameMath.atan2(L.y - hand.y, L.x - hand.x);
         const aimOverride = this.blade.aimOverridePoint();
-        aimOverride.x = hand.x + GameMath.cos(this._aimAng) * CONFIG.blade.aimRadius;
-        aimOverride.y = hand.y + GameMath.sin(this._aimAng) * CONFIG.blade.aimRadius;
+        aimOverride.x = hand.x + GameMath.cos(this._aimAng) * CONFIG.players[0].blade.aimRadius;
+        aimOverride.y = hand.y + GameMath.sin(this._aimAng) * CONFIG.players[0].blade.aimRadius;
         this.facing = Math.sign(player.x - this.actor.x) || this.facing;
         this.actor.update(dt, platforms);
         this.actor.facing = this.facing;
@@ -386,7 +387,7 @@ export function createMirrorTypes(dependencies: MirrorDependencies) {
     _updateRead(dt, player, playerBlade) {
       const R = this.read,
         a = this.actor,
-        B = CONFIG.blade;
+        B = CONFIG.players[0].blade;
       const dist = Math.abs(player.x - a.x),
         kSlow = clamp(2.2 * dt, 0, 1),
         kFast = clamp(6 * dt, 0, 1);
@@ -413,7 +414,7 @@ export function createMirrorTypes(dependencies: MirrorDependencies) {
       this._pDashPrev2 = player.dashTimer;
       const jump = !player.onGround && this._pGroundPrev ? 1 : 0;
       this._pGroundPrev = player.onGround;
-      const swing = this.read.pBladeSpeed > CONFIG.blade.minHitSpeed ? 1 : 0;
+      const swing = this.read.pBladeSpeed > CONFIG.players[0].blade.minHitSpeed ? 1 : 0;
       this.echoBuf.push({ adv, dash, jump, swing });
       if (this.echoBuf.length > 130) this.echoBuf.shift();
     },

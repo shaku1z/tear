@@ -2,14 +2,15 @@
 // Weapon definitions own feel, damage expression, lifecycle, and selection copy.
 // Blade owns shared movement, stable identities, and collision geometry.
 
-import type { CONFIG as GAME_CONFIG } from "../config/game-config";
+import type { PlayerTuning } from "../config/player-tuning";
 import { clamp, len, lerp } from "../domain/geometry";
 import type { EnvironmentCounterplayTag } from "./environment/environment-definitions";
 import { migrateWeaponSelection, type WeaponId } from "./weapon-selection";
 
 export type { WeaponId } from "./weapon-selection";
 export type WeaponModel = WeaponId;
-export type WeaponConfiguration = typeof GAME_CONFIG;
+/** A weapon reads and sets its holder's own tuning. */
+export type WeaponConfiguration = PlayerTuning;
 export type WeaponActionResult = "recalled" | "queued" | "busy" | "toofar";
 
 export interface WeaponChannels {
@@ -48,7 +49,7 @@ export interface WeaponPlatformPort {
 }
 
 export interface WeaponBladePort {
-  readonly config?: WeaponConfiguration;
+  readonly tuning?: WeaponConfiguration;
   vx: number;
   vy: number;
   tipX: number;
@@ -90,12 +91,10 @@ export interface WeaponBladePort {
   _beginBackblast(player: WeaponPlayerPort): WeaponActionResult;
 }
 
-// `config` is optional for the final-five runtime (which owns the canonical
-// CONFIG singleton), but retained as a compatibility input for the newer
-// production-world and state-setup callers that pass their configuration value.
+// `tuning` defaults to the blade's own, which is its holder's (`blade.tuning`).
 export interface WeaponBladeContext {
   blade: WeaponBladePort;
-  config?: WeaponConfiguration;
+  tuning?: WeaponConfiguration;
 }
 export interface WeaponPlayerContext extends WeaponBladeContext {
   player: WeaponPlayerPort;
@@ -162,8 +161,8 @@ export interface WeaponDefinition {
     thrown?: EnvironmentCounterplayTag;
     projectile?: EnvironmentCounterplayTag;
   }>;
-  applyPhysics(context: { config: WeaponConfiguration; weapon: WeaponDefinition }): void;
-  applyPlayerChassis(context: { config: WeaponConfiguration; weapon: WeaponDefinition }): void;
+  applyPhysics(context: { tuning: WeaponConfiguration; weapon: WeaponDefinition }): void;
+  applyPlayerChassis(context: { tuning: WeaponConfiguration; weapon: WeaponDefinition }): void;
   qualityMetric(context: WeaponQualityContext): number;
   damageProfile(context: WeaponDamageContext): number;
   onHeldHit(context: WeaponContext): WeaponMechanicResult | null;
@@ -190,10 +189,10 @@ function weaponChannels(values: Partial<WeaponChannels> = {}): WeaponChannels {
   );
 }
 
-function contextConfig(context: WeaponBladeContext): WeaponConfiguration {
-  const config = context.config ?? context.blade.config;
-  if (config === undefined) throw new Error("Weapon action requires an explicit world configuration");
-  return config;
+function contextTuning(context: WeaponBladeContext): WeaponConfiguration {
+  const tuning = context.tuning ?? context.blade.tuning;
+  if (tuning === undefined) throw new Error("Weapon action requires its holder's tuning");
+  return tuning;
 }
 
 const WEAPONS: readonly WeaponDefinition[] = [
@@ -217,15 +216,15 @@ const WEAPONS: readonly WeaponDefinition[] = [
     throwCollisionPad: 4,
     channels: weaponChannels(),
     environmentCounterplay: Object.freeze({ held: "cut" }),
-    applyPhysics({ config }) {
-      const B = config.blade;
+    applyPhysics({ tuning }) {
+      const B = tuning.blade;
       B.springStiffness *= 1.08;
       B.angleSmooth *= 1.1;
       B.deflectMinSpeed *= 0.9;
       B.perfectSpeed *= 0.9;
     },
-    applyPlayerChassis({ config }) {
-      config.player.thrownMoveBoost = 1.15;
+    applyPlayerChassis({ tuning }) {
+      tuning.player.thrownMoveBoost = 1.15;
     },
     qualityMetric(ctx) {
       return ctx.blade.sliceQuality();
@@ -235,12 +234,12 @@ const WEAPONS: readonly WeaponDefinition[] = [
     },
     onHeldHit(ctx) {
       if (ctx.quality < 0.58) return null;
-      const config = contextConfig(ctx);
+      const tuning = contextTuning(ctx);
       return ctx.blade.resolveReversal(ctx.enemy) === "reversal"
         ? {
             mechanic: "reversal",
-            damageMult: config.weapons.sword.reversalDamageMult,
-            stun: config.weapons.sword.reversalStun,
+            damageMult: tuning.weapons.sword.reversalDamageMult,
+            stun: tuning.weapons.sword.reversalStun,
           }
         : null;
     },
@@ -251,8 +250,8 @@ const WEAPONS: readonly WeaponDefinition[] = [
       ctx.blade._updateStandardThrown(ctx.dt, ctx.player, ctx.platforms, true);
     },
     onThrowHit(ctx) {
-      const config = contextConfig(ctx);
-      return ctx.secondary ? { mechanic: "threadcut", damageMult: config.weapons.sword.threadcutDamageMult } : null;
+      const tuning = contextTuning(ctx);
+      return ctx.secondary ? { mechanic: "threadcut", damageMult: tuning.weapons.sword.threadcutDamageMult } : null;
     },
     onSecondaryThrowAction(ctx) {
       return ctx.blade._beginReturn(ctx.player, { retrace: true });
@@ -277,8 +276,8 @@ const WEAPONS: readonly WeaponDefinition[] = [
     throwCollisionPad: 13,
     channels: weaponChannels({ throwPower: 1.35, throwSpeed: 0.82, secondaryPower: 1.18, returnSpeed: 0.78 }),
     environmentCounterplay: Object.freeze({ held: "break" }),
-    applyPhysics({ config }) {
-      const B = config.blade;
+    applyPhysics({ tuning }) {
+      const B = tuning.blade;
       B.springStiffness *= 0.62;
       B.damping *= 1.18;
       B.gravity *= 1.58;
@@ -293,27 +292,27 @@ const WEAPONS: readonly WeaponDefinition[] = [
       B.deflectMinSpeed *= 1.22;
       B.perfectSpeed *= 1.28;
     },
-    applyPlayerChassis({ config }) {
-      config.player.moveSpeed *= 0.96;
-      config.player.airAccel *= 0.92;
-      config.player.knockbackMult *= 0.75;
-      config.player.thrownMoveBoost = 1.25;
+    applyPlayerChassis({ tuning }) {
+      tuning.player.moveSpeed *= 0.96;
+      tuning.player.airAccel *= 0.92;
+      tuning.player.knockbackMult *= 0.75;
+      tuning.player.thrownMoveBoost = 1.25;
     },
     qualityMetric(ctx) {
-      const config = contextConfig(ctx);
-      return clamp(len(ctx.blade.vx, ctx.blade.vy) / config.weapons.hammer.commitmentRef, 0, 1);
+      const tuning = contextTuning(ctx);
+      return clamp(len(ctx.blade.vx, ctx.blade.vy) / tuning.weapons.hammer.commitmentRef, 0, 1);
     },
     damageProfile(ctx) {
-      const config = contextConfig(ctx);
-      return lerp(config.weapons.hammer.weakFloor, config.weapons.hammer.fullCommitMult, ctx.quality);
+      const tuning = contextTuning(ctx);
+      return lerp(tuning.weapons.hammer.weakFloor, tuning.weapons.hammer.fullCommitMult, ctx.quality);
     },
     onHeldHit(ctx) {
-      const config = contextConfig(ctx);
-      return { mechanic: "break", breakPower: ctx.damage * config.weapons.hammer.breakPerDamage * ctx.quality };
+      const tuning = contextTuning(ctx);
+      return { mechanic: "break", breakPower: ctx.damage * tuning.weapons.hammer.breakPerDamage * ctx.quality };
     },
     onThrowLaunch(ctx) {
-      const config = contextConfig(ctx);
-      ctx.blade._launchBallistic(config.weapons.hammer.meteorGravity);
+      const tuning = contextTuning(ctx);
+      ctx.blade._launchBallistic(tuning.weapons.hammer.meteorGravity);
     },
     updateThrown(ctx) {
       ctx.blade._updateBallisticThrown(ctx.dt, ctx.player, ctx.platforms);
@@ -348,8 +347,8 @@ const WEAPONS: readonly WeaponDefinition[] = [
     throwCollisionPad: 10,
     channels: weaponChannels({ throwPower: 1.14, throwSpeed: 0.92, returnSpeed: 0.94 }),
     environmentCounterplay: Object.freeze({ held: "cut" }),
-    applyPhysics({ config }) {
-      const B = config.blade;
+    applyPhysics({ tuning }) {
+      const B = tuning.blade;
       B.length += 30;
       B.aimRadius += 14;
       B.maxReach += 24;
@@ -360,10 +359,10 @@ const WEAPONS: readonly WeaponDefinition[] = [
       B.damageScale *= 1.18;
       B.maxDamage = Math.round(B.maxDamage * 1.22);
     },
-    applyPlayerChassis({ config }) {
-      config.player.moveSpeed *= 0.97;
-      config.player.airAccel *= 0.94;
-      config.player.thrownMoveBoost = 1.12;
+    applyPlayerChassis({ tuning }) {
+      tuning.player.moveSpeed *= 0.97;
+      tuning.player.airAccel *= 0.94;
+      tuning.player.thrownMoveBoost = 1.12;
     },
     qualityMetric(ctx) {
       return ctx.blade.sliceQuality();
@@ -372,8 +371,8 @@ const WEAPONS: readonly WeaponDefinition[] = [
       return lerp(0.76, 1.16, ctx.quality);
     },
     onHeldHit(ctx) {
-      const config = contextConfig(ctx);
-      return ctx.quality >= config.weapons.greatsword.cleaveThreshold ? { mechanic: "cleave", repeatScale: 1 } : null;
+      const tuning = contextTuning(ctx);
+      return ctx.quality >= tuning.weapons.greatsword.cleaveThreshold ? { mechanic: "cleave", repeatScale: 1 } : null;
     },
     onThrowLaunch(ctx) {
       ctx.blade._launchWheelCut();
@@ -382,10 +381,10 @@ const WEAPONS: readonly WeaponDefinition[] = [
       ctx.blade._updateWheelCut(ctx.dt, ctx.player, ctx.platforms);
     },
     onThrowHit(ctx) {
-      const config = contextConfig(ctx);
+      const tuning = contextTuning(ctx);
       return {
         mechanic: ctx.secondary ? "wheelReturn" : "wheelCut",
-        damageMult: ctx.secondary ? config.weapons.greatsword.wheelReturnMult : 1,
+        damageMult: ctx.secondary ? tuning.weapons.greatsword.wheelReturnMult : 1,
       };
     },
     onWorldImpact() {
@@ -415,8 +414,8 @@ const WEAPONS: readonly WeaponDefinition[] = [
     throwCollisionPad: 9,
     channels: weaponChannels({ remoteRange: 1.35, controlDuration: 1.2, secondaryPower: 1.15 }),
     environmentCounterplay: Object.freeze({ held: "cut" }),
-    applyPhysics({ config }) {
-      const B = config.blade;
+    applyPhysics({ tuning }) {
+      const B = tuning.blade;
       B.length -= 20;
       B.aimRadius += 18;
       B.maxReach += 40;
@@ -427,10 +426,10 @@ const WEAPONS: readonly WeaponDefinition[] = [
       B.maxSpeed *= 1.06;
       B.perfectSpeed *= 1.12;
     },
-    applyPlayerChassis({ config }) {
-      config.player.moveSpeed *= 0.98;
-      config.player.airAccel *= 0.96;
-      config.player.knockbackMult *= 0.85;
+    applyPlayerChassis({ tuning }) {
+      tuning.player.moveSpeed *= 0.98;
+      tuning.player.airAccel *= 0.96;
+      tuning.player.knockbackMult *= 0.85;
     },
     qualityMetric(ctx) {
       return ctx.blade.sliceQuality();
@@ -439,8 +438,8 @@ const WEAPONS: readonly WeaponDefinition[] = [
       return lerp(0.88, 1.08, ctx.quality);
     },
     onHeldHit(ctx) {
-      const config = contextConfig(ctx);
-      return ctx.quality >= 0.5 ? { mechanic: "lash", force: config.weapons.chainblade.lashForce * ctx.quality } : null;
+      const tuning = contextTuning(ctx);
+      return ctx.quality >= 0.5 ? { mechanic: "lash", force: tuning.weapons.chainblade.lashForce * ctx.quality } : null;
     },
     onThrowLaunch(ctx) {
       ctx.blade._launchHook();
@@ -475,8 +474,8 @@ const WEAPONS: readonly WeaponDefinition[] = [
     throwCollisionPad: 7,
     channels: weaponChannels({ throwSpeed: 1.06, remoteRange: 1.35, returnSpeed: 1.15, controlDuration: 1.1 }),
     environmentCounterplay: Object.freeze({ held: "cut", projectile: "projectile-cut" }),
-    applyPhysics({ config }) {
-      const B = config.blade;
+    applyPhysics({ tuning }) {
+      const B = tuning.blade;
       B.length += 8;
       B.springStiffness *= 1.12;
       B.damping *= 1.04;
@@ -485,10 +484,10 @@ const WEAPONS: readonly WeaponDefinition[] = [
       B.deflectMinSpeed *= 0.92;
       B.perfectSpeed *= 0.94;
     },
-    applyPlayerChassis({ config }) {
-      config.player.moveSpeed *= 1.02;
-      config.player.airAccel *= 1.04;
-      config.player.thrownMoveBoost = 1.08;
+    applyPlayerChassis({ tuning }) {
+      tuning.player.moveSpeed *= 1.02;
+      tuning.player.airAccel *= 1.04;
+      tuning.player.thrownMoveBoost = 1.08;
     },
     qualityMetric(ctx) {
       return ctx.blade.sliceQuality();
@@ -516,8 +515,8 @@ const WEAPONS: readonly WeaponDefinition[] = [
       return ctx.blade._beginBackblast(ctx.player);
     },
     onCatch(ctx) {
-      const config = contextConfig(ctx);
-      ctx.blade.refillRiftChambers(config.weapons.riftlock.catchRefill);
+      const tuning = contextTuning(ctx);
+      ctx.blade.refillRiftChambers(tuning.weapons.riftlock.catchRefill);
     },
   },
 ];
@@ -529,11 +528,11 @@ function getWeapon(id: string): WeaponDefinition {
   return weapon;
 }
 
-function applyWeapon(config: WeaponConfiguration, id: string): WeaponDefinition;
-function applyWeapon(config: WeaponConfiguration, id: string): WeaponDefinition {
+function applyWeapon(tuning: WeaponConfiguration, id: string): WeaponDefinition;
+function applyWeapon(tuning: WeaponConfiguration, id: string): WeaponDefinition {
   const weapon = getWeapon(id);
-  weapon.applyPhysics({ config, weapon });
-  weapon.applyPlayerChassis({ config, weapon });
+  weapon.applyPhysics({ tuning, weapon });
+  weapon.applyPlayerChassis({ tuning, weapon });
   return weapon;
 }
 

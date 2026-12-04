@@ -67,7 +67,7 @@ export function createMirrorActions(dependencies: MirrorDependencies): MirrorAct
       this.facing = mv.id === "getsuga" || mv.ph === "tele" ? dir : this.facing;
       const setAim = (ang: number): void => {
         const hand = { x: a.x, y: a.y - a.hh * 0.2 },
-          R = CONFIG.blade.aimRadius;
+          R = CONFIG.players[0].blade.aimRadius;
         this._aimAng = ang;
         const aimOverride = this.blade.aimOverridePoint();
         aimOverride.x = hand.x + GameMath.cos(ang) * R;
@@ -284,7 +284,7 @@ export function createMirrorActions(dependencies: MirrorDependencies): MirrorAct
     _decide(dt, player) {
       const R = this.read,
         a = this.actor,
-        B = CONFIG.blade;
+        B = CONFIG.players[0].blade;
       const dist = Math.abs(player.x - a.x);
       const incoming = R.pBladeSpeed > B.minHitSpeed * 1.3 && dist < 150 && !player.invulnerable;
       if (incoming && GAME_RANDOM.next() < this.sync * dt * 22) {
@@ -479,7 +479,7 @@ export function createMirrorActions(dependencies: MirrorDependencies): MirrorAct
     _aim(dt, player, wantSwing) {
       const a = this.actor,
         hand = { x: a.x, y: a.y - a.hh * 0.2 },
-        R = CONFIG.blade.aimRadius;
+        R = CONFIG.players[0].blade.aimRadius;
       const reach = GameMath.hypot(player.x - hand.x, player.y - hand.y);
       const rr = 150 + (this.blade.lengthBonus ?? 0) * 0.9;
       this._swingT -= dt;
@@ -543,7 +543,7 @@ export function createMirrorActions(dependencies: MirrorDependencies): MirrorAct
       // PRESS: a fast player blade pushes toward YOU winning; letting up lets the reflection win.
       // Fast build so the short bind still resolves decisively.
       const pressing =
-        playerBlade.state === "held" && playerBlade.tipSpeed > CONFIG.blade.minHitSpeed * 0.45 ? 1 : -0.95;
+        playerBlade.state === "held" && playerBlade.tipSpeed > CONFIG.players[0].blade.minHitSpeed * 0.45 ? 1 : -0.95;
       L.press = clamp(L.press + pressing * dt * 1.6, 0, 1);
       player.vx = lerp(player.vx, (L.x - player.x) * 1.5, clamp(6 * dt, 0, 1)); // eased hold, not a freeze
       player.iframe = Math.max(player.iframe, 0.08);
@@ -629,7 +629,7 @@ export function createMirrorActions(dependencies: MirrorDependencies): MirrorAct
     _pointBladeAt(pt, k) {
       const a = this.actor,
         hand = { x: a.x, y: a.y - a.hh * 0.2 },
-        R = CONFIG.blade.aimRadius;
+        R = CONFIG.players[0].blade.aimRadius;
       const ang = GameMath.atan2(pt.y - hand.y, pt.x - hand.x);
       this._aimAng = lerpAngle(this._aimAng, ang, k);
       const aimOverride = this.blade.aimOverridePoint();
@@ -831,7 +831,7 @@ export function createMirrorActions(dependencies: MirrorDependencies): MirrorAct
       if (!this.active || !this.host || this.host.dead || this.host.dying) return;
       const a = this.actor,
         mb = this.blade,
-        B = CONFIG.blade;
+        B = CONFIG.players[0].blade;
       this.pb = playerBlade; // perception cache
 
       // (0) THE SABER LOCK — a Star Wars blade duel. Two momentum blades meet tip-to-tip at

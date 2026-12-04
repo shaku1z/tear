@@ -31,7 +31,7 @@ function fixture(serialized: string | null = null) {
   const values = new Map<string, string>();
   if (serialized !== null) values.set("tear_settings", serialized);
   const config = {
-    blade: { aimSensitivity: 0.9 },
+    players: [{ blade: { aimSensitivity: 0.9 } }],
     pad: {
       deadL: 0,
       deadR: 0,
@@ -145,7 +145,7 @@ describe("SettingsController", () => {
     const test = fixture(JSON.stringify({ sens: 1.65, cinematics: "off" }));
     const controller = new SettingsController(test.dependencies);
 
-    expect(test.config.blade.aimSensitivity).toBe(1.65);
+    expect(test.config.players[0]?.blade.aimSensitivity).toBe(1.65);
     expect(controller.settings.cinematics).toBe("off");
     controller.save();
 
@@ -165,12 +165,12 @@ describe("SettingsController", () => {
     const frozen = fixture(JSON.stringify({ sens: 0 }));
     const frozenController = new SettingsController(frozen.dependencies);
     expect(frozenController.settings.sens).toBe(0.2);
-    expect(frozen.config.blade.aimSensitivity).toBe(0.2);
+    expect(frozen.config.players[0]?.blade.aimSensitivity).toBe(0.2);
 
     const malformed = fixture(JSON.stringify({ sens: null }));
     const malformedController = new SettingsController(malformed.dependencies);
     expect(malformedController.settings.sens).toBe(0.9);
-    expect(malformed.config.blade.aimSensitivity).toBe(0.9);
+    expect(malformed.config.players[0]?.blade.aimSensitivity).toBe(0.9);
   });
 
   it("repairs unsupported cinematic values to full", () => {

@@ -24,7 +24,7 @@ const corpus: TutorialGoldCorpus = own.corpus;
 function savedMidDemonstration(lesson: string): TutorialCoachCheckpoint {
   const coach = new TutorialGhostCoach(
     () => corpus,
-    CONFIG.blade.minHitSpeed,
+    CONFIG.players[0].blade.minHitSpeed,
     () => true,
   );
   coach.select(lesson, 2);
@@ -47,7 +47,7 @@ describe("restoring a saved coach state before the demonstrations arrive", () =>
 
     // State Setup restores a whole world at once, the coach included, before any tick has fetched
     // the demonstrations.
-    const coach = new TutorialGhostCoach(undefined, CONFIG.blade.minHitSpeed);
+    const coach = new TutorialGhostCoach(undefined, CONFIG.players[0].blade.minHitSpeed);
     coach.select("move", 2);
     expect(() => {
       coach.restore(saved);
@@ -55,7 +55,7 @@ describe("restoring a saved coach state before the demonstrations arrive", () =>
     expect(coach.capture()).toEqual(saved);
     expect(coach.view(false, false)).toMatchObject({ available: false, visible: false });
     // A coach whose lesson changes before they arrive drops the state saved for the old lesson.
-    const moved = new TutorialGhostCoach(undefined, CONFIG.blade.minHitSpeed);
+    const moved = new TutorialGhostCoach(undefined, CONFIG.players[0].blade.minHitSpeed);
     moved.select("jump", 2);
     moved.restore(stale);
     moved.select("dash", 2);
@@ -76,7 +76,7 @@ describe("restoring a saved coach state before the demonstrations arrive", () =>
     expect(moved.view(false, false).visible).toBe(false);
 
     // Once they have arrived, a state saved for another reference is still refused, as before.
-    const strict = new TutorialGhostCoach(undefined, CONFIG.blade.minHitSpeed);
+    const strict = new TutorialGhostCoach(undefined, CONFIG.players[0].blade.minHitSpeed);
     strict.select("dash", 2);
     expect(() => {
       strict.restore(saved);

@@ -4,7 +4,7 @@ import { SettingsController } from "../../src/app/screens/settings-controller";
 function controller(): SettingsController {
   return new SettingsController({
     config: {
-      blade: { aimSensitivity: 1 },
+      players: [{ blade: { aimSensitivity: 1 } }],
       pad: {
         deadL: 0,
         deadR: 0,

@@ -58,7 +58,7 @@ function play(kind: Kind, variant: EnemyVariant | null, launchTick: number | nul
   let before = "";
   let shotsBefore = 0;
   for (let tick = 0; tick < end; tick += 1) {
-    if (tick === launchTick) actor.vy = -CONFIG.blade.launchPower / actor.weight;
+    if (tick === launchTick) actor.vy = -CONFIG.players[0].blade.launchPower / actor.weight;
     updateActor(actor, 1, harness.platforms, harness.player, shots);
     if (!began.has(doing(actor))) began.set(doing(actor), tick + 1);
     if (tick < end - STRANDED_TICKS) continue;

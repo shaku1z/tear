@@ -24,6 +24,7 @@ import { applyUpgrade, rollUpgrades, tierUp, UPGRADES, type UpgradeDefinition } 
 import type { GameAction } from "../../../input/game-action";
 import { routeLiveTearBenchAction } from "./action-routing";
 import { GFX } from "../../../config/game-config";
+import { requireWorldPlayer } from "../../../gameplay/runtime/tear-world-context";
 import { playEnemyArrival } from "../content-host";
 import type { ProductionReplayWorld } from "./world-factory";
 import type { ChapterPage } from "../../../gameplay/campaign/chapter-controller";
@@ -144,6 +145,7 @@ export function createProductionWaveRewardRuntime(
     }
   };
   const run = () => world.state.run() as never as ProductionRun;
+  const ownTuning = () => requireWorldPlayer(world.state).tuning;
   const actorId = options.actorId;
   const publishSpawn =
     options.gameplayEvents === undefined || actorId === undefined
@@ -345,6 +347,7 @@ export function createProductionWaveRewardRuntime(
       applyUpgrade: (choice) => {
         applyUpgrade(choice, {
           config,
+          tuning: ownTuning(),
           player: world.state.player() as never,
           blade: world.state.blade() as never,
           mods: run().mods,
@@ -353,6 +356,7 @@ export function createProductionWaveRewardRuntime(
       tierUp: (choice) => {
         tierUp(choice.id, {
           config,
+          tuning: ownTuning(),
           player: world.state.player() as never,
           blade: world.state.blade() as never,
           mods: run().mods,
@@ -409,7 +413,13 @@ export function createProductionWaveRewardRuntime(
     const choices = rollUpgrades(mods.expandedDraft ? 4 : 3, mods, { random: random.streams.stream("draft") });
     const choice = choices[build(choices)];
     if (choice === undefined) throw new RangeError("the build picked an upgrade that was not on offer");
-    applyUpgrade(choice, { config, player: world.state.player() as never, blade: world.state.blade() as never, mods });
+    applyUpgrade(choice, {
+      config,
+      tuning: ownTuning(),
+      player: world.state.player() as never,
+      blade: world.state.blade() as never,
+      mods,
+    });
   };
   const startOpeningWave = ({ firstWave = 1, build }: ProductionRunOpening = {}) => {
     if (firstWave > 1) {

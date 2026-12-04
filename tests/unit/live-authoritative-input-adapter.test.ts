@@ -34,14 +34,14 @@ describe("live authoritative input adapter", () => {
       lerp,
       lerpAngle,
     });
-    const blade = new Blade(),
+    const blade = new Blade(config.players[0]),
       player = { x: 400, y: 500, vx: 0, vy: 0, facing: 1 };
-    blade.weapon = applyWeapon(config, "riftlock");
+    blade.weapon = applyWeapon(config.players[0], "riftlock");
     blade.resetRiftlock();
     const adapter = createLiveAuthoritativeInputAdapter({
       player: () => player,
       blade: () => blade,
-      aimRadius: () => config.blade.aimRadius,
+      aimRadius: () => config.players[0].blade.aimRadius,
     });
     const input = new AuthoritativeInputState(),
       sequence = new EnvelopeSequencer();
@@ -63,14 +63,14 @@ describe("live authoritative input adapter", () => {
     };
     step("pressed");
     expect(rounds).toBe(1);
-    expect(blade.riftChambers).toBe(config.weapons.riftlock.chambers - 1);
-    const cooldownTicks = Math.ceil(config.weapons.riftlock.razorCooldown * 120) + 2;
+    expect(blade.riftChambers).toBe(config.players[0].weapons.riftlock.chambers - 1);
+    const cooldownTicks = Math.ceil(config.players[0].weapons.riftlock.razorCooldown * 120) + 2;
     for (let index = 0; index < cooldownTicks; index++) step();
     expect(rounds).toBe(1); // A retained held level must not become automatic fire.
     step("released");
     step("pressed");
     expect(rounds).toBe(2);
-    expect(blade.riftChambers).toBe(config.weapons.riftlock.chambers - 2);
+    expect(blade.riftChambers).toBe(config.players[0].weapons.riftlock.chambers - 2);
     physical.tetherHeld = true;
     step("released");
     for (let index = 0; index < cooldownTicks; index++) step();
@@ -81,7 +81,7 @@ describe("live authoritative input adapter", () => {
     physical.tetherHeld = true;
     update();
     expect(rounds).toBe(3);
-    expect(blade.riftChambers).toBe(config.weapons.riftlock.chambers - 3);
+    expect(blade.riftChambers).toBe(config.players[0].weapons.riftlock.chambers - 3);
   });
   it.each([0, 250])("projects restored held aim magnitude %s on the next command-free tick", (magnitude) => {
     const player = { x: 0, y: 0, vx: 0, vy: 0, facing: 1 };
@@ -186,12 +186,12 @@ describe("live authoritative input adapter", () => {
         lerp,
         lerpAngle,
       });
-      const blade = new Blade(),
+      const blade = new Blade(config.players[0]),
         player = { x: 400, y: 500, vx: 0, vy: 0, facing: 1 };
       const adapter = createLiveAuthoritativeInputAdapter({
         player: () => player,
         blade: () => blade,
-        aimRadius: () => config.blade.aimRadius,
+        aimRadius: () => config.players[0].blade.aimRadius,
       });
       const input = new AuthoritativeInputState(),
         sequence = new EnvelopeSequencer();

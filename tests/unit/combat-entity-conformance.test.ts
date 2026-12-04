@@ -70,7 +70,7 @@ describe("combat entity conformance", () => {
       expect(shot.sourceEnemy).toBe(owner);
 
       if (family.id === "ordinaryProjectile") {
-        shot.deflect(1, 0, 500, true);
+        shot.deflect(1, 0, 500, true, CONFIG.players[0].blade.deflectBoost);
         expect(shot).toMatchObject({ deflected: true, perfect: true });
         expect(shot.deflectDmg).toBeGreaterThan(0);
         shot.life = 0.01;
@@ -102,7 +102,7 @@ describe("combat entity conformance", () => {
     reflected.owner = source;
     reflected.sourceEnemy = source;
     reflected.dmg = 20;
-    reflected.deflect(1, 0, CONFIG.proj.speed, true);
+    reflected.deflect(1, 0, CONFIG.proj.speed, true, CONFIG.players[0].blade.deflectBoost);
     const hp = target.hp;
     target.hit(reflected.deflectDmg, 1, 0, { type: "reflected", playerOwned: true });
     expect(target.hp).toBeLessThan(hp);
@@ -309,8 +309,8 @@ const PROJECTILE_PLAYER: ProjectilePlayerState = {
 const COLLISION_TUNING: ProjectileCollisionTuning = {
   projectileDamage: CONFIG.proj.dmg,
   projectileSpeed: CONFIG.proj.speed,
-  deflectBoost: CONFIG.blade.deflectBoost,
-  deflectDamageMultiplier: CONFIG.blade.deflectDmgMult,
+  deflectBoost: CONFIG.players[0].blade.deflectBoost,
+  deflectDamageMultiplier: CONFIG.players[0].blade.deflectDmgMult,
   runDamageMultiplier: 1.5,
   phaseStep: false,
   parryStun: false,
@@ -555,7 +555,7 @@ describe("strict combat entity resolver", () => {
     });
     expect(stopped.find((intent) => intent.type === "damage-enemy")).toMatchObject({
       enemyId: "first",
-      damage: 28 * CONFIG.blade.deflectDmgMult * 1.5,
+      damage: 28 * CONFIG.players[0].blade.deflectDmgMult * 1.5,
       sourceId: "owner",
       parryStun: 0.7,
       aegisParry: true,

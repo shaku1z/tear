@@ -42,7 +42,7 @@ export function createLiveStyleHost(services: LiveStyleHostServices) {
     player,
     enemies: () => state.enemies(),
     moving: () => d.Input.left() || d.Input.right(),
-    tuning: () => d.CONFIG.trick,
+    tuning: () => player().tuning.trick,
     colors: () => d.CONFIG.colors,
     styleIntents: {
       tutorialMark: (trick) => {

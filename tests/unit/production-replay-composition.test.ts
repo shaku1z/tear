@@ -354,6 +354,7 @@ describe("production replay composition", () => {
         if (tier === undefined) throw new Error("tier missing");
         applyUpgrade(tier, {
           config: source.replay.configuration.value,
+          tuning: source.replay.configuration.value.players[0],
           player: source.replay.world.state.player() as never,
           blade: source.replay.world.state.blade() as never,
           mods: source.replay.world.state.run()?.mods as never,

@@ -10,6 +10,7 @@ const tuning: BladeParryTuning = {
   deflectMinSpeed: 10,
   perfectSpeed: 20,
   counterParryFactor: 0.5,
+  deflectBoost: 1.25,
   parryGuardTime: 1,
   hitStopSmall: 0.1,
   hitStopBig: 0.2,

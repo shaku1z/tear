@@ -15,15 +15,20 @@ interface ConstructorCall {
   readonly extra: readonly unknown[];
 }
 
+const FIRST_TUNING = { name: "first" },
+  SECOND_TUNING = { name: "second" };
+
 function fixtureDependencies(calls: ConstructorCall[]): LiveWorldEntityDependencies {
   class FixturePlayer {
     constructor(
       readonly x: number,
       readonly y: number,
+      readonly tuning: unknown,
     ) {}
   }
   class FixtureBlade {
     readonly kind = "blade";
+    constructor(readonly tuning: unknown) {}
   }
   class FixtureProjectile {
     constructor(
@@ -50,6 +55,7 @@ function fixtureDependencies(calls: ConstructorCall[]): LiveWorldEntityDependenc
       }
     };
   return {
+    CONFIG: { players: [FIRST_TUNING, SECOND_TUNING] },
     Player: FixturePlayer,
     Blade: FixtureBlade,
     Projectile: FixtureProjectile,
@@ -84,8 +90,12 @@ describe("live world entity factory", () => {
     const initialRun = { mods: { source: "initial" } } as unknown as GameRun;
     const restoredRun = { mods: { source: "restored" } } as unknown as GameRun;
 
-    expect(factory.createPlayer(1, 2)).toMatchObject({ x: 1, y: 2 });
-    expect(factory.createBlade()).toMatchObject({ kind: "blade" });
+    // Each player and blade is built over its own player's tuning.
+    expect(factory.createPlayer(1, 2, 0)).toMatchObject({ x: 1, y: 2, tuning: FIRST_TUNING });
+    expect(factory.createPlayer(1, 2, 1)).toMatchObject({ tuning: SECOND_TUNING });
+    expect(factory.createBlade(0)).toMatchObject({ kind: "blade", tuning: FIRST_TUNING });
+    expect(factory.createBlade(1)).toMatchObject({ tuning: SECOND_TUNING });
+    expect(() => factory.createPlayer(1, 2, 2)).toThrow(RangeError);
     expect(factory.createProjectile(3, 4, -5, 6)).toMatchObject({ x: 3, y: 4, vx: -5, vy: 6 });
     const actors = TEAR_WORLD_ENTITY_FACTORY_IDS.map((id) => factory.createEnemy(id, 40, 50, initialRun));
     const echo = actors[TEAR_WORLD_ENTITY_FACTORY_IDS.indexOf("echo")];

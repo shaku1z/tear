@@ -51,7 +51,7 @@ describe("menu emission isolation", () => {
       policy: {
         view: config.view,
         world: config.world,
-        blade: config.blade,
+        tuning: config.players[0],
         colors: config.colors,
         overscan: { x: 0 },
         lowGraphics: () => false,

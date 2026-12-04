@@ -41,14 +41,14 @@ withJourney({ name: "fresh-run meta progression", deferBoot: true }, async ({ pa
       mode: current.run.mode,
       bladeState: current.blade.state,
       keenEdgeStacks: run.mods.owned.keen_edge ?? 0,
-      bladeDamageScale: configuration.values.blade.damageScale,
+      bladeDamageScale: configuration.values.players[0].blade.damageScale,
     };
   });
 
   assert.equal(result.mode, "endless");
   assert.equal(result.bladeState, "held");
   assert.equal(result.keenEdgeStacks, 1, "the fixed seed must exercise the config-dependent Keen Edge upgrade");
-  assert.equal(result.bladeDamageScale, 0.0092 * 1.12, "Head Start must apply Keen Edge to the live world config");
+  assert.equal(result.bladeDamageScale, 0.0092 * 1.12, "Head Start must apply Keen Edge to the player's own tuning");
 })
   .then(() => console.log("fresh-run persisted Head Start passed"))
   .catch((error) => {

@@ -9,7 +9,7 @@ import { createTearWorldConfiguration } from "../../src/gameplay/runtime/tear-wo
 function baseTuning() {
   return {
     world: structuredClone(CONFIG.world),
-    player: structuredClone(CONFIG.player),
+    player: structuredClone(CONFIG.players[0].player),
     modes: structuredClone(CONFIG.modes),
   };
 }
@@ -43,10 +43,10 @@ describe("Tear world configuration", () => {
     expect(first.value.world).not.toBe(second.value.world);
     expect(first.value.modes).not.toBe(second.value.modes);
     expect(second.value.world.gravity).toBe(CONFIG.world.gravity);
-    expect(second.value.player.moveSpeed).toBe(CONFIG.player.moveSpeed);
+    expect(second.value.player.moveSpeed).toBe(CONFIG.players[0].player.moveSpeed);
     expect(second.value.modes.at(0)?.label).toBe(CONFIG.modes.at(0)?.label);
     expect(base.world.gravity).toBe(CONFIG.world.gravity);
-    expect(base.player.moveSpeed).toBe(CONFIG.player.moveSpeed);
+    expect(base.player.moveSpeed).toBe(CONFIG.players[0].player.moveSpeed);
     expect(base.modes.at(0)?.label).toBe(CONFIG.modes.at(0)?.label);
     expect(Object.isFrozen(first)).toBe(true);
   });
@@ -73,7 +73,7 @@ describe("Tear world configuration", () => {
     checkpoint.world.gravity = 1;
     checkpoint.player.moveSpeed = 1;
     expect(configuration.value.world.gravity).toBe(CONFIG.world.gravity);
-    expect(configuration.value.player.moveSpeed).toBe(CONFIG.player.moveSpeed);
+    expect(configuration.value.player.moveSpeed).toBe(CONFIG.players[0].player.moveSpeed);
 
     const beforeRejectedRestore = configuration.snapshot();
     const unclonable = { ...configuration.snapshot(), world: () => undefined } as never;
@@ -92,7 +92,7 @@ describe("Tear world configuration", () => {
     configuration.value.player.moveSpeed = 1;
     configuration.resetToBase();
     expect(configuration.value.world.gravity).toBe(CONFIG.world.gravity);
-    expect(configuration.value.player.moveSpeed).toBe(CONFIG.player.moveSpeed);
+    expect(configuration.value.player.moveSpeed).toBe(CONFIG.players[0].player.moveSpeed);
   });
 
   it("keeps real weapon, upgrade, difficulty, and stage tuning local across two worlds", () => {
@@ -104,33 +104,34 @@ describe("Tear world configuration", () => {
     if (firstDifficulty === undefined) throw new Error("fixture requires a default difficulty");
     const upgradeContext = (config: typeof CONFIG): UpgradeApplyContext => ({
       config,
-      // Keen Edge mutates only configuration. The real upgrade dispatcher is
+      tuning: config.players[0],
+      // Keen Edge mutates only its owner's tuning. The real upgrade dispatcher is
       // still exercised here, without duplicating that rule in the test.
       player: {} as UpgradeApplyContext["player"],
       blade: {} as UpgradeApplyContext["blade"],
       mods: newMods(),
     });
 
-    applyWeapon(first.value, "hammer");
+    applyWeapon(first.value.players[0], "hammer");
     applyUpgrade(keenEdge, upgradeContext(first.value));
     firstDifficulty.mods.hp = 2;
     first.value.view.w = 2000;
     const firstPlatforms = stagePlatforms(0, first.value);
 
-    applyWeapon(second.value, "riftlock");
+    applyWeapon(second.value.players[0], "riftlock");
     second.value.view.w = 1400;
     const secondPlatforms = stagePlatforms(0, second.value);
 
-    expect(first.value.blade.damageScale).not.toBe(second.value.blade.damageScale);
+    expect(first.value.players[0].blade.damageScale).not.toBe(second.value.players[0].blade.damageScale);
     expect(first.value.difficulties[0]?.mods.hp).toBe(2);
     expect(second.value.difficulties[0]?.mods.hp).toBe(CONFIG.difficulties[0]?.mods.hp);
     expect(firstPlatforms[0]?.w).toBe(2000);
     expect(secondPlatforms[0]?.w).toBe(1400);
 
     first.resetToBase();
-    expect(first.value.blade.damageScale).toBe(CONFIG.blade.damageScale);
+    expect(first.value.players[0].blade.damageScale).toBe(CONFIG.players[0].blade.damageScale);
     expect(first.value.view.w).toBe(CONFIG.view.w);
     expect(second.value.view.w).toBe(1400);
-    expect(second.value.blade.length).not.toBe(CONFIG.blade.length);
+    expect(second.value.players[0].blade.length).not.toBe(CONFIG.players[0].blade.length);
   });
 });

@@ -8,6 +8,7 @@ import { createLiveSourceVoidController } from "../../run/source-void-controller
 import { stageAt } from "../../../gameplay/stages";
 import type { EnemyKind } from "../../../gameplay/run/content-director";
 import { A11Y, CONFIG, GFX, REMOTE, THEME } from "../../../config/game-config";
+import type { PlayerTuning } from "../../../config/player-tuning";
 import type { AttackPresentationCue } from "../../../gameplay/combat/attack-presentation-cue";
 import { createAttackPresentation } from "../../combat/attack-presentation";
 import { createLiveAuthoritativeInputAdapter } from "../../../gameplay/runtime/authoritative-input-adapter";
@@ -287,15 +288,18 @@ export function createProductionReplayWorld(options: ProductionReplayWorldOption
   };
   world.state.setRun(run as never);
   configuration.resetToBase();
-  config.player.dmgTakenMult *= difficultyPlan.playerDamageMultiplier;
   // Match the live run-start host: source replay/headless natural openings
   // begin at the centered, ground-relative player coordinate, not a detached
   // harness convenience position.
-  const player = world.entities.createPlayer(config.view.w * 0.5, config.world.groundY - 60) as { oneHit: boolean };
+  const player = world.entities.createPlayer(config.view.w * 0.5, config.world.groundY - 60, 0) as {
+    oneHit: boolean;
+    tuning: PlayerTuning;
+  };
   player.oneHit = difficultyPlan.oneHit;
+  player.tuning.player.dmgTakenMult *= difficultyPlan.playerDamageMultiplier;
   world.state.setPlayer(player as never);
-  const blade = world.entities.createBlade() as InstanceType<typeof factories.Blade>;
-  const weapon = applyWeapon(config, run.weaponId);
+  const blade = world.entities.createBlade(0) as InstanceType<typeof factories.Blade>;
+  const weapon = applyWeapon(player.tuning, run.weaponId);
   blade.weapon = weapon;
   blade.model = weapon.model;
   // Fresh-run initialization precedes any retained snapshot hydration. Restored
@@ -308,7 +312,7 @@ export function createProductionReplayWorld(options: ProductionReplayWorldOption
   const input = createLiveAuthoritativeInputAdapter({
     player: () => world.state.player() as never,
     blade: () => world.state.blade() as never,
-    aimRadius: () => config.blade.aimRadius,
+    aimRadius: () => player.tuning.blade.aimRadius,
   });
   const stage = new StageRuntimeState<ReturnType<typeof stageAt>, unknown[]>(stageAt, (index) =>
     stagePlatforms(index, config).map((platform) => ({ ...platform })),

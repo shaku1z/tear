@@ -10,7 +10,7 @@ interface MutableInput extends PlayerInputPort {
   jumpEdge: boolean;
 }
 
-function fixture(x = 400, y = CONFIG.world.groundY - CONFIG.player.h / 2) {
+function fixture(x = 400, y = CONFIG.world.groundY - CONFIG.players[0].player.h / 2) {
   const input: MutableInput = {
     held: new Set(),
     dashEdge: false,
@@ -48,7 +48,7 @@ function fixture(x = 400, y = CONFIG.world.groundY - CONFIG.player.h / 2) {
     clamp,
     len,
   });
-  return { input, player: new Player(x, y) };
+  return { input, player: new Player(x, y, CONFIG.players[0]) };
 }
 
 const floor: PlayerPlatformPort = { x: 0, y: CONFIG.world.groundY, w: CONFIG.view.w, h: 100, floor: true };
@@ -61,7 +61,7 @@ describe("player locomotion contract", () => {
     input.held.add("right");
 
     for (let frame = 0; frame < 30; frame += 1) player.update(1 / 60, [floor]);
-    expect(player.vx).toBeCloseTo(CONFIG.player.moveSpeed);
+    expect(player.vx).toBeCloseTo(CONFIG.players[0].player.moveSpeed);
     expect(player.facing).toBe(1);
 
     input.held.clear();
@@ -75,11 +75,11 @@ describe("player locomotion contract", () => {
     player._wasGround = true;
 
     player.update(1 / 60, []);
-    expect(player.coyote).toBeCloseTo(CONFIG.player.coyoteTime);
+    expect(player.coyote).toBeCloseTo(CONFIG.players[0].player.coyoteTime);
 
     input.jumpEdge = true;
     player.update(1 / 60, []);
-    expect(player.vy).toBeLessThan(-CONFIG.player.jumpSpeed + CONFIG.world.gravity / 30);
+    expect(player.vy).toBeLessThan(-CONFIG.players[0].player.jumpSpeed + CONFIG.world.gravity / 30);
     expect(player.coyote).toBe(0);
     expect(player.jumpBuf).toBe(0);
   });
@@ -117,7 +117,7 @@ describe("player locomotion contract", () => {
     input.held.clear();
     while (player.dashTimer > 0) player.update(1 / 60, []);
     expect(player.dashEndT).toBeGreaterThan(0);
-    expect(Math.abs(player.vx)).toBeLessThan(CONFIG.dash.speed);
+    expect(Math.abs(player.vx)).toBeLessThan(CONFIG.players[0].dash.speed);
 
     player.y = 760;
     player.vy = 600;

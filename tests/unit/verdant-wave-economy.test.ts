@@ -83,7 +83,7 @@ describe("Verdant wave-40 economy and progression", () => {
 
   it("keeps kill score difficulty scaling in the production coordinator", () => {
     const run = { score: 0, wave: 40, mult: 2, scoreMod: 1.4, waveKills: 0 };
-    addKillScore(run, CONFIG.run.scorePerKill, CONFIG.run.scoreMult);
+    addKillScore(run, CONFIG.run.scorePerKill, CONFIG.players[0].score.scoreMult);
     expect(run).toEqual({ score: 672, wave: 40, mult: 2, scoreMod: 1.4, waveKills: 1 });
   });
 

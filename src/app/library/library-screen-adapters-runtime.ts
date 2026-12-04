@@ -267,8 +267,8 @@ export function createLiveLibraryScreenAdaptersRuntime(services: LibraryScreenSe
     const guide =
       codexTab === "guide"
         ? buildCodexGuide(
-            d.CONFIG.trick.pts,
-            d.CONFIG.trick.tiers,
+            d.CONFIG.players[0].trick.pts,
+            d.CONFIG.players[0].trick.tiers,
             {
               jump: d.PAD.bindingLabel("jump"),
               dash: d.PAD.bindingLabel("dash"),

@@ -11,7 +11,13 @@ describe("live hammer meteor", () => {
     const impact = bindLiveHammerMeteor({
       blade: () => ({ vx: 1000, vy: 500, throwDmg: 100, throwOrigin: { x: -400, y: 0 }, attackId: 7, throwId: 3 }),
       enemies: () => [nearby, distant],
-      tuning: () => ({ meteorRadius: 160, meteorStun: 0.5, meteorBreak: 2 }),
+      tuning: () => ({
+        meteorRadius: 160,
+        meteorStun: 0.5,
+        meteorBreak: 2,
+        breakThreshold: 40,
+        bossBreakThreshold: 90,
+      }),
       maximumThrowSpeed: () => 1200,
       redirect: () => true,
       slamColor: () => "#fff",

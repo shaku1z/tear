@@ -1,6 +1,7 @@
 import type { BladeActionResult, BladePoint } from "./blade";
 import type { PlayerInputPort, PlayerPlatformPort } from "./player";
 import type { CONFIG as GAME_CONFIG } from "../../config/game-config";
+import type { PlayerTuning } from "../../config/player-tuning";
 import type { BossBodyContactRow } from "./boss-body-contact";
 import type { EnemyConfig } from "./enemy-contracts";
 
@@ -344,7 +345,7 @@ export interface MirrorPresentationPort {
 }
 
 export interface MirrorDependencies {
-  Blade: new () => MirrorBladePort;
+  Blade: new (tuning: PlayerTuning) => MirrorBladePort;
   CLOCK: { sim: number };
   CONFIG: GameConfig;
   Enemy: new (x: number, y: number, config: EnemyConfig) => EnemyBasePort;
@@ -358,7 +359,7 @@ export interface MirrorDependencies {
   };
   GAME_RANDOM: { next(): number };
   presentation: MirrorPresentationPort;
-  Player: new (x: number, y: number) => MirrorPlayerPort;
+  Player: new (x: number, y: number, tuning: PlayerTuning) => MirrorPlayerPort;
   Projectile: new (x: number, y: number, vx: number, vy: number) => MirrorProjectilePort;
   SFX: {
     boom(...args: unknown[]): void;

@@ -15,7 +15,7 @@ function upgradeContext(replay: ProductionReplayWorld) {
     run = replay.world.state.run();
   if (player === undefined || blade === undefined || run === null)
     throw new Error("production fixture actors are missing");
-  return { config: replay.configuration.value, player, blade, mods: run.mods };
+  return { config: replay.configuration.value, tuning: player.tuning, player, blade, mods: run.mods };
 }
 
 describe("runtime recovery reward checkpoints", () => {
@@ -80,8 +80,8 @@ describe("runtime recovery reward checkpoints", () => {
     );
     const restored = composition.create(checkpoint.snapshot);
     expect(restored.waveReward.screen()).toBe("draft");
-    expect((restored.replay.world.state.blade() as never as { config: unknown }).config).toBe(
-      restored.replay.configuration.value,
+    expect((restored.replay.world.state.blade() as never as { tuning: unknown }).tuning).toBe(
+      restored.replay.configuration.value.players[0],
     );
     expect(restored.waveReward.reward.snapshot()?.choices.map((choice) => choice.id)).toEqual(
       reward?.choices.map((choice) => choice.id),
@@ -225,10 +225,10 @@ describe("runtime recovery reward checkpoints", () => {
       } as never);
     invokeKill();
     expect(healed).toEqual([16]);
-    restored.replay.configuration.value.resilience.bloodriteHeal = 23;
+    restored.replay.configuration.value.players[0].resilience.bloodriteHeal = 23;
     invokeKill();
     expect(healed).toEqual([16, 23]);
-    expect(source.replay.configuration.value.resilience.bloodriteHeal).toBe(16);
+    expect(source.replay.configuration.value.players[0].resilience.bloodriteHeal).toBe(16);
     expect(restored.replay.world.context.services.random.snapshot()).toEqual(
       source.replay.world.context.services.random.snapshot(),
     );

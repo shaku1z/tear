@@ -25,6 +25,7 @@ function makeContext(): UpgradeApplyContext {
       },
     },
     config: CONFIG,
+    tuning: CONFIG.players[0],
     blade: {
       channelMods: {
         throwPower: 1,
@@ -60,7 +61,7 @@ describe("weapon-by-ability conformance", () => {
       for (const weapon of WEAPONS) {
         for (const upgrade of UPGRADES) {
           Object.assign(CONFIG, structuredClone(baseline));
-          applyWeapon(CONFIG, weapon.id);
+          applyWeapon(CONFIG.players[0], weapon.id);
           const context = makeContext();
           expect(() => {
             applyUpgrade(upgrade, context);
@@ -75,8 +76,8 @@ describe("weapon-by-ability conformance", () => {
           }
           expect(context.mods.owned[upgrade.id], `${weapon.id} records ${upgrade.id}`).toBe(1);
           expectFiniteNumbers(context, `${weapon.id}.${upgrade.id}`);
-          expectFiniteNumbers(CONFIG.player, `${weapon.id}.${upgrade.id}.config.player`);
-          expectFiniteNumbers(CONFIG.blade, `${weapon.id}.${upgrade.id}.config.blade`);
+          expectFiniteNumbers(CONFIG.players[0].player, `${weapon.id}.${upgrade.id}.config.player`);
+          expectFiniteNumbers(CONFIG.players[0].blade, `${weapon.id}.${upgrade.id}.config.blade`);
         }
       }
     } finally {

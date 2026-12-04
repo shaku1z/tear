@@ -35,7 +35,10 @@ function perched(platform: Readonly<{ x: number; y: number; w: number }>) {
     ...chapterOne.layout.map((entry, index) => ({ id: `grounds:${String(index)}`, ...entry })),
   ];
   const player = createEnemyHarness().player;
-  Object.assign(player, { hh: CONFIG.player.h / 2, y: CONFIG.world.groundY - CONFIG.player.h / 2 });
+  Object.assign(player, {
+    hh: CONFIG.players[0].player.h / 2,
+    y: CONFIG.world.groundY - CONFIG.players[0].player.h / 2,
+  });
   player.x = platform.x + platform.w / 2;
   const charger: BehaviorActor = createStandardActor("charger", types);
   Object.assign(charger, { x: player.x, y: platform.y - charger.hh, vx: 0, vy: 0, onGround: true });
@@ -54,7 +57,7 @@ function play(setup: ReturnType<typeof perched>, seconds: number, decide: (playe
     const walk = decide(screen(player), screen(charger));
     player.x = Math.min(
       CONFIG.view.w - player.hw,
-      Math.max(player.hw, player.x + walk * CONFIG.player.moveSpeed * STEP),
+      Math.max(player.hw, player.x + walk * CONFIG.players[0].player.moveSpeed * STEP),
     );
     charger.update(STEP, world, player, []);
   }
@@ -63,7 +66,7 @@ function play(setup: ReturnType<typeof perched>, seconds: number, decide: (playe
 
 describe("release Adventure pilot", () => {
   it("uses the game's jump height", () => {
-    expect(pilot.JUMP_REACH_WORLD).toBe(CONFIG.player.jumpSpeed ** 2 / (2 * CONFIG.world.gravity));
+    expect(pilot.JUMP_REACH_WORLD).toBe(CONFIG.players[0].player.jumpSpeed ** 2 / (2 * CONFIG.world.gravity));
     // Chapter I's middle and top platforms are out of a jump's reach; the low ones are not.
     const heights = chapterOne.layout.map((platform) => CONFIG.world.groundY - platform.y);
     expect(heights.filter((height) => height > pilot.JUMP_REACH_WORLD).sort()).toEqual([300, 440, 440]);

@@ -650,7 +650,7 @@ export function createRootboundRebuildType(
       this.facing = Math.sign(player.x - this.x) || this.facing;
       this.hitSpent = false;
       this.aimAt(M.secondSwing.aim, player);
-      this.go("swing2wind", aimedTellTicks(this.windup(M.secondSwing.windup), CONFIG.dash));
+      this.go("swing2wind", aimedTellTicks(this.windup(M.secondSwing.windup), CONFIG.players[0].dash));
       bossFeedback(this, "windup", { quiet: true });
     }
 

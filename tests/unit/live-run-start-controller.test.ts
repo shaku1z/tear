@@ -250,7 +250,6 @@ describe("native Seed-Locked start transaction", () => {
         replay = f.source.replay;
       const meta = createMetaProgression({
         store: { get: () => null, set: vi.fn() },
-        config: replay.configuration.value,
         cloud: { loggedIn: () => false, push: () => Promise.resolve() },
         random: replay.random.streams.stream("draft"),
         upgrades: UPGRADES,

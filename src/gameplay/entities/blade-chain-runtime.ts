@@ -1,4 +1,4 @@
-import type { BladePoint, GameConfig } from "./blade-contracts";
+import type { BladePoint, PlayerTuning } from "./blade-contracts";
 import { GameMath } from "../../domain/geometry";
 
 export interface ChainBladeState {
@@ -25,13 +25,13 @@ export function chainCollisionSegments(blade: ChainBladeState): readonly ChainCo
   });
 }
 
-export function updateChainNodes(blade: ChainBladeState, dt: number, hand: BladePoint, config: GameConfig): void {
+export function updateChainNodes(blade: ChainBladeState, dt: number, hand: BladePoint, tuning: PlayerTuning): void {
   if (blade.weapon?.id !== "chainblade") {
     blade.chainPoints.length = 0;
     blade.chainPrevious.length = 0;
     return;
   }
-  const count = config.weapons.chainblade.linkSegments + 1;
+  const count = tuning.weapons.chainblade.linkSegments + 1;
   if (blade.chainPoints.length !== count || blade.chainPrevious.length !== count) {
     blade.chainPoints = [];
     blade.chainPrevious = [];

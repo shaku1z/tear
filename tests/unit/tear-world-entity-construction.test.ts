@@ -41,8 +41,8 @@ describe("Tear world entity-construction catalog", () => {
       FixtureEnemy,
       FixtureProjectile
     > = createTearWorldEntityConstructionCatalog({
-      createPlayer: (x, y) => ({ kind: "player", x, y }),
-      createBlade: () => ({ kind: "blade" }),
+      createPlayer: (x, y, playerIndex) => ({ kind: "player", x, y, playerIndex }),
+      createBlade: (playerIndex) => ({ kind: "blade", playerIndex }),
       enemyFactories: {
         charger: {
           create(x, y, run) {
@@ -65,8 +65,8 @@ describe("Tear world entity-construction catalog", () => {
     const constructionRun = { id: "construction" };
     const finalRun = { id: "final" };
 
-    expect(catalog.createPlayer(12, 34)).toEqual({ kind: "player", x: 12, y: 34 });
-    expect(catalog.createBlade()).toEqual({ kind: "blade" });
+    expect(catalog.createPlayer(12, 34, 1)).toEqual({ kind: "player", x: 12, y: 34, playerIndex: 1 });
+    expect(catalog.createBlade(1)).toEqual({ kind: "blade", playerIndex: 1 });
     expect(catalog.createProjectile(1, 2, -3, 4)).toEqual({ kind: "projectile", x: 1, y: 2, vx: -3, vy: 4 });
     const echo = catalog.createEnemy("echo", 56, 78, constructionRun);
     catalog.finalizeEnemy?.("echo", echo, finalRun);
@@ -84,8 +84,8 @@ describe("Tear world entity-construction catalog", () => {
       FixtureEnemy,
       FixtureProjectile
     >({
-      createPlayer: (x, y) => ({ kind: "player", x, y }),
-      createBlade: () => ({ kind: "blade" }),
+      createPlayer: (x, y, playerIndex) => ({ kind: "player", x, y, playerIndex }),
+      createBlade: (playerIndex) => ({ kind: "blade", playerIndex }),
       enemyFactories: {},
       createProjectile: (x, y, vx, vy) => ({ kind: "projectile", x, y, vx, vy }),
     });

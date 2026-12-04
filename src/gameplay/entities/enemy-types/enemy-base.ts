@@ -7,6 +7,7 @@ import type {
   EnemyPlayerPort,
   EnemyProjectile,
 } from "../enemy-contracts";
+import type { BreakTuning, StatusTuning } from "../../../config/player-tuning";
 import { bossBodyHurts, type BossBodyContactRow } from "../boss-body-contact";
 import { liveMoveOf, type MoveEndReason } from "../move-lifetime";
 import type { BossRuntime } from "./boss-runtime";
@@ -92,7 +93,11 @@ export function createEnemyBase(dependencies: EnemyDependencies, bossRuntime: Bo
     bleedT: number;
     burnT: number;
     burnDps: number;
+    /** What each bleed stack deals per second: the strength of the player whose bleed it is. */
+    bleedDps = 0;
     markT: number;
+    /** What a hit on this marked enemy is multiplied by: the strength of the player whose mark it is. */
+    markMult = 1;
     slowStatus: number;
     _stFx: number;
     firstPlayerDamageAt: number | null;
@@ -234,20 +239,21 @@ export function createEnemyBase(dependencies: EnemyDependencies, bossRuntime: Bo
     }
 
     // ---- status effects ----
-    applyBleed(stacks: number) {
-      const S = CONFIG.status;
+    // A status takes its strength from the player who applies it (`status` is their tuning) and keeps it.
+    applyBleed(stacks: number, status: StatusTuning) {
       this.firstPlayerDamageAt ??= CLOCK.sim;
-      this.bleedStacks = Math.min(S.bleedMax, this.bleedStacks + stacks);
-      this.bleedT = S.bleedDur;
+      this.bleedDps = this.bleedStacks > 0 ? Math.max(this.bleedDps, status.bleedDps) : status.bleedDps;
+      this.bleedStacks = Math.min(status.bleedMax, this.bleedStacks + stacks);
+      this.bleedT = status.bleedDur;
     }
-    applyBurn() {
-      const S = CONFIG.status;
+    applyBurn(status: StatusTuning) {
       this.firstPlayerDamageAt ??= CLOCK.sim;
-      this.burnT = Math.max(this.burnT, S.burnDur);
-      this.burnDps = Math.max(this.burnDps, S.burnDps);
+      this.burnT = Math.max(this.burnT, status.burnDur);
+      this.burnDps = Math.max(this.burnDps, status.burnDps);
     }
-    applyMark() {
-      this.markT = Math.max(this.markT, CONFIG.status.markDur);
+    applyMark(status: StatusTuning) {
+      this.markMult = this.markT > 0 ? Math.max(this.markMult, status.markMult) : status.markMult;
+      this.markT = Math.max(this.markT, status.markDur);
     }
     /** A root takes or lets go of this enemy. A rooted enemy is held the way an anchored one is. */
     setRooted(rooted: boolean) {
@@ -259,9 +265,10 @@ export function createEnemyBase(dependencies: EnemyDependencies, bossRuntime: Bo
       this.seamT = Math.max(this.seamT, duration || 0);
       this.seamThrowId = throwId || 0;
     }
-    applyBreak(amount: number) {
+    /** `hammer` is the hitter's break thresholds: how much pressure stuns this enemy. */
+    applyBreak(amount: number, hammer: BreakTuning) {
       if (!(amount > 0)) return false;
-      const threshold = this.isBoss ? CONFIG.weapons.hammer.bossBreakThreshold : CONFIG.weapons.hammer.breakThreshold;
+      const threshold = this.isBoss ? hammer.bossBreakThreshold : hammer.breakThreshold;
       this.breakPressure += amount;
       this.breakT = 2.4;
       if (this.breakPressure < threshold) return false;
@@ -282,7 +289,7 @@ export function createEnemyBase(dependencies: EnemyDependencies, bossRuntime: Bo
       return (this.severMult || 1) * (this.phaseDamageMult || 1);
     }
     bleedPool() {
-      return this.bleedStacks * CONFIG.status.bleedDps * Math.max(this.bleedT, 0);
+      return this.bleedStacks * this.bleedDps * Math.max(this.bleedT, 0);
     } // remaining bleed if it ran out
     detonateBleed() {
       const d = this.bleedPool();
@@ -408,7 +415,7 @@ export function createEnemyBase(dependencies: EnemyDependencies, bossRuntime: Bo
           this.bleedStacks = 0;
           this.bleedT = 0;
         } else {
-          const d = this.bleedStacks * CONFIG.status.bleedDps * dt;
+          const d = this.bleedStacks * this.bleedDps * dt;
           this._dot(d);
           dealt += d;
         }
@@ -480,7 +487,7 @@ export function createEnemyBase(dependencies: EnemyDependencies, bossRuntime: Bo
     integrate(dt: number, platforms: readonly EnemyPlatform[]) {
       this.vx = clamp(this.vx, -1200, 1200); // safety: knockback can never fling across the map
       this.vy += CONFIG.world.gravity * dt;
-      if (this.vy > CONFIG.player.maxFall) this.vy = CONFIG.player.maxFall;
+      if (this.vy > CONFIG.enemy.maxFall) this.vy = CONFIG.enemy.maxFall;
       this.x += this.vx * dt;
       this._collideAxis(platforms, true, 0);
       const prevBottom = this.y + this.hh;
@@ -670,11 +677,11 @@ export function createEnemyBase(dependencies: EnemyDependencies, bossRuntime: Bo
       // Overrun foundation (Weapons WA1): stamp the first player-owned damage so a
       // fast follow-up kill can be recognised as a Clean Elimination on death.
       if (context?.playerOwned !== false && this.firstPlayerDamageAt == null) this.firstPlayerDamageAt = CLOCK.sim;
-      this.hitCd = CONFIG.blade.enemyHitIframe;
+      this.hitCd = CONFIG.enemy.hitIframe;
       this.flash = 0.08;
       const before = this.hp;
       dmg *= this.auraDR * this.tetherDR; // War Priest / Anchor protection
-      if (this.markT > 0) dmg *= CONFIG.status.markMult; // MARK: amplifies every hit
+      if (this.markT > 0) dmg *= this.markMult; // MARK: amplifies every hit
       dmg = this.limitIncomingDamage(dmg, { type: "hit" });
       if (this.shield > 0) {
         // Warded: shield absorbs first

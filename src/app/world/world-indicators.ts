@@ -13,7 +13,7 @@ import { bossName } from "../../gameplay/run/content-director";
 import type { CONFIG } from "../../config/game-config";
 import { shownTo, type OverlayLayer, type OverlayViewer } from "./overlay-audience";
 
-type Config = Pick<typeof CONFIG, "status" | "colors" | "juice" | "blade" | "dash" | "trick">;
+type Config = Pick<typeof CONFIG, "players" | "colors" | "juice">;
 type Stage = Readonly<{ accent?: string; blurb?: string; name: string }>;
 
 /** What the indicators read from a world: the live game's, or a replay's re-simulated one. */
@@ -94,10 +94,10 @@ export function createWorldIndicators(
       stageAccent: state.stage().current.accent ?? "",
       fallbackAccent: style.fallbackAccent(),
       bossColor: config.colors.boss,
-      dashCooldown: config.dash.cooldown,
+      dashCooldown: player.tuning.dash.cooldown,
       dashColor: config.colors.perfect,
       shieldColor: config.colors.armoredShield,
-      trickDecay: config.trick.decay,
+      trickDecay: player.tuning.trick.decay,
       formatTime: style.formatTime,
       trickColor: style.trickColor,
       ease: style.ease,
@@ -108,7 +108,8 @@ export function createWorldIndicators(
       if (hidden("enemyStatus")) return;
       world.enemyStatus(
         buildEnemyStatusSnapshot(enemy, {
-          bleedMaximum: config.status.bleedMax,
+          // A bar has room for the most stacks any player's bleed can reach.
+          bleedMaximum: Math.max(...config.players.map((tuning) => tuning.status.bleedMax)),
           bleedColor: config.colors.charger,
           burnColor: config.colors.slam,
           markColor: config.colors.eye,
@@ -171,11 +172,11 @@ export function createWorldIndicators(
           blade,
           airborne: !!player && !player.onGround,
           playerVerticalSpeed: player?.vy ?? 0,
-          slamMinDownSpeed: config.blade.slamMinDownSpeed,
-          slamPowerSpeed: config.blade.slamPowerSpeed,
-          slamEmpowerAt: config.blade.slamEmpowerAt,
-          launchMinUpSpeed: config.blade.launchMinUpSpeed,
-          risingSpeedReference: config.blade.risingSpeedRef,
+          slamMinDownSpeed: blade.tuning.blade.slamMinDownSpeed,
+          slamPowerSpeed: blade.tuning.blade.slamPowerSpeed,
+          slamEmpowerAt: blade.tuning.blade.slamEmpowerAt,
+          launchMinUpSpeed: blade.tuning.blade.launchMinUpSpeed,
+          risingSpeedReference: blade.tuning.blade.risingSpeedRef,
           slamColor: config.colors.slam,
           updraftColor: config.colors.perfect,
         }),

@@ -51,7 +51,7 @@ function dependencies(randomValues = [0]) {
     CLOCK: { sim: 0 },
     CONFIG: {
       echo: { hp: 1000, w: 44, h: 70 },
-      blade: { aimRadius: 120, minHitSpeed: 1000 },
+      players: [{ blade: { aimRadius: 120, minHitSpeed: 1000 } }],
       view: { w: 1600 },
       world: { groundY: 780 },
       juice: { zoomBig: 1.1 },

@@ -348,7 +348,7 @@ export function generateTutorialGold(): {
   const current = course(false),
     legacy = course(true);
   const baseline = structuredClone(CONFIG);
-  applyWeapon(baseline, "sword");
+  applyWeapon(baseline.players[0], "sword");
   const compatibility: TutorialGoldCorpus["compatibility"] = {
     curriculumVersion: 2,
     simulationHz: 120,

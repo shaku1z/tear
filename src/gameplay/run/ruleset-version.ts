@@ -36,9 +36,14 @@
  * `PLAYER_STATUS_FIELDS`), so a replay that drifts on one is caught at its next checkpoint
  * (plans/active/REPLAY_OVERHAUL_PLAN.md, step 5). v26: game rules compute sin, cos, atan2, exp, hypot and
  * powers with `GameMath` (src/domain/geometry.ts), which every browser engine rounds alike, so a run re-plays
- * the same in Chromium, Firefox and WebKit (plans/active/MULTIPLAYER_PLAN.md, step 1).
+ * the same in Chromium, Firefox and WebKit (plans/active/MULTIPLAYER_PLAN.md, step 1). v27: each player owns their
+ * tuning (`CONFIG.players`), and a burn, bleed or mark keeps the strength of the player who put it on, stored on
+ * the enemy (`bleedDps`, `markMult`) and checked with its other statuses (plans/active/MULTIPLAYER_PLAN.md, step 2).
  */
-export const CURRENT_RULESET_VERSION = "tear-rules-six-biome-verdant-r3-pale-preview-v26";
+export const CURRENT_RULESET_VERSION = "tear-rules-six-biome-verdant-r3-pale-preview-v27";
+
+/** The identity while game rules read one shared tuning for the player; historical replays only. */
+export const SIX_BIOME_PALE_PREVIEW_V26_RULESET_VERSION = "tear-rules-six-biome-verdant-r3-pale-preview-v26";
 
 /** The identity while game rules used each engine's own Math functions; historical replays only. */
 export const SIX_BIOME_PALE_PREVIEW_V25_RULESET_VERSION = "tear-rules-six-biome-verdant-r3-pale-preview-v25";
@@ -204,7 +209,11 @@ export const RULESET_STEPS: readonly RulesetStep[] = Object.freeze(
       version: SIX_BIOME_PALE_PREVIEW_V25_RULESET_VERSION,
       change: "replays began checking status effects such as burn",
     },
-    { version: CURRENT_RULESET_VERSION, change: "the game's math became the same in every browser" },
+    { version: SIX_BIOME_PALE_PREVIEW_V26_RULESET_VERSION, change: "the game's math became the same in every browser" },
+    {
+      version: CURRENT_RULESET_VERSION,
+      change: "a burn, bleed or mark began keeping the strength of the player who put it on",
+    },
   ].map((step) => Object.freeze(step)),
 );
 

@@ -30,6 +30,13 @@ export interface TearWorldState<Run, Player, Blade, Enemy, Projectile, Floater, 
   setStageBeat(value: StageBeat | null): void;
 }
 
+/** The world's player, for code that runs only while the world has one. */
+export function requireWorldPlayer<Player>(state: Readonly<{ player(): Player | undefined }>): Player {
+  const player = state.player();
+  if (player === undefined) throw new Error("This world has no player");
+  return player;
+}
+
 export interface TearWorldStateOptions<
   Run,
   Player,

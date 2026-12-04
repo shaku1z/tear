@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { CONFIG } from "../../src/config/game-config";
 import { createDailyChallenges } from "../../src/gameplay/progression/challenges";
 import { createMetaProgression, type ProgressionApplyContext } from "../../src/gameplay/progression/meta";
 import { createProfileStore } from "../../src/persistence/profile-store";
@@ -21,7 +20,6 @@ function memoryStore() {
 function metaFor(store: ReturnType<typeof memoryStore>) {
   return createMetaProgression<never, ProgressionApplyContext>({
     store,
-    config: CONFIG,
     cloud: { loggedIn: () => false, push: () => Promise.resolve() },
     random: { next: () => 0.5 },
     upgrades: [],

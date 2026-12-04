@@ -484,15 +484,18 @@ export function restoreProductionReplaySnapshot(replay: ProductionReplayWorld, s
     }
   })();
   if (staged.tick !== snapshot.tick) throw new TypeError("recorded snapshot tick does not match its run component");
-  restoreUpgradeHooks({ mods: staged.run.mods, config: replay.configuration.value });
+  restoreUpgradeHooks({
+    mods: staged.run.mods,
+    config: replay.configuration.value,
+    tuning: replay.configuration.value.players[0],
+  });
   const restoredBossIntro = resolveStateSetupBossIntro(staged.runtime, staged.enemies);
   const destinationWorldId = replay.world.context.environment.worldId;
   const rebasedEnvironment = rebaseEnvironmentSnapshot(staged.environment, destinationWorldId);
-  const environmentIssues = validateEnvironmentCodecPayload({ slowZones: [], walls: [], ...rebasedEnvironment });
-  const firstEnvironmentIssue = environmentIssues[0];
-  if (firstEnvironmentIssue !== undefined)
+  const environmentIssue = validateEnvironmentCodecPayload({ slowZones: [], walls: [], ...rebasedEnvironment })[0];
+  if (environmentIssue !== undefined)
     throw new TypeError(
-      `production replay environment is invalid after rebase: ${firstEnvironmentIssue.path} ${firstEnvironmentIssue.message}`,
+      `production replay environment is invalid after rebase: ${environmentIssue.path} ${environmentIssue.message}`,
     );
   const expectedStage = CAMPAIGN_STAGE_IDS[staged.stageIndex];
   if (
@@ -503,7 +506,7 @@ export function restoreProductionReplaySnapshot(replay: ProductionReplayWorld, s
     throw new RangeError("production replay environment stage does not match the restored world stage");
   }
   const candidateConfiguration = replay.configuration.baseSnapshot();
-  const weapon = applyWeapon(candidateConfiguration, staged.weaponId);
+  const weapon = applyWeapon(candidateConfiguration.players[0], staged.weaponId);
   applyTearCodecConfiguration(candidateConfiguration, staged.configuration);
   createTearWorldConfiguration(replay.configuration.baseSnapshot()).restore(candidateConfiguration);
   validateParticlePresentationBinding(staged.particlesPresentation, candidateConfiguration.effects);

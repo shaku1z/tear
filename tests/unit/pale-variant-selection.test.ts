@@ -177,7 +177,7 @@ describe("Pale variant selection contract", () => {
     expect(prismShots.filter((shot) => shot.kind === "prism-shard")).toHaveLength(2);
     const shard = prismShots[0];
     if (!shard) throw new Error("Prism shard was not created");
-    shard.deflect(1, 0, CONFIG.blade.perfectSpeed, true);
+    shard.deflect(1, 0, CONFIG.players[0].blade.perfectSpeed, true, CONFIG.players[0].blade.deflectBoost);
     expect(shard).toMatchObject({ kind: "prism-return", perfect: true, counterplay: "recombined return" });
     expect(prismShots.filter((shot) => shot.dead)).toHaveLength(1);
 
@@ -222,7 +222,9 @@ describe("Pale variant selection contract", () => {
     guard.hit(1, 0, -1);
     expect(guard.glacierCracked).toBe(true);
     expect(guard.damageTakenMult()).toBe(0.5);
-    expect(guard.applyBreak(CONFIG.weapons.hammer.breakThreshold * 2)).toBe(true);
+    expect(
+      guard.applyBreak(CONFIG.players[0].weapons.hammer.breakThreshold * 2, CONFIG.players[0].weapons.hammer),
+    ).toBe(true);
     expect(guard).toMatchObject({ enraged: true, glacierCracked: true });
     expect(guard.damageTakenMult()).toBe(1.35);
   });

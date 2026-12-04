@@ -68,8 +68,16 @@ export interface GameSettings extends Record<string, unknown> {
 /** Settings a past build saved and this one no longer has; dropped on load, so the next save omits them. */
 const RETIRED_SETTINGS = ["station"] as const;
 
+/** The aim sensitivity the players have now (the first player's; the setting writes them all alike). */
+function currentAimSensitivity(config: SettingsConfig): number {
+  const first = config.players[0];
+  if (first === undefined) throw new RangeError("Settings need at least one player's tuning");
+  return first.blade.aimSensitivity;
+}
+
 interface SettingsConfig {
-  blade: { aimSensitivity: number };
+  /** Every player's tuning; the device's aim sensitivity is each one's. */
+  readonly players: readonly { readonly blade: { aimSensitivity: number } }[];
   pad: {
     deadL: number;
     deadR: number;
@@ -197,8 +205,8 @@ export class SettingsController {
   readonly #defaultAimSensitivity: number;
 
   constructor(private readonly dependencies: SettingsControllerDependencies) {
-    this.#defaultAimSensitivity = dependencies.config.blade.aimSensitivity;
-    this.settings = defaults(dependencies.config.blade.aimSensitivity);
+    this.#defaultAimSensitivity = currentAimSensitivity(dependencies.config);
+    this.settings = defaults(this.#defaultAimSensitivity);
     this.reload();
   }
 
@@ -208,7 +216,7 @@ export class SettingsController {
 
   reload(): void {
     const stored = parseStoredSettings(this.dependencies.store.get("tear_settings"));
-    const defaultValues = defaults(this.dependencies.config.blade.aimSensitivity);
+    const defaultValues = defaults(currentAimSensitivity(this.dependencies.config));
     const merged = Object.assign(defaultValues, typedLikeDefaults(defaultValues, stored));
     const migrated = this.dependencies.audio.migrateSettings(merged, stored);
     for (const key of RETIRED_SETTINGS) Reflect.deleteProperty(migrated, key);
@@ -225,7 +233,7 @@ export class SettingsController {
     const sensitivity =
       typeof settings.sens === "number" && Number.isFinite(settings.sens) ? settings.sens : this.#defaultAimSensitivity;
     settings.sens = clamp(sensitivity, 0.2, 3);
-    config.blade.aimSensitivity = settings.sens;
+    for (const tuning of config.players) tuning.blade.aimSensitivity = settings.sens;
     accessibility.flashScale = clamp(settings.flash, 0, 1);
     accessibility.reducedMotion = settings.reducedMotion;
     accessibility.motionScale = settings.reducedMotion ? 0.18 : 1;

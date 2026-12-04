@@ -125,7 +125,7 @@ describe("saved keyboard settings", () => {
     const open = () =>
       new SettingsController({
         config: {
-          blade: { aimSensitivity: 1 },
+          players: [{ blade: { aimSensitivity: 1 } }],
           pad: {
             deadL: 0.22,
             deadR: 0.22,

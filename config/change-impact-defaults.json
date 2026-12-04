@@ -8,6 +8,7 @@
       "reason": "Game code with no specific route. A change here gets only the shared-runtime evidence; listed file by file so each new unrouted source file is a visible decision.",
       "paths": [
         "src/config/game-config.ts",
+        "src/config/player-tuning.ts",
         "src/diagnostics/performance-monitor.ts",
         "src/entrypoints/bootstrap.ts",
         "src/entrypoints/computer-only.ts",

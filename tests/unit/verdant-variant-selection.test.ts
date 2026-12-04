@@ -164,7 +164,9 @@ describe("Verdant variant selection contract", () => {
     expect(bark.weight).toBeGreaterThan(ordinary.weight);
     expect(Math.abs(bark.vx)).toBeLessThan(Math.abs(ordinary.vx));
     expect(bark.anchored).toBe(false);
-    expect(bark.applyBreak(CONFIG.weapons.hammer.breakThreshold * 2)).toBe(true);
+    expect(bark.applyBreak(CONFIG.players[0].weapons.hammer.breakThreshold * 2, CONFIG.players[0].weapons.hammer)).toBe(
+      true,
+    );
     bark.hit(bark.maxHp + bark.shield + 1, 1, 0);
     expect(bark.dead).toBe(true); // remains break/kill counterable
   });

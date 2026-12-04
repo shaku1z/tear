@@ -355,7 +355,7 @@ function applyWeaponEffect(
       if (callout) fx.floater(enemy.x, enemy.y - 42, callout, true, t.colors.perfect);
     }
   } else if (effect.mechanic === "break" && enemy.applyBreak && effect.breakPower !== undefined) {
-    if (enemy.applyBreak(effect.breakPower)) {
+    if (enemy.applyBreak(effect.breakPower, t.hammer)) {
       effect.broke = true;
       run.weaponStats.breakTriggers++;
       if (fx.presentAttack === undefined) {

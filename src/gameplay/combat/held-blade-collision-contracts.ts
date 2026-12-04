@@ -128,7 +128,7 @@ export interface HeldBladeEnemy {
   cutPoint?: (() => { x: number; y: number; r: number } | null) | undefined;
   cutPart?: (() => boolean) | undefined;
   trySeverSiphon?: ((blade: HeldBladeWeapon) => boolean) | undefined;
-  applyBreak?: ((power: number) => boolean) | undefined;
+  applyBreak?: ((power: number, hammer: BreakTuning) => boolean) | undefined;
   onBladeImpulse?: ((input: HeldBladeImpulse) => boolean | { handled?: boolean } | undefined) | undefined;
 }
 
@@ -176,6 +176,8 @@ export interface HeldBladeRun {
 
 export interface HeldBladeTuning {
   width: number;
+  /** The holder's break thresholds: how much break pressure stuns. */
+  hammer: BreakTuning;
   groundY: number;
   blade: {
     minHitSpeed: number;
@@ -269,4 +271,5 @@ export interface HeldBladeCollisionInput {
   distance(x: number, y: number): number;
 }
 import type { BurstSource } from "../../domain/cosmetic-types";
+import type { BreakTuning } from "../../config/player-tuning";
 import type { AttackPresentationCue } from "./attack-presentation-cue";

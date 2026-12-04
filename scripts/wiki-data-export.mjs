@@ -83,7 +83,7 @@ export async function encodeWikiData(server, reference, { modeModule, variantMod
     playstation: glyphs("playstation", buttons),
   }));
   padHost.pad.glyphStyle = "xbox";
-  const guide = buildCodexGuide(CONFIG.trick.pts, CONFIG.trick.tiers, {
+  const guide = buildCodexGuide(CONFIG.players[0].trick.pts, CONFIG.players[0].trick.tiers, {
     jump: PAD.bindingLabel("jump"),
     dash: PAD.bindingLabel("dash"),
     throw: PAD.bindingLabel("throw"),
@@ -130,13 +130,13 @@ export async function encodeWikiData(server, reference, { modeModule, variantMod
     bodies,
     affixes: affixModule.AFFIXES,
     elite: CONFIG.elite,
-    status: CONFIG.status,
+    status: CONFIG.players[0].status,
     colors: CONFIG.colors,
     dash: {
-      speed: CONFIG.dash.speed,
-      duration: CONFIG.dash.duration,
-      cooldown: CONFIG.dash.cooldown,
-      iframe: CONFIG.dash.iframe,
+      speed: CONFIG.players[0].dash.speed,
+      duration: CONFIG.players[0].dash.duration,
+      cooldown: CONFIG.players[0].dash.cooldown,
+      iframe: CONFIG.players[0].dash.iframe,
     },
     releaseModeIds,
     shopCategories: SHOP_CATEGORIES,
@@ -148,12 +148,12 @@ export async function encodeWikiData(server, reference, { modeModule, variantMod
     },
     style: {
       tricks: guide.tricks.map(({ name, points, description }) => ({ name, points, description })),
-      ranks: CONFIG.trick.tiers
+      ranks: CONFIG.players[0].trick.tiers
         .filter((tier) => tier.name)
         .map((tier) => ({ name: tier.name, gauge: tier.at, multiplier: tier.mult })),
-      decaySeconds: CONFIG.trick.decay,
-      hitLoss: CONFIG.trick.hitLoss,
-      varietyMultiplier: CONFIG.trick.variety,
+      decaySeconds: CONFIG.players[0].trick.decay,
+      hitLoss: CONFIG.players[0].trick.hitLoss,
+      varietyMultiplier: CONFIG.players[0].trick.variety,
     },
     excludedNames: [
       ...new Set(

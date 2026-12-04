@@ -31,7 +31,7 @@ describe("weapon projectile collision", () => {
       const enemy = replay.world.entities.createEnemy("armored", 1100, 700, run);
       Object.assign(enemy, { hp: 10000, maxHp: 10000, onGround: true, spawnT: 0 });
       replay.world.state.setEnemies([enemy]);
-      const context = { config: replay.configuration.value, player, blade, mods: run.mods };
+      const context = { config: replay.configuration.value, tuning: player.tuning, player, blade, mods: run.mods };
       for (const id of ["rupture", "throw_momentum", "storm_recall"]) {
         const u = UPGRADES.find((u) => u.id === id);
         if (!u) throw new Error("upgrade missing");
@@ -75,7 +75,7 @@ describe("weapon projectile collision", () => {
       time: () => native.replay.clock.sim,
       overrun: () => config.overrun,
       stormbank: () => config.stormbank,
-      score: () => ({ perKill: config.run.scorePerKill, multiplier: config.run.scoreMult }),
+      score: () => ({ perKill: config.run.scorePerKill, multiplier: config.players[0].score.scoreMult }),
       colors: () => config.colors,
       juice: () => config.juice,
       shakeScale: () => 1,
@@ -161,8 +161,8 @@ describe("weapon projectile collision", () => {
     runtime.resolveProjectilePhases(1 / 120, {
       projectileDamage: config.proj.dmg,
       projectileSpeed: config.proj.speed,
-      deflectBoost: config.blade.deflectBoost,
-      deflectDamageMultiplier: config.blade.deflectDmgMult,
+      deflectBoost: config.players[0].blade.deflectBoost,
+      deflectDamageMultiplier: config.players[0].blade.deflectDmgMult,
       runDamageMultiplier: 1,
       phaseStep: false,
       parryStun: false,

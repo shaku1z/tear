@@ -151,7 +151,7 @@ export function createLiveCampaignTrainingComposition(options: LiveCampaignTrain
     time: () => d.CLOCK.sim,
     overrun: () => d.CONFIG.overrun,
     stormbank: () => d.CONFIG.stormbank,
-    score: () => ({ perKill: d.CONFIG.run.scorePerKill, multiplier: d.CONFIG.run.scoreMult }),
+    score: () => ({ perKill: d.CONFIG.run.scorePerKill, multiplier: options.player().tuning.score.scoreMult }),
     colors: () => d.CONFIG.colors,
     juice: () => d.CONFIG.juice,
     shakeScale: options.shakeScale,

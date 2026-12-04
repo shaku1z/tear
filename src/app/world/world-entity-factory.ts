@@ -10,9 +10,11 @@ import type {
 } from "../../gameplay/runtime/game-runtime-state";
 import { makeCombatEnemy } from "../shell/runtime-type-guards";
 import { applyVariant, findVariant } from "../../gameplay/variants";
+import { playerTuning } from "../../config/player-tuning";
 
 export type LiveWorldEntityDependencies = Pick<
   GameRuntimeDependencies,
+  | "CONFIG"
   | "Player"
   | "Blade"
   | "Projectile"
@@ -62,8 +64,8 @@ export function createLiveWorldEntityFactory(
     GameProjectile,
     GameRun["mods"]
   >({
-    createPlayer: (x, y) => new dependencies.Player(x, y),
-    createBlade: () => new dependencies.Blade(),
+    createPlayer: (x, y, playerIndex) => new dependencies.Player(x, y, playerTuning(dependencies.CONFIG, playerIndex)),
+    createBlade: (playerIndex) => new dependencies.Blade(playerTuning(dependencies.CONFIG, playerIndex)),
     createProjectile: (x, y, vx, vy) => new dependencies.Projectile(x, y, vx, vy),
     echoMods: (run) => run.mods,
     enemy: {

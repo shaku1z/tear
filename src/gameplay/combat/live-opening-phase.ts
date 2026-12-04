@@ -1,5 +1,6 @@
 import type { TutorialAttemptFact } from "../training/tutorial-failure-coach";
 import type { CONFIG as GameConfiguration } from "../../config/game-config";
+import type { PlayerTuning } from "../../config/player-tuning";
 import {
   arrivalBanner,
   lastFeedbackBanner,
@@ -34,7 +35,7 @@ import { resolveEnemyBladeCatch, type BladeCatchEnemy } from "./enemy-blade-catc
 import type { BladeWeaponEvent } from "../entities/blade-contracts";
 import { advanceBossIntro, type BossIntroClock } from "../run/boss-encounter";
 
-export type LivePlayer = CombatPreludePlayer & LocomotionPlayer & BossStepPlayer;
+export type LivePlayer = CombatPreludePlayer & LocomotionPlayer & BossStepPlayer & { readonly tuning: PlayerTuning };
 export type LiveBlade = CombatPreludeBlade & LocomotionBlade & SecondaryBlade & TransportBlade;
 export type LiveEnemy = LocomotionEnemy & SecondaryEnemy & EnemyStepActor & BossStepEnemy & BladeCatchEnemy;
 export type LivePlatform = CrackingPlatform & BossStepPlatform;
@@ -151,6 +152,7 @@ export interface LiveOpeningPhaseResult {
 /** Runs the movement, actor, arena, and boss half of one deterministic fixed tick. */
 export function runLiveOpeningPhase(host: LiveOpeningPhaseHost, dt: number): LiveOpeningPhaseResult {
   const { player, blade, run, state, config, world } = host;
+  const tuning = host.player.tuning;
   world.setStageBeat(stepStageBeat(world.stageBeat()));
   const intro = world.bossIntro();
   if (intro !== null) {
@@ -186,9 +188,9 @@ export function runLiveOpeningPhase(host: LiveOpeningPhaseHost, dt: number): Liv
         protection: host.protection,
         timers,
         tuning: {
-          flowGuardTier: config.resilience.flowGuardTier,
-          flowGuardMultiplier: config.resilience.flowGuardMult,
-          thrownMoveBoost: config.player.thrownMoveBoost,
+          flowGuardTier: tuning.resilience.flowGuardTier,
+          flowGuardMultiplier: tuning.resilience.flowGuardMult,
+          thrownMoveBoost: tuning.player.thrownMoveBoost,
         },
         overrunMovementMultiplier: host.overrunMovementMultiplier(),
         stepCinematic: host.stepCinematic,
@@ -259,6 +261,7 @@ function runSecondary(
   linkBroken: boolean,
 ): void {
   const { blade, run, config } = host;
+  const tuning = host.player.tuning;
   stepWeaponSecondary({
     previousState,
     wasReturning,
@@ -268,16 +271,16 @@ function runSecondary(
     secondPass: Number(run.mods.secondPass) || 1,
     redirect: !!run.mods.redirect,
     stormBurst: Number(run.mods.stormBurst) || 0,
-    collisionDamage: config.weapons.chainblade.collisionDamage,
-    slingSpeed: config.weapons.chainblade.slingSpeed,
-    throwSpeed: config.blade.throw.speed,
+    collisionDamage: tuning.weapons.chainblade.collisionDamage,
+    slingSpeed: tuning.weapons.chainblade.slingSpeed,
+    throwSpeed: tuning.blade.throw.speed,
     damageMultiplier: host.runDamageMultiplier(),
     distance: host.distance,
     dt,
     platforms: host.platforms,
     width: host.width,
     groundY: config.world.groundY,
-    worldCollisionCooldown: config.weapons.chainblade.worldCollisionCooldown,
+    worldCollisionCooldown: tuning.weapons.chainblade.worldCollisionCooldown,
     aoe: host.areaDamage,
     ring: (x, y, radius) => {
       host.ring(x, y, radius, "perfect");
@@ -308,6 +311,7 @@ function runSecondary(
 
 function runLocomotion(host: LiveOpeningPhaseHost, dt: number): void {
   const { player, blade, run, state, config } = host;
+  const tuning = host.player.tuning;
   const locomotion = {
     wasDashing: state.wasDashing,
     wasSwinging: state.wasSwinging,
@@ -328,7 +332,7 @@ function runLocomotion(host: LiveOpeningPhaseHost, dt: number): void {
     phantomDamage: Number(run.mods.phantomDash) || 0,
     phantomRefund: !!run.mods.phantomRefund,
     cinder: !!run.mods.cinder,
-    maxFall: config.player.maxFall,
+    maxFall: tuning.player.maxFall,
     ghostInterval: config.juice.dashGhostInterval,
     lowGraphics: host.lowGraphics,
     overlap: host.overlap,

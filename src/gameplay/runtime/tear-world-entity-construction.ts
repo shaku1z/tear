@@ -43,8 +43,9 @@ export interface TearWorldEntityConstructionPort<
   Enemy extends object,
   Projectile extends object,
 > {
-  createPlayer(x: number, y: number): Player;
-  createBlade(): Blade;
+  /** Player `playerIndex` (0 in solo) and their blade, with that player's own tuning (`config.players`). */
+  createPlayer(x: number, y: number, playerIndex: number): Player;
+  createBlade(playerIndex: number): Blade;
   createEnemy(factoryId: string, x: number, y: number, run: Run): Enemy;
   createProjectile(x: number, y: number, vx: number, vy: number): Projectile;
   /** Reconnect constructor-only host links after codec fields are restored. */
@@ -58,8 +59,8 @@ export interface TearWorldEntityConstructionOptions<
   Enemy extends object,
   Projectile extends object,
 > {
-  readonly createPlayer: (x: number, y: number) => Player;
-  readonly createBlade: () => Blade;
+  readonly createPlayer: (x: number, y: number, playerIndex: number) => Player;
+  readonly createBlade: (playerIndex: number) => Blade;
   readonly enemyFactories: Readonly<Partial<Record<TearWorldEntityFactoryId, TearWorldEnemyFactory<Run, Enemy>>>>;
   readonly createProjectile: (x: number, y: number, vx: number, vy: number) => Projectile;
   readonly finalizeEnemy?: (factoryId: string, enemy: Enemy, run: Run) => void;

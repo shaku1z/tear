@@ -55,7 +55,7 @@ function measure(id: BossId, phase: 1 | 2 | 3, kind: PlayerKind = "walker"): Pha
   const record = player.takeDamage.bind(player);
   player.takeDamage = (amount, sourceX, source) => {
     if (iframe > 0) return;
-    iframe = CONFIG.player.hitIframe;
+    iframe = CONFIG.players[0].player.hitIframe;
     record(amount, sourceX, source);
   };
   const platforms = createBossArena(id, CONFIG.view.w, CONFIG.view.h, CONFIG.world.groundY, 0.5) ?? harness.platforms;
@@ -109,7 +109,7 @@ function measure(id: BossId, phase: 1 | 2 | 3, kind: PlayerKind = "walker"): Pha
         const canRight = right < CONFIG.view.w - ARENA_MARGIN;
         const nearer = player.x - left <= right - player.x ? -1 : 1;
         const side = canLeft && canRight ? nearer : canLeft ? -1 : canRight ? 1 : nearer;
-        player.x += side * CONFIG.player.moveSpeed * DT;
+        player.x += side * CONFIG.players[0].player.moveSpeed * DT;
       }
       jumpT = Math.max(0, jumpT - DT);
       player.y = floorY - (jumpT > 0 ? 200 * Math.sin((1 - jumpT / 0.75) * Math.PI) : 0);

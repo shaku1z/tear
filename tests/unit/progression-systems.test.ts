@@ -20,7 +20,7 @@ import {
 function metaSystem(initial: unknown = {}) {
   const values = new Map([["tear_meta", JSON.stringify(initial)]]);
   const cloud = { loggedIn: () => true, push: vi.fn(() => Promise.resolve()) };
-  const config = {
+  const tuning = {
     blade: {
       damageScale: 1,
       maxDamage: 100,
@@ -40,7 +40,6 @@ function metaSystem(initial: unknown = {}) {
           values.set(key, value);
         },
       },
-      config,
       cloud,
       random: { next: () => 0 },
       upgrades: [{ id: "starter", unique: false }],
@@ -50,7 +49,7 @@ function metaSystem(initial: unknown = {}) {
     }),
     values,
     cloud,
-    config,
+    tuning,
   };
 }
 
@@ -95,12 +94,13 @@ describe("meta progression", () => {
       },
       blade: { throwCooldownMult: 1, recallWindow: 0 },
       mods: { waveHeal: 0, reservePick: false, draftRerolls: 0, expandedDraft: false },
+      tuning: system.tuning,
     };
     system.META.apply(context);
     expect(context.player.hazardDmgMult).toBeCloseTo(0.94 ** 2);
   });
 
-  it("supplies the world configuration when Head Start delegates a run upgrade", () => {
+  it("passes the owner's tuning when Head Start delegates a run upgrade", () => {
     const values = new Map([
       [
         "tear_meta",
@@ -111,7 +111,7 @@ describe("meta progression", () => {
         }),
       ],
     ]);
-    const config = {
+    const tuning = {
       blade: {
         damageScale: 1,
         maxDamage: 100,
@@ -130,13 +130,11 @@ describe("meta progression", () => {
           values.set(key, value);
         },
       },
-      config,
       cloud: { loggedIn: () => false, push: () => Promise.resolve() },
       random: { next: () => 0 },
       upgrades: [{ unique: false }],
       applyUpgrade: (_upgrade, context) => {
-        const enriched = context as ProgressionApplyContext & { readonly config: typeof config };
-        enriched.config.blade.damageScale *= 2;
+        context.tuning.blade.damageScale *= 2;
       },
     });
     system.META.load();
@@ -156,12 +154,13 @@ describe("meta progression", () => {
       },
       blade: { throwCooldownMult: 1, recallWindow: 0 },
       mods: { waveHeal: 0, reservePick: false, draftRerolls: 0, expandedDraft: false },
+      tuning,
     };
 
     expect(() => {
       system.META.apply(context);
     }).not.toThrow();
-    expect(config.blade.damageScale).toBe(2);
+    expect(tuning.blade.damageScale).toBe(2);
   });
 });
 

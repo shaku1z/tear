@@ -18,7 +18,7 @@ const SLOT = "tear_settings";
 function open(values: Map<string, string>) {
   const dependencies: SettingsControllerDependencies = {
     config: {
-      blade: { aimSensitivity: 0.9 },
+      players: [{ blade: { aimSensitivity: 0.9 } }],
       pad: {
         deadL: 0.22,
         deadR: 0.22,
@@ -85,7 +85,7 @@ describe("settings controller", () => {
         const applied: unknown[] = [
           ...Object.values(dependencies.config.pad),
           ...(Object.values(dependencies.accessibility) as unknown[]),
-          dependencies.config.blade.aimSensitivity,
+          dependencies.config.players[0]?.blade.aimSensitivity,
           controller.shakeScale,
         ];
         for (const value of applied) if (typeof value === "number") expect(Number.isFinite(value)).toBe(true);

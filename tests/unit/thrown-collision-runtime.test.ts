@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { CONFIG } from "../../src/config/game-config";
 import {
   resolveThrownCollisions,
   type ThrownBlade,
@@ -101,7 +102,16 @@ function hooks(): ThrownCollisionHooks {
     lobExplode: vi.fn(),
   };
 }
-const player: ThrownPlayer = { x: 0, y: 0, hp: 10, maxHp: 10, tempoT: 0, tempoStk: 0, claimRally: () => 0 };
+const player: ThrownPlayer = {
+  x: 0,
+  y: 0,
+  hp: 10,
+  maxHp: 10,
+  tempoT: 0,
+  tempoStk: 0,
+  claimRally: () => 0,
+  tuning: CONFIG.players[0],
+};
 const run: ThrownRun = { weaponId: "tear", mods: {}, weaponStats: { throwHits: 0 } };
 
 describe("thrown collision runtime", () => {

@@ -52,7 +52,7 @@ function createBlade(dependencies: BladeDependencies) {
     }
 
     resetRiftlock(): void {
-      this.riftChambers = CONFIG.weapons.riftlock.chambers;
+      this.riftChambers = this.weapons.riftlock.chambers;
       this.riftChamberCooldown = 0;
       this.riftFireCooldown = 0;
       this.riftBayonetSwingId = -1;
@@ -65,18 +65,14 @@ function createBlade(dependencies: BladeDependencies) {
 
     refillRiftChambers(amount: number): void {
       if (this.weapon?.id !== "riftlock") return;
-      this.riftChambers = clamp(
-        this.riftChambers + Math.max(0, Math.floor(amount)),
-        0,
-        CONFIG.weapons.riftlock.chambers,
-      );
-      if (this.riftChambers >= CONFIG.weapons.riftlock.chambers) this.riftChamberCooldown = 0;
+      this.riftChambers = clamp(this.riftChambers + Math.max(0, Math.floor(amount)), 0, this.weapons.riftlock.chambers);
+      if (this.riftChambers >= this.weapons.riftlock.chambers) this.riftChamberCooldown = 0;
     }
 
     claimRiftBayonet(): boolean {
       if (this.weapon?.id !== "riftlock" || this.riftBayonetSwingId === this.swingId) return false;
       this.riftBayonetSwingId = this.swingId;
-      this.refillRiftChambers(CONFIG.weapons.riftlock.bayonetRefill);
+      this.refillRiftChambers(this.weapons.riftlock.bayonetRefill);
       return true;
     }
 
@@ -96,12 +92,12 @@ function createBlade(dependencies: BladeDependencies) {
     _updateRiftlock(dt: number, player: BladePlayerPort): void {
       if (this.weapon?.id !== "riftlock") return;
       this.riftFireCooldown = Math.max(0, this.riftFireCooldown - dt);
-      if (this.riftChambers < CONFIG.weapons.riftlock.chambers) {
+      if (this.riftChambers < this.weapons.riftlock.chambers) {
         this.riftChamberCooldown -= dt;
         if (this.riftChamberCooldown <= 0) {
           this.refillRiftChambers(1);
-          if (this.riftChambers < CONFIG.weapons.riftlock.chambers)
-            this.riftChamberCooldown = CONFIG.weapons.riftlock.chamberReform;
+          if (this.riftChambers < this.weapons.riftlock.chambers)
+            this.riftChamberCooldown = this.weapons.riftlock.chamberReform;
         }
       }
       const held = this.lmbOverride ?? Input.tetherHeld;
@@ -112,17 +108,15 @@ function createBlade(dependencies: BladeDependencies) {
 
     _fireRazorRound(player: BladePlayerPort): boolean {
       if (this.riftChambers <= 0 || this.riftFireCooldown > 0 || this.hostile) return false;
-      const speed = CONFIG.weapons.riftlock.razorSpeed;
+      const speed = this.weapons.riftlock.razorSpeed;
       const aimLength = len(this.aimX, this.aimY) || 1;
       const directionX = this.aimX / aimLength,
         directionY = this.aimY / aimLength;
       const remote = this.state !== "held";
       this.riftChambers -= 1;
-      this.riftFireCooldown = remote
-        ? CONFIG.weapons.riftlock.remoteShotCooldown
-        : CONFIG.weapons.riftlock.razorCooldown;
-      this.riftChamberCooldown = Math.max(this.riftChamberCooldown, CONFIG.weapons.riftlock.chamberReform);
-      const recoil = CONFIG.weapons.riftlock.recoil;
+      this.riftFireCooldown = remote ? this.weapons.riftlock.remoteShotCooldown : this.weapons.riftlock.razorCooldown;
+      this.riftChamberCooldown = Math.max(this.riftChamberCooldown, this.weapons.riftlock.chamberReform);
+      const recoil = this.weapons.riftlock.recoil;
       if (remote) {
         this.vx -= directionX * recoil;
         this.vy -= directionY * recoil;
@@ -130,8 +124,8 @@ function createBlade(dependencies: BladeDependencies) {
           const target = this.hookTarget;
           const massResponse = 1 / Math.sqrt(Math.max(0.5, target.weight || 1));
           const transfer = target.isBoss
-            ? CONFIG.weapons.riftlock.captureBossTransfer
-            : CONFIG.weapons.riftlock.captureRecoilTransfer * massResponse;
+            ? this.weapons.riftlock.captureBossTransfer
+            : this.weapons.riftlock.captureRecoilTransfer * massResponse;
           target.vx -= directionX * recoil * transfer;
           target.vy -= directionY * recoil * transfer;
         }
@@ -140,7 +134,7 @@ function createBlade(dependencies: BladeDependencies) {
         this.vy -= directionY * recoil * 0.25;
         player.vx -= directionX * recoil;
         player.vy -= directionY * recoil;
-        this.riftRecoilUntil = CLOCK.sim + CONFIG.weapons.riftlock.recoilCutWindow;
+        this.riftRecoilUntil = CLOCK.sim + this.weapons.riftlock.recoilCutWindow;
         this.riftRecoilHits.clear();
       }
       const attackId = this.claimAttack();
@@ -151,7 +145,7 @@ function createBlade(dependencies: BladeDependencies) {
           y: this.tipY,
           vx: directionX * speed,
           vy: directionY * speed,
-          damage: CONFIG.weapons.riftlock.razorDamage * (remote ? this.channel("throwPower") : 1),
+          damage: this.weapons.riftlock.razorDamage * (remote ? this.channel("throwPower") : 1),
           attackId,
           throwId: this.throwId,
           remote,
@@ -172,8 +166,8 @@ function createBlade(dependencies: BladeDependencies) {
         }
         const targetRadius = Number(Reflect.get(reversal.target, "radius")) || 0;
         const exitRadius = Math.max(
-          CONFIG.weapons.sword.reversalExitRadius,
-          targetRadius + CONFIG.weapons.sword.reversalExitPadding,
+          this.weapons.sword.reversalExitRadius,
+          targetRadius + this.weapons.sword.reversalExitPadding,
         );
         if (!reversal.exited && len(this.tipX - reversal.x, this.tipY - reversal.y) >= exitRadius) {
           reversal.exited = true;
@@ -198,13 +192,13 @@ function createBlade(dependencies: BladeDependencies) {
           directionX,
           directionY,
           swingId: this.swingId,
-          expiresAt: CLOCK.sim + CONFIG.weapons.sword.reversalWindow,
+          expiresAt: CLOCK.sim + this.weapons.sword.reversalWindow,
           exited: false,
         });
         return "armed";
       }
       const dot = current.directionX * directionX + current.directionY * directionY;
-      if (!current.exited || current.swingId === this.swingId || dot > CONFIG.weapons.sword.reversalOppositeDot)
+      if (!current.exited || current.swingId === this.swingId || dot > this.weapons.sword.reversalOppositeDot)
         return null;
       this.reversals.splice(currentIndex, 1);
       return "reversal";
@@ -224,7 +218,7 @@ function createBlade(dependencies: BladeDependencies) {
         directionX,
         directionY,
         swingId: this.swingId,
-        expiresAt: CLOCK.sim + CONFIG.weapons.sword.reversalWindow,
+        expiresAt: CLOCK.sim + this.weapons.sword.reversalWindow,
         exited: false,
       });
       return true;
@@ -236,13 +230,13 @@ function createBlade(dependencies: BladeDependencies) {
         dy = this.tipY - this.y,
         lengthSquared = dx * dx + dy * dy || 1;
       const along = clamp(((x - this.x) * dx + (y - this.y) * dy) / lengthSquared, 0, 1);
-      const edge = clamp(along / CONFIG.weapons.greatsword.weakNearHilt, 0, 1);
+      const edge = clamp(along / this.weapons.greatsword.weakNearHilt, 0, 1);
       return lerp(0.55, 1, edge);
     }
 
     _updateThrown(dt: number, player: BladePlayerPort, platforms: readonly BladePlatformPort[]): void {
       if (this.weapon?.updateThrown) {
-        this.weapon.updateThrown({ blade: this, config: CONFIG, dt, player, platforms });
+        this.weapon.updateThrown({ blade: this, tuning: this.tuning, dt, player, platforms });
         return;
       }
       this._updateStandardThrown(dt, player, platforms, false);
@@ -253,9 +247,9 @@ function createBlade(dependencies: BladeDependencies) {
       player: BladePlayerPort,
       platforms: readonly BladePlatformPort[],
       retrace: boolean,
-      maximumLife = CONFIG.blade.throw.maxLife,
+      maximumLife = this.tuning.blade.throw.maxLife,
     ): void {
-      const B = CONFIG.blade,
+      const B = this.tuning.blade,
         T = B.throw;
 
       if (this.state === "returning") {
@@ -284,7 +278,7 @@ function createBlade(dependencies: BladeDependencies) {
         const homeD = len(hand.x - this.x, hand.y - this.y);
         const returnSpeed = Math.max(
           T.returnSpeed * this.channel("returnSpeed"),
-          this.backblastActive ? CONFIG.weapons.riftlock.backblastSpeed : 0,
+          this.backblastActive ? this.weapons.riftlock.backblastSpeed : 0,
         );
         if ((target === hand || this.retraceDone) && homeD <= Math.max(26, returnSpeed * dt)) {
           // reattach to the hand -> back to a normal held blade
@@ -346,14 +340,14 @@ function createBlade(dependencies: BladeDependencies) {
 
     _updateBallisticThrown(dt: number, player: BladePlayerPort, platforms: readonly BladePlatformPort[]): void {
       if (this.state === "flying") {
-        this.vy += (this.throwGravity ?? CONFIG.weapons.hammer.meteorGravity) * dt;
+        this.vy += (this.throwGravity ?? this.weapons.hammer.meteorGravity) * dt;
         this.angle = GameMath.atan2(this.vy, this.vx);
       }
       this._updateStandardThrown(dt, player, platforms, false);
     }
 
     _launchWheelCut(): void {
-      this.wheelSpin = CONFIG.weapons.greatsword.wheelSpin;
+      this.wheelSpin = this.weapons.greatsword.wheelSpin;
     }
 
     _updateWheelCut(dt: number, player: BladePlayerPort, platforms: readonly BladePlatformPort[]): void {
@@ -378,7 +372,7 @@ function createBlade(dependencies: BladeDependencies) {
             GameMath.sin(targetAngle - previousAngle),
             GameMath.cos(targetAngle - previousAngle),
           );
-          nextAngle = previousAngle + delta * clamp(CONFIG.weapons.greatsword.wheelReturnAlign * dt, 0, 1);
+          nextAngle = previousAngle + delta * clamp(this.weapons.greatsword.wheelReturnAlign * dt, 0, 1);
         }
         if (this.state === "flying") {
           const steps = clamp(Math.ceil((Math.abs(spin * dt) * length) / 10), 2, 10);
@@ -444,13 +438,13 @@ function createBlade(dependencies: BladeDependencies) {
     }
 
     _launchHook(): void {
-      this.linkT = CONFIG.weapons.chainblade.hookDuration * this.channel("controlDuration");
+      this.linkT = this.weapons.chainblade.hookDuration * this.channel("controlDuration");
     }
 
     _updateHookThrown(dt: number, player: BladePlayerPort, _platforms?: readonly BladePlatformPort[]): void {
       void _platforms;
       const hand = this.handPos(player),
-        W = CONFIG.weapons.chainblade;
+        W = this.weapons.chainblade;
       if (this.state === "hooked" && this.secondaryQueued) {
         this.secondaryQueued = false;
         if (this._releaseHook(player) === "recalled") this.secondaryStartedNew = true;
@@ -522,14 +516,14 @@ function createBlade(dependencies: BladeDependencies) {
       if (this.state === "flying") {
         this.linkT -= dt;
         const d = len(this.tipX - hand.x, this.tipY - hand.y);
-        if (d > this.linkRange() || this.linkT <= 0 || this.flyTime + dt >= CONFIG.blade.throw.maxLife)
+        if (d > this.linkRange() || this.linkT <= 0 || this.flyTime + dt >= this.tuning.blade.throw.maxLife)
           this.state = "returning";
       }
       this._updateStandardThrown(dt, player, [], false); // Chainblade never embeds in terrain.
     }
 
     _launchLooseCannon(): void {
-      this.looseCannonT = CONFIG.weapons.riftlock.looseCannonDuration * this.channel("controlDuration");
+      this.looseCannonT = this.weapons.riftlock.looseCannonDuration * this.channel("controlDuration");
     }
 
     _updateLooseCannon(dt: number, player: BladePlayerPort, platforms: readonly BladePlatformPort[]): void {
@@ -554,7 +548,7 @@ function createBlade(dependencies: BladeDependencies) {
         player,
         platforms,
         false,
-        CONFIG.weapons.riftlock.looseCannonDuration * this.channel("controlDuration"),
+        this.weapons.riftlock.looseCannonDuration * this.channel("controlDuration"),
       );
       if (this.looseCannonT <= 0 && this.state === "flying") this.state = "returning";
     }
@@ -590,7 +584,7 @@ function createBlade(dependencies: BladeDependencies) {
           return "busy";
         }
         if (!this._linkInRange(player)) return "toofar";
-        const W = CONFIG.weapons.chainblade;
+        const W = this.weapons.chainblade;
         const direction = Math.sign(this.slingAngularVelocity) || 1;
         const tangentX = -GameMath.sin(this.slingAngle) * direction,
           tangentY = GameMath.cos(this.slingAngle) * direction;
@@ -606,7 +600,7 @@ function createBlade(dependencies: BladeDependencies) {
           player.vx -= tangentX * releaseSpeed * 0.18;
           player.vy -= tangentY * releaseSpeed * 0.12;
         } else e.stun = Math.max(e.stun, W.releaseStun * (e.weight > 2 ? 0.55 : 1));
-        if ((e.isBoss || e.weight > 2) && e.applyBreak) e.applyBreak(W.heavyBreak);
+        if ((e.isBoss || e.weight > 2) && e.applyBreak) e.applyBreak(W.heavyBreak, this.weapons.hammer);
         this.weaponEvents.push(
           Object.freeze({
             type: "slingRelease",
@@ -631,7 +625,7 @@ function createBlade(dependencies: BladeDependencies) {
 
     _chainMassResponse(enemy: BladeEnemyPort): number {
       const response = 1 / Math.sqrt(Math.max(0.5, enemy.weight || 1));
-      return enemy.isBoss ? Math.min(response, CONFIG.weapons.chainblade.bossTug) : clamp(response, 0.38, 1);
+      return enemy.isBoss ? Math.min(response, this.weapons.chainblade.bossTug) : clamp(response, 0.38, 1);
     }
 
     _beginBackblast(player: BladePlayerPort): BladeActionResult {
@@ -647,9 +641,9 @@ function createBlade(dependencies: BladeDependencies) {
             type: "backblastRound",
             x: this.tipX,
             y: this.tipY,
-            vx: (awayX / distance) * CONFIG.weapons.riftlock.razorSpeed,
-            vy: (awayY / distance) * CONFIG.weapons.riftlock.razorSpeed,
-            damage: CONFIG.weapons.riftlock.razorDamage * this.channel("secondaryPower"),
+            vx: (awayX / distance) * this.weapons.riftlock.razorSpeed,
+            vy: (awayY / distance) * this.weapons.riftlock.razorSpeed,
+            damage: this.weapons.riftlock.razorDamage * this.channel("secondaryPower"),
             attackId,
             throwId: this.throwId,
             remote: true,
@@ -704,7 +698,7 @@ function createBlade(dependencies: BladeDependencies) {
     // ---- actions ----
     throwBlade(): boolean {
       if (this.state !== "held") return false;
-      const T = CONFIG.blade.throw;
+      const T = this.tuning.blade.throw;
       this.releaseVX = this.vx;
       this.releaseVY = this.vy;
       // throw toward the reticle (where you're aiming) — far more accurate than the
@@ -760,7 +754,7 @@ function createBlade(dependencies: BladeDependencies) {
       this.hostile = false;
       this.stolenBy = null;
       this.state = "flying";
-      if (this.weapon?.onThrowLaunch) this.weapon.onThrowLaunch({ blade: this, config: CONFIG });
+      if (this.weapon?.onThrowLaunch) this.weapon.onThrowLaunch({ blade: this, tuning: this.tuning });
       return true;
     }
 
@@ -769,7 +763,7 @@ function createBlade(dependencies: BladeDependencies) {
       if (this.state === "held" || this.state === "returning" || this.secondaryActive || this.secondaryQueued)
         return "busy";
       if (this.weapon?.onSecondaryThrowAction) {
-        return this.weapon.onSecondaryThrowAction({ blade: this, config: CONFIG, player });
+        return this.weapon.onSecondaryThrowAction({ blade: this, tuning: this.tuning, player });
       }
       return this._beginReturn(player);
     }
@@ -800,7 +794,7 @@ function createBlade(dependencies: BladeDependencies) {
     hitQuality(enemy?: object): number {
       void enemy;
       if (this.weapon?.qualityMetric) {
-        return clamp(this.weapon.qualityMetric({ blade: this, config: CONFIG }), 0, 1);
+        return clamp(this.weapon.qualityMetric({ blade: this, tuning: this.tuning }), 0, 1);
       }
       return this.sliceQuality();
     }
@@ -854,7 +848,7 @@ function createBlade(dependencies: BladeDependencies) {
 
     applyHeldResistance(enemy: BladeEnemyPort): number {
       if (this.weapon?.id !== "greatsword") return 1;
-      const W = CONFIG.weapons.greatsword;
+      const W = this.weapons.greatsword;
       const retention = enemy.isBoss
         ? W.bossMomentumRetention
         : enemy.anchored || enemy.weight > 2.5
@@ -871,22 +865,22 @@ function createBlade(dependencies: BladeDependencies) {
       return chainCollisionSegments(this);
     }
     _updateChainNodes(dt: number, hand: { x: number; y: number }): void {
-      updateChainNodes(this, dt, hand, CONFIG);
+      updateChainNodes(this, dt, hand, this.tuning);
     }
 
     canHitThrownEnemy(enemy: BladeEnemyPort): boolean {
       if (
         this.weapon?.id === "hammer" &&
         this.state === "returning" &&
-        this.pierced.size >= CONFIG.weapons.hammer.recallTargetCap
+        this.pierced.size >= this.weapons.hammer.recallTargetCap
       )
         return false;
       return !this.pierced.has(enemy);
     }
 
     damageAt(): number {
-      const B = CONFIG.blade,
-        S = CONFIG.skill;
+      const B = this.tuning.blade,
+        S = this.tuning.skill;
       if (this.state !== "held" || this.tipSpeed < B.minHitSpeed) return 0;
       let dmg = Math.min((this.tipSpeed - B.minHitSpeed) * B.damageScale, B.maxDamage);
       const quality = this.hitQuality();
@@ -894,7 +888,7 @@ function createBlade(dependencies: BladeDependencies) {
       const commit = clamp(len(this.vx, this.vy) / S.commitRef, 0, 1);
       dmg *= lerp(S.commitFloor, 1, commit);
       if (this.weapon?.damageProfile)
-        dmg *= this.weapon.damageProfile({ blade: this, config: CONFIG, quality, baseDamage: dmg });
+        dmg *= this.weapon.damageProfile({ blade: this, tuning: this.tuning, quality, baseDamage: dmg });
       return dmg;
     }
 

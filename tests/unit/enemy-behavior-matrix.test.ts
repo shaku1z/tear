@@ -80,7 +80,7 @@ describe("enemy behavior preservation matrix", () => {
             `${kind}/${variant.id} did not act`,
           ).toBe(true);
           expect(
-            a.applyBreak(CONFIG.weapons.hammer.breakThreshold * 2),
+            a.applyBreak(CONFIG.players[0].weapons.hammer.breakThreshold * 2, CONFIG.players[0].weapons.hammer),
             `${kind}/${variant.id}/${affix.id} break`,
           ).toBe(true);
           a.applySever(2);
@@ -147,7 +147,10 @@ describe("enemy behavior preservation matrix", () => {
   it("preserves damage, shield, break, sever expiry, death and collection cleanup for every family", () => {
     for (const kind of PUBLISHED_KINDS) {
       const actor = createStandardActor(kind, createEnemyHarness().types);
-      expect(actor.applyBreak(CONFIG.weapons.hammer.breakThreshold * 2), `${kind} break`).toBe(true);
+      expect(
+        actor.applyBreak(CONFIG.players[0].weapons.hammer.breakThreshold * 2, CONFIG.players[0].weapons.hammer),
+        `${kind} break`,
+      ).toBe(true);
       expect(actor.stun, `${kind} stun`).toBeGreaterThan(0);
       actor.applySever(3);
       expect(actor.severTier, `${kind} sever`).toBe(3);

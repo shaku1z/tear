@@ -56,7 +56,7 @@ describe("entity presentation boundary", () => {
       clamp,
       len,
     });
-    const player = new Player(120, 240);
+    const player = new Player(120, 240, CONFIG.players[0]);
     const surface = { id: "player-surface" };
 
     player.draw(surface);
@@ -84,7 +84,7 @@ describe("entity presentation boundary", () => {
       lerp,
       lerpAngle,
     });
-    const blade = new Blade();
+    const blade = new Blade(CONFIG.players[0]);
     const player: BladePlayerPort = { x: 100, y: 200, vx: 0, vy: 0, facing: 1 };
     const bladeSurface = { id: "blade-surface" };
     blade.draw(bladeSurface, player);

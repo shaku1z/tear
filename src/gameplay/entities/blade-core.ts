@@ -8,7 +8,7 @@ import type {
   BladeWeaponEvent,
   BladeWeaponPort,
   BladeChannels,
-  GameConfig,
+  PlayerTuning,
 } from "./blade-contracts";
 import { GameMath } from "../../domain/geometry";
 
@@ -16,7 +16,8 @@ export function createBladeCore(dependencies: BladeDependencies) {
   const { CONFIG, Input, clamp, len, lerp, lerpAngle } = dependencies;
 
   abstract class BladeCore {
-    readonly config: GameConfig;
+    /** The holder's own tuning (`CONFIG.players`); the Echo's blade reads the player it copies. */
+    readonly tuning: PlayerTuning;
     x: number;
     y: number;
     vx: number;
@@ -106,15 +107,20 @@ export function createBladeCore(dependencies: BladeDependencies) {
     chainPrevious: BladePoint[];
     slingWorldCooldown: number;
 
-    constructor() {
-      this.config = CONFIG;
+    /** The holder's own weapon tuning. */
+    get weapons(): PlayerTuning["weapons"] {
+      return this.tuning.weapons;
+    }
+
+    constructor(tuning: PlayerTuning) {
+      this.tuning = tuning;
       this.x = CONFIG.view.w * 0.5;
       this.y = CONFIG.view.h * 0.5;
       this.vx = 0;
       this.vy = 0;
       this.angle = -Math.PI / 2; // pointing up to start
       this.tipX = this.x;
-      this.tipY = this.y - CONFIG.blade.length;
+      this.tipY = this.y - this.tuning.blade.length;
       this.prevTipX = this.tipX;
       this.prevTipY = this.tipY;
       this.tipSpeed = 0;
@@ -126,7 +132,7 @@ export function createBladeCore(dependencies: BladeDependencies) {
 
       // aim is an offset from the hand (player-relative reticle), starts overhead
       this.aimX = 0;
-      this.aimY = -CONFIG.blade.aimRadius;
+      this.aimY = -this.tuning.blade.aimRadius;
       this.reticleX = this.x;
       this.reticleY = this.y;
 
@@ -209,14 +215,14 @@ export function createBladeCore(dependencies: BladeDependencies) {
     // lengthBonus is a per-instance additive override — the Mirror boss wields a much longer,
     // phase-growing blade without touching the global config or the player's blade.
     get curLength(): number {
-      return (CONFIG.blade.length + (this.lengthBonus ?? 0)) * (this.state === "held" ? 1 : this.throwSizeMult);
+      return (this.tuning.blade.length + (this.lengthBonus ?? 0)) * (this.state === "held" ? 1 : this.throwSizeMult);
     }
 
     // hand anchor follows the player
     handPos(player: BladePlayerPort): BladePoint {
       return {
-        x: player.x + CONFIG.blade.handOffsetX,
-        y: player.y + CONFIG.blade.handOffsetY,
+        x: player.x + this.tuning.blade.handOffsetX,
+        y: player.y + this.tuning.blade.handOffsetY,
       };
     }
 
@@ -231,7 +237,7 @@ export function createBladeCore(dependencies: BladeDependencies) {
      * pointer-lock deltas are consumed exactly once by the fixed simulation.
      */
     captureDeviceAim(hand: BladePoint): BladePoint {
-      const B = CONFIG.blade;
+      const B = this.tuning.blade;
       if (Input.touchAim && Input.stickAim) {
         this.aimX = Input.stickAim.x * B.aimRadius;
         this.aimY = Input.stickAim.y * B.aimRadius;
@@ -255,7 +261,7 @@ export function createBladeCore(dependencies: BladeDependencies) {
      */
     reseatHeld(hand: BladePoint, aim: BladePoint): void {
       if (this.state !== "held") return;
-      const B = CONFIG.blade;
+      const B = this.tuning.blade;
       const radius = B.aimRadius * this.tetherFactor;
       const aimLength = len(aim.x, aim.y);
       const scale = aimLength > radius ? radius / aimLength : 1;
@@ -285,7 +291,7 @@ export function createBladeCore(dependencies: BladeDependencies) {
 
     // ---- aim / reticle (runs in every state so the throw direction stays current) ----
     _updateAim(hand: BladePoint, dt: number): void {
-      const B = CONFIG.blade;
+      const B = this.tuning.blade;
       if (this.aimOverride) {
         // attract-mode AI aims the blade at an absolute world point (else read the mouse)
         this.aimX = this.aimOverride.x - hand.x;
@@ -316,7 +322,7 @@ export function createBladeCore(dependencies: BladeDependencies) {
       this.tipVX = (this.tipX - this.prevTipX) / dt;
       this.tipVY = (this.tipY - this.prevTipY) / dt;
       this.tipSpeed = len(this.tipVX, this.tipVY);
-      const target = clamp((this.tipSpeed - CONFIG.blade.minHitSpeed) / 3000, 0, 1);
+      const target = clamp((this.tipSpeed - this.tuning.blade.minHitSpeed) / 3000, 0, 1);
       this.glowV = lerp(this.glowV, target, clamp(10 * dt, 0, 1));
     }
 
@@ -348,8 +354,8 @@ export function createBladeCore(dependencies: BladeDependencies) {
     recallRange(): number {
       if (this.freeRecall) return Infinity;
       return (
-        CONFIG.blade.throw.reclaimDistance * this.channel("remoteRange") +
-        CONFIG.blade.throw.returnSpeed * this.recallWindow
+        this.tuning.blade.throw.reclaimDistance * this.channel("remoteRange") +
+        this.tuning.blade.throw.returnSpeed * this.recallWindow
       );
     }
 
@@ -412,7 +418,7 @@ export function createBladeCore(dependencies: BladeDependencies) {
 
     _updateWeaponMeters(_dt: number, hand: BladePoint): void {
       const chain = this.weapon?.id === "chainblade";
-      const reach = Math.max(1, CONFIG.blade.maxReach * 1.25);
+      const reach = Math.max(1, this.tuning.blade.maxReach * 1.25);
       const visibleDistance = chain
         ? len(this.tipX - hand.x, this.tipY - hand.y)
         : len(this.x - hand.x, this.y - hand.y);
@@ -421,7 +427,7 @@ export function createBladeCore(dependencies: BladeDependencies) {
     }
 
     _updateHeld(dt: number, hand: BladePoint): void {
-      const B = CONFIG.blade;
+      const B = this.tuning.blade;
 
       // spring pull toward the reticle (the lag here is the momentum/weight feel)
       let ax = (this.reticleX - this.x) * B.springStiffness;
@@ -483,7 +489,7 @@ export function createBladeCore(dependencies: BladeDependencies) {
     }
 
     _updateSwingIdentity(): void {
-      const threshold = CONFIG.blade.minHitSpeed;
+      const threshold = this.tuning.blade.minHitSpeed;
       if (this.tipSpeed >= threshold && !this.swingActive) {
         this.swingActive = true;
         this.swingId += 1;

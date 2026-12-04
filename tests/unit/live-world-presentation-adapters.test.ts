@@ -29,7 +29,7 @@ describe("live world capture layers", () => {
         spawnQueue: [],
         mods: { owned: {} },
       }),
-      player: () => ({ hp: 79, maxHp: 100, dashCd: 0, shield: 0, maxShield: 0 }),
+      player: () => ({ hp: 79, maxHp: 100, dashCd: 0, shield: 0, maxShield: 0, tuning: CONFIG.players[0] }),
       enemies: () => [boss],
       bossIntro: () => null,
       hud: feedback.snapshot,
@@ -149,7 +149,18 @@ describe("live world capture layers", () => {
         touchControls = vi.fn();
       const state = {
         run: () => ({ mode: "endless", wave: 1, score: 0, runTime: 1, mult: 1, spawnQueue: [], mods: { owned: {} } }),
-        player: () => ({ x: 800, y: 500, hw: 10, hh: 20, hp: 10, maxHp: 100, dashCd: 0, shield: 0, maxShield: 0 }),
+        player: () => ({
+          x: 800,
+          y: 500,
+          hw: 10,
+          hh: 20,
+          hp: 10,
+          maxHp: 100,
+          dashCd: 0,
+          shield: 0,
+          maxShield: 0,
+          tuning: CONFIG.players[0],
+        }),
         blade: () => undefined,
         enemies: () => [],
         projectiles: () => [],

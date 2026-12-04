@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { CONFIG } from "../../src/config/game-config";
 import { clamp } from "../../src/domain/geometry";
 import { STAGES } from "../../src/gameplay/stages";
 import {
@@ -47,7 +48,7 @@ function policy(width: number, height: number, prefix: string, random: () => num
   return {
     view: { w: width, h: height },
     world: { gravity: 1000, groundY: height - 20 },
-    blade: { aimRadius: 80, minHitSpeed: 900 },
+    tuning: { ...CONFIG.players[0], blade: { ...CONFIG.players[0].blade, aimRadius: 80, minHitSpeed: 900 } },
     overscan: { x: 9 },
     lowGraphics: () => false,
     random,

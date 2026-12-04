@@ -28,21 +28,23 @@ export interface WeaponActionTuning {
   readonly perfectColor: string;
 }
 
-/** The weapon-action tuning of a game configuration. */
+/** The weapon-action tuning of a world's configuration and the acting player's own tuning. */
 export function weaponActionTuning(
   config: Readonly<{
+    proj: Readonly<{ speed: number }>;
+    colors: Readonly<{ perfect: string }>;
+  }>,
+  tuning: Readonly<{
     weapons: Readonly<{
       riftlock: Readonly<{ razorRadius: number; razorLife: number }>;
       chainblade: Readonly<{ maxReleaseSpeed: number }>;
     }>;
-    proj: Readonly<{ speed: number }>;
-    colors: Readonly<{ perfect: string }>;
   }>,
 ): WeaponActionTuning {
   return {
-    razorRadius: config.weapons.riftlock.razorRadius,
-    razorLife: config.weapons.riftlock.razorLife,
-    maxReleaseSpeed: config.weapons.chainblade.maxReleaseSpeed,
+    razorRadius: tuning.weapons.riftlock.razorRadius,
+    razorLife: tuning.weapons.riftlock.razorLife,
+    maxReleaseSpeed: tuning.weapons.chainblade.maxReleaseSpeed,
     projectileSpeed: config.proj.speed,
     perfectColor: config.colors.perfect,
   };

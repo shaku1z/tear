@@ -31,6 +31,8 @@ export interface BiomeActorSources {
 export function bindBiomeActors(sources: BiomeActorSources): void {
   const { environment, config, player, enemies, entityId } = sources;
   const enemyId = (enemy: object) => entityId(enemy, "enemy");
+  // The Aurora Track reads the first player's speeds; a run with two players still has one track.
+  const tuning = config.players[0];
   bindLiveVerdantActors(environment, player, enemies, enemyId, config);
   bindLiveAuroraTrackActors(
     environment,
@@ -41,10 +43,10 @@ export function bindBiomeActors(sources: BiomeActorSources): void {
     enemyId,
     (projectile) => entityId(projectile, "projectile"),
     {
-      playerAcceleration: config.player.groundAccel,
-      playerMaximumSpeed: config.player.moveSpeed,
-      bladeAcceleration: config.blade.throw.speed,
-      bladeMaximumSpeed: config.blade.throw.maxSpeed,
+      playerAcceleration: tuning.player.groundAccel,
+      playerMaximumSpeed: tuning.player.moveSpeed,
+      bladeAcceleration: tuning.blade.throw.speed,
+      bladeMaximumSpeed: tuning.blade.throw.maxSpeed,
       projectileAcceleration: config.proj.speed,
       projectileMaximumSpeed: config.chargedShot.speed,
     },

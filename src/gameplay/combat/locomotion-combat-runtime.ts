@@ -1,4 +1,5 @@
 import { GameMath } from "../../domain/geometry";
+import type { StatusTuning } from "../../config/player-tuning";
 
 export interface LocomotionEnemy {
   x: number;
@@ -14,9 +15,11 @@ export interface LocomotionEnemy {
   isBoss?: boolean;
   burnT: number;
   hit(damage: number, dx: number, dy: number): void;
-  applyBurn(): void;
+  applyBurn(status: StatusTuning): void;
 }
 export interface LocomotionPlayer {
+  /** The dashing player's own tuning: their Cinder burn has their strength. */
+  readonly tuning: { readonly status: StatusTuning };
   x: number;
   y: number;
   vx: number;
@@ -147,7 +150,7 @@ export function stepLocomotionCombat(options: LocomotionOptions): void {
       for (const enemy of enemies)
         if (!enemy.dead && options.overlap(player, enemy, 6)) {
           if (enemy.burnT <= 0) options.burst(enemy.x, enemy.y, 0, -1, 3, "slam");
-          enemy.applyBurn();
+          enemy.applyBurn(player.tuning.status);
         }
   } else {
     state.dashGhostTime = 0;

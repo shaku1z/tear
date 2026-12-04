@@ -8,6 +8,7 @@ import type {
 import type { ProjectileEntity } from "../projectile";
 import type { EnemyBaseConstructor } from "./enemy-base";
 import { GameMath } from "../../../domain/geometry";
+import type { BreakTuning } from "../../../config/player-tuning";
 
 export function createAirEnemyTypes(dependencies: EnemyDependencies, Enemy: EnemyBaseConstructor) {
   const { CONFIG, FX, GAME_RANDOM, Projectile, SFX, clamp, len, lerp } = dependencies;
@@ -538,8 +539,8 @@ export function createAirEnemyTypes(dependencies: EnemyDependencies, Enemy: Enem
       const side = Math.sign(hitFromX - this.x) || 1;
       return side === this.guardSide && tipSpeed < this.cfg.breakSpeed;
     }
-    override applyBreak(amount: number) {
-      const broken = super.applyBreak(amount);
+    override applyBreak(amount: number, hammer: BreakTuning) {
+      const broken = super.applyBreak(amount, hammer);
       if (broken && this.behavior === "glacier-guard") {
         this.enraged = true;
         this.glacierCracked = true;

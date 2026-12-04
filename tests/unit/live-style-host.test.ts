@@ -83,15 +83,17 @@ describe("live style host persistence adapter", () => {
       rank: "",
       wavePeak: 1,
     };
-    const player = { x: 30, y: 40, onGround: false };
+    const player = {
+      x: 30,
+      y: 40,
+      onGround: false,
+      tuning: { trick: { pts: { parry: 15 }, variety: 1.5, decay: 4, drainRate: 10, hitLoss: 0.3, tiers: [] } },
+    };
     createLiveStyleHost({
       persistentEffects: () => !practice,
       observeStyle: observed,
       dependencies: {
-        CONFIG: {
-          trick: { pts: { parry: 15 }, variety: 1.5, decay: 4, drainRate: 10, hitLoss: 0.3, tiers: [] },
-          colors: {},
-        },
+        CONFIG: { colors: {} },
         Input: { left: () => false, right: () => false, buzz: () => undefined },
         META: { level: () => 0 },
         DAILY: {

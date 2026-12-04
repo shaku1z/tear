@@ -52,7 +52,8 @@ export function recordProductionGhostTrace(
     len: (x, y) => GameMath.hypot(x, y),
   });
   const startX = config.view.w * 0.2;
-  const player = new Player(startX, config.world.groundY - config.player.h / 2);
+  const tuning = config.players[0];
+  const player = new Player(startX, config.world.groundY - tuning.player.h / 2, tuning);
   const floor: readonly PlayerPlatformPort[] = [
     { x: 0, y: config.world.groundY, w: config.view.w, h: config.view.h - config.world.groundY, floor: true },
   ];

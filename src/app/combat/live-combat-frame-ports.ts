@@ -70,7 +70,7 @@ export function createLiveCombatFramePorts(options: LiveCombatFramePortsOptions)
     totalWaves: options.orchestration.modeWaves,
     waveActive: () => RUN_LIFECYCLE.isWaveActive,
     runPhase: () => RUN_LIFECYCLE.phase,
-    topComboThreshold: () => CONFIG.trick.tiers.at(-1)?.at ?? 1,
+    topComboThreshold: () => CONFIG.players[0].trick.tiers.at(-1)?.at ?? 1,
   });
   return {
     director: musicDirector,
@@ -118,7 +118,7 @@ export function createLiveCombatFramePorts(options: LiveCombatFramePortsOptions)
         const blade = liveBlade();
         const hand = blade.handPos(livePlayer());
         const aim = blade.captureDeviceAim(hand);
-        const radius = Math.max(1, CONFIG.blade.aimRadius);
+        const radius = Math.max(1, livePlayer().tuning.blade.aimRadius);
         Input.semantic.setAimVector(aim.x / radius, aim.y / radius);
       }
       return Input.drainSemanticActions(tick);

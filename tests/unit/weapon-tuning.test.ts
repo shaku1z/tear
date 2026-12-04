@@ -89,9 +89,9 @@ describe("Final Five authored weapon tuning", () => {
       "captureBossTransfer",
     ]);
     expect(FINAL_FIVE_WEAPON_TUNING.greatsword.cleaveDamageMult).toBe(1);
-    expect(FINAL_FIVE_WEAPON_TUNING).toEqual(CONFIG.weapons);
-    expect(canonicalStringify(FINAL_FIVE_WEAPON_TUNING)).toBe(canonicalStringify(CONFIG.weapons));
-    expect(stableVerificationHash(FINAL_FIVE_WEAPON_TUNING)).toBe(stableVerificationHash(CONFIG.weapons));
+    expect(FINAL_FIVE_WEAPON_TUNING).toEqual(CONFIG.players[0].weapons);
+    expect(canonicalStringify(FINAL_FIVE_WEAPON_TUNING)).toBe(canonicalStringify(CONFIG.players[0].weapons));
+    expect(stableVerificationHash(FINAL_FIVE_WEAPON_TUNING)).toBe(stableVerificationHash(CONFIG.players[0].weapons));
     expect(stableVerificationHash(FINAL_FIVE_WEAPON_TUNING)).toBe("e58b943ffea9c1de");
   });
 

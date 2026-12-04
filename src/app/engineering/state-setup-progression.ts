@@ -46,10 +46,10 @@ export function replayLiveStateSetupProgression(
       run.diffHp = plan.scaling.enemyHp;
       run.diffCount = plan.scaling.enemyCount;
       player.oneHit = plan.oneHit;
-      d.CONFIG.player.dmgTakenMult *= plan.playerDamageMultiplier;
+      player.tuning.player.dmgTakenMult *= plan.playerDamageMultiplier;
     },
     selectWeapon(weaponId) {
-      const weapon = d.applyWeapon(options.configuration.value, weaponId);
+      const weapon = d.applyWeapon(player.tuning, weaponId);
       run.weaponId = weapon.id;
       blade.weapon = weapon;
       blade.model = weapon.model;
@@ -63,11 +63,17 @@ export function replayLiveStateSetupProgression(
       if ((run.mods.owned[id] ?? 0) + 1 !== occurrence) {
         throw new TypeError(`live occurrence for ${id} does not match canonical ledger`);
       }
-      d.applyUpgrade(upgrade, { config: options.configuration.value, player, blade, mods: run.mods });
+      d.applyUpgrade(upgrade, {
+        config: options.configuration.value,
+        tuning: player.tuning,
+        player,
+        blade,
+        mods: run.mods,
+      });
     },
     applyTier(id, tier) {
       const before = run.mods.tier[id] ?? 1;
-      d.tierUp(id, { config: options.configuration.value, player, blade, mods: run.mods });
+      d.tierUp(id, { config: options.configuration.value, tuning: player.tuning, player, blade, mods: run.mods });
       if (run.mods.tier[id] !== tier || tier !== before + 1) {
         throw new TypeError(`live tier transition for ${id} did not reach tier ${String(tier)}`);
       }
