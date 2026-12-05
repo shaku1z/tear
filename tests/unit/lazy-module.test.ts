@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { LazyModuleUnavailable, lazySlot, loadOnce } from "../../src/domain/lazy-module";
+import { createChunkImporter, LazyModuleUnavailable, lazySlot, loadOnce } from "../../src/domain/lazy-module";
 
 describe("shared lazy loader", () => {
   it("shares one request between concurrent callers and then answers synchronously", async () => {
@@ -43,5 +43,49 @@ describe("shared lazy loader", () => {
     expect((await slot.ensure()).answer).toBe(7);
     expect(slot.status()).toBe("ready");
     expect(slot.loaded().answer).toBe(7);
+  });
+});
+
+/** A browser's `import()`: `remembers` fails a once-failed address at once, as Chromium 149 does. */
+function browser(remembers: boolean) {
+  const asked: string[] = [];
+  const failed = new Set<string>();
+  let online = false;
+  const load = (address: string): Promise<unknown> => {
+    if (remembers && failed.has(address)) return Promise.reject(new TypeError("remembered failure"));
+    asked.push(address);
+    if (online) return Promise.resolve({ address });
+    failed.add(address);
+    return Promise.reject(new TypeError("offline"));
+  };
+  return { asked, load, connect: () => (online = true) };
+}
+
+describe("chunk importer", () => {
+  it("fetches a chunk again after a failed fetch in a browser that remembers failed imports", async () => {
+    const page = browser(true);
+    const importChunk = createChunkImporter(page.load);
+    await expect(importChunk("/assets/engine.js")).rejects.toThrow("offline");
+    page.connect();
+    await expect(importChunk("/assets/engine.js")).resolves.toEqual({ address: "/assets/engine.js?retry=1" });
+    expect(page.asked).toEqual(["/assets/engine.js", "/assets/engine.js?retry=1"]);
+  });
+
+  it("asks for the chunk's own address again in a browser that does not remember failures", async () => {
+    const page = browser(false);
+    const importChunk = createChunkImporter(page.load);
+    await expect(importChunk("/assets/engine.js")).rejects.toThrow("offline");
+    page.connect();
+    await expect(importChunk("/assets/engine.js")).resolves.toEqual({ address: "/assets/engine.js" });
+  });
+
+  it("uses a new address for each retry that fails, and never a new address for a chunk that loaded", async () => {
+    const page = browser(true);
+    const importChunk = createChunkImporter(page.load);
+    await expect(importChunk("/assets/engine.js")).rejects.toThrow();
+    await expect(importChunk("/assets/engine.js")).rejects.toThrow();
+    page.connect();
+    await expect(importChunk("/assets/engine.js")).resolves.toEqual({ address: "/assets/engine.js?retry=2" });
+    await expect(importChunk("/assets/other.js")).resolves.toEqual({ address: "/assets/other.js" });
   });
 });
