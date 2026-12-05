@@ -190,9 +190,11 @@ export function completeEnemySpawn<TEnemy extends LiveSpawnEnemy>(
       placeholderBoss: !enemy.bossName,
       difficultyHp: run.diffHp ?? 1,
     });
+    // A boss spec's `hpScale` is its team's (wave-planner `bossTeamScale`); a solo boss has none.
+    const health = scaling.health * (spec.hpScale ?? 1);
     enemy.contactDmg *= scaling.contactDamage;
-    enemy.hp *= scaling.health;
-    enemy.maxHp *= scaling.health;
+    enemy.hp *= health;
+    enemy.maxHp *= health;
   }
   enemy.hpDisplay = enemy.hp;
   enemy.spawnT = 0.35;

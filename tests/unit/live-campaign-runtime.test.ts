@@ -418,6 +418,7 @@ describe("live campaign chapter gate and the wave it holds", () => {
       playerOneHit: () => false,
       playerHealth: () => ({ hp: 100, maxHp: 100 }),
       availableTierUpCount: () => 0,
+      players: () => 1,
       install: vi.fn(),
     });
     controller = wave;

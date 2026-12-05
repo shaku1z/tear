@@ -1545,6 +1545,7 @@ export function createDetachedWaveRuntime(
       const player = world.state.player() as never as { hp: number; maxHp: number };
       return { hp: player.hp, maxHp: player.maxHp };
     },
+    players: () => 1,
     availableTierUpCount: () => {
       const { mods } = playerMods();
       return eligibleTierChoices(UPGRADES, mods.owned, mods.tier).length;

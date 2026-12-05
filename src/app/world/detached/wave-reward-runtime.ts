@@ -328,6 +328,7 @@ export function createProductionWaveRewardRuntime(
       content.spawn(spec);
     },
     enemyCount: () => world.state.enemies().length,
+    players: () => world.state.players().length,
     loreBusy: options.chapterFlowActive ?? (() => false),
     achievementTracking: () => false,
     playerOneHit: () => (world.state.player() as never as { oneHit: boolean }).oneHit,

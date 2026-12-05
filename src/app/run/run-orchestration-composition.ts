@@ -252,6 +252,7 @@ export function createLiveRunOrchestration(options: LiveRunOrchestrationOptions)
     player: options.player,
     blade: options.blade,
     enemies: options.enemies,
+    players: () => options.state.players().length,
     spawn: content.spawn,
     loreBusy: campaignRuntime.loreBusy,
     achievementTracking: options.achievementTracking,

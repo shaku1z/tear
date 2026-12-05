@@ -128,6 +128,16 @@ describe("live enemy spawn", () => {
     expect(base.recordSpawn).toHaveBeenCalledWith(target, "boss", { vn: "", b: "warden" });
   });
 
+  it("gives a boss its team's health on top of its scaling (wave-planner `bossTeamScale`)", () => {
+    const target = enemy({ kind: "boss", hp: 1000, maxHp: 1000, isBoss: true, bossId: "warden", bossName: "Warden" });
+    const { base } = port({ run: () => ({ mode: "gauntlet" as const, wave: 9, bossesBeaten: 2, diffHp: 1.5 }) });
+    completeEnemySpawn(target, { type: "boss", hpScale: 1.7 }, base);
+
+    expect(target.hp).toBeCloseTo(1860 * 1.7);
+    expect(target.maxHp).toBeCloseTo(1860 * 1.7);
+    expect(target.contactDmg).toBeCloseTo(11);
+  });
+
   it("passes authored stage context and restores a selected identity without rerolling", () => {
     const target = enemy();
     const { base } = port({

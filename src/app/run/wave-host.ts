@@ -36,6 +36,7 @@ export function createLiveWaveHost(options: LiveWaveHostOptions): LiveWaveContro
     playerOneHit: options.playerOneHit,
     playerHealth: options.playerHealth,
     availableTierUpCount: options.availableTierUpCount,
+    players: options.players,
   });
   options.install(controller);
   return controller;
