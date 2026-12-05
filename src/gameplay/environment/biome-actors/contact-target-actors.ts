@@ -1,23 +1,22 @@
 import type { EnvironmentContactTarget } from "../environment-contact-damage";
 import type { EnvironmentRuntime } from "../environment-runtime";
-import type { BiomeActorEnemy, BiomeActorPlayer } from "./actor-entities";
+import { playerActorId, type BiomeActorEnemy, type BiomeActorPlayer } from "./actor-entities";
 
 /**
- * Lets the environment's one contact damage path reach the player. The object's owner is passed as the
- * damage source, as the boss's own strikes do; an object whose owner is gone deals no damage.
+ * Lets the environment's one contact damage path reach every player, each by their own id. The object's
+ * owner is passed as the damage source, as the boss's own strikes do; an object whose owner is gone deals
+ * no damage.
  */
 export function bindLiveContactTargets(
   environment: EnvironmentRuntime,
-  player: () => BiomeActorPlayer | null,
+  players: () => readonly BiomeActorPlayer[],
   enemies: () => readonly BiomeActorEnemy[],
   actorId: (enemy: BiomeActorEnemy) => string,
 ): void {
-  environment.setContactTargets((): readonly EnvironmentContactTarget[] => {
-    const target = player();
-    if (target === null) return [];
-    return [
+  environment.setContactTargets((): readonly EnvironmentContactTarget[] =>
+    players().map((target, index) =>
       Object.freeze({
-        id: "player",
+        id: playerActorId(index),
         x: target.x,
         y: target.y,
         hw: target.hw,
@@ -29,6 +28,6 @@ export function bindLiveContactTargets(
           if (owner !== undefined) target.takeDamage(damage, sourceX, owner as never);
         },
       }),
-    ];
-  });
+    ),
+  );
 }

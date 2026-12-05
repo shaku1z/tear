@@ -1,7 +1,8 @@
 /**
  * The Rootbinder's snare, played out on the real Rootbinder, the real player and the real stage-object layer,
  * one tick at a time. One scenario per way out, and one each for the wave-opening grace, the immunity after a
- * hold and the rule that the mark is aimed at a place. The numbers are ROOT_SNARE_RULES.
+ * hold and the rule that the mark is aimed at a place, and two with a second player: a snare marks and holds the
+ * player its Rootbinder targets, and each player has their own snare. The numbers are ROOT_SNARE_RULES.
  */
 import { describe, expect, it } from "vitest";
 
@@ -29,7 +30,16 @@ const BINDER_X = 400;
 const PLAYER_X = BINDER_X + 350;
 type Key = "left" | "right" | "jump" | "dash";
 
-function scene(options: Readonly<{ binders?: readonly number[]; attackHold?: number }> = {}) {
+function scene(
+  options: Readonly<{
+    binders?: readonly number[];
+    attackHold?: number;
+    /** Where a second player stands, standing still; none when absent. */
+    second?: number;
+    /** The player each Rootbinder targets, by index, as the targeting rule records it. */
+    targets?: readonly number[];
+  }> = {},
+) {
   const held = new Set<Key>();
   const input: PlayerInputPort = {
     right: () => held.has("right"),
@@ -51,18 +61,23 @@ function scene(options: Readonly<{ binders?: readonly number[]; attackHold?: num
   });
   const floor: PlayerPlatformPort = { x: 0, y: FLOOR, w: CONFIG.view.w, h: 100, floor: true };
   const player = new Player(PLAYER_X, FLOOR - CONFIG.players[0].player.h / 2, CONFIG.players[0]);
+  const players = [player];
+  if (options.second !== undefined)
+    players.push(new Player(options.second, FLOOR - CONFIG.players[1].player.h / 2, CONFIG.players[1]));
   const harness = createEnemyHarness([0.5]);
-  const binders = (options.binders ?? [BINDER_X]).map((x) => {
+  const binders = (options.binders ?? [BINDER_X]).map((x, index) => {
     const binder = new harness.types.Rootbinder(x, FLOOR - CONFIG.rootbinder.h / 2);
     binder.spawnT = 0;
     binder.attackHold = options.attackHold ?? 0;
+    const target = options.targets?.[index];
+    if (target !== undefined) Object.assign(binder, { targetPlayer: target });
     return binder;
   });
   const ids = new Map(binders.map((binder, index) => [binder as object, `enemy:${String(index)}`]));
   const environment = createEnvironmentRuntime({ stageId: "verdant-sanctum", worldId: "snare" });
   bindLiveRootbinderActors(
     environment,
-    () => player,
+    () => players,
     () => binders,
     (enemy) => ids.get(enemy) ?? "enemy:unknown",
   );
@@ -84,9 +99,9 @@ function scene(options: Readonly<{ binders?: readonly number[]; attackHold?: num
       for (const binder of binders) {
         if (binder.dead) continue;
         if (binder.stun > 0) binder.tickTimers(DT);
-        else binder.update(DT, harness.platforms, player);
+        else binder.update(DT, harness.platforms, players[options.targets?.[binders.indexOf(binder)] ?? 0] ?? player);
       }
-      player.update(DT, [floor]);
+      for (const each of players) each.update(DT, [floor]);
       tick += 1;
     }
   };
@@ -103,6 +118,7 @@ function scene(options: Readonly<{ binders?: readonly number[]; attackHold?: num
     binder,
     binders,
     player,
+    players,
     held,
     step,
     until,
@@ -315,5 +331,42 @@ describe("immunity after a hold", () => {
         .filter((object) => object.state !== "destroyed" && object.state !== "expired");
       expect(live.length).toBeLessThanOrEqual(1);
     }
+  });
+});
+
+describe("with a second player", () => {
+  const SECOND_X = BINDER_X - 350;
+  const live = (setup: ReturnType<typeof scene>): readonly RootSnareState[] =>
+    setup.environment
+      .combatObjects()
+      .filter(isRootSnareState)
+      .filter((object) => object.state !== "destroyed" && object.state !== "expired");
+
+  it("marks and holds the player its Rootbinder targets, and never the other", () => {
+    const setup = scene({ second: SECOND_X, targets: [1] });
+    const second = setup.players[1];
+    if (second === undefined) throw new Error("the scene has a second player");
+    setup.until(() => setup.snare()?.snarePhase === "holding");
+    expect(setup.snare()).toMatchObject({ targetId: "player:1", ringX: SECOND_X, anchorX: SECOND_X });
+    // The first player walks away freely; the second is held where they were caught.
+    setup.held.add("right");
+    setup.step(60);
+    expect(setup.player.x).toBeGreaterThan(PLAYER_X + RULES.holdRadius);
+    second.x = SECOND_X + RULES.holdRadius + 100;
+    setup.step();
+    expect(second.x).toBeCloseTo(SECOND_X + RULES.holdRadius, 0);
+  });
+
+  it("gives each player their own snare, so two Rootbinders mark both players at once", () => {
+    const setup = scene({ binders: [BINDER_X, BINDER_X + 700], second: SECOND_X, targets: [1, 0] });
+    setup.until(() => live(setup).length === 2);
+    expect(
+      live(setup)
+        .map((snare) => [snare.ownerId, snare.targetId])
+        .sort(),
+    ).toEqual([
+      ["enemy:0", "player:1"],
+      ["enemy:1", "player"],
+    ]);
   });
 });

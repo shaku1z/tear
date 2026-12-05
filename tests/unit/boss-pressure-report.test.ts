@@ -70,7 +70,7 @@ function measure(id: BossId, phase: 1 | 2 | 3, kind: PlayerKind = "walker"): Pha
   if (id === "rootbound")
     bindLiveRootboundActors(
       environment,
-      () => player,
+      () => [player],
       () => [boss],
       () => "enemy:boss",
       CONFIG,
@@ -78,7 +78,7 @@ function measure(id: BossId, phase: 1 | 2 | 3, kind: PlayerKind = "walker"): Pha
   if (id === "white-hart")
     bindLiveWhiteHartActors(
       environment,
-      () => player,
+      () => [player],
       () => [boss],
       () => "enemy:boss",
     );

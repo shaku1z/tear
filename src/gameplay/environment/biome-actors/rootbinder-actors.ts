@@ -6,7 +6,7 @@ import {
 } from "../verdant-environment-feature";
 import type { RootbinderPhase } from "../../entities/rootbinder-runtime";
 import type { RootSnarePlayer } from "../root-snare";
-import type { BiomeActorEnemy, BiomeActorPlayer } from "./actor-entities";
+import { enemyTarget, playerActorId, type BiomeActorEnemy, type BiomeActorPlayer } from "./actor-entities";
 
 /** What a root reads and writes on a live enemy. Every enemy has these through the enemy base. */
 export interface RootableEnemy extends BiomeActorEnemy {
@@ -30,8 +30,9 @@ export interface RootingEnemy extends RootableEnemy {
   snareStarted(): void;
 }
 
-function snarePlayer(player: BiomeActorPlayer): RootSnarePlayer {
+function snarePlayer(player: BiomeActorPlayer, index: number): RootSnarePlayer {
   return {
+    id: playerActorId(index),
     get x() {
       return player.x;
     },
@@ -90,14 +91,19 @@ function ally(enemy: RootableEnemy, id: string): RootbinderEnvironmentAlly {
   };
 }
 
-/** Binds live enemies and the player to the environment phase that owns roots and snares. */
+/**
+ * Binds live enemies and every player to the environment phase that owns roots and snares. Each Rootbinder
+ * snares the player it targets; a snare, once placed, acts on the player it marked.
+ */
 export function bindLiveRootbinderActors(
   environment: EnvironmentRuntime,
-  player: () => BiomeActorPlayer | null,
+  players: () => readonly BiomeActorPlayer[],
   enemies: () => readonly RootableEnemy[],
   actorId: (enemy: RootableEnemy) => string,
 ): void {
   environment.addFeature(createVerdantEnvironmentFeature());
+  const snarePlayers = (): readonly RootSnarePlayer[] => players().map(snarePlayer);
+  environment.setFeatureActorSource("verdant", "players", snarePlayers);
   environment.setFeatureActorSource("verdant", "rootbinder", () => {
     const values = enemies();
     const rooting = values.filter(roots).filter((enemy) => !enemy.dead && !enemy.dying);
@@ -107,33 +113,35 @@ export function bindLiveRootbinderActors(
       return [];
     }
     const allies = values.map((enemy) => ({ enemy, port: ally(enemy, actorId(enemy)) }));
-    const target = player();
-    const snared = target === null ? undefined : snarePlayer(target);
-    return rooting.map((enemy): RootbinderEnvironmentActor => ({
-      id: actorId(enemy),
-      get x() {
-        return enemy.x;
-      },
-      get y() {
-        return enemy.y;
-      },
-      get phase() {
-        return enemy.rootPhase;
-      },
-      get snareReady() {
-        return enemy.snareReady;
-      },
-      snareStarted: () => {
-        enemy.snareStarted();
-      },
-      ...(snared === undefined ? {} : { player: snared }),
-      allies: allies.filter((entry) => entry.enemy !== enemy).map((entry) => entry.port),
-      reportLinks: (ids) => {
-        enemy.rootLinkIds = ids;
-      },
-      uproot: () => {
-        enemy.uproot();
-      },
-    }));
+    const everyPlayer = snarePlayers();
+    return rooting.map((enemy): RootbinderEnvironmentActor => {
+      const target = enemyTarget(everyPlayer, enemy);
+      return {
+        id: actorId(enemy),
+        get x() {
+          return enemy.x;
+        },
+        get y() {
+          return enemy.y;
+        },
+        get phase() {
+          return enemy.rootPhase;
+        },
+        get snareReady() {
+          return enemy.snareReady;
+        },
+        snareStarted: () => {
+          enemy.snareStarted();
+        },
+        ...(target === undefined ? {} : { target }),
+        allies: allies.filter((entry) => entry.enemy !== enemy).map((entry) => entry.port),
+        reportLinks: (ids) => {
+          enemy.rootLinkIds = ids;
+        },
+        uproot: () => {
+          enemy.uproot();
+        },
+      };
+    });
   });
 }

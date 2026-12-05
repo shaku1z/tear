@@ -180,6 +180,8 @@ One working session does them in order. Each step is one or a few pull requests.
      - **4b, stage objects:** the Aurora Track, Bloom Wells, stage contact damage, the White Hart's routes,
        the Rootbound's cage and the Rootbinder's snare take every player (a snare names the player it marked,
        one snare and one immunity per player), and the content-wide test runs each enemy on its home stage.
+       Stage objects name players `player`, `player:1` (and blades `blade`, `blade:1`) through
+       `playerActorId`; the Aurora Track moves each player with their own tuning.
      The Source's void run is Adventure only (Endless never reaches the Source), so it goes with step 6.
   5. **Credit, down and revive, wave rewards, difficulty:** failure mode 5's scenarios.
   6. **Screen, HUD, joining and the Co-op entry in PLAY.**
@@ -273,3 +275,4 @@ comes back as its own plan once co-op and Duel are played.
 - 2026-12-03 Step 1, math: `GameMath` and the `tear/exact-math` lint rule; ruleset v26 (#436).
 - 2026-12-03 Step 1, cross-engine check and window size; step 1 done.
 - 2026-12-04 Step 2, PR 4 split into 4a (enemies, bosses and their shots) and 4b (stage objects); the void run moves to step 6. No per-definition targeting field until an enemy needs one.
+- 2026-12-04 Step 2, PR 4b: stage objects take every player; the snare names the player it marked.
