@@ -142,6 +142,7 @@ describe("combat tick tail", () => {
       adAvailable: () => true,
       requestAdContinue: vi.fn(),
       endRun: vi.fn(),
+      wentDown: vi.fn(),
     };
     expect(resolvePlayerDeath(p, r, hooks)).toBe("shop-revive");
     expect(p.shopRevives).toBe(0);

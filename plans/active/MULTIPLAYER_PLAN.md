@@ -192,7 +192,13 @@ One working session does them in order. Each step is one or a few pull requests.
        burner's own Cinder slows what they burn. The first player's slot is never written, so solo state is
        unchanged. Failure mode 5's scenarios: `tests/unit/kill-credit.test.ts`. Each player's kill and score
        totals come with PR 6, whose HUD and results are their first user.
-     - **5b, down and revive.**
+     - **5b, down and revive:** a player at 0 HP with no revive of their own goes down while a teammate
+       stands (`resolvePlayerDeath` in `src/gameplay/combat/combat-tail-runtime.ts`). A down player takes no
+       input (`DOWN_INPUT` in the input adapter) and no damage, and no enemy takes them while anyone stands
+       (`targetable` in `player-targeting.ts`). A standing teammate within `REVIVE.radius` for
+       `REVIVE.seconds` brings them back at `REVIVE.hpFraction` of their health; progress drains at the same
+       rate while nobody is near (`stepRevives`). The run ends when the last standing player falls; co-op has
+       no ad continue. `down` and `reviveT` are hashed. Scenarios: `tests/unit/coop-down-revive.test.ts`.
      - **5c, wave rewards and difficulty.**
   6. **Screen, HUD, joining and the Co-op entry in PLAY.**
 - **Done when:**

@@ -1,3 +1,5 @@
+import { GameMath } from "../../domain/geometry";
+
 export interface TailEnemy {
   dead: boolean;
   y: number;
@@ -26,6 +28,9 @@ export interface TailPlayer {
   shopRevives: number;
   abilityRevives: number;
   oneHit: boolean;
+  /** Down in co-op, and how far a teammate's revive has come (player.ts). */
+  down?: boolean;
+  reviveT?: number;
 }
 export interface TailRun {
   mode: string;
@@ -161,13 +166,30 @@ export interface PlayerDeathHooks {
   adAvailable(): boolean;
   requestAdContinue(): void;
   endRun(): void;
+  wentDown(player: TailPlayer): void;
 }
 export type PlayerDeathResolution =
-  "alive" | "training-reset" | "shop-revive" | "ability-revive" | "ad-continue" | "run-ended";
+  "alive" | "down" | "training-reset" | "shop-revive" | "ability-revive" | "ad-continue" | "run-ended";
 
-/** Resolves the mutually exclusive death ladder in its canonical priority order. */
-export function resolvePlayerDeath(player: TailPlayer, run: TailRun, hooks: PlayerDeathHooks): PlayerDeathResolution {
-  if (player.hp > 0) return "alive";
+/**
+ * Co-op revive tuning (MULTIPLAYER_PLAN.md step 2, PR 5b): a standing teammate within `radius` px of a down
+ * player for `seconds` brings them back with `hpFraction` of their health and `iframe` seconds of safety.
+ * Progress drains at the same rate while nobody is near.
+ */
+export const REVIVE = Object.freeze({ radius: 90, seconds: 3, hpFraction: 0.35, iframe: 1.6 });
+
+/**
+ * Resolves the mutually exclusive death ladder in its canonical priority order. `team` is every player, the
+ * dying one included: after their own revives, a player goes down while a teammate stands, and the run ends
+ * when the last one falls. Co-op has no ad continue; reviving takes its place.
+ */
+export function resolvePlayerDeath(
+  player: TailPlayer,
+  run: TailRun,
+  hooks: PlayerDeathHooks,
+  team: readonly TailPlayer[] = [player],
+): PlayerDeathResolution {
+  if (player.hp > 0 || player.down === true) return "alive";
   if (run.mode === "tutorial" || run.mode === "playground") {
     player.hp = player.maxHp;
     player.iframe = 2;
@@ -189,10 +211,38 @@ export function resolvePlayerDeath(player: TailPlayer, run: TailRun, hooks: Play
     hooks.abilityRevive(player);
     return "ability-revive";
   }
-  if (hooks.adAvailable() && !run.adRevived && !player.oneHit) {
+  if (team.some((other) => other !== player && other.down !== true && other.hp > 0)) {
+    player.down = true;
+    player.reviveT = 0;
+    hooks.wentDown(player);
+    return "down";
+  }
+  if (team.length === 1 && hooks.adAvailable() && !run.adRevived && !player.oneHit) {
     hooks.requestAdContinue();
     return "ad-continue";
   }
   hooks.endRun();
   return "run-ended";
+}
+
+/**
+ * Advances every revive: a down player with a standing teammate within `REVIVE.radius` gains progress, and
+ * loses it at the same rate while nobody is near. At `REVIVE.seconds` they stand again.
+ */
+export function stepRevives(players: readonly TailPlayer[], dt: number, revived: (player: TailPlayer) => void): void {
+  for (const player of players) {
+    if (player.down !== true) continue;
+    const helped = players.some(
+      (other) =>
+        other.down !== true && other.hp > 0 && GameMath.hypot(other.x - player.x, other.y - player.y) <= REVIVE.radius,
+    );
+    const progress = Math.max(0, (player.reviveT ?? 0) + (helped ? dt : -dt));
+    player.reviveT = progress;
+    if (progress < REVIVE.seconds) continue;
+    player.down = false;
+    player.reviveT = 0;
+    player.hp = Math.round(player.maxHp * REVIVE.hpFraction);
+    player.iframe = REVIVE.iframe;
+    revived(player);
+  }
 }

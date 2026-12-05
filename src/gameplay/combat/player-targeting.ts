@@ -11,6 +11,13 @@ import type { CombatEntityIntent } from "./combat-entity-contracts";
 export interface TargetPlayer {
   readonly x: number;
   readonly y: number;
+  /** Down in co-op: no enemy takes them while a teammate stands. */
+  readonly down?: boolean;
+}
+
+/** Whether `player` may be taken as a target: standing, or everyone is down. */
+function targetable(players: readonly TargetPlayer[], player: TargetPlayer): boolean {
+  return player.down !== true || players.every((other) => other.down === true);
 }
 
 /** What the rule reads of an enemy: where it is, whom it has and whether a move is live. */
@@ -28,11 +35,12 @@ export interface TargetingEnemy {
  */
 export const TARGET_SWITCH_MARGIN = 60;
 
-/** The nearest player to (x, y), by index; ties go to the lower index. */
+/** The nearest player to (x, y) that may be taken (`targetable`), by index; ties go to the lower index. */
 export function nearestPlayer(players: readonly TargetPlayer[], x: number, y: number): number {
   let nearest = 0;
   let best = Infinity;
   players.forEach((player, index) => {
+    if (!targetable(players, player)) return;
     const away = GameMath.hypot(player.x - x, player.y - y);
     if (away < best) {
       nearest = index;
@@ -50,7 +58,9 @@ export function nearestPlayer(players: readonly TargetPlayer[], x: number, y: nu
 export function pickEnemyTarget(enemy: TargetingEnemy, players: readonly TargetPlayer[]): number {
   if (players.length <= 1) return 0;
   const held = enemy.targetPlayer;
-  const heldPlayer = held === undefined ? undefined : players[held];
+  const kept = held === undefined ? undefined : players[held];
+  // A player who goes down is let go, even mid-move.
+  const heldPlayer = kept !== undefined && targetable(players, kept) ? kept : undefined;
   if (held !== undefined && heldPlayer !== undefined && enemy.liveMove() !== null) return held;
   const nearest = nearestPlayer(players, enemy.x, enemy.y);
   const nearestOne = players[nearest];

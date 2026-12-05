@@ -7,6 +7,8 @@ import type { PlayerInputPort } from "../entities/player";
 
 interface LiveInputPlayer extends BladePlayerPort {
   aiInput?: PlayerInputPort;
+  /** A down player (co-op) acts on nothing: their actions wait until they are revived. */
+  readonly down?: boolean;
   readonly tuning: Readonly<{ blade: Readonly<{ aimRadius: number }> }>;
 }
 interface LiveInputBlade {
@@ -31,6 +33,19 @@ export interface LiveAuthoritativeInputAdapterOptions {
   player(): LiveInputPlayer;
 }
 
+const no = (): boolean => false;
+/** What a down player's body and blade read: no movement, jump, dash or throw, and no buzz. */
+const DOWN_INPUT: PlayerInputPort = Object.freeze({
+  right: no,
+  left: no,
+  up: no,
+  down: no,
+  dashPressed: no,
+  jumpPressed: no,
+  consumeThrow: no,
+  buzz: () => undefined,
+});
+
 /**
  * Browser-world projection for canonical actions. The portable simulation
  * runtime sees only TearSimulationActionPort; legacy AI/blade overrides stay
@@ -48,6 +63,14 @@ export function createLiveAuthoritativeInputAdapter(
       if (blade === undefined) throw new Error(`player ${String(index)} has no blade`);
       const input = inputs.of(index);
       const radius = player.tuning.blade.aimRadius;
+      if (player.down === true) {
+        // The blade rests in the hand. The player's actions still reach their input state, so a revived
+        // player moves and aims as they are holding the controls then.
+        player.aiInput = DOWN_INPUT;
+        blade.lmbOverride = false;
+        blade.aimOverride = blade.handPos(player);
+        return;
+      }
       player.aiInput = input;
       blade.lmbOverride = input.primaryHeld;
       const aim = input.aimVector();

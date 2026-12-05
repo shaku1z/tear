@@ -224,6 +224,7 @@ describe("start at a chosen phase through the game's boss practice", () => {
       adAvailable: () => false,
       requestAdContinue: () => undefined,
       endRun: () => undefined,
+      wentDown: () => undefined,
     };
     const player = () => ({ hp: 0, maxHp: 100, iframe: 0, shopRevives: 0, abilityRevives: 0, oneHit: false });
     const world = (run: object) => ({ enemies: () => [], player: () => undefined, run: () => run });
