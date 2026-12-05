@@ -7,6 +7,7 @@ import { WEAPONS, applyWeapon } from "../../src/gameplay/weapons";
 function makeContext(): UpgradeApplyContext {
   return {
     player: {
+      slot: 0,
       maxHp: 100,
       maxDashCharges: 2,
       dashCharges: 2,

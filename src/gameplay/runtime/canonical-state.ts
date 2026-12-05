@@ -30,6 +30,10 @@ export const ENEMY_STATUS_FIELDS = Object.freeze([
   "severMult",
   "severTier",
   "rooted",
+  // Who a status or a death is credited to (tear-world-context.ts). Written only for a player after the first.
+  "bleedBy",
+  "burnBy",
+  "deathBy",
 ] as const);
 export const PLAYER_STATUS_FIELDS = Object.freeze([
   "iframe",

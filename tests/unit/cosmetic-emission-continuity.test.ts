@@ -241,7 +241,7 @@ describe("captured cosmetic emission continuity", () => {
       stepEnemyStatuses({
         dt: 1 / 120,
         enemies: [enemy] as never,
-        cinderSlow: false,
+        cinderSlow: () => false,
         random: host.random,
         ember: host.ember,
         drip: host.drip,

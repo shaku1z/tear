@@ -1,6 +1,7 @@
 import type { TearWorldConfiguration } from "./tear-world-configuration";
 import { createEnvironmentRuntime } from "../environment/environment-runtime";
 import type { EnvironmentRuntimeState } from "../environment/environment-contracts";
+import { recordCredit } from "../combat/player-targeting";
 
 /**
  * Portable mutable world state. Hosts may replace a whole entity collection,
@@ -44,22 +45,42 @@ export interface TearWorldState<Run, Player, Blade, Enemy, Projectile, Floater, 
   setStageBeat(value: StageBeat | null): void;
 }
 
+/** What the credit rule reads and writes on an enemy. */
+interface CreditedEnemy {
+  readonly dead?: boolean;
+  readonly dying?: boolean;
+  /** The slot of the player whose damage started this enemy's death, when not the first player. */
+  deathBy?: number;
+}
+
+type AnyWorldState = TearWorldState<
+  unknown,
+  unknown,
+  unknown,
+  unknown,
+  unknown,
+  unknown,
+  unknown,
+  unknown,
+  unknown,
+  unknown
+>;
+
 /**
  * Runs `step` once for each player in order, with that player acting, so the code inside reads that
  * player's `player()` and `blade()`. The first player acts again afterwards, even if `step` throws.
  */
 export function forEachPlayer(
-  state: Pick<
-    TearWorldState<unknown, unknown, unknown, unknown, unknown, unknown, unknown, unknown, unknown, unknown>,
-    "players" | "setActingPlayer"
-  >,
+  state: Pick<AnyWorldState, "players" | "setActingPlayer" | "enemies">,
   step: (index: number) => void,
 ): void {
   const count = state.players().length;
   try {
     for (let index = 0; index < Math.max(1, count); index += 1) {
       state.setActingPlayer(index);
-      step(index);
+      creditDeaths(state, index, () => {
+        step(index);
+      });
     }
   } finally {
     state.setActingPlayer(0);
@@ -68,23 +89,38 @@ export function forEachPlayer(
 
 /**
  * Runs `step` with one player acting, then hands back to whoever acted before, even if `step` throws. What
- * the world does to a player (a hit, a root, a slow) runs this way, so its follow-ups read that player.
+ * the world does to a player (a hit, a root, a slow) runs this way, so its follow-ups read that player, and
+ * so does what a player's shot or status does after their own slot (a kill goes to them).
  */
 export function asPlayer(
-  state: Pick<
-    TearWorldState<unknown, unknown, unknown, unknown, unknown, unknown, unknown, unknown, unknown, unknown>,
-    "actingPlayer" | "setActingPlayer"
-  >,
+  state: Pick<AnyWorldState, "actingPlayer" | "setActingPlayer" | "enemies">,
   index: number,
   step: () => void,
 ): void {
   const before = state.actingPlayer();
   state.setActingPlayer(index);
   try {
-    step();
+    creditDeaths(state, index, step);
   } finally {
     state.setActingPlayer(before);
   }
+}
+
+/**
+ * An enemy whose death starts while a player acts is that player's kill (the credit rule, `recordCredit`).
+ * Most kills resolve at once, as the acting player; a boss dies over its death animation and resolves
+ * later, so it keeps the slot in `deathBy`.
+ */
+function creditDeaths(state: Pick<AnyWorldState, "enemies">, index: number, step: () => void): void {
+  if (index === 0) {
+    step();
+    return;
+  }
+  const enemies = state.enemies() as readonly CreditedEnemy[];
+  const ended = new Set(enemies.filter((enemy) => enemy.dead === true || enemy.dying === true));
+  step();
+  for (const enemy of state.enemies() as CreditedEnemy[])
+    if (enemy.dying === true && !ended.has(enemy)) recordCredit(enemy, "deathBy", index);
 }
 
 /** The world's player, for code that runs only while the world has one. */

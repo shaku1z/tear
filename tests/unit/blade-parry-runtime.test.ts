@@ -73,7 +73,7 @@ describe("held-blade parry runtime", () => {
     resolveHeldBladeParries(
       [projectile],
       { state: "held", tipSpeed: 30, tipVX: 30, tipVY: 0 },
-      { guardT: 0, mods: {} },
+      { slot: 0, guardT: 0, mods: {} },
       { weaponId: "tear", weaponStats: { perfectParries: 0 } },
       tuning,
       fx,
@@ -84,7 +84,7 @@ describe("held-blade parry runtime", () => {
 
   it("records a perfect counter once and grants parry guard", () => {
     const projectile = shot();
-    const player = { guardT: 0, mods: { parryGuard: true } };
+    const player = { slot: 0, guardT: 0, mods: { parryGuard: true } };
     const run = { weaponId: "tear", weaponStats: { perfectParries: 0 } };
     const firePerfect = vi.fn();
     const fx = hooks();

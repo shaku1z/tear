@@ -1,9 +1,5 @@
-// ------- draft upgrades -------
-// Two categories:
-//   UPGRADES (unique:false) — stackable numeric/heal boosts, can be drafted repeatedly.
-//   UNIQUE ABILITIES (unique:true) — qualitative mechanics, offered/owned only once.
-// Stat upgrades mutate the injected world configuration / the live player. Ability upgrades set flags on `mods`
-// (read by the combat loop) or push handlers into hook arrays.
+// Draft upgrades. UPGRADES (unique:false) stack and can be drafted again; UNIQUE ABILITIES (unique:true) are owned
+// once. An upgrade changes its owner's own tuning and player, sets flags on their `mods` or binds their hooks.
 
 import type { CONFIG as GAME_CONFIG } from "../config/game-config";
 import type { PlayerTuning, StatusTuning } from "../config/player-tuning";
@@ -12,6 +8,8 @@ import { bindUpgradeHook } from "./upgrade-hooks";
 export type UpgradeCategory = "offense" | "throw" | "parry" | "mobility" | "resilience" | "utility";
 
 export interface UpgradePlayerPort {
+  /** This player's slot in the world's players list (`recordCredit`). */
+  readonly slot: number;
   maxHp: number;
   maxDashCharges: number;
   dashCharges: number;
@@ -50,7 +48,7 @@ export interface UpgradeEnemyPort {
   markT: number;
   enraged: boolean;
   cfg?: { breakSpeed?: number };
-  applyBleed?(stacks: number, status: StatusTuning): void;
+  applyBleed?(stacks: number, status: StatusTuning, by: number): void;
   applyMark?(status: StatusTuning): void;
 }
 

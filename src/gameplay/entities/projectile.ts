@@ -1,5 +1,6 @@
 // ------- projectiles (enemy fire, deflectable) -------
 import type { CONFIG as GAME_CONFIG } from "../../config/game-config";
+import { recordCredit } from "../combat/player-targeting";
 
 type GameConfig = typeof GAME_CONFIG;
 
@@ -177,6 +178,8 @@ function createProjectile(dependencies: ProjectileDependencies) {
     declare throwId: number;
     declare remote: boolean;
     declare secondary: boolean;
+    /** The slot of the player this shot works for: who fired it or turned it (`recordCredit`). */
+    declare shotBy?: number;
 
     constructor(x: number, y: number, vx: number, vy: number) {
       this.x = x;
@@ -328,7 +331,8 @@ function createProjectile(dependencies: ProjectileDependencies) {
       return true;
     }
 
-    counterSweeper(kind: string, dirX: number, dirY: number, speed: number): boolean {
+    /** `by` is the slot of the player who counters it: the shot works for them from now on. */
+    counterSweeper(kind: string, dirX: number, dirY: number, speed: number, by: number): boolean {
       if (!this.sweeper || this.sweeperState !== "hostile" || this.hitLatch) return false;
       const perfect = kind === "perfect",
         thrown = kind === "thrown";
@@ -353,6 +357,7 @@ function createProjectile(dependencies: ProjectileDependencies) {
       this.vx = (dx / m) * base * mult;
       this.vy = (dy / m) * base * mult;
       this.deflected = true;
+      recordCredit(this, "shotBy", by);
       this.perfect = perfect;
       this.counterplay = perfect
         ? "owner return"
@@ -530,9 +535,10 @@ function createProjectile(dependencies: ProjectileDependencies) {
 
     /**
      * Reflects along a direction (blade travel, or toward a target for a perfect parry). `deflectBoost` is the
-     * deflecting player's: how much faster the shot leaves than it came.
+     * deflecting player's: how much faster the shot leaves than it came, and `by` is their slot: the shot works
+     * for them from now on.
      */
-    deflect(dirX: number, dirY: number, speed: number, perfect: boolean, deflectBoost: number): void {
+    deflect(dirX: number, dirY: number, speed: number, perfect: boolean, deflectBoost: number, by: number): void {
       const inSpeed = len(this.vx, this.vy) || CONFIG.proj.speed; // the incoming shot's speed
       const m = len(dirX, dirY) || 1;
       const boost = perfect ? deflectBoost * 1.6 : deflectBoost;
@@ -540,6 +546,7 @@ function createProjectile(dependencies: ProjectileDependencies) {
       this.vx = (dirX / m) * s;
       this.vy = (dirY / m) * s;
       this.deflected = true;
+      recordCredit(this, "shotBy", by);
       this.perfect = perfect;
       // parry damage scales with BOTH the original shot's damage AND its speed — sending a
       // fast, heavy shot back is the big payoff; a slow pellet barely stings

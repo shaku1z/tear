@@ -1,4 +1,6 @@
 export interface ThrownPlayer {
+  /** This player's slot in the world's players list (`recordCredit`). */
+  readonly slot: number;
   /** This player's own upgrades. */
   mods: {
     berserk?: boolean;
@@ -69,7 +71,7 @@ export interface SweeperProjectile {
   sweeperState?: string | null;
   hitLatch?: boolean;
   sweeperStyle?: string;
-  counterSweeper(method: string, vx: number, vy: number, speed: number): boolean;
+  counterSweeper(method: string, vx: number, vy: number, speed: number, by: number): boolean;
 }
 export interface ThrownEnemy {
   x: number;
@@ -106,7 +108,7 @@ export interface ThrownEnemy {
   damageTakenMult(): number;
   hit(damage: number, vx: number, vy: number): number;
   applySeam(seam: number | undefined, throwId: number): void;
-  applyBleed(stacks: number, status: StatusTuning): void;
+  applyBleed(stacks: number, status: StatusTuning, by: number): void;
   detonateBleed(): number;
   applyBreak?(amount: number, hammer: BreakTuning): boolean;
 }
@@ -176,7 +178,7 @@ export function resolveThrownCollisions(
   for (const shot of projectiles) {
     if (shot.dead || shot.family !== "sweeper" || shot.sweeperState !== "hostile" || shot.hitLatch) continue;
     if (!hooks.segmentCircle(segment, shot.x, shot.y, shot.r + blade.thrownCollisionPad() + 3)) continue;
-    if (shot.counterSweeper("thrown", blade.vx, blade.vy, hooks.distance(blade.vx, blade.vy))) {
+    if (shot.counterSweeper("thrown", blade.vx, blade.vy, hooks.distance(blade.vx, blade.vy), player.slot)) {
       blade.pierced = new Set();
       blade.state = "returning";
       const defused = projectileIsDead(shot);
@@ -386,7 +388,7 @@ function applyThrowMods(
 ): void {
   if (player.mods.impale) {
     if (blade.state === "flying" && (player.mods.impaleAll || blade.pierced.size === 1)) {
-      enemy.applyBleed(player.mods.impale, player.tuning.status);
+      enemy.applyBleed(player.mods.impale, player.tuning.status, player.slot);
       if (!enemy.isBoss) enemy.stun = Math.max(enemy.stun, 1.2);
       hooks.ring(enemy.x, enemy.y, 8, t.colors.charger);
     }

@@ -65,7 +65,8 @@ export function createLiveWorldEntityFactory(
     GameProjectile,
     GamePlayer["mods"]
   >({
-    createPlayer: (x, y, playerIndex) => new dependencies.Player(x, y, playerTuning(dependencies.CONFIG, playerIndex)),
+    createPlayer: (x, y, playerIndex) =>
+      new dependencies.Player(x, y, playerTuning(dependencies.CONFIG, playerIndex), playerIndex),
     createBlade: (playerIndex) => new dependencies.Blade(playerTuning(dependencies.CONFIG, playerIndex)),
     createProjectile: (x, y, vx, vy) => new dependencies.Projectile(x, y, vx, vy),
     copiedPlayer,

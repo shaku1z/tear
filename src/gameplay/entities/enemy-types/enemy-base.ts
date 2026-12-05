@@ -10,6 +10,7 @@ import type {
 import type { BreakTuning, StatusTuning } from "../../../config/player-tuning";
 import { bossBodyHurts, type BossBodyContactRow } from "../boss-body-contact";
 import { liveMoveOf, type MoveEndReason } from "../move-lifetime";
+import { recordCredit } from "../../combat/player-targeting";
 import type { BossRuntime } from "./boss-runtime";
 import type { BossPhasePracticeActor } from "../../training/boss-phase-practice-runtime";
 
@@ -95,6 +96,14 @@ export function createEnemyBase(dependencies: EnemyDependencies, bossRuntime: Bo
     burnDps: number;
     /** What each bleed stack deals per second: the strength of the player whose bleed it is. */
     bleedDps = 0;
+    /**
+     * The player whose bleed or burn this is, by slot, so a kill by it goes to them. The first player is the
+     * default and is never written, so a solo enemy's fields and the state hash stay as they were.
+     */
+    declare bleedBy?: number;
+    declare burnBy?: number;
+    /** The slot of the player whose damage started this enemy's death, when not the first (tear-world-context.ts). */
+    declare deathBy?: number;
     markT: number;
     /** What a hit on this marked enemy is multiplied by: the strength of the player whose mark it is. */
     markMult = 1;
@@ -240,16 +249,19 @@ export function createEnemyBase(dependencies: EnemyDependencies, bossRuntime: Bo
 
     // ---- status effects ----
     // A status takes its strength from the player who applies it (`status` is their tuning) and keeps it.
-    applyBleed(stacks: number, status: StatusTuning) {
+    // `by` is that player's slot: the last player to apply a bleed or burn is credited with its kill.
+    applyBleed(stacks: number, status: StatusTuning, by: number) {
       this.firstPlayerDamageAt ??= CLOCK.sim;
       this.bleedDps = this.bleedStacks > 0 ? Math.max(this.bleedDps, status.bleedDps) : status.bleedDps;
       this.bleedStacks = Math.min(status.bleedMax, this.bleedStacks + stacks);
       this.bleedT = status.bleedDur;
+      recordCredit(this, "bleedBy", by);
     }
-    applyBurn(status: StatusTuning) {
+    applyBurn(status: StatusTuning, by: number) {
       this.firstPlayerDamageAt ??= CLOCK.sim;
       this.burnT = Math.max(this.burnT, status.burnDur);
       this.burnDps = Math.max(this.burnDps, status.burnDps);
+      recordCredit(this, "burnBy", by);
     }
     applyMark(status: StatusTuning) {
       this.markMult = this.markT > 0 ? Math.max(this.markMult, status.markMult) : status.markMult;
@@ -405,29 +417,35 @@ export function createEnemyBase(dependencies: EnemyDependencies, bossRuntime: Bo
     get deathP() {
       return this.deathDur > 0 ? clamp(1 - this.deathT / this.deathDur, 0, 1) : 1;
     }
-    // returns damage dealt this tick (so the loop can credit DoT kills)
-    tickStatus(dt: number) {
-      let dealt = 0;
+    /**
+     * Ticks the statuses. Returns the slot of the player whose bleed or burn started this enemy's death this
+     * tick, so the kill goes to them, or null when it did not die.
+     */
+    tickStatus(dt: number): number | null {
+      const alive = () => !this.dead && !this.dying;
+      let killer: number | null = null;
+      const dot = (damage: number, by: number | undefined) => {
+        const wasAlive = alive();
+        this._dot(damage);
+        if (!wasAlive || alive()) return;
+        killer = by ?? 0;
+        // A boss dies over its animation and resolves later, so it keeps who started its death.
+        recordCredit(this, "deathBy", killer);
+      };
       if (this.markT > 0) this.markT -= dt;
       if (this.bleedStacks > 0) {
         this.bleedT -= dt;
         if (this.bleedT <= 0) {
           this.bleedStacks = 0;
           this.bleedT = 0;
-        } else {
-          const d = this.bleedStacks * this.bleedDps * dt;
-          this._dot(d);
-          dealt += d;
-        }
+        } else dot(this.bleedStacks * this.bleedDps * dt, this.bleedBy);
       }
       if (this.burnT > 0) {
         this.burnT -= dt;
-        const d = this.burnDps * dt;
-        this._dot(d);
-        dealt += d;
+        dot(this.burnDps * dt, this.burnBy);
         if (this.burnT <= 0) this.burnDps = 0;
       }
-      return dealt;
+      return killer;
     }
 
     get radius() {

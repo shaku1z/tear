@@ -28,6 +28,10 @@ export interface EnemyStepActor {
   _stFx: number;
   color?: string;
   _deathCause?: string;
+  /** Who a bleed, a burn or a death is credited to, by slot (`recordCredit`). */
+  bleedBy?: number;
+  burnBy?: number;
+  deathBy?: number;
   behavior?: string;
   /** The player this enemy acts on, by index (`pickEnemyTarget`). Absent until a second player is in the world. */
   targetPlayer?: number;
@@ -42,7 +46,8 @@ export interface EnemyStepActor {
   /** Ends the live move on the tick a boss's phase changes (enemy-base.ts). */
   noticePhase?(): void;
   updateDeath(dt: number): boolean;
-  tickStatus(dt: number): void;
+  /** Returns the slot of the player whose status started this enemy's death this tick, or null. */
+  tickStatus(dt: number): number | null;
   update(dt: number, platforms: readonly unknown[], player: unknown, projectiles: unknown[]): void;
 }
 
@@ -57,7 +62,8 @@ export interface EnemyActorStepOptions {
   readonly gravity: number;
   readonly groundY: number;
   readonly viewportWidth: number;
-  onKill(enemy: EnemyStepActor, cause: string): void;
+  /** `by` is the slot of the player the kill is credited to (`recordCredit`). */
+  onKill(enemy: EnemyStepActor, cause: string, by: number): void;
   startTransformation(enemy: EnemyStepActor, request: unknown): boolean;
 }
 
@@ -66,7 +72,7 @@ export function stepEnemyActors(options: EnemyActorStepOptions): boolean {
   for (const enemy of options.enemies) {
     if (enemy.dying) {
       enemy.tickTimers(options.dt);
-      if (enemy.updateDeath(options.dt)) options.onKill(enemy, enemy._deathCause ?? "");
+      if (enemy.updateDeath(options.dt)) options.onKill(enemy, enemy._deathCause ?? "", enemy.deathBy ?? 0);
       continue;
     }
     if (enemy.spawnT > 0) {
@@ -109,21 +115,23 @@ export function stepEnemyActors(options: EnemyActorStepOptions): boolean {
 export interface EnemyStatusStepOptions {
   readonly dt: number;
   readonly enemies: EnemyStepActor[];
-  readonly cinderSlow: boolean;
+  /** Whether the player in this slot slows what they burn (Cinder). */
+  cinderSlow(by: number): boolean;
   readonly random: () => number;
   ember(x: number, y: number): void;
   drip(x: number, y: number): void;
   didDie(enemy: EnemyStepActor): boolean;
   onArmorBypass(): void;
-  onKill(enemy: EnemyStepActor): void;
+  /** `by` is the slot of the player whose bleed or burn made the kill. */
+  onKill(enemy: EnemyStepActor, by: number): void;
 }
 
 export function stepEnemyStatuses(options: EnemyStatusStepOptions): void {
   for (const enemy of options.enemies) {
     if (enemy.dead || enemy.dying || enemy.spawnT > 0) continue;
-    enemy.slowStatus = options.cinderSlow && enemy.burnT > 0 ? 0.65 : 1;
+    enemy.slowStatus = enemy.burnT > 0 && options.cinderSlow(enemy.burnBy ?? 0) ? 0.65 : 1;
     if (enemy.bleedStacks <= 0 && enemy.burnT <= 0 && enemy.markT <= 0) continue;
-    enemy.tickStatus(options.dt);
+    const killer = enemy.tickStatus(options.dt);
     enemy._stFx -= options.dt;
     if (enemy._stFx <= 0) {
       enemy._stFx = 0.05;
@@ -139,7 +147,7 @@ export function stepEnemyStatuses(options: EnemyStatusStepOptions): void {
     }
     if (options.didDie(enemy)) {
       if (enemy.kind === "armored" && !enemy.enraged) options.onArmorBypass();
-      options.onKill(enemy);
+      options.onKill(enemy, killer ?? 0);
     }
   }
 }

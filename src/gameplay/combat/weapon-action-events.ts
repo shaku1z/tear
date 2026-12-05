@@ -1,10 +1,13 @@
 import type { BladeWeaponEvent } from "../entities/blade-contracts";
 import { riftlockRoundCue, slingReleaseCue, type AttackPresentationCue } from "./attack-presentation-cue";
+import { recordCredit } from "./player-targeting";
 
 /** The fields a Riftlock round is given when it is fired. */
 export interface WeaponRound {
   setFamily(family: string): unknown;
   playerOwned: boolean;
+  /** The slot of the player who fired it (`recordCredit`). */
+  shotBy?: number;
   weaponId: string;
   attackId: number;
   throwId: number;
@@ -52,6 +55,8 @@ export function weaponActionTuning(
 
 export interface WeaponActionPorts {
   readonly tuning: () => WeaponActionTuning;
+  /** The slot of the player whose blade raised the events: the rounds work for them. */
+  readonly shooter: () => number;
   readonly createRound: (x: number, y: number, vx: number, vy: number) => WeaponRound;
   readonly addRound: (round: WeaponRound) => void;
   readonly weaponEffect: (weaponId: "chainblade", effect: "slingRelease") => void;
@@ -76,6 +81,7 @@ export function applyWeaponActionEvents(events: readonly BladeWeaponEvent[], por
     const round = ports.createRound(event.x, event.y, event.vx, event.vy);
     round.setFamily("weaponProjectile");
     round.playerOwned = true;
+    recordCredit(round, "shotBy", ports.shooter());
     round.weaponId = "riftlock";
     round.attackId = event.attackId;
     round.throwId = event.throwId;

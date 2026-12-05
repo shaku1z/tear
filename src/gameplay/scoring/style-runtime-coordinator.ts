@@ -106,7 +106,9 @@ export interface SplitProjectile {
   perfect: boolean;
   pierce?: boolean;
   pierced?: Set<unknown> | null;
-  deflect(x: number, y: number, speed: number, perfect: boolean, deflectBoost: number): void;
+  /** The slot of the player the parent shot works for; the shards work for them too. */
+  shotBy?: number;
+  deflect(x: number, y: number, speed: number, perfect: boolean, deflectBoost: number, by: number): void;
 }
 
 export function splitParryProjectile<T extends SplitProjectile>(
@@ -127,7 +129,7 @@ export function splitParryProjectile<T extends SplitProjectile>(
     shard.owner = parent.owner;
     shard.sourceEnemy = parent.sourceEnemy ?? parent.owner;
     // Its speed is set just below, so the boost leaves it as it is.
-    shard.deflect(GameMath.cos(angle), GameMath.sin(angle), speed, parent.perfect, 1);
+    shard.deflect(GameMath.cos(angle), GameMath.sin(angle), speed, parent.perfect, 1, parent.shotBy ?? 0);
     shard.vx = GameMath.cos(angle) * speed;
     shard.vy = GameMath.sin(angle) * speed;
     shard.deflectDmg = parent.deflectDmg;

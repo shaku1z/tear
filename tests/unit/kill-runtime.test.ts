@@ -27,7 +27,7 @@ function options(target: KillEnemy): KillRuntimeOptions {
     cause: "skill",
     now: 4,
     run: { score: 0, wave: 2, mult: 3, waveKills: 1, mode: "campaign" },
-    player: { hp: 5, maxHp: 100, mods: {}, tuning: { status: CONFIG.players[0].status } },
+    player: { slot: 0, hp: 5, maxHp: 100, mods: {}, tuning: { status: CONFIG.players[0].status } },
     stageIndex: 4,
     finalStageIndex: 4,
     stageAccent: "white",

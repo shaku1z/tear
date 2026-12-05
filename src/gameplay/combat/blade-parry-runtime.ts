@@ -7,6 +7,8 @@ export interface ParryBlade {
   readonly tipVY: number;
 }
 export interface ParryPlayer {
+  /** This player's slot in the world's players list (`recordCredit`). */
+  readonly slot: number;
   guardT: number;
   /** The parrying player's own upgrades. */
   mods: Readonly<{ parryGuard?: boolean; deflectPierce?: boolean; deflectSplit?: boolean; tempoSurge?: boolean }>;
@@ -31,8 +33,8 @@ export interface ParryProjectile {
   pierce?: boolean;
   pierced?: Set<unknown> | null;
   sweeperClang(): boolean;
-  counterSweeper(method: string, vx: number, vy: number, speed: number): boolean;
-  deflect(vx: number, vy: number, speed: number, perfect: boolean, deflectBoost: number): void;
+  counterSweeper(method: string, vx: number, vy: number, speed: number, by: number): boolean;
+  deflect(vx: number, vy: number, speed: number, perfect: boolean, deflectBoost: number, by: number): void;
 }
 export interface ParryRun {
   weaponId: string;
@@ -152,7 +154,7 @@ function resolveSweeper(
     return;
   }
   const perfect = blade.tipSpeed >= t.perfectSpeed * hooks.lerp(1, t.counterParryFactor, counter) && counter > 0.7;
-  if (!shot.counterSweeper(perfect ? "perfect" : "bat", blade.tipVX, blade.tipVY, blade.tipSpeed)) return;
+  if (!shot.counterSweeper(perfect ? "perfect" : "bat", blade.tipVX, blade.tipVY, blade.tipSpeed, player.slot)) return;
   const color = perfect ? t.colors.perfect : shot.sweeperStyle === "shard" ? "#6ef2ff" : "#ff8a32";
   hooks.burst(shot.x, shot.y, blade.tipVX, blade.tipVY, perfect ? 14 : 8, color);
   hooks.ring(shot.x, shot.y, perfect ? 12 : 7, color);
@@ -229,7 +231,7 @@ function resolveOrdinary(
     vx = target.x - shot.x;
     vy = target.y - shot.y;
   }
-  shot.deflect(vx, vy, blade.tipSpeed, perfect, t.deflectBoost);
+  shot.deflect(vx, vy, blade.tipSpeed, perfect, t.deflectBoost, player.slot);
   hooks.projectileDeflected?.(shot);
   if (player.mods.deflectPierce) {
     shot.pierce = true;

@@ -164,7 +164,7 @@ One working session does them in order. Each step is one or a few pull requests.
        detached host. Its first user is a scripted two-player Endless run that re-plays exactly from its
        record. Each part of a tick runs for every player before the next part, so solo keeps its order.
        Still the first player's until the PRs below: what enemies, bosses and projectiles aim at (4), and
-       death and the statuses' upgrade owner (5). A world of two players keeps no checkpoint yet, so a watch
+       death (5b) and the statuses' upgrade owner (5a). A world of two players keeps no checkpoint yet, so a watch
        or race of a co-op run re-simulates from its seed; step 4's complete save and restore adds them.
   4. **Targeting**, in two pull requests. The rule lives in `src/gameplay/combat/player-targeting.ts`: an
      enemy or boss keeps its target while a move is live (from its tell to its end), and at rest takes the
@@ -183,7 +183,17 @@ One working session does them in order. Each step is one or a few pull requests.
        Stage objects name players `player`, `player:1` (and blades `blade`, `blade:1`) through
        `playerActorId`; the Aurora Track moves each player with their own tuning.
      The Source's void run is Adventure only (Endless never reaches the Source), so it goes with step 6.
-  5. **Credit, down and revive, wave rewards, difficulty:** failure mode 5's scenarios.
+  5. **Credit, down and revive, wave rewards, difficulty**, in three pull requests:
+     - **5a, credit:** a kill goes to the player whose hit, shot or status earned it, and resolves with that
+       player acting, so their own kill upgrades, tuning and score apply (`recordCredit` in
+       `src/gameplay/combat/player-targeting.ts`). A bleed or burn keeps the slot of the player who put it on
+       (`bleedBy`, `burnBy`), a shot keeps the player who fired or turned it (`shotBy`), and a death that
+       starts while a player acts is theirs; a boss keeps it through its death animation (`deathBy`). The
+       burner's own Cinder slows what they burn. The first player's slot is never written, so solo state is
+       unchanged. Failure mode 5's scenarios: `tests/unit/kill-credit.test.ts`. Each player's kill and score
+       totals come with PR 6, whose HUD and results are their first user.
+     - **5b, down and revive.**
+     - **5c, wave rewards and difficulty.**
   6. **Screen, HUD, joining and the Co-op entry in PLAY.**
 - **Done when:**
   - [ ] Failure modes 1, 3, 4 and 5 have their tests, and they pass.
