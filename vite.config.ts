@@ -109,6 +109,41 @@ function previewDevMarking(revision: string): Plugin {
   };
 }
 
+/**
+ * Sends every dynamic import of a chunk through the chunk importer the entry point installs
+ * (`createChunkImporter`, src/domain/lazy-module.ts), so a chunk whose fetch failed can be fetched again in a
+ * browser that remembers failed imports. Before the importer is installed, a chunk is imported plainly.
+ * Chunks name each other as `./<file>.js` in the built code; while this step runs, the hash in a file name is
+ * still a placeholder (`!~{00b}~`) that the bundler fills in afterwards. The build fails if a finished chunk
+ * still holds such an import, so a change in that form cannot leave an import without retries.
+ */
+const CHUNK_IMPORT = /\bimport\((`|")(\.\/[\w.!~{}-]+\.js)\1\)/gu;
+/** The same pattern without `g`, whose `test` keeps no position between calls. */
+const HOLDS_CHUNK_IMPORT = new RegExp(CHUNK_IMPORT.source, "u");
+function retryableChunkImports(): Plugin {
+  return {
+    name: "tear-retryable-chunk-imports",
+    enforce: "post",
+    renderChunk(code) {
+      if (!code.includes("import(")) return null;
+      const rewritten = code.replace(
+        CHUNK_IMPORT,
+        (_match, _quote: string, file: string) =>
+          `(globalThis.__TEAR_IMPORT_CHUNK__??(a=>import(a)))(new URL(${JSON.stringify(file)},import.meta.url).href)`,
+      );
+      return rewritten === code ? null : { code: rewritten, map: null };
+    },
+    generateBundle(_options, bundle) {
+      for (const item of Object.values(bundle))
+        if (item.type === "chunk") {
+          const left = HOLDS_CHUNK_IMPORT.exec(item.code);
+          if (left !== null)
+            this.error(`${item.fileName} still imports a chunk without the chunk importer: ${left[0]}`);
+        }
+    },
+  };
+}
+
 function targetDependencyBoundary(name: TargetName, target: TargetDefinition): Plugin {
   return {
     name: "tear-target-dependency-boundary",
@@ -187,6 +222,7 @@ export default defineConfig(({ mode, command }) => {
       targetHtml(definition),
       cloudflareHeaders(definition, previewDev),
       targetDependencyBoundary(target, definition),
+      retryableChunkImports(),
       ...(testBuild ? [] : [developerCodeBoundary(target)]),
       ...(mobile ? [] : [mobileCodeBoundary(target)]),
       ...(previewDev ? [previewDevMarking(source.revision)] : []),

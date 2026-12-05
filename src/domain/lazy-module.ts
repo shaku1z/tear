@@ -60,6 +60,44 @@ export function loadOnce<Module>(load: () => Promise<Module>, failureMessage: st
   };
 }
 
+/**
+ * Fetches a code chunk by its address, so that a fetch that failed can be tried again. Some browsers
+ * (Chromium 149 among them) remember a failed `import()` of an address for the life of the page and fail
+ * every later `import()` of it at once, without asking the network. Here the first try uses the chunk's
+ * own address; after a failure, the next try asks for the same address once more (a browser that does
+ * not remember failures fetches it) and then for the address with `?retry=N` added, which no browser has
+ * seen. A chunk is fetched under a new address only after its own address failed, so no chunk that has
+ * loaded is ever loaded twice. The build sends every dynamic chunk import through the importer the
+ * entry point installs (`vite.config.ts`, `retryableChunkImports`).
+ */
+export function createChunkImporter(
+  load: (address: string) => Promise<unknown>,
+): (address: string) => Promise<unknown> {
+  const failures = new Map<string, number>();
+  return async (address) => {
+    const failed = failures.get(address);
+    if (failed === undefined) {
+      try {
+        return await load(address);
+      } catch (error) {
+        failures.set(address, 1);
+        throw error;
+      }
+    }
+    try {
+      return await load(address);
+    } catch {
+      // This browser remembers the failure; ask for an address it has not seen.
+    }
+    try {
+      return await load(`${address}${address.includes("?") ? "&" : "?"}retry=${String(failed)}`);
+    } catch (error) {
+      failures.set(address, failed + 1);
+      throw error;
+    }
+  };
+}
+
 /** A lazy module whose source is named later, by whoever owns the bundle (`install`). */
 export interface LazyModuleSlot<Module> extends LazyModule<Module> {
   install(load: () => Promise<Module>): void;
