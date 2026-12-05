@@ -201,7 +201,7 @@ export interface LiveCollisionPhaseHost {
  * Runs the collision-to-death half of a fixed combat tick as one typed phase. Each player's blade hits and
  * the enemies touching them run in that player's slot (`host.eachPlayer`). Projectiles run once and reach
  * every player (`as-player` intents); the tick's tail and death run once, for the first player until players
- * go down (MULTIPLAYER_PLAN.md step 2, PR 5).
+ * go down (MULTIPLAYER_PLAN.md step 2, PR 5b).
  */
 export function runLiveCollisionPhase(host: LiveCollisionPhaseHost, dt: number): void {
   const { run, state, config } = host;

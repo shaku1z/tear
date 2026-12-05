@@ -116,8 +116,8 @@ describe("each player's own tuning", () => {
     const plain = replay.configuration.value.players[1];
     const burnedByStrong = replay.world.entities.createEnemy("charger", 400, 700, run);
     const burnedByPlain = replay.world.entities.createEnemy("charger", 800, 700, run);
-    burnedByStrong.applyBurn(strong.status);
-    burnedByPlain.applyBurn(plain.status);
+    burnedByStrong.applyBurn(strong.status, 0);
+    burnedByPlain.applyBurn(plain.status, 1);
     burnedByStrong.applyMark(strong.status);
     burnedByPlain.applyMark(plain.status);
     expect([burnedByStrong.burnDps, burnedByStrong.markMult]).toEqual([34, 1.5]);

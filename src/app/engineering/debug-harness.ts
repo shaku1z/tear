@@ -494,21 +494,20 @@ export function installLiveDebugHarness(context: LiveDebugHarnessContext): void 
       ) {
         const actor = context.state.enemies().find((enemy) => enemy.variant === variantId);
         if (actor === undefined) throw new Error(`Pale counterplay actor ${variantId} is unavailable`);
-        if (variantId === "prism-seer" && action === "perfect-parry") {
-          const shard = context.state.projectiles().find((projectile) => projectile.kind === "prism-shard");
-          if (shard === undefined) throw new Error("Prism counterplay requires a live shard pair");
-          const { blade } = ownPlayer().tuning;
-          shard.deflect(1, 0, blade.perfectSpeed, true, blade.deflectBoost);
-          return;
-        }
-        if (variantId === "glacier-guard" && action === "launch") {
-          actor.hit(1, 0, -1, { playerOwned: true });
-          return;
-        }
-        if (variantId === "glacier-guard" && action === "break") {
-          const { hammer } = ownPlayer().tuning.weapons;
-          actor.applyBreak(hammer.breakThreshold * 2, hammer);
-          return;
+        const { tuning, slot } = ownPlayer();
+        switch (`${variantId}/${action}`) {
+          case "prism-seer/perfect-parry": {
+            const shard = context.state.projectiles().find((projectile) => projectile.kind === "prism-shard");
+            if (shard === undefined) throw new Error("Prism counterplay requires a live shard pair");
+            shard.deflect(1, 0, tuning.blade.perfectSpeed, true, tuning.blade.deflectBoost, slot);
+            return;
+          }
+          case "glacier-guard/launch":
+            actor.hit(1, 0, -1, { playerOwned: true });
+            return;
+          case "glacier-guard/break":
+            actor.applyBreak(tuning.weapons.hammer.breakThreshold * 2, tuning.weapons.hammer);
+            return;
         }
         throw new RangeError(`unsupported Pale counterplay action ${variantId}/${action}`);
       },

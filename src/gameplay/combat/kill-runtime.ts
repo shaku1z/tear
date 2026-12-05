@@ -21,8 +21,8 @@ export interface KillEnemy {
   readonly freezeVoid?: boolean;
   dead: boolean;
   zones?: readonly unknown[] | undefined;
-  applyBleed?(stacks: number, status: StatusTuning): void;
-  applyBurn?(status: StatusTuning): void;
+  applyBleed?(stacks: number, status: StatusTuning, by: number): void;
+  applyBurn?(status: StatusTuning, by: number): void;
   cleanupEncounter?(reason: "death"): void;
 }
 
@@ -55,6 +55,8 @@ export interface KillPlayer {
   };
   readonly hp: number;
   readonly maxHp: number;
+  /** The killer's slot in the world's players list (`recordCredit`). */
+  readonly slot: number;
   /** The killer's own tuning: a status a kill spreads has their strength. */
   readonly tuning: { readonly status: StatusTuning };
 }
@@ -176,13 +178,13 @@ function spreadDeathStatuses(options: KillRuntimeOptions): void {
   if (player.mods.bleedNova && enemy.bleedStacks > 0) {
     for (const other of options.enemies)
       if (other !== enemy && !other.dead && GameMath.hypot(other.x - enemy.x, other.y - enemy.y) < 150)
-        other.applyBleed?.(3, status);
+        other.applyBleed?.(3, status, player.slot);
     options.ring(enemy.x, enemy.y, 12, options.colors.charger);
   }
   if (player.mods.cinderNova && enemy.burnT > 0) {
     for (const other of options.enemies)
       if (other !== enemy && !other.dead && GameMath.hypot(other.x - enemy.x, other.y - enemy.y) < 150)
-        other.applyBurn?.(status);
+        other.applyBurn?.(status, player.slot);
     options.ring(enemy.x, enemy.y, 12, options.colors.slam);
   }
 }

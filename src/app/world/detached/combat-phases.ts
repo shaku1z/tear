@@ -93,6 +93,9 @@ export function createProductionCombatPhases(
   const eachPlayer = (step: (index: number) => void) => {
     forEachPlayer(state, step);
   };
+  const playerActs = (index: number, step: () => void) => {
+    asPlayer(state, index, step);
+  };
   const { presentAttack } = replay;
   const bossArena = createBossArenaRuntimeBridge<ArenaActor>({
     rules: new BossArenaRules(config.bossArena, config.colors),
@@ -165,6 +168,9 @@ export function createProductionCombatPhases(
   let resolveKill: (enemy: { dead?: boolean }, cause?: string) => void = (enemy) => {
     enemy.dead = true;
     outward.push("onKill");
+  };
+  const killEnemy = (enemy: { dead?: boolean }, cause?: string) => {
+    resolveKill(enemy, cause);
   };
   let actorId: ((enemy: object & { id?: string }) => string) | null = null;
   let weaponRuntime: ReturnType<typeof createLiveWeaponRuntime<LiveWeaponEnemy>> | null = null;
@@ -265,9 +271,7 @@ export function createProductionCombatPhases(
     projectiles: () => state.projectiles(),
     player: () => state.player(),
     players: () => state.players(),
-    asPlayer: (index: number, step: () => void) => {
-      asPlayer(state, index, step);
-    },
+    asPlayer: playerActs,
     slowZones: () => state.slowZones(),
     setSlowZones: (zones: never[]) => {
       state.setSlowZones(zones);
@@ -324,9 +328,7 @@ export function createProductionCombatPhases(
       gameplay.reflectedHit(enemy, shot, source);
     },
     bossHit: note("bossHit"),
-    onKill: (enemy: { dead?: boolean }, cause: string) => {
-      resolveKill(enemy, cause);
-    },
+    onKill: killEnemy,
     areaDamage: (x: number, y: number, radius: number, damage: number, playerOwned: boolean) =>
       dealArea(x, y, radius, damage, playerOwned),
     weaponProjectileHit: (
@@ -404,9 +406,7 @@ export function createProductionCombatPhases(
     deathShards: () => config.juice.deathShards,
     parrySound: () => undefined,
     recallSound: () => undefined,
-    onKill: (enemy, cause) => {
-      resolveKill(enemy, cause);
-    },
+    onKill: killEnemy,
   });
   const requireRun = () => {
     const run = state.run();
@@ -444,9 +444,7 @@ export function createProductionCombatPhases(
     presentAttack,
     floater: addFloater,
     log: weaponRuntime.log,
-    resolveKill: (enemy, cause) => {
-      resolveKill(enemy, cause);
-    },
+    resolveKill: killEnemy,
   });
   const lobExplode = bindLiveHammerMeteor({
     blade: () => blade(),
@@ -503,6 +501,7 @@ export function createProductionCombatPhases(
       return transient.openingOf(state.actingPlayer());
     },
     eachPlayer,
+    asPlayer: playerActs,
     width: config.view.w,
     get blocking() {
       return world.context.cinema.active && world.context.cinema.blocksCombat;
@@ -534,6 +533,7 @@ export function createProductionCombatPhases(
     flushWeaponActions: (events: readonly BladeWeaponEvent[]) => {
       applyWeaponActionEvents(events, {
         tuning: () => weaponActionTuning(config, ownTuning()),
+        shooter: () => own().slot,
         createRound: (x, y, vx, vy) => world.entities.createProjectile(x, y, vx, vy) as never,
         addRound: (round) => {
           state.setProjectiles([...state.projectiles(), round as never]);
@@ -603,9 +603,7 @@ export function createProductionCombatPhases(
     styleHit: () => {
       style.addStyle("hit");
     },
-    onKill: (enemy: { dead?: boolean }, cause?: string) => {
-      resolveKill(enemy, cause);
-    },
+    onKill: killEnemy,
     fireDashStart: () => {
       outward.push("fireDashStart");
       const active = player() as { x: number; y: number; dashX: number; dashY: number };
@@ -897,9 +895,7 @@ export function createProductionCombatPhases(
       emitWeaponFact("throw-resolved", undefined, damage);
       weaponRuntime.emitThrowResolve(enemy, damage);
     },
-    onKill: (enemy: { dead?: boolean }, cause?: string) => {
-      resolveKill(enemy, cause);
-    },
+    onKill: killEnemy,
     addFloater,
     effects: collisionEffects,
     sound: (cue: string) => {

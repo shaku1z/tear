@@ -63,3 +63,17 @@ export function pickEnemyTarget(enemy: TargetingEnemy, players: readonly TargetP
 export function toPlayer(player: number, intents: readonly CombatEntityIntent[]): CombatEntityIntent {
   return { type: "as-player", player, intents };
 }
+
+/**
+ * Credit rule: a kill goes to the player whose hit, shot or status earned it, and runs with that player
+ * acting, so their own upgrades, tuning and score apply. A status (`bleedBy`, `burnBy`), a player's shot
+ * (`shotBy`: who fired or turned it) and a death that resolves later (`deathBy`, a boss's) keep that
+ * player's slot. The first player is the default and is never written, so solo state is unchanged.
+ */
+export function recordCredit<Field extends string>(
+  target: Partial<Record<Field, number>>,
+  field: Field,
+  by: number,
+): void {
+  if (by !== 0 || target[field] !== undefined) target[field] = by;
+}

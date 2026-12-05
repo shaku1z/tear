@@ -71,7 +71,7 @@ describe("combat entity conformance", () => {
       expect(shot.sourceEnemy).toBe(owner);
 
       if (family.id === "ordinaryProjectile") {
-        shot.deflect(1, 0, 500, true, CONFIG.players[0].blade.deflectBoost);
+        shot.deflect(1, 0, 500, true, CONFIG.players[0].blade.deflectBoost, 0);
         expect(shot).toMatchObject({ deflected: true, perfect: true });
         expect(shot.deflectDmg).toBeGreaterThan(0);
         shot.life = 0.01;
@@ -103,7 +103,7 @@ describe("combat entity conformance", () => {
     reflected.owner = source;
     reflected.sourceEnemy = source;
     reflected.dmg = 20;
-    reflected.deflect(1, 0, CONFIG.proj.speed, true, CONFIG.players[0].blade.deflectBoost);
+    reflected.deflect(1, 0, CONFIG.proj.speed, true, CONFIG.players[0].blade.deflectBoost, 0);
     const hp = target.hp;
     target.hit(reflected.deflectDmg, 1, 0, { type: "reflected", playerOwned: true });
     expect(target.hp).toBeLessThan(hp);

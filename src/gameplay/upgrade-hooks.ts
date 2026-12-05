@@ -76,7 +76,7 @@ const bindings = {
     create:
       ({ mods, tuning }) =>
       (ev) => {
-        if (mods.bleedHit && ev.enemy?.applyBleed) ev.enemy.applyBleed(mods.bleedHit, tuning.status);
+        if (mods.bleedHit && ev.enemy?.applyBleed) ev.enemy.applyBleed(mods.bleedHit, tuning.status, ev.player.slot);
       },
   },
   sunder: {

@@ -103,6 +103,7 @@ function hooks(): ThrownCollisionHooks {
   };
 }
 const player: ThrownPlayer = {
+  slot: 0,
   x: 0,
   y: 0,
   hp: 10,

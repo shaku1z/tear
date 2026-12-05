@@ -147,9 +147,15 @@ function createPlayer(dependencies: PlayerDependencies) {
     readonly tuning: PlayerTuning;
     /** This player's own upgrades: what they own, at which tier, and the hooks those upgrades bind. */
     mods: UpgradeMods;
+    /**
+     * This player's place in the world's players list: 0 for the first (and for the Echo, a copy). It is who
+     * the player is, not state: set when the world builds them and not enumerable, so snapshots leave it out.
+     */
+    declare readonly slot: number;
 
-    constructor(x: number, y: number, tuning: PlayerTuning) {
+    constructor(x: number, y: number, tuning: PlayerTuning, slot = 0) {
       this.tuning = tuning;
+      Object.defineProperty(this, "slot", { value: slot, enumerable: false });
       this.mods = newMods();
       this.x = x;
       this.y = y;

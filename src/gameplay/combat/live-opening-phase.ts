@@ -84,6 +84,8 @@ export interface LiveOpeningPhaseHost {
   readonly state: LiveOpeningState;
   /** Runs `step` once for each player in order, with that player acting; the first acts again afterwards. */
   eachPlayer(step: (index: number) => void): void;
+  /** Runs `step` with the player in slot `index` acting: a kill credited to them resolves as them. */
+  asPlayer(index: number, step: () => void): void;
   readonly width: number;
   readonly blocking: boolean;
   readonly playerMode: string;
@@ -185,17 +187,25 @@ export function runLiveOpeningPhase(host: LiveOpeningPhaseHost, dt: number): Liv
     });
   } else if (stepPlayers(host, dt)) return { blocked: true };
   host.updateWave(dt);
+  const players = everyPlayer(host);
+  const creditedKill = (enemy: LiveEnemy, cause: string, by: number) => {
+    host.asPlayer(by, () => {
+      host.onKill(enemy, cause);
+    });
+  };
   const transformed = stepEnemyActors({
     dt,
     enemies: host.enemies,
     platforms: host.platforms,
-    players: everyPlayer(host),
+    players,
     projectiles: host.projectiles,
     freeze: run.pg?.freeze === true,
     gravity: config.world.gravity,
     groundY: config.world.groundY,
     viewportWidth: host.width,
-    onKill: host.onKill,
+    onKill: (enemy, cause, by) => {
+      creditedKill(enemy as LiveEnemy, cause, by);
+    },
     startTransformation: (enemy, request) => host.startTransformation(enemy as LiveEnemy, request),
   });
   if (transformed || host.transformationBlocked) return { blocked: true };
@@ -207,15 +217,14 @@ export function runLiveOpeningPhase(host: LiveOpeningPhaseHost, dt: number): Liv
   stepEnemyStatuses({
     dt,
     enemies: host.enemies,
-    // The first player's upgrade until each status remembers who put it on (MULTIPLAYER_PLAN.md step 2, PR 5).
-    cinderSlow: !!host.player.mods.cinderSlow,
+    cinderSlow: (by) => Boolean(players[by]?.mods.cinderSlow),
     random: host.random,
     ember: host.ember,
     drip: host.drip,
     didDie: (enemy) => enemy.dead,
     onArmorBypass: host.armorBypass,
-    onKill: (enemy) => {
-      host.onKill(enemy as LiveEnemy, "skill");
+    onKill: (enemy, by) => {
+      creditedKill(enemy as LiveEnemy, "skill", by);
     },
   });
   host.resolveBossZones();

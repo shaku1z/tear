@@ -123,6 +123,9 @@ export function createLiveCombatActions<
     eachPlayer: (step) => {
       live.eachPlayer(step);
     },
+    asPlayer: (index, step) => {
+      live.asPlayer(index, step);
+    },
     get player() {
       return player();
     },
@@ -174,6 +177,7 @@ export function createLiveCombatActions<
     flushWeaponActions(events) {
       applyWeaponActionEvents(events, {
         tuning: () => weaponActionTuning(d.CONFIG, player().tuning),
+        shooter: () => player().slot,
         createRound: (x, y, vx, vy) => new d.Projectile(x, y, vx, vy) as unknown as WeaponRound,
         addRound: (round) => {
           projectiles().push(round as unknown as Projectile);

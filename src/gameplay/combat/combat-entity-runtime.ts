@@ -60,6 +60,8 @@ export interface LiveCombatEntity {
   owner?: unknown;
   sourceEnemy?: unknown;
   deflected?: boolean;
+  /** The slot of the player this shot works for: who fired or turned it (`recordCredit`). */
+  shotBy?: number;
   perfect?: boolean;
   deflectDmg?: number;
   pierce?: boolean;
@@ -83,8 +85,8 @@ export interface LiveCombatEntity {
   remote?: boolean;
   secondary?: boolean;
   hit?(damage: number, dx: number, dy: number): number;
-  deflect?(dx: number, dy: number, speed: number, perfect: boolean, deflectBoost: number): void;
-  counterSweeper?(method: string, dx: number, dy: number, speed: number): boolean;
+  deflect?(dx: number, dy: number, speed: number, perfect: boolean, deflectBoost: number, by: number): void;
+  counterSweeper?(method: string, dx: number, dy: number, speed: number, by: number): boolean;
   shatterSweeper?(reason: string): void;
 }
 
@@ -231,6 +233,8 @@ export class CombatEntityRuntime {
   #nextEntityId = 1;
   #nextWallSequence = 1;
   #nextSlowZoneSequence = 1;
+  /** The slot of the player an `as-player` intent runs as: who turns a shot inside it. */
+  #acting = 0;
 
   constructor(hooks: CombatEntityRuntimeHooks) {
     this.#hooks = hooks;
@@ -685,9 +689,9 @@ export class CombatEntityRuntime {
     else if (intent.type === "set-player-slow") h.player().slowMult = intent.multiplier;
     else if (intent.type === "projectile-patch") this.#patch(projectile, intent.patch, objects);
     else if (intent.type === "deflect-projectile") {
-      projectile?.deflect?.(intent.dx, intent.dy, intent.speed, false, intent.deflectBoost);
+      projectile?.deflect?.(intent.dx, intent.dy, intent.speed, false, intent.deflectBoost, this.#acting);
     } else if (intent.type === "counter-sweeper") {
-      projectile?.counterSweeper?.(intent.method, intent.dx, intent.dy, intent.speed);
+      projectile?.counterSweeper?.(intent.method, intent.dx, intent.dy, intent.speed, this.#acting);
     } else if (intent.type === "shatter-sweeper") projectile?.shatterSweeper?.(intent.reason);
     else if (intent.type === "sweeper-countered-callback") projectile?.onCountered?.(projectile);
     else if (intent.type === "add-slow-zone") h.setSlowZones([...h.slowZones(), { ...intent.zone }]);
@@ -697,19 +701,44 @@ export class CombatEntityRuntime {
     } else if (intent.type === "achievement-max") h.maxStat(intent.stat, intent.value);
     else if (intent.type === "achievement-check") h.checkAchievements();
     else if (intent.type === "damage-player") this.#damagePlayer(intent, projectile, objects);
-    else if (intent.type === "damage-enemy") this.#damageEnemy(intent, projectile, objects);
+    else if (intent.type === "damage-enemy")
+      this.#forShooter(projectile, () => {
+        this.#damageEnemy(intent, projectile, objects);
+      });
     else if (intent.type === "weapon-projectile-hit") {
       const enemy = objects.get(intent.enemyId);
-      if (projectile && enemy && !enemy.dead && !enemy.dying) {
-        if (h.weaponProjectileHit) h.weaponProjectileHit(projectile, enemy, intent);
-        else enemy.hit?.(intent.damage, intent.dx, intent.dy);
-      }
-    } else if (intent.type === "damage-enemy-aoe") this.#damageArea(intent, objects);
-    else if (intent.type === "as-player") {
-      h.asPlayer(intent.player, () => {
+      if (projectile && enemy && !enemy.dead && !enemy.dying)
+        this.#forShooter(projectile, () => {
+          if (h.weaponProjectileHit) h.weaponProjectileHit(projectile, enemy, intent);
+          else enemy.hit?.(intent.damage, intent.dx, intent.dy);
+        });
+    } else if (intent.type === "damage-enemy-aoe")
+      this.#forShooter(intent.sourceId ? (objects.get(intent.sourceId) ?? null) : null, () => {
+        this.#damageArea(intent, objects);
+      });
+    else if (intent.type === "as-player")
+      this.#asPlayer(intent.player, () => {
         this.execute(intent.intents, objects);
       });
+  }
+
+  #asPlayer(index: number, step: () => void): void {
+    const before = this.#acting;
+    this.#acting = index;
+    try {
+      this.#hooks.asPlayer(index, step);
+    } finally {
+      this.#acting = before;
     }
+  }
+
+  /**
+   * What a player's shot does to enemies runs as that player (the credit rule, `recordCredit`), so a kill by
+   * a shot they fired or turned is theirs. A blast with no shot behind it runs as whoever acts.
+   */
+  #forShooter(shot: LiveCombatEntity | null, step: () => void): void {
+    if (shot === null) step();
+    else this.#asPlayer(shot.shotBy ?? 0, step);
   }
 
   #damagePlayer(

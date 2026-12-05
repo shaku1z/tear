@@ -126,27 +126,38 @@ describe("watch's seek cache", () => {
   });
 });
 
+/**
+ * Recording a corpus stream and re-simulating it from its seed and checkpoints takes about 1 to 2 s alone, and
+ * several times that while the whole suite runs files in parallel, so these get the budget the other replay
+ * tests have (replay-run-ends, replay-status-checkpoint) instead of the 5 s default.
+ */
+const RECORD_AND_WATCH_MS = 60_000;
+
 describe("watching a kept record", () => {
-  it("re-simulates the run: every checkpoint has the recorded state at near and far ticks, forwards and back", () => {
-    const spec = SPECS[0];
-    if (spec === undefined) throw new Error("no corpus stream");
-    const record = recordCorpusStream(spec);
-    const watch = watchRecord(record, engineModule);
-    expect(watch.lastTick).toBe(record.run.result.tick);
-    const checkpoints = record.run.checkpoints.map((checkpoint, index) => ({
-      tick: (index + 1) * REPLAY_CHECKPOINT_TICKS,
-      hash: checkpoint.hash,
-    }));
-    expect(checkpoints.length).toBeGreaterThan(1);
-    for (const { tick, hash } of checkpoints) expect(watch.seek(tick).hash).toBe(hash);
-    // A seek backwards starts again from the seek cache and reaches the same state.
-    const [first] = checkpoints;
-    if (first === undefined) throw new Error("no checkpoint");
-    expect(watch.seek(first.tick).hash).toBe(first.hash);
-    expect(watch.seek(record.run.result.tick).hash).toBe(record.run.result.hash);
-    expect(watch.world().stage()).toBe(0);
-    expect(watch.seek(record.run.result.tick + 1).tick).toBe(record.run.result.tick);
-  });
+  it(
+    "re-simulates the run: every checkpoint has the recorded state at near and far ticks, forwards and back",
+    () => {
+      const spec = SPECS[0];
+      if (spec === undefined) throw new Error("no corpus stream");
+      const record = recordCorpusStream(spec);
+      const watch = watchRecord(record, engineModule);
+      expect(watch.lastTick).toBe(record.run.result.tick);
+      const checkpoints = record.run.checkpoints.map((checkpoint, index) => ({
+        tick: (index + 1) * REPLAY_CHECKPOINT_TICKS,
+        hash: checkpoint.hash,
+      }));
+      expect(checkpoints.length).toBeGreaterThan(1);
+      for (const { tick, hash } of checkpoints) expect(watch.seek(tick).hash).toBe(hash);
+      // A seek backwards starts again from the seek cache and reaches the same state.
+      const [first] = checkpoints;
+      if (first === undefined) throw new Error("no checkpoint");
+      expect(watch.seek(first.tick).hash).toBe(first.hash);
+      expect(watch.seek(record.run.result.tick).hash).toBe(record.run.result.hash);
+      expect(watch.world().stage()).toBe(0);
+      expect(watch.seek(record.run.result.tick + 1).tick).toBe(record.run.result.tick);
+    },
+    RECORD_AND_WATCH_MS,
+  );
 
   it.each(SPECS.map((spec) => [spec.id, spec] as const))(
     "seeks back from the seek cache to the recorded state: %s",
@@ -190,6 +201,7 @@ describe("watching a kept record", () => {
       // Only the opening started from the seed.
       expect(starts.filter((tick) => tick === undefined)).toHaveLength(1);
     },
+    RECORD_AND_WATCH_MS,
   );
 
   it("takes and restores checkpoints in a built game, which has its own build identity", () => {
