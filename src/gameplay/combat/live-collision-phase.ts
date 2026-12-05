@@ -39,6 +39,8 @@ import {
   finalizeCombatTick,
   markFallenEnemies,
   resolvePlayerDeath,
+  stepRevives,
+  type PlayerDeathResolution,
   runTrainingTick,
   type TailEnemy,
   type TailFloater,
@@ -200,8 +202,8 @@ export interface LiveCollisionPhaseHost {
 /**
  * Runs the collision-to-death half of a fixed combat tick as one typed phase. Each player's blade hits and
  * the enemies touching them run in that player's slot (`host.eachPlayer`). Projectiles run once and reach
- * every player (`as-player` intents); the tick's tail and death run once, for the first player until players
- * go down (MULTIPLAYER_PLAN.md step 2, PR 5b).
+ * every player (`as-player` intents); the tick's tail runs once. Each player's death runs in their slot: in
+ * co-op a player goes down while a teammate stands, and a teammate nearby revives them (`stepRevives`).
  */
 export function runLiveCollisionPhase(host: LiveCollisionPhaseHost, dt: number): void {
   const { run, state, config } = host;
@@ -243,7 +245,20 @@ export function runLiveCollisionPhase(host: LiveCollisionPhaseHost, dt: number):
   state.shake = tail.shake;
   // Only now that the surviving lists are installed may training spawn onto them.
   runTrainingTick(run.mode, dt, { updateTutorial: host.updateTutorial, updatePlayground: host.updatePlayground });
-  resolveDeath(host);
+  const team: LivePlayer[] = [];
+  host.eachPlayer(() => {
+    team.push(host.player);
+  });
+  let ended = false;
+  host.eachPlayer(() => {
+    if (!ended) ended = resolveDeath(host, team) === "run-ended";
+  });
+  if (team.length > 1)
+    stepRevives(team, dt, (target) => {
+      host.effects.ring(target.x, target.y, 16, config.colors.perfect);
+      host.addFloater(target.x, target.y - 44, "REVIVED", true, config.colors.perfect);
+      host.sound("parry");
+    });
 }
 
 /** The acting player's held blade, thrown blade and parries against enemies, projectiles and the stage. */
@@ -623,22 +638,31 @@ function tailHooks(host: LiveCollisionPhaseHost) {
     achievementsEnabled: host.achievementsEnabled,
   };
 }
-function resolveDeath(host: LiveCollisionPhaseHost): void {
-  resolvePlayerDeath(host.player, host.run, {
-    trainingReset: (target) => {
-      host.addFloater(target.x, target.y - 44, "RESET", true, host.config.colors.perfect);
-      host.effects.ring(target.x, target.y, 14, host.config.colors.perfect);
+function resolveDeath(host: LiveCollisionPhaseHost, team: readonly LivePlayer[]): PlayerDeathResolution {
+  return resolvePlayerDeath(
+    host.player,
+    host.run,
+    {
+      trainingReset: (target) => {
+        host.addFloater(target.x, target.y - 44, "RESET", true, host.config.colors.perfect);
+        host.effects.ring(target.x, target.y, 14, host.config.colors.perfect);
+      },
+      shopRevive: (target) => {
+        revive(host, target, false);
+      },
+      abilityRevive: (target) => {
+        revive(host, target, true);
+      },
+      adAvailable: host.adAvailable,
+      requestAdContinue: host.requestAdContinue,
+      endRun: host.endRun,
+      wentDown: (target) => {
+        host.effects.ring(target.x, target.y, 14, host.config.colors.charger);
+        host.addFloater(target.x, target.y - 44, "DOWN", true, host.config.colors.charger);
+      },
     },
-    shopRevive: (target) => {
-      revive(host, target, false);
-    },
-    abilityRevive: (target) => {
-      revive(host, target, true);
-    },
-    adAvailable: host.adAvailable,
-    requestAdContinue: host.requestAdContinue,
-    endRun: host.endRun,
-  });
+    team,
+  );
 }
 function revive(host: LiveCollisionPhaseHost, target: TailPlayer, ability: boolean): void {
   const { config } = host;
