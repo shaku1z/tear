@@ -183,7 +183,7 @@ One working session does them in order. Each step is one or a few pull requests.
        Stage objects name players `player`, `player:1` (and blades `blade`, `blade:1`) through
        `playerActorId`; the Aurora Track moves each player with their own tuning.
      The Source's void run is Adventure only (Endless never reaches the Source), so it goes with step 6.
-  5. **Credit, down and revive, wave rewards, difficulty**, in three pull requests:
+  5. **Credit, down and revive, difficulty, wave rewards**, in four pull requests:
      - **5a, credit:** a kill goes to the player whose hit, shot or status earned it, and resolves with that
        player acting, so their own kill upgrades, tuning and score apply (`recordCredit` in
        `src/gameplay/combat/player-targeting.ts`). A bleed or burn keeps the slot of the player who put it on
@@ -199,7 +199,13 @@ One working session does them in order. Each step is one or a few pull requests.
        `REVIVE.seconds` brings them back at `REVIVE.hpFraction` of their health; progress drains at the same
        rate while nobody is near (`stepRevives`). The run ends when the last standing player falls; co-op has
        no ad continue. `down` and `reviveT` are hashed. Scenarios: `tests/unit/coop-down-revive.test.ts`.
-     - **5c, wave rewards and difficulty.**
+     - **5c, difficulty:** a fight grows with each player after the first through one definition,
+       `TEAM_SCALING` in `src/gameplay/run/wave-rules.ts`: a wave takes more enemies first (`enemyCount`) and a
+       little more health (`enemyHealth`); a boss or mini-boss, which cannot come in greater numbers, takes
+       `bossHealth` on its wave spec. The wave planner reads the run's player count from the world, so the
+       values hold for any team size and every wave mode. One player's waves are exactly as they were (no field
+       is written). Scenarios: `tests/unit/coop-difficulty.test.ts`.
+     - **5d, wave rewards:** each player picks their own, and the next wave waits for both.
   6. **Screen, HUD, joining and the Co-op entry in PLAY.**
 - **Done when:**
   - [ ] Failure modes 1, 3, 4 and 5 have their tests, and they pass.

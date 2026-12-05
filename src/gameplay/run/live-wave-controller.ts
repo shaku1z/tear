@@ -87,6 +87,8 @@ export interface LiveWavePort {
   readonly playerOneHit: () => boolean;
   readonly playerHealth: () => Readonly<{ hp: number; maxHp: number }>;
   readonly availableTierUpCount: () => number;
+  /** How many players the run holds: the next wave scales with it (`TEAM_SCALING`). */
+  readonly players: () => number;
 }
 
 function normalizeStages(stages: readonly LiveWaveStageSource[]): readonly WaveStage[] {
@@ -135,6 +137,7 @@ export class LiveWaveController {
         wave: run.wave,
         diffHp: run.diffHp,
         diffCount: run.diffCount,
+        players: this.#port.players(),
         bossOrder: run.bossOrder ?? [],
         bossIdx: run.bossIdx ?? 0,
         bossesBeaten: run.bossesBeaten ?? 0,

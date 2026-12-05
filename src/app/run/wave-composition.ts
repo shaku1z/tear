@@ -74,6 +74,8 @@ export interface LiveWaveCompositionOptions {
   readonly player: () => GamePlayer;
   readonly blade: () => GameBlade;
   readonly enemies: () => GameEnemy[];
+  /** How many players the run holds. */
+  readonly players: () => number;
   readonly spawn: Content["spawn"];
   readonly loreBusy: () => boolean;
   readonly achievementTracking: () => boolean;
@@ -185,6 +187,7 @@ export function createLiveWaveComposition(options: LiveWaveCompositionOptions): 
     },
     spawn: options.spawn,
     enemyCount: () => options.enemies().length,
+    players: options.players,
     loreBusy: options.loreBusy,
     achievementTracking: options.achievementTracking,
     playerOneHit: () => options.player().oneHit,

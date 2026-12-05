@@ -43,6 +43,17 @@ export function describeWave(options: DescribeWaveOptions): WaveDescription {
   });
 }
 
+/**
+ * How a fight grows with each player after the first (MULTIPLAYER_PLAN.md step 2, PR 5c): enemy count first,
+ * then a little health. A boss or mini-boss, which cannot come in greater numbers, takes `bossHealth` instead.
+ */
+export const TEAM_SCALING = Object.freeze({ enemyCount: 0.6, enemyHealth: 0.15, bossHealth: 0.7 });
+
+/** The multiplier `perPlayer` gives a team of `players`: 1 for one player. */
+export function teamScale(players: number, perPlayer: number): number {
+  return 1 + Math.max(0, players - 1) * perPlayer;
+}
+
 export interface BossScalingOptions {
   readonly mode: RunMode;
   readonly wave: number;

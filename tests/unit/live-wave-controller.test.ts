@@ -76,6 +76,7 @@ function harness(
     playerOneHit: () => false,
     playerHealth: () => ({ hp: 100, maxHp: 100 }),
     availableTierUpCount: () => 0,
+    players: () => 1,
   };
   return {
     controller: new LiveWaveController(port),

@@ -16,7 +16,7 @@ import type { RunMode } from "./session";
 import type { StageId } from "../stages";
 import { campaignStageCurve } from "./campaign-stage-curve";
 import { eligibleCompositionPool, emptyCompositionBudgetState, recordCompositionKind } from "./composition-budget";
-import { describeWave, openingGrace } from "./wave-rules";
+import { describeWave, openingGrace, TEAM_SCALING, teamScale } from "./wave-rules";
 import { scriptedWave } from "./wave-script";
 import { GAUNTLET_RULES, gauntletEnemyScale, gauntletRound, gauntletWave } from "./gauntlet-trials";
 
@@ -53,6 +53,8 @@ export interface WavePlanningState {
   readonly wave: number;
   readonly diffHp: number;
   readonly diffCount: number;
+  /** How many players the run holds; one when left out (`TEAM_SCALING`). */
+  readonly players?: number;
   readonly bossOrder: readonly BossId[];
   readonly bossIdx: number;
   readonly bossesBeaten: number;
@@ -118,6 +120,11 @@ export function stageAt(stages: readonly WaveStage[], index: number): WaveStage 
   return stage;
 }
 
+/** A boss's health for its team: no field for one player, so a solo wave's queue is as it was. */
+function bossTeamScale(players: number): Readonly<{ hpScale?: number }> {
+  return players > 1 ? { hpScale: teamScale(players, TEAM_SCALING.bossHealth) } : {};
+}
+
 function nextBossOrder(state: WavePlanningState, random: RandomSource): readonly [readonly BossId[], number] {
   return state.bossIdx >= state.bossOrder.length ? [shuffledBossRoster(random), 0] : [state.bossOrder, state.bossIdx];
 }
@@ -163,11 +170,12 @@ function regularWaveQueue(
       }
     }
   }
-  hpScale *= state.diffHp || 1;
-  count = Math.max(1, Math.round(count * (state.diffCount || 1)));
+  const players = state.players ?? 1;
+  hpScale *= (state.diffHp || 1) * teamScale(players, TEAM_SCALING.enemyHealth);
+  count = Math.max(1, Math.round(count * (state.diffCount || 1) * teamScale(players, TEAM_SCALING.enemyCount)));
 
   const queue: WaveSpawnSpec[] = [];
-  if (miniBoss !== null) queue.push({ type: "miniboss", bossId: miniBoss });
+  if (miniBoss !== null) queue.push({ type: "miniboss", bossId: miniBoss, ...bossTeamScale(players) });
   const stageOwnsPool = state.mode === "campaign" || state.mode === "endless" || state.mode === "gauntlet";
   const contentStage = stageOwnsPool && stageIndex !== null ? stageAt(options.stages, stageIndex) : null;
   const contentCurve = contentStage === null ? undefined : campaignStageCurve(contentStage.id);
@@ -350,7 +358,7 @@ export function planNextWave(options: PlanNextWaveOptions): PlannedWave {
   }
 
   const spawnQueue = description.bossWave
-    ? [{ type: "boss" } as const]
+    ? [{ type: "boss" as const, ...bossTeamScale(prior.players ?? 1) }]
     : regularWaveQueue(prior, wave, stage, horde, miniBoss, options);
   const attackKinds = new Set<EnemyKind>(["charger", "ranged", "flyer", "bomber", "armored"]);
   const waveKinds = [
