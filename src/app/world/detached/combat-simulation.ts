@@ -5,6 +5,7 @@ import type { DeferredCanonicalState } from "../../../gameplay/runtime/authorita
 import type { ProductionReplayWorld } from "./world-factory";
 import { createProductionCombatPhases, type ProductionCombatPhaseOptions } from "./combat-phases";
 import { bindBiomeActors } from "../../../gameplay/environment/biome-actors/bind-biome-actors";
+import { playerActorIds } from "../../../gameplay/environment/biome-actors/actor-entities";
 
 export interface ProductionCombatSimulationOptions<State> extends ProductionCombatPhaseOptions {
   snapshot(tick: number, inputs: AuthoritativeInputs): State | DeferredCanonicalState<State>;
@@ -64,8 +65,8 @@ export function createProductionCombatSimulation<State>(
   bindBiomeActors({
     environment: replay.world.context.environment,
     config: replay.configuration.value,
-    player: () => replay.world.state.player() as never,
-    blade: () => replay.world.state.blade() as never,
+    players: () => replay.world.state.players(),
+    blades: () => replay.world.state.blades(),
     enemies: () => replay.world.state.enemies(),
     projectiles: () => replay.world.state.projectiles(),
     entityId: (entity, prefix) => core.combatEntityRuntime.id(entity, prefix),
@@ -73,8 +74,7 @@ export function createProductionCombatSimulation<State>(
   replay.world.context.environment.setAvailableActorIdsSource(
     () =>
       new Set([
-        "player",
-        "blade",
+        ...playerActorIds(replay.world.state.players().length),
         ...replay.world.state.enemies().map((enemy) => core.combatEntityRuntime.id(enemy, "enemy")),
         ...replay.world.state.projectiles().map((projectile) => core.combatEntityRuntime.id(projectile, "projectile")),
       ]),

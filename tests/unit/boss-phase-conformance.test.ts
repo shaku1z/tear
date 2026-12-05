@@ -314,7 +314,7 @@ function practiceWorld() {
   const environment = createEnvironmentRuntime({ stageId: "verdant-sanctum", worldId: "phase-practice-control" });
   bindLiveRootboundActors(
     environment,
-    () => player,
+    () => [player],
     () => [boss],
     () => "practice:boss",
     CONFIG,

@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import type { EnvironmentContactTarget } from "../../src/gameplay/environment/environment-contact-damage";
 import { createEnvironmentRuntime } from "../../src/gameplay/environment/environment-runtime";
+import { bindLiveContactTargets } from "../../src/gameplay/environment/biome-actors/contact-target-actors";
 
 const DT = 1 / 120;
 
@@ -98,5 +99,43 @@ describe("environment contact damage", () => {
     environment.setContactTargets(() => [target(hits, { y: 62 })]);
     environment.step(2, DT, () => undefined);
     expect(hits).toEqual([{ damage: 16, sourceX: 0, ownerId: "enemy:hart" }]);
+  });
+});
+
+describe("environment contact damage with two players", () => {
+  it("hurts each player it touches once, by their own id, and no one out of reach", () => {
+    const hurt: string[] = [];
+    const player = (name: string, x: number) => ({
+      x,
+      y: 50,
+      vx: 0,
+      vy: 0,
+      hw: 10,
+      hh: 20,
+      hp: 100,
+      invulnerable: false,
+      hazardDmgMult: 1,
+      takeDamage: () => {
+        hurt.push(name);
+      },
+    });
+    const players = [player("first", 400), player("second", 50)];
+    const boss = { kind: "boss", x: 0, y: 0, vx: 0, vy: 0, weight: 1, dead: false, dying: false };
+    const environment = createEnvironmentRuntime({ stageId: "rule-test", worldId: "contact-players" });
+    bindLiveContactTargets(
+      environment,
+      () => players,
+      () => [boss],
+      () => "enemy:boss",
+    );
+    const id = environment.addField(touchField("active"));
+    environment.step(1, DT, () => undefined);
+    const first = players[0];
+    if (first !== undefined) first.x = 60;
+    for (let tick = 2; tick <= 5; tick += 1) environment.step(tick, DT, () => undefined);
+    expect(hurt).toEqual(["second", "first"]);
+    expect(environment.fields().find((field) => field.id === id)).toMatchObject({
+      hitActorIds: ["player:1", "player"],
+    });
   });
 });

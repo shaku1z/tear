@@ -93,7 +93,7 @@ function createBoss(id: HarnessBossId, phase: Phase) {
   if (id === "rootbound")
     bindLiveRootboundActors(
       environment,
-      () => player,
+      () => [player],
       () => [boss],
       actorId,
       CONFIG,

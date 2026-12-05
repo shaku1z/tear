@@ -6,9 +6,11 @@ import { rootLinkGeometry } from "../entities/rootbinder-runtime";
 import { GameMath } from "../../domain/geometry";
 
 /**
- * The root snare: a planted enemy marks the ground where the player stands, the mark closes, and roots come
- * up there. A player still standing in it is held near that spot by a root until it is cut or lets go. The
- * mark is aimed at a place, never at the player, so it can always be walked out of. Every number is here.
+ * The root snare: a planted enemy marks the ground where the player it targets stands, the mark closes, and
+ * roots come up there. That player, still standing in it, is held near that spot by a root until it is cut or
+ * lets go. The mark is aimed at a place, never at the player, so it can always be walked out of. A snare names
+ * the player it marked (`targetId`), and each player has their own snare and their own immunity. Every
+ * number is here.
  */
 export const ROOT_SNARE_RULES = Object.freeze({
   ticksPerSecond: 120,
@@ -26,12 +28,9 @@ export const ROOT_SNARE_RULES = Object.freeze({
   holdTicks: 240,
   /** A held player cannot move further than this, left or right, from where they were caught. */
   holdRadius: 70,
-  /** After a hold ends, however it ends, no snare can mark the player again for this long. */
+  /** After a hold ends, however it ends, no snare can mark that player again for this long. */
   immunityTicks: 360,
 });
-
-/** The actor id a snare names as its target. */
-export const ROOT_SNARE_TARGET_ID = "player";
 
 export type RootSnarePhase = "warning" | "erupting" | "holding";
 
@@ -66,7 +65,14 @@ function ringGeometry(ringX: number, ringY: number): EnvironmentCombatObjectStat
 
 /** A new snare in its warning: a mark on the ground at `ring`, owned by the enemy that placed it. */
 export function createRootSnare(
-  input: Readonly<{ id: string; ownerId: string; tick: number; ring: Readonly<{ x: number; y: number }> }>,
+  input: Readonly<{
+    id: string;
+    ownerId: string;
+    /** The actor id of the player it marked. */
+    targetId: string;
+    tick: number;
+    ring: Readonly<{ x: number; y: number }>;
+  }>,
 ): RootSnareState {
   return Object.freeze({
     id: input.id,
@@ -74,7 +80,7 @@ export function createRootSnare(
     kind: "root-link" as const,
     patternId: "root-snare" as const,
     ownerId: input.ownerId,
-    targetId: ROOT_SNARE_TARGET_ID,
+    targetId: input.targetId,
     geometry: ringGeometry(input.ring.x, input.ring.y),
     integrity: 1,
     maxIntegrity: 1,
@@ -130,8 +136,10 @@ export function rootSnareTell(snare: RootSnareState): BossTell | null {
   });
 }
 
-/** The player as a snare acts on them. */
+/** A player as a snare acts on them. */
 export interface RootSnarePlayer {
+  /** Their actor id (`playerActorId`); a snare names its target by it. */
+  readonly id: string;
   readonly x: number;
   readonly y: number;
   readonly vx: number;
@@ -152,7 +160,8 @@ export interface RootSnareSource {
   /** Its own clock says it may mark now (it is not held back by a wave opening grace). */
   readonly snareReady: boolean;
   readonly snareStarted: () => void;
-  readonly player?: RootSnarePlayer;
+  /** The player it would mark now: the one it targets. */
+  readonly target?: RootSnarePlayer;
 }
 
 type SnareEnvironment = Pick<
@@ -164,49 +173,59 @@ function ended(object: EnvironmentCombatObjectState): boolean {
   return object.state === "destroyed" || object.state === "expired";
 }
 
+/** A live snare: its stage-object id and the player it marked. */
+interface LiveSnare {
+  readonly id: string;
+  readonly targetId: string;
+}
+
 /**
- * Owns every snare of one world: at most one on the player at a time, whoever placed it, and none for
- * `immunityTicks` after a hold ends. A biome feature steps it with the enemies that can snare.
+ * Owns every snare of one world: at most one on each player at a time, whoever placed it, and none on a
+ * player for `immunityTicks` after their hold ends. A biome feature steps it with the enemies that can
+ * snare and every player.
  */
 export class RootSnares {
-  /** The live snare each owner has, by stage-object id. */
-  readonly #live = new Map<string, string>();
-  #immuneUntilTick = 0;
+  /** The live snare each owner has. */
+  readonly #live = new Map<string, LiveSnare>();
+  /** The tick until which each player, by actor id, cannot be marked. */
+  readonly #immuneUntilTick = new Map<string, number>();
 
   clear(): void {
     this.#live.clear();
-    this.#immuneUntilTick = 0;
+    this.#immuneUntilTick.clear();
   }
 
   /** Picks the live snares up again from restored stage objects. */
   replace(objects: readonly EnvironmentCombatObjectState[]): void {
     this.clear();
     for (const object of objects)
-      if (isRootSnareState(object) && object.ownerId !== null && !ended(object))
-        this.#live.set(object.ownerId, object.id);
+      if (isRootSnareState(object) && object.ownerId !== null && object.targetId !== null && !ended(object))
+        this.#live.set(object.ownerId, { id: object.id, targetId: object.targetId });
   }
 
   /** The live snare of this owner, if it has one. */
   liveId(ownerId: string): string | undefined {
-    return this.#live.get(ownerId);
+    return this.#live.get(ownerId)?.id;
   }
 
   /**
-   * One tick of every snare. Returns the owners whose snare the player cut this tick, and the snare that
-   * began this tick (for the caller to announce), if one did.
+   * One tick of every snare. Returns the owners whose snare a player cut this tick, and the snares that
+   * began this tick (for the caller to announce), in the order their owners are listed.
    */
   advance(
     environment: SnareEnvironment,
     tick: number,
     sources: readonly RootSnareSource[],
-  ): Readonly<{ cutOwners: readonly string[]; started: RootSnareState | null }> {
+    players: readonly RootSnarePlayer[],
+  ): Readonly<{ cutOwners: readonly string[]; started: readonly RootSnareState[] }> {
     const rules = ROOT_SNARE_RULES;
     const cutOwners: string[] = [];
-    for (const [ownerId, id] of [...this.#live]) {
+    for (const [ownerId, live] of [...this.#live]) {
+      const { id, targetId } = live;
       const snare = environment.combatObjects().find((entry) => entry.id === id);
       const release = (held: boolean): void => {
         this.#live.delete(ownerId);
-        if (held) this.#immuneUntilTick = tick + rules.immunityTicks;
+        if (held) this.#immuneUntilTick.set(targetId, tick + rules.immunityTicks);
       };
       if (snare === undefined || !isRootSnareState(snare) || snare.state === "expired") {
         release(false);
@@ -214,13 +233,13 @@ export class RootSnares {
       }
       const holding = snare.snarePhase === "holding";
       if (snare.state === "destroyed") {
-        // "destroyed" with no cleanup reason is the cut by the player.
+        // "destroyed" with no cleanup reason is the cut by a player.
         if (snare.cleanupReason === null) cutOwners.push(ownerId);
         release(holding);
         continue;
       }
       const owner = sources.find((source) => source.id === ownerId);
-      const player = owner?.player;
+      const player = players.find((candidate) => candidate.id === targetId);
       const end = (reason: "natural-expiry" | "defeat"): void => {
         environment.cleanupCombatObject(id, reason, tick);
         release(holding);
@@ -253,31 +272,39 @@ export class RootSnares {
     return { cutOwners, started: this.#begin(environment, tick, sources) };
   }
 
-  #begin(environment: SnareEnvironment, tick: number, sources: readonly RootSnareSource[]): RootSnareState | null {
-    if (this.#live.size > 0 || tick < this.#immuneUntilTick) return null;
+  #marked(playerId: string): boolean {
+    for (const live of this.#live.values()) if (live.targetId === playerId) return true;
+    return false;
+  }
+
+  #begin(environment: SnareEnvironment, tick: number, sources: readonly RootSnareSource[]): readonly RootSnareState[] {
+    const started: RootSnareState[] = [];
     for (const source of sources) {
-      const player = source.player;
+      const player = source.target;
       if (!source.planted || !source.snareReady || player === undefined || !player.alive || !player.onGround) continue;
+      if (this.#live.has(source.id) || this.#marked(player.id)) continue;
+      if (tick < (this.#immuneUntilTick.get(player.id) ?? 0)) continue;
       if (GameMath.hypot(player.x - source.x, player.y - source.y) > ROOT_SNARE_RULES.reach) continue;
       const snare = createRootSnare({
         id: `${source.id}:snare:t${String(tick)}`,
         ownerId: source.id,
+        targetId: player.id,
         tick,
         ring: { x: player.x, y: player.y + player.hh },
       });
       environment.addCombatObject(snare);
-      this.#live.set(source.id, snare.id);
+      this.#live.set(source.id, { id: snare.id, targetId: player.id });
       source.snareStarted();
-      return snare;
+      started.push(snare);
     }
-    return null;
+    return started;
   }
 
-  /** Keeps a held player inside the hold, on the ground and in the air alike. */
-  hold(environment: SnareEnvironment, sources: readonly RootSnareSource[]): void {
-    for (const [ownerId, id] of this.#live) {
+  /** Keeps each held player inside their hold, on the ground and in the air alike. */
+  hold(environment: SnareEnvironment, players: readonly RootSnarePlayer[]): void {
+    for (const { id, targetId } of this.#live.values()) {
       const snare = environment.combatObjects().find((entry) => entry.id === id);
-      const player = sources.find((source) => source.id === ownerId)?.player;
+      const player = players.find((candidate) => candidate.id === targetId);
       if (snare === undefined || !isRootSnareState(snare) || player === undefined) continue;
       if (snare.snarePhase !== "holding" || snare.state !== "active") continue;
       const x = rootSnareHeldX(snare, player.x);

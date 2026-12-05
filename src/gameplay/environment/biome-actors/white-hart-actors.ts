@@ -7,12 +7,12 @@ import { bindLiveContactTargets } from "./contact-target-actors";
 /** Projects White Hart route intent into the existing world-owned environment runtime. */
 export function bindLiveWhiteHartActors(
   environment: EnvironmentRuntime,
-  player: () => BiomeActorPlayer | null,
+  players: () => readonly BiomeActorPlayer[],
   enemies: () => readonly BiomeActorEnemy[],
   actorId: (enemy: BiomeActorEnemy) => string,
 ): void {
   environment.addFeature(createPaleEnvironmentFeature());
-  bindLiveContactTargets(environment, player, enemies, actorId);
+  bindLiveContactTargets(environment, players, enemies, actorId);
   environment.setFeatureActorSource("pale", "white-hart", () =>
     enemies()
       .filter((enemy) => enemy.kind === "white-hart")
