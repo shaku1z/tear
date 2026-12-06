@@ -315,9 +315,9 @@ export function createTeamRewardRuntime<TChoice extends RewardChoice>(
     if (found === undefined) throw new Error(`no player in slot ${String(slot)}`);
     return found;
   };
-  const seat = (slot: number): RewardRuntime<TChoice> | undefined => {
-    if (options.seats()[slot] === undefined) return undefined;
-    return (runtimes[slot] ??= createRewardRuntime<TChoice>({
+  /** The reward of `slot`, made on first use; it reads its player only when it opens or applies a pick. */
+  const runtimeOf = (slot: number): RewardRuntime<TChoice> =>
+    (runtimes[slot] ??= createRewardRuntime<TChoice>({
       ...(options.observeDecision === undefined
         ? {}
         : { observeDecision: (decision, before) => options.observeDecision?.(slot, decision, before) }),
@@ -345,12 +345,10 @@ export function createTeamRewardRuntime<TChoice extends RewardChoice>(
         },
       },
     }));
-  };
-  const first = (): RewardRuntime<TChoice> => {
-    const runtime = seat(0);
-    if (runtime === undefined) throw new Error("a reward needs a player");
-    return runtime;
-  };
+  const seat = (slot: number): RewardRuntime<TChoice> | undefined =>
+    options.seats()[slot] === undefined ? undefined : runtimeOf(slot);
+  /** The first player's reward, which is the run's own: it exists before a run has players, as a menu reads it. */
+  const first = (): RewardRuntime<TChoice> => runtimeOf(0);
   /** Opens every player's reward; `tier` gives a player their tier-ups after a boss when they have any. */
   const open = (tier: boolean): void => {
     const count = options.seats().length;
@@ -377,7 +375,7 @@ export function createTeamRewardRuntime<TChoice extends RewardChoice>(
     reset: () => {
       screens = [];
       waiting = 0;
-      for (let slot = 0; slot < options.seats().length; slot += 1) seat(slot)?.reset();
+      for (let slot = 0; slot < Math.max(1, options.seats().length); slot += 1) runtimeOf(slot).reset();
     },
     openDraft: () => {
       open(false);
