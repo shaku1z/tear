@@ -73,12 +73,12 @@ export function startLiveGame(
     GFX,
     Input,
     PAD,
+    COOP_SEATS,
     SFX,
     THEME,
     UI,
     browserDocument,
     browserIndexedDb,
-    browserNavigator,
     browserWindow,
   } = dependencies;
   const browserRuntime = createLiveBrowserRuntime(dependencies);
@@ -358,7 +358,9 @@ export function startLiveGame(
     },
     input: Input,
     pad: typeof PAD === "undefined" ? null : PAD,
-    navigator: browserNavigator,
+    seats: COOP_SEATS,
+    // As the first player's reader sees the controllers: one joined as another player is absent.
+    navigator: COOP_SEATS.navigator,
     document: browserDocument,
     canvas,
     cinema: CINEMA,

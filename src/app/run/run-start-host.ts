@@ -8,7 +8,7 @@ import type { GameBlade, GamePlayer, GameRun } from "../../gameplay/runtime/game
 import type { LiveGameHostState } from "../world/game-host-state";
 import { LiveRunStartController } from "../../gameplay/run/live-run-start-controller";
 import { RunReplacementGuard } from "../../gameplay/run/run-replacement";
-import { admittedRunMode, tracksModeProgress } from "../../gameplay/run/mode-catalog";
+import { admittedRunMode, modeAllowsCoop, tracksModeProgress } from "../../gameplay/run/mode-catalog";
 import type { RunDifficulty, RunMode } from "../../gameplay/run/session";
 import { tutorialUsesBaselineLoadout } from "../../gameplay/training/tutorial-contract";
 import { migrateWeaponSelection } from "../../gameplay/weapon-selection";
@@ -134,10 +134,14 @@ export function createLiveRunStartHost(context: RunStartHostContext): LiveRunSta
       const baseline = tutorialUsesBaselineLoadout(mode) || context.baselinePractice?.() === true;
       const discoveredBiomes = Object.keys((PROFILE.data.stats._biomes ?? {}) as Record<string, unknown>);
       const ordinary = resolveDiscoveredVariantIds(mode, discoveredBiomes);
+      const weapon = migrateWeaponSelection(state.selectedWeapon());
+      // Each controller joined as another player starts with them, with the first player's weapon until the
+      // Co-op screen gives player 2 their own pick (MULTIPLAYER_PLAN.md step 2, PR 6).
+      const joined = modeAllowsCoop(mode) ? dependencies.COOP_SEATS.joined() : [];
       return Object.freeze({
         mode,
         difficulty,
-        weapon: migrateWeaponSelection(state.selectedWeapon()),
+        weapon,
         boss: context.selectedBoss(),
         runSeed: (context.createRunSeed ?? createRunSeed)(),
         metaRanks: Object.freeze(baseline ? {} : metaRanksOf(SHOP, (id) => META.level(id))),
@@ -146,6 +150,7 @@ export function createLiveRunStartHost(context: RunStartHostContext): LiveRunSta
         restoredTrail: Boolean(PROFILE.data.rewards?.restoredBladeTrail),
         cinematics: sanitizeCinematicPreference(context.cinematics.preference()),
         playedChapters: Object.freeze([...context.cinematics.playedChapters()]),
+        ...(joined.length === 0 ? {} : { otherPlayers: Object.freeze(joined.map(() => Object.freeze({ weapon }))) }),
       });
     },
     openReplayRecord: (start) => {

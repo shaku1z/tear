@@ -35,6 +35,7 @@ import { VARIANTS, applyVariant, rollVariant } from "../../gameplay/variants";
 import { VoidGen } from "../../gameplay/voidgen";
 import { WEAPONS, applyWeapon, getWeapon } from "../../gameplay/weapons";
 import { createLegacyInputCompatibility } from "../../input/legacy-compat";
+import { MAX_RUN_PLAYERS } from "../../gameplay/run/run-start-choices";
 import { createBrowserGamepad } from "../../input/browser-gamepad";
 import { createBrowserInput } from "../../input/browser-input";
 import { createProfileStore } from "../../persistence/profile-store";
@@ -200,9 +201,21 @@ export function composeTearApplication(options: TearCompositionOptions): void {
   });
   const Cinematics = createCinematics({ presentation: worldConfig.presentation });
   const { streams: GAME_RANDOM_STREAMS, service: GAME_RANDOM } = random;
-  const { Input, PAD } = createLegacyInputCompatibility(
+  const {
+    Input,
+    PAD,
+    seats: COOP_SEATS,
+  } = createLegacyInputCompatibility(
     { config: worldConfig, safeArea: SAFE, overscan: OVERSCAN, window, document, navigator, performance },
     { createInput: createBrowserInput, createGamepad: createBrowserGamepad },
+    {
+      maxPlayers: MAX_RUN_PLAYERS,
+      read: ({ Input: input, PAD: pad, PAD_PRESETS: presets }) => ({
+        // The first player's controller is the one their reader follows, in use while it owns the UI.
+        firstPlayerPad: () => ({ index: pad.index, inUse: pad.connected && input.mode === "gamepad" }),
+        settings: () => ({ buttons: presets[pad.preset], pad: worldConfig.pad }),
+      }),
+    },
   );
   const UI = createUi({
     CLOCK,
@@ -451,6 +464,7 @@ export function composeTearApplication(options: TearCompositionOptions): void {
     MirrorHost,
     OVERSCAN,
     PAD,
+    COOP_SEATS,
     PRESETS,
     outcomeDefeatProgressPersistence,
     pendingFinalePersistence,

@@ -163,6 +163,8 @@ export function createReplayFrames(
       run: () => run,
       player: () => state.player(),
       blade: () => state.blade(),
+      players: () => state.players(),
+      blades: () => state.blades(),
       enemies: () => state.enemies(),
       projectiles: () => state.projectiles(),
       floaters: () => state.floaters(),

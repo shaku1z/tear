@@ -12,6 +12,7 @@ type Dependencies = Pick<
   | "CG"
   | "Cloud"
   | "CONFIG"
+  | "COOP_SEATS"
   | "DAILY"
   | "Input"
   | "META"

@@ -1,3 +1,4 @@
+import { commandPlayer } from "../../domain/envelopes";
 import type { LiveReplayTapSeams } from "../replay/live-replay-tap-slot";
 import type { LiveCampaignTrainingAssembly } from "../campaign/live-campaign-training-assembly";
 import { createLiveMusicObservation, projectLiveMusicRun } from "../interface/music-observation-adapter";
@@ -121,7 +122,9 @@ export function createLiveCombatFramePorts(options: LiveCombatFramePortsOptions)
         const radius = Math.max(1, livePlayer().tuning.blade.aimRadius);
         Input.semantic.setAimVector(aim.x / radius, aim.y / radius);
       }
-      return Input.drainSemanticActions(tick);
+      // A controller joined as a player this run does not hold (a mode without co-op) acts for nobody.
+      const players = hostState.players().length;
+      return Input.drainSemanticActions(tick).filter((action) => commandPlayer(action) < players);
     },
     recordSealedActions: (tick, actions) => {
       options.replayTap.sealed(tick, actions);

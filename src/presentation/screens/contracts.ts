@@ -178,6 +178,8 @@ export interface SetupScreenView {
   readonly bounties?: readonly Readonly<{ label: string; detail: string; done: boolean }>[];
   /** Engineering builds only: the selected mode can create a Seed-Locked Race. */
   readonly raceAvailable?: boolean;
+  /** Co-op for the selected mode: how many players joined after the first, and whether joining is open. */
+  readonly coop?: Readonly<{ joined: number; joining: boolean }>;
 }
 export interface PlayingScreenView {
   readonly id: "playing";

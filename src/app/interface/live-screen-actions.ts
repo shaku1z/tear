@@ -62,6 +62,13 @@ export function createLiveScreenActions(
     startSelectedRun: () => {
       startRunWithPreflight(session.selectedMode(), session.selectedDifficulty());
     },
+    // Closed with nobody joined: open joining. Open: close it, keeping who joined. Closed with players: they leave.
+    toggleCoop: () => {
+      const seats = dependencies.COOP_SEATS;
+      if (seats.joining()) seats.setJoining(false);
+      else if (seats.joined().length > 0) seats.leave();
+      else seats.setJoining(true);
+    },
     startSelectedRace: () => {
       seedRace.reference(() => {
         startRunWithPreflight(session.selectedMode(), session.selectedDifficulty());

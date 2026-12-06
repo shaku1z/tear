@@ -120,6 +120,8 @@ export function buildSetupSnapshot(input: {
   readonly weapons: readonly WeaponChoiceSource[];
   readonly bosses: readonly BossChoiceSource[];
   readonly bounties?: readonly BountyChoiceSource[];
+  /** Co-op seats, when the selected mode lets players join. */
+  readonly coop?: Readonly<{ joined: number; joining: boolean }>;
   readonly surfaces: Surfaces;
   readonly best: BestSetupSource;
   readonly formatTime: (seconds: number) => string;
@@ -191,6 +193,7 @@ export function buildSetupSnapshot(input: {
     ...(mode !== undefined && RACE_MODE_IDS.includes(mode.id) && input.surfaces.allows("feature:seed-race")
       ? { raceAvailable: true }
       : {}),
+    ...(input.coop !== undefined && input.surfaces.allows("feature:coop") ? { coop: input.coop } : {}),
     // Training modes (tutorial, playground) award no bounties: they are not shown there.
     ...(input.bounties === undefined || !showDifficulty ? {} : { bounties: input.bounties }),
   });

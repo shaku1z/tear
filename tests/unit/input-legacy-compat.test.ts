@@ -18,14 +18,32 @@ describe("legacy input compatibility composition", () => {
     const createInput = vi.fn(() => Input);
     const createGamepad = vi.fn(() => ({ PAD, PAD_PRESETS }));
 
-    const compatibility = createLegacyInputCompatibility(ports, { createInput, createGamepad });
+    const compatibility = createLegacyInputCompatibility(
+      ports,
+      { createInput, createGamepad },
+      {
+        maxPlayers: 2,
+        read: () => ({
+          firstPlayerPad: () => ({ index: -1, inUse: false }),
+          settings: () => ({
+            buttons: { jump: [0], dash: [1], throw: [2], tether: [4] },
+            pad: { deadL: 0.2, deadR: 0.2, triggerThreshold: 0.35, tetherMode: "hold" },
+          }),
+        }),
+      },
+    );
 
     expect(compatibility).toMatchObject({ Input, PAD, PAD_PRESETS });
     expect(createInput).toHaveBeenCalledWith(
       expect.objectContaining({ config: ports.config, semantic: compatibility.semanticInput }),
     );
     expect(createGamepad).toHaveBeenCalledWith(
-      expect.objectContaining({ input: Input, semantic: compatibility.semanticInput }),
+      // The first player's reader sees the controllers through the seats, which hide a joined one.
+      expect.objectContaining({
+        input: Input,
+        semantic: compatibility.semanticInput,
+        navigator: compatibility.seats.navigator,
+      }),
     );
   });
 });

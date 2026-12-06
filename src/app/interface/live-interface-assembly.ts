@@ -385,6 +385,8 @@ export function assembleLiveInterface(options: LiveInterfaceAssemblyOptions) {
         run: liveRun,
         player: livePlayer,
         blade: options.blade,
+        players: () => hostState.players(),
+        blades: () => hostState.blades(),
         enemies: () => hostState.enemies(),
         projectiles: () => hostState.projectiles(),
         floaters: () => hostState.floaters(),

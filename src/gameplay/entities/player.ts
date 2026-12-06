@@ -50,6 +50,8 @@ export interface PlayerRenderSnapshot {
   readonly iframe: number;
   readonly dashTimer: number;
   readonly cinematicGraceT: number;
+  /** The player's place in the run, counting from 0: it chooses their colour. */
+  readonly slot: number;
 }
 
 export interface PlayerPresentationPort {
