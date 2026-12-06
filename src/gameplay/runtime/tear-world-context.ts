@@ -92,15 +92,15 @@ export function forEachPlayer(
  * the world does to a player (a hit, a root, a slow) runs this way, so its follow-ups read that player, and
  * so does what a player's shot or status does after their own slot (a kill goes to them).
  */
-export function asPlayer(
+export function asPlayer<Result>(
   state: Pick<AnyWorldState, "actingPlayer" | "setActingPlayer" | "enemies">,
   index: number,
-  step: () => void,
-): void {
+  step: () => Result,
+): Result {
   const before = state.actingPlayer();
   state.setActingPlayer(index);
   try {
-    creditDeaths(state, index, step);
+    return creditDeaths(state, index, step);
   } finally {
     state.setActingPlayer(before);
   }
@@ -111,16 +111,14 @@ export function asPlayer(
  * Most kills resolve at once, as the acting player; a boss dies over its death animation and resolves
  * later, so it keeps the slot in `deathBy`.
  */
-function creditDeaths(state: Pick<AnyWorldState, "enemies">, index: number, step: () => void): void {
-  if (index === 0) {
-    step();
-    return;
-  }
+function creditDeaths<Result>(state: Pick<AnyWorldState, "enemies">, index: number, step: () => Result): Result {
+  if (index === 0) return step();
   const enemies = state.enemies() as readonly CreditedEnemy[];
   const ended = new Set(enemies.filter((enemy) => enemy.dead === true || enemy.dying === true));
-  step();
+  const result = step();
   for (const enemy of state.enemies() as CreditedEnemy[])
     if (enemy.dying === true && !ended.has(enemy)) recordCredit(enemy, "deathBy", index);
+  return result;
 }
 
 /** The world's player, for code that runs only while the world has one. */

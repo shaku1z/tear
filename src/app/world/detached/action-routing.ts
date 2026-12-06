@@ -16,16 +16,22 @@ interface RuntimeControl {
   readonly action: () => void;
 }
 
-/** DOM-free semantic routing contract for the live runtime's screen actions. */
-export interface TearBenchActionRouting {
+/** One player's reward: their own screen, their offer and their picks. */
+export interface RewardSeatRouting {
   readonly screen: () => string;
-  readonly setScreen: (screen: "playing" | "paused") => void;
-  readonly runMode: () => string;
   readonly reward: () => RewardSnapshot | null;
   readonly chooseUpgrade: (index: number) => void;
   readonly chooseReserve: (index: number) => void;
   readonly chooseTier: (index: number) => void;
   readonly rerollDraft: () => void;
+}
+
+/** DOM-free semantic routing contract for the live runtime's screen actions. */
+export interface TearBenchActionRouting extends RewardSeatRouting {
+  readonly setScreen: (screen: "playing" | "paused") => void;
+  readonly runMode: () => string;
+  /** Each player's reward, by slot; without it, the first player's is this routing's own. */
+  readonly seat?: (player: number) => RewardSeatRouting | undefined;
   readonly dispatchPlayground: (abilityId: string) => void;
   readonly renderControls: () => void;
   readonly controls: () => readonly RuntimeControl[];
@@ -53,8 +59,23 @@ export function rewardDecisionAction(decision: RewardDecision, reward: RewardSna
   return { type, choiceId: choice.id };
 }
 
-/** Routes a semantic action without reading or producing browser events. */
-export function routeLiveTearBenchAction(context: TearBenchActionRouting, action: GameAction): boolean {
+const REWARD_ACTIONS: ReadonlySet<GameAction["type"]> = new Set([
+  "draft-choice",
+  "reserve-choice",
+  "tier-up-choice",
+  "draft-reroll",
+]);
+
+/**
+ * Routes a semantic action without reading or producing browser events. A reward action goes to the reward of
+ * the player who took it (`player`, from its envelope); the run's other screens are the first player's.
+ */
+export function routeLiveTearBenchAction(context: TearBenchActionRouting, action: GameAction, player = 0): boolean {
+  if (REWARD_ACTIONS.has(action.type)) {
+    const seat = context.seat?.(player) ?? (player === 0 ? context : undefined);
+    return seat !== undefined && routeRewardAction(seat, action);
+  }
+  if (player !== 0) return false;
   const screen = context.screen();
   if (action.type === "pause") {
     if (screen === "playing") context.setScreen("paused");
@@ -65,26 +86,6 @@ export function routeLiveTearBenchAction(context: TearBenchActionRouting, action
   if (action.type === "ability") {
     if (context.runMode() !== "playground") return false;
     if (action.phase === "pressed") context.dispatchPlayground(action.abilityId);
-    return true;
-  }
-  const reward = context.reward();
-  const choices = action.type === "reserve-choice" ? reward?.reserveChoices : reward?.choices;
-  const choiceId = "choiceId" in action ? action.choiceId : undefined;
-  const index = choiceId === undefined ? -1 : (choices?.findIndex((choice) => choice.id === choiceId) ?? -1);
-  if (action.type === "draft-choice" && screen === "draft" && index >= 0) {
-    context.chooseUpgrade(index);
-    return true;
-  }
-  if (action.type === "reserve-choice" && screen === "reserve" && index >= 0) {
-    context.chooseReserve(index);
-    return true;
-  }
-  if (action.type === "tier-up-choice" && screen === "tierup" && index >= 0) {
-    context.chooseTier(index);
-    return true;
-  }
-  if (action.type === "draft-reroll" && screen === "draft") {
-    context.rerollDraft();
     return true;
   }
   if (action.type === "confirm" || action.type === "interact") {
@@ -105,5 +106,20 @@ export function routeLiveTearBenchAction(context: TearBenchActionRouting, action
     );
   if (control === undefined) return false;
   control.action();
+  return true;
+}
+
+/** A reward action on one player's reward: a pick by the choice's id, on the screen that offers it. */
+function routeRewardAction(seat: RewardSeatRouting, action: GameAction): boolean {
+  const screen = seat.screen();
+  const reward = seat.reward();
+  const choices = action.type === "reserve-choice" ? reward?.reserveChoices : reward?.choices;
+  const choiceId = "choiceId" in action ? action.choiceId : undefined;
+  const index = choiceId === undefined ? -1 : (choices?.findIndex((choice) => choice.id === choiceId) ?? -1);
+  if (action.type === "draft-choice" && screen === "draft" && index >= 0) seat.chooseUpgrade(index);
+  else if (action.type === "reserve-choice" && screen === "reserve" && index >= 0) seat.chooseReserve(index);
+  else if (action.type === "tier-up-choice" && screen === "tierup" && index >= 0) seat.chooseTier(index);
+  else if (action.type === "draft-reroll" && screen === "draft") seat.rerollDraft();
+  else return false;
   return true;
 }

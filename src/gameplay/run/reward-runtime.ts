@@ -31,6 +31,8 @@ export interface RewardRuntimeRun<TChoice extends RewardChoice> extends RewardTr
   readonly mode: RunMode;
 }
 
+export type RewardScreen = "draft" | "reserve" | "tierup" | "playing";
+
 export interface RewardTransitionPorts<TChoice extends RewardChoice> {
   applyUpgrade(choice: TChoice): void;
   tierUp(choice: TChoice): void;
@@ -38,7 +40,7 @@ export interface RewardTransitionPorts<TChoice extends RewardChoice> {
   rewardEffect(event: "pickup" | "tierup"): void;
   consumeInput(): void;
   resetUi(intent: Extract<RewardSelectionIntent<TChoice>, { type: "reset-ui" }>): void;
-  setScreen(screen: "draft" | "reserve" | "tierup" | "playing"): void;
+  setScreen(screen: RewardScreen): void;
   startNextWave(): void;
   requestPointer(): void;
 }
@@ -211,5 +213,193 @@ export function createRewardRuntime<TChoice extends RewardChoice>(
     selectTier: (index) => {
       decide({ kind: "tier", index });
     },
+  };
+}
+
+/** One player's reward progress after the first player's, whose stays on the run itself. */
+export interface SeatRewardProgress<TChoice extends RewardChoice> {
+  specialBlock: number;
+  specialsOffered: number;
+  reservedUpgrade: TChoice | null;
+}
+
+export interface TeamRewardRun<TChoice extends RewardChoice> extends RewardRuntimeRun<TChoice> {
+  /** Each later player's reward progress, in slot order from the second; written only for a team. */
+  otherRewards?: SeatRewardProgress<TChoice>[];
+}
+
+/** What a team's reward needs from one player: their upgrades and what their picks do to them. */
+export interface RewardSeat<TChoice extends RewardChoice> {
+  readonly mods: RewardPlayerMods;
+  applyUpgrade(choice: TChoice): void;
+  tierUp(choice: TChoice): void;
+  rewardEffect(event: "pickup" | "tierup"): void;
+}
+
+export interface TeamRewardOptions<TChoice extends RewardChoice> {
+  /** Sees every decision that changes a player's reward, with that player's slot, before it applies. */
+  readonly observeDecision?: (slot: number, decision: RewardDecision, before: RewardSelectionSnapshot<TChoice>) => void;
+  readonly run: () => TeamRewardRun<TChoice>;
+  /** Every player of the run, in slot order. */
+  readonly seats: () => readonly RewardSeat<TChoice>[];
+  readonly roll: (slot: number, request: Parameters<DraftRoller<TChoice>>[0]) => readonly TChoice[];
+  /** The tier-ups a player may take after a boss; none gives them a draft instead. */
+  readonly tierChoices: (slot: number) => readonly TChoice[];
+  readonly transitionPorts: Omit<RewardTransitionPorts<TChoice>, "applyUpgrade" | "tierUp" | "rewardEffect">;
+}
+
+/** A team's reward: the first player's reward as `RewardRuntime`, and every player's by slot. */
+export interface TeamRewardRuntime<TChoice extends RewardChoice> extends RewardRuntime<TChoice> {
+  readonly seat: (slot: number) => RewardRuntime<TChoice> | undefined;
+  /** A player's own screen: their draft, reserve or tier-up, or "playing" once they have picked. */
+  readonly seatScreen: (slot: number) => RewardScreen;
+  /** Every player's tier-ups after a boss, summed: any opens the boss reward (`openTier`). */
+  readonly tierUpCount: () => number;
+}
+
+/** The reward progress of the player in `slot`: the run's own fields for the first, `otherRewards` after. */
+function seatRun<TChoice extends RewardChoice>(run: TeamRewardRun<TChoice>, slot: number): RewardRuntimeRun<TChoice> {
+  if (slot === 0) return run;
+  const others = (run.otherRewards ??= []);
+  let progress = others[slot - 1];
+  while (progress === undefined) {
+    others.push({ specialBlock: -1, specialsOffered: 0, reservedUpgrade: null });
+    progress = others[slot - 1];
+  }
+  return {
+    get wave() {
+      return run.wave;
+    },
+    get mode() {
+      return run.mode;
+    },
+    ...(run.seedRace === undefined ? {} : { seedRace: run.seedRace }),
+    get specialBlock() {
+      return progress.specialBlock;
+    },
+    set specialBlock(value) {
+      progress.specialBlock = value;
+    },
+    get specialsOffered() {
+      return progress.specialsOffered;
+    },
+    set specialsOffered(value) {
+      progress.specialsOffered = value;
+    },
+    get reservedUpgrade() {
+      return progress.reservedUpgrade;
+    },
+    set reservedUpgrade(value) {
+      progress.reservedUpgrade = value;
+    },
+  };
+}
+
+/**
+ * Every player picks their own reward (MULTIPLAYER_PLAN.md step 2, PR 5d): a wave's reward opens one
+ * selection per player, in slot order, each rolled from their own upgrades and applied to them. The run's
+ * screen shows the first player still choosing, and the next wave starts once the last one has picked. A
+ * team of one is exactly the first player's `RewardRuntime`.
+ */
+export function createTeamRewardRuntime<TChoice extends RewardChoice>(
+  options: TeamRewardOptions<TChoice>,
+): TeamRewardRuntime<TChoice> {
+  const ports = options.transitionPorts;
+  const runtimes: RewardRuntime<TChoice>[] = [];
+  let screens: RewardScreen[] = [];
+  let waiting = 0;
+  const teamScreen = (): RewardScreen => screens.find((screen) => screen !== "playing") ?? "playing";
+  /** The player in `slot` now: a host's players change from run to run, the runtimes do not. */
+  const player = (slot: number): RewardSeat<TChoice> => {
+    const found = options.seats()[slot];
+    if (found === undefined) throw new Error(`no player in slot ${String(slot)}`);
+    return found;
+  };
+  const seat = (slot: number): RewardRuntime<TChoice> | undefined => {
+    if (options.seats()[slot] === undefined) return undefined;
+    return (runtimes[slot] ??= createRewardRuntime<TChoice>({
+      ...(options.observeDecision === undefined
+        ? {}
+        : { observeDecision: (decision, before) => options.observeDecision?.(slot, decision, before) }),
+      run: () => seatRun(options.run(), slot),
+      playerMods: () => player(slot).mods,
+      roll: (request) => options.roll(slot, request),
+      transitionPorts: {
+        ...ports,
+        applyUpgrade: (choice) => {
+          player(slot).applyUpgrade(choice);
+        },
+        tierUp: (choice) => {
+          player(slot).tierUp(choice);
+        },
+        rewardEffect: (event) => {
+          player(slot).rewardEffect(event);
+        },
+        setScreen: (screen) => {
+          screens[slot] = screen;
+          ports.setScreen(teamScreen());
+        },
+        startNextWave: () => {
+          waiting -= 1;
+          if (waiting <= 0) ports.startNextWave();
+        },
+      },
+    }));
+  };
+  const first = (): RewardRuntime<TChoice> => {
+    const runtime = seat(0);
+    if (runtime === undefined) throw new Error("a reward needs a player");
+    return runtime;
+  };
+  /** Opens every player's reward; `tier` gives a player their tier-ups after a boss when they have any. */
+  const open = (tier: boolean): void => {
+    const count = options.seats().length;
+    screens = Array.from({ length: count }, () => "playing");
+    waiting = count;
+    for (let slot = 0; slot < count; slot += 1) {
+      const choices = tier ? options.tierChoices(slot) : [];
+      if (choices.length > 0) seat(slot)?.openTier(choices);
+      else seat(slot)?.openDraft();
+    }
+  };
+  return {
+    decide: (decision, recordedSequence) => {
+      first().decide(decision, recordedSequence);
+    },
+    legal: (choice) => first().legal(choice),
+    get selection() {
+      return first().selection;
+    },
+    snapshot: () => first().snapshot(),
+    restore: (snapshot) => {
+      first().restore(snapshot);
+    },
+    reset: () => {
+      screens = [];
+      waiting = 0;
+      for (let slot = 0; slot < options.seats().length; slot += 1) seat(slot)?.reset();
+    },
+    openDraft: () => {
+      open(false);
+    },
+    openTier: (choices) => {
+      if (options.seats().length > 1) open(true);
+      else first().openTier(choices);
+    },
+    reroll: () => {
+      first().reroll();
+    },
+    selectDraft: (index) => {
+      first().selectDraft(index);
+    },
+    selectReserve: (index) => {
+      first().selectReserve(index);
+    },
+    selectTier: (index) => {
+      first().selectTier(index);
+    },
+    seat,
+    seatScreen: (slot) => screens[slot] ?? "playing",
+    tierUpCount: () => options.seats().reduce((count, _, slot) => count + options.tierChoices(slot).length, 0),
   };
 }

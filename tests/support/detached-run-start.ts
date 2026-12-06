@@ -14,7 +14,7 @@ const NO_COMBAT = Object.freeze({
 
 /**
  * Starts a bare detached world's run through the shared run start, with the seed, mode, weapon,
- * difficulty and first boss the world was built with.
+ * difficulty and first boss the world was built with, and `otherPlayers` (the world's own, for a team).
  */
 export function startDetachedTestRun(
   replay: ProductionReplayWorld,
@@ -22,6 +22,7 @@ export function startDetachedTestRun(
   options: Readonly<{
     combat?: Parameters<typeof startDetachedRun>[0]["combat"];
     opening?: ProductionRunOpening;
+    otherPlayers?: readonly Readonly<{ weapon: string }>[];
   }> = {},
 ): void {
   const run = replay.world.state.run() as unknown as {
@@ -43,6 +44,7 @@ export function startDetachedTestRun(
       ...(run.diff === undefined ? {} : { difficulty: run.diff }),
       ...(run.bossOrder[0] === undefined ? {} : { firstBoss: run.bossOrder[0] }),
       saved: { variantDiscovery: run.variantDiscovery ?? [] },
+      ...(options.otherPlayers === undefined ? {} : { otherPlayers: options.otherPlayers }),
     }),
     resetChapter: () => undefined,
     ...(options.opening === undefined ? {} : { opening: options.opening }),

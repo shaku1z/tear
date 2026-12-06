@@ -1,4 +1,4 @@
-import type { CommandEnvelope } from "../../../domain/envelopes";
+import { commandPlayer, type CommandEnvelope } from "../../../domain/envelopes";
 import type { AuthoritativeStepResult } from "../../../gameplay/runtime/authoritative-step";
 import type { CanonicalGameplayState } from "../../../gameplay/runtime/canonical-state";
 import type { SceneConfirm } from "../../../gameplay/runtime/cinematic-director";
@@ -39,7 +39,7 @@ export function detachedSceneFrames(session: DetachedWorldSession): readonly Det
  * order. Verify gives the frames a record holds (live play's own frame seconds and confirm presses);
  * a world with no frame clock gives `detachedSceneFrames`. The boss arrival is off it: the simulation
  * tick advances the arrival (`advanceBossIntro` in the opening phase). Then the reward and menu actions
- * go to the screen router and the rest to the simulation. Before a tick it steps, the world's frame clock
+ * go to the screen router (a reward action to its own player's reward) and the rest to the simulation. Before a tick it steps, the world's frame clock
  * (./frame-clock.ts) plays the frames play would have drawn since the last tick, so what a replay shows
  * at a tick is what play showed there.
  *
@@ -54,7 +54,7 @@ export function stepDetachedWorld(
   frames: readonly DetachedSceneFrame[],
 ): AuthoritativeStepResult<CanonicalGameplayState> {
   for (const frame of frames) session.advanceApplicationFrame(frame.seconds, frame.confirm);
-  const simulated = actions.filter((action) => !session.routeAction(action.command));
+  const simulated = actions.filter((action) => !session.routeAction(action.command, commandPlayer(action)));
   const held = session.simulation.lastResult;
   if (held !== null && !session.replayLifecycle.shouldStep()) return held;
   session.playFramesBeforeTick();

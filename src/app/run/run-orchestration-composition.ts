@@ -99,6 +99,7 @@ export interface LiveRunOrchestrationOptions {
   readonly setBannerSeconds: (value: number) => void;
   readonly openTier: (choices: readonly GameRuntimeDependencies["UPGRADES"][number][]) => void;
   readonly openDraft: () => void;
+  readonly tierUpCount: () => number;
   readonly resetRewards: () => void;
   readonly saveBest: (mode: string, difficulty: string, wave: number, score: number, seconds: number) => boolean;
   readonly getBest: (mode: string, difficulty: string) => Readonly<{ wave: number; score: number; time: number }>;
@@ -271,6 +272,7 @@ export function createLiveRunOrchestration(options: LiveRunOrchestrationOptions)
     },
     openTier: options.openTier,
     openDraft: options.openDraft,
+    tierUpCount: options.tierUpCount,
     canvas: options.canvas,
   });
 
