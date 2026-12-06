@@ -40,7 +40,8 @@ import type { LiveReplayTap, ReplayTapRewardChoices } from "./live-replay-tap-sl
 
 interface OpenRun {
   readonly recorder: ReplayRecorder;
-  readonly pending: GameAction[];
+  /** Reward decisions since the last sealed tick, with the player who made each. */
+  readonly pending: { command: GameAction; player: number }[];
   tickActions: ReplayAction[];
   lastId: number;
   lastTick: number;
@@ -81,17 +82,17 @@ export function createLiveReplayTap(header: Readonly<{ build: ReplayBuild; look:
     frame(tick: number, seconds: number, confirm: SceneConfirm, scene: boolean): void {
       if (open !== null && scene && tick === open.lastTick) open.recorder.frame(tick, seconds, confirm);
     },
-    decision(decision: RewardDecision, before: ReplayTapRewardChoices): void {
-      const action = rewardDecisionAction(decision, before);
-      if (open !== null && action !== undefined) open.pending.push(action);
+    decision(decision: RewardDecision, before: ReplayTapRewardChoices, player = 0): void {
+      const command = rewardDecisionAction(decision, before);
+      if (open !== null && command !== undefined) open.pending.push({ command, player });
     },
     sealed(tick: number, actions: readonly CommandEnvelope<GameAction>[]): void {
       if (open === null) return;
       const run = open;
       run.inFlight = tick;
-      // Reward decisions are player 0's until each player picks their own rewards (MULTIPLAYER_PLAN.md step 2).
+      // Each reward decision is its own player's (MULTIPLAYER_PLAN.md step 2, PR 5d).
       const acted = [
-        ...run.pending.splice(0).map((command) => ({ command, player: 0 })),
+        ...run.pending.splice(0),
         ...actions.map((action) => ({ command: action.command, player: commandPlayer(action) })),
       ];
       run.tickActions = acted.map(({ command, player }) =>

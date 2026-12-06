@@ -8,7 +8,10 @@ import type { GameBlade, GamePlayer, GameRun } from "../../gameplay/runtime/game
 import type { GameRuntimeDependencies } from "./game-runtime-dependencies";
 import type { AppScreen } from "../../domain/screen-catalog";
 import { initializeLivePlatformBootstrap } from "./platform-bootstrap";
-import { createRewardRuntime } from "../../gameplay/run/reward-runtime";
+import { createTeamRewardRuntime } from "../../gameplay/run/reward-runtime";
+import { eligibleTierChoices } from "../../gameplay/run/reward-selection";
+import { asPlayer } from "../../gameplay/runtime/tear-world-context";
+import type { LiveGameHostState } from "../world/game-host-state";
 import { LiveRunControllerRegistry } from "../run/run-controller-api";
 import { SettingsController } from "../screens/settings-controller";
 
@@ -22,6 +25,8 @@ export interface LiveSessionServicesOptions {
   readonly run: () => GameRun;
   readonly player: () => GamePlayer;
   readonly blade: () => GameBlade;
+  /** The world's players; `player()` and `blade()` are the acting player's. */
+  readonly state: () => Pick<LiveGameHostState, "players" | "actingPlayer" | "setActingPlayer" | "enemies">;
   readonly screen: () => AppScreen;
   readonly setScreen: (screen: AppScreen) => void;
   readonly achievementTracking: () => boolean;
@@ -66,45 +71,59 @@ export function createLiveSessionServices(options: LiveSessionServicesOptions) {
     achievementTracking: options.achievementTracking,
     addProfileStat: d.profileStatsPersistence.add,
   });
-  const reward = createRewardRuntime({
-    observeDecision: options.replayTap.decision,
+  /** What a pick changes: the acting player's own (each player's reward runs as that player). */
+  const upgradePorts = () => ({
+    config: d.CONFIG,
+    tuning: options.player().tuning,
+    player: options.player(),
+    blade: options.blade(),
+    mods: options.player().mods,
+  });
+  const as = <Result>(slot: number, step: () => Result): Result => asPlayer(options.state(), slot, step);
+  const reward = createTeamRewardRuntime<GameRuntimeDependencies["UPGRADES"][number]>({
+    observeDecision: (slot, decision, before) => {
+      options.replayTap.decision(decision, before, slot);
+    },
     run: options.run,
-    playerMods: () => options.player().mods,
-    roll: (request) =>
-      d.rollUpgrades(request.count, options.player().mods, {
-        random: d.GAME_RANDOM_STREAMS.stream("draft"),
-        forceSpecial: request.forceSpecial,
-        excludeIds: request.excludeIds,
+    seats: () =>
+      options
+        .state()
+        .players()
+        .map((_, slot) => ({
+          get mods() {
+            return as(slot, () => options.player().mods);
+          },
+          applyUpgrade: (choice) => {
+            as(slot, () => {
+              d.applyUpgrade(choice, upgradePorts());
+            });
+          },
+          tierUp: (choice) => {
+            as(slot, () => {
+              d.tierUp(choice.id, upgradePorts());
+            });
+          },
+          rewardEffect: (event) => {
+            const player = as(slot, options.player);
+            d.GAMEPLAY_EVENTS.emit({ kind: "effect", effect: event, x: player.x, y: player.y });
+          },
+        })),
+    roll: (slot, request) =>
+      as(slot, () =>
+        d.rollUpgrades(request.count, options.player().mods, {
+          random: d.GAME_RANDOM_STREAMS.stream("draft"),
+          forceSpecial: request.forceSpecial,
+          excludeIds: request.excludeIds,
+        }),
+      ),
+    tierChoices: (slot) =>
+      as(slot, () => {
+        const { mods } = options.player();
+        return eligibleTierChoices(d.UPGRADES, mods.owned, mods.tier);
       }),
     transitionPorts: {
-      applyUpgrade: (choice) => {
-        d.applyUpgrade(choice, {
-          config: d.CONFIG,
-          tuning: options.player().tuning,
-          player: options.player(),
-          blade: options.blade(),
-          mods: options.player().mods,
-        });
-      },
-      tierUp: (choice) => {
-        d.tierUp(choice.id, {
-          config: d.CONFIG,
-          tuning: options.player().tuning,
-          player: options.player(),
-          blade: options.blade(),
-          mods: options.player().mods,
-        });
-      },
       emitLoadout: (choiceId, tier, wave) => {
         d.GAMEPLAY_EVENTS.emit({ kind: "loadout", choiceId, tier, wave });
-      },
-      rewardEffect: (event) => {
-        d.GAMEPLAY_EVENTS.emit({
-          kind: "effect",
-          effect: event,
-          x: options.player().x,
-          y: options.player().y,
-        });
       },
       consumeInput: () => {
         d.Input.consumeDelta();

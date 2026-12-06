@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createRewardRuntime } from "../../src/gameplay/run/reward-runtime";
+import { createRewardRuntime, createTeamRewardRuntime } from "../../src/gameplay/run/reward-runtime";
 
 describe("live reward runtime", () => {
   it("owns controller replacement and persists draft transitions through its ports", () => {
@@ -74,5 +74,29 @@ describe("live reward runtime", () => {
     runtime.selectReserve(0);
     runtime.selectTier(0);
     expect(consumeInput).not.toHaveBeenCalled();
+  });
+
+  it("answers a team's reward before the run has players, as a menu reads it", () => {
+    const run = { mode: "endless" as const, wave: 0, specialBlock: -1, specialsOffered: 0, reservedUpgrade: null };
+    const runtime = createTeamRewardRuntime({
+      run: () => run,
+      seats: () => [],
+      roll: () => [],
+      tierChoices: () => [],
+      transitionPorts: {
+        emitLoadout: vi.fn(),
+        consumeInput: vi.fn(),
+        resetUi: vi.fn(),
+        setScreen: vi.fn(),
+        startNextWave: vi.fn(),
+        requestPointer: vi.fn(),
+      },
+    });
+    expect(runtime.snapshot()).toBeNull();
+    expect(runtime.selection).toBeNull();
+    expect(runtime.seat(0)).toBeUndefined();
+    expect(runtime.tierUpCount()).toBe(0);
+    runtime.selectDraft(0);
+    expect(runtime.snapshot()).toBeNull();
   });
 });

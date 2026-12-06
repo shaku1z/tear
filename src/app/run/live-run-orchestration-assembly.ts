@@ -58,7 +58,7 @@ export function assembleLiveRunOrchestration(options: LiveRunOrchestrationAssemb
   const { achievements: AT, tracks: achTracks, check: achCheck } = campaignTraining.style;
   const { controllers: runControllers, applySettings, seedRace } = services;
   const { awardCoins, telemetry: economyTelemetry } = services.economy;
-  const { openDraft: openRewardDraft, openTier: openRewardTier } = services.reward;
+  const { openDraft: openRewardDraft, openTier: openRewardTier, tierUpCount } = services.reward;
   const { read: getBest, record: saveBest } = services.bestScores.api;
   const { outcomeChronology } = options.journals;
   return createLiveRunOrchestration({
@@ -121,6 +121,7 @@ export function assembleLiveRunOrchestration(options: LiveRunOrchestrationAssemb
     },
     openTier: openRewardTier,
     openDraft: openRewardDraft,
+    tierUpCount,
     resetRewards: () => {
       services.reward.reset();
     },

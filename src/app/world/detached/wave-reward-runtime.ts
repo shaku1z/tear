@@ -12,7 +12,7 @@ import { LiveWaveController } from "../../../gameplay/run/live-wave-controller";
 import { createLiveContentRuntime } from "../../../gameplay/run/live-content-runtime";
 import { planBossPlacement } from "../../../gameplay/run/boss-placement";
 import { beginBossEncounter } from "../../../gameplay/run/boss-encounter";
-import { createRewardRuntime, type RewardRuntime } from "../../../gameplay/run/reward-runtime";
+import { createTeamRewardRuntime, type TeamRewardRuntime } from "../../../gameplay/run/reward-runtime";
 import { eligibleTierChoices } from "../../../gameplay/run/reward-selection";
 import { createBossArena } from "../../../gameplay/training/arena-rules";
 import { PRESETS, applyPreset, rollAffixes } from "../../../gameplay/affixes";
@@ -24,7 +24,7 @@ import { applyUpgrade, rollUpgrades, tierUp, UPGRADES, type UpgradeDefinition } 
 import type { GameAction } from "../../../input/game-action";
 import { routeLiveTearBenchAction } from "./action-routing";
 import { GFX } from "../../../config/game-config";
-import { requireWorldPlayer } from "../../../gameplay/runtime/tear-world-context";
+import { asPlayer, requireWorldPlayer } from "../../../gameplay/runtime/tear-world-context";
 import { playEnemyArrival } from "../content-host";
 import type { ProductionReplayWorld } from "./world-factory";
 import type { ChapterPage } from "../../../gameplay/campaign/chapter-controller";
@@ -70,9 +70,10 @@ export interface ProductionRunOpening {
 
 export interface ProductionWaveRewardRuntime {
   readonly waves: LiveWaveController;
-  readonly reward: RewardRuntime<UpgradeDefinition>;
+  readonly reward: TeamRewardRuntime<UpgradeDefinition>;
   readonly update: (seconds: number) => void;
-  readonly routeAction: (action: GameAction) => boolean;
+  /** Routes a screen action; a reward action goes to the reward of `player` (the envelope's). */
+  readonly routeAction: (action: GameAction, player?: number) => boolean;
   readonly screen: () => string;
   readonly restoreScreen: (screen: string) => void;
   readonly focus: () => number;
@@ -244,7 +245,7 @@ export function createProductionWaveRewardRuntime(
     createBoss: (id) => makeBoss(id),
   });
 
-  let reward: RewardRuntime<UpgradeDefinition> | null = null;
+  let reward: TeamRewardRuntime<UpgradeDefinition> | null = null;
   let screen = "playing";
   let focus = -1;
   const waves = new LiveWaveController({
@@ -336,42 +337,52 @@ export function createProductionWaveRewardRuntime(
       const player = world.state.player() as never as { hp: number; maxHp: number };
       return { hp: player.hp, maxHp: player.maxHp };
     },
-    availableTierUpCount: () => eligibleTierChoices(UPGRADES, ownMods().owned, ownMods().tier).length,
+    // Any player's tier-ups open the boss reward; each player then takes theirs or a draft (`createTeamRewardRuntime`).
+    availableTierUpCount: () => reward?.tierUpCount() ?? 0,
   });
-  reward = createRewardRuntime<UpgradeDefinition>({
+  /** What a pick changes: the acting player's (each seat's pick runs as its player). */
+  const upgradePorts = () => ({
+    config,
+    tuning: ownTuning(),
+    player: world.state.player() as never,
+    blade: world.state.blade() as never,
+    mods: ownMods(),
+  });
+  reward = createTeamRewardRuntime<UpgradeDefinition>({
     run,
-    playerMods: ownMods,
-    roll: (request) =>
-      rollUpgrades(request.count, ownMods(), {
-        random: random.streams.stream("draft"),
-        forceSpecial: request.forceSpecial,
-        excludeIds: request.excludeIds,
-      }),
+    seats: () =>
+      world.state.players().map((_, slot) => ({
+        get mods() {
+          return asPlayer(world.state, slot, ownMods);
+        },
+        applyUpgrade: (choice) => {
+          asPlayer(world.state, slot, () => {
+            applyUpgrade(choice, upgradePorts());
+          });
+        },
+        tierUp: (choice) => {
+          asPlayer(world.state, slot, () => {
+            tierUp(choice.id, upgradePorts());
+          });
+        },
+        rewardEffect: (effect) => {
+          const player = world.state.players()[slot] as never as { x: number; y: number };
+          options.gameplayEvents?.emit({ kind: "effect", effect, x: player.x, y: player.y });
+        },
+      })),
+    roll: (slot, request) =>
+      asPlayer(world.state, slot, () =>
+        rollUpgrades(request.count, ownMods(), {
+          random: random.streams.stream("draft"),
+          forceSpecial: request.forceSpecial,
+          excludeIds: request.excludeIds,
+        }),
+      ),
+    tierChoices: (slot) =>
+      asPlayer(world.state, slot, () => eligibleTierChoices(UPGRADES, ownMods().owned, ownMods().tier)),
     transitionPorts: {
-      applyUpgrade: (choice) => {
-        applyUpgrade(choice, {
-          config,
-          tuning: ownTuning(),
-          player: world.state.player() as never,
-          blade: world.state.blade() as never,
-          mods: ownMods(),
-        });
-      },
-      tierUp: (choice) => {
-        tierUp(choice.id, {
-          config,
-          tuning: ownTuning(),
-          player: world.state.player() as never,
-          blade: world.state.blade() as never,
-          mods: ownMods(),
-        });
-      },
       emitLoadout: (choiceId, tier, wave) => {
         options.gameplayEvents?.emit({ kind: "loadout", choiceId, tier, wave });
-      },
-      rewardEffect: (effect) => {
-        const player = world.state.player() as never as { x: number; y: number };
-        options.gameplayEvents?.emit({ kind: "effect", effect, x: player.x, y: player.y });
       },
       consumeInput: note("consumeInput"),
       resetUi: (intent) => {
@@ -406,6 +417,21 @@ export function createProductionWaveRewardRuntime(
     },
     rerollDraft: () => {
       activeReward.reroll();
+    },
+    // A team routes each player's pick to their own reward; one player's is the run's own screen, as a restore
+    // sets it.
+    seat: (slot: number) => {
+      const seat = world.state.players().length > 1 ? activeReward.seat(slot) : undefined;
+      return seat === undefined
+        ? undefined
+        : {
+            screen: () => activeReward.seatScreen(slot),
+            reward: () => seat.snapshot(),
+            chooseUpgrade: seat.selectDraft,
+            chooseReserve: seat.selectReserve,
+            chooseTier: seat.selectTier,
+            rerollDraft: seat.reroll,
+          };
     },
     dispatchPlayground: () => undefined,
     renderControls: () => undefined,
@@ -442,7 +468,7 @@ export function createProductionWaveRewardRuntime(
     update: (seconds: number) => {
       if (run().mode !== "tutorial" && run().mode !== "playground") waves.update(seconds);
     },
-    routeAction: (action: GameAction) => routeLiveTearBenchAction(routing, action),
+    routeAction: (action: GameAction, player = 0) => routeLiveTearBenchAction(routing, action, player),
     screen: () => screen,
     restoreScreen: (next: string) => {
       screen = next;

@@ -94,6 +94,8 @@ export interface LiveWaveCompositionOptions {
   readonly winRun: () => void;
   readonly openTier: (choices: readonly GameRuntimeDependencies["UPGRADES"][number][]) => void;
   readonly openDraft: () => void;
+  /** Every player's tier-ups after a boss, summed (the reward runtime's `tierUpCount`). */
+  readonly tierUpCount: () => number;
   readonly canvas: HTMLCanvasElement;
 }
 
@@ -195,10 +197,7 @@ export function createLiveWaveComposition(options: LiveWaveCompositionOptions): 
       const player = options.player();
       return { hp: player.hp, maxHp: player.maxHp };
     },
-    availableTierUpCount: () => {
-      const { mods } = options.player();
-      return eligibleTierChoices(d.UPGRADES, mods.owned, mods.tier).length;
-    },
+    availableTierUpCount: options.tierUpCount,
     install: (controller) => {
       options.controllers.installWave(controller);
     },

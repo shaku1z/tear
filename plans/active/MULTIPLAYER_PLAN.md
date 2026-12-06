@@ -205,7 +205,15 @@ One working session does them in order. Each step is one or a few pull requests.
        `bossHealth` on its wave spec. The wave planner reads the run's player count from the world, so the
        values hold for any team size and every wave mode. One player's waves are exactly as they were (no field
        is written). Scenarios: `tests/unit/coop-difficulty.test.ts`.
-     - **5d, wave rewards:** each player picks their own, and the next wave waits for both.
+     - **5d, wave rewards:** each player picks their own, and the next wave waits for both
+       (`createTeamRewardRuntime` in `src/gameplay/run/reward-runtime.ts`). A wave's reward opens one draft per
+       player, rolled from their own upgrades and applied to them; after a boss each player takes their own
+       tier-ups, or a draft when they have none, and any player's tier-ups open the boss reward. A pick reaches
+       the reward of the player whose action it is (`seat` in `src/app/world/detached/action-routing.ts`), and
+       the live replay tap records that player with it. The second player's reward progress (special block,
+       specials offered, reserved pick) is kept in `run.otherRewards`; the first player's stays on the run, so
+       solo state is unchanged. The run's screen shows a player still choosing; PR 6 gives each player their own
+       reward screen. Scenarios: `tests/unit/coop-wave-rewards.test.ts`.
   6. **Screen, HUD, joining and the Co-op entry in PLAY.**
 - **Done when:**
   - [ ] Failure modes 1, 3, 4 and 5 have their tests, and they pass.

@@ -78,6 +78,23 @@ describe("the live replay tap", () => {
     expect(finishNow(slot.current())).toBeNull();
   });
 
+  it("records each reward decision with the player who made it (MULTIPLAYER_PLAN.md step 2, PR 5d)", () => {
+    const slot = createLiveReplayTapSlot();
+    slot.install(createLiveReplayTap(HEADER));
+    slot.runStarted(CHOICES);
+    slot.sealed(1, []);
+    slot.stepped(1, () => HASH);
+    slot.decision({ kind: "draft", index: 0 }, REWARD);
+    slot.decision({ kind: "draft", index: 1 }, REWARD, 1);
+    slot.sealed(2, []);
+    slot.stepped(2, () => HASH);
+    const record = finishNow(slot.current());
+    expect(record?.run.actions.map(({ player, command }) => [player, command])).toEqual([
+      [undefined, { type: "draft-choice", choiceId: "edge" }],
+      [1, { type: "draft-choice", choiceId: "reach" }],
+    ]);
+  });
+
   it("ends a run that ends inside a tick with that tick: its actions, its hash and its totals then", () => {
     const tap = createLiveReplayTap(HEADER);
     tap.runStarted(CHOICES);

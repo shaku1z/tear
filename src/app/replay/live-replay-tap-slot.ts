@@ -23,8 +23,8 @@ export interface LiveReplayTapSeams {
   readonly runStarted: (choices: RunStartChoices) => void;
   /** An application frame began on the playing screen after `tick`; `scene` is whether a scene was active. */
   readonly frame: (tick: number, seconds: number, confirm: SceneConfirm, scene: boolean) => void;
-  /** A reward decision, before the reward runtime applies it to the reward shown. */
-  readonly decision: (decision: RewardDecision, before: ReplayTapRewardChoices) => void;
+  /** A reward decision of the player in `player` (0 when absent), before their reward runtime applies it. */
+  readonly decision: (decision: RewardDecision, before: ReplayTapRewardChoices, player?: number) => void;
   /** The actions sealed for `tick`, before it is simulated. */
   readonly sealed: (tick: number, actions: readonly CommandEnvelope<GameAction>[]) => void;
   /** `tick` was simulated; its state hash on demand. */
@@ -57,7 +57,8 @@ export function createLiveReplayTapSlot(): LiveReplayTapSlot {
     runStarted: (choices: RunStartChoices) => tap?.runStarted(choices),
     frame: (tick: number, seconds: number, confirm: SceneConfirm, scene: boolean) =>
       tap?.frame(tick, seconds, confirm, scene),
-    decision: (decision: RewardDecision, before: ReplayTapRewardChoices) => tap?.decision(decision, before),
+    decision: (decision: RewardDecision, before: ReplayTapRewardChoices, player?: number) =>
+      tap?.decision(decision, before, player),
     sealed: (tick: number, actions: readonly CommandEnvelope<GameAction>[]) => tap?.sealed(tick, actions),
     stepped: (tick: number, hash: () => string) => tap?.stepped(tick, hash),
     observe: (event: TearGameplayEvent) => tap?.observe(event),

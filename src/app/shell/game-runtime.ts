@@ -123,6 +123,7 @@ export function startLiveGame(
     run: liveRun,
     player: livePlayer,
     blade: liveBlade,
+    state: () => hostState,
     seedRace: {
       baseline: () => configuration.baseSnapshot(),
       capture: () => liveStateSetup.capture().components,
