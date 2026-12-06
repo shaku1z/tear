@@ -377,6 +377,20 @@ export function createMenuSetupRenderers(context: ScreenRenderContext) {
         glyph: "◎",
         action: { type: "tutorial.action", command: "open-practice" },
       });
+    if (view.coop !== undefined) {
+      const { joined, joining } = view.coop;
+      context.enqueue({
+        x: width / 2 - startWidth / 2 - 274,
+        y: startY,
+        w: 254,
+        h: 58,
+        label: joined > 0 ? `CO-OP · ${String(joined + 1)} PLAYERS` : joining ? "CO-OP · PRESS START" : "CO-OP",
+        sub: joined > 0 ? "SELECT TO LEAVE" : joining ? "ON PLAYER 2'S CONTROLLER" : "ADD PLAYER 2",
+        glyph: "◇",
+        selected: joining || joined > 0,
+        action: { type: "setup.coop" },
+      });
+    }
     if (view.raceAvailable === true) {
       context.enqueue({
         x: width / 2 + startWidth / 2 + 20,

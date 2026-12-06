@@ -22,6 +22,7 @@ import type * as Variants from "../../gameplay/variants";
 import type { VoidGen } from "../../gameplay/voidgen";
 import type * as Weapons from "../../gameplay/weapons";
 import type { BrowserGamepad, BrowserInput } from "../../input/browser-input-contracts";
+import type { CoopSeats } from "../../input/coop-seats";
 import type { createProfileStore } from "../../persistence/profile-store";
 import type { CloudFactory } from "../../platform/cloud-factory";
 import type { createLegacyPlatformCompatibility } from "../../platform/legacy-compat";
@@ -117,6 +118,8 @@ export interface GameRuntimeDependencies {
   readonly MirrorHost: MirrorTypes["MirrorHost"];
   readonly OVERSCAN: typeof OVERSCAN;
   readonly PAD: BrowserGamepad;
+  /** The controllers joined as a player after the first (src/input/coop-seats.ts). */
+  readonly COOP_SEATS: CoopSeats;
   readonly PRESETS: typeof Affixes.PRESETS;
   readonly outcomeDefeatProgressPersistence: OutcomeDefeatProgressPersistence;
   readonly pendingFinalePersistence: PendingFinalePersistence;

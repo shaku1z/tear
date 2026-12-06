@@ -73,6 +73,9 @@ export interface WorldPresentationState {
   readonly run: () => PresentationRun;
   readonly player: () => GamePlayer | undefined;
   readonly blade: () => GameBlade | undefined;
+  /** Every player and blade in slot order; the first are `player()` and `blade()`. */
+  readonly players: () => readonly GamePlayer[];
+  readonly blades: () => readonly GameBlade[];
   readonly enemies: () => GameEnemy[];
   readonly projectiles: () => GameProjectile[];
   readonly floaters: () => GameFloater[];
@@ -401,11 +404,18 @@ export function createLiveWorldPresentationAdapters(
       drawTutorialGhost: () => {
         own("tutorialCard")?.tutorial.drawGhost();
       },
+      // Every player and blade, in slot order: the first player's are the ones above.
       drawPlayer: () => {
-        player?.draw(canvas);
+        if (player === undefined) return;
+        for (const each of state.players()) each.draw(canvas);
       },
       drawBlade: () => {
-        if (blade && bladeHolder) blade.draw(canvas, bladeHolder);
+        if (blade === undefined || bladeHolder === undefined) return;
+        const holders = state.players();
+        state.blades().forEach((each, slot) => {
+          const holder = holders[slot];
+          if (holder !== undefined) each.draw(canvas, holder);
+        });
       },
       drawEffects: () => {
         if (actorsIncluded && shows("effects")) d.FX.draw(canvas);

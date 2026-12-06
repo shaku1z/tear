@@ -124,6 +124,7 @@ function liveStart(start: StartCase, runSeed: number) {
     ...base,
     dependencies: {
       ...base.dependencies,
+      COOP_SEATS: { joined: () => [] },
       surfaces: createSurfaceAvailability("release"),
       PROFILE: {
         data: {

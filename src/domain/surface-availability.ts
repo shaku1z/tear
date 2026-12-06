@@ -19,6 +19,8 @@ type FeatureSurfaceId =
   // Unfinished player features.
   | "feature:seed-race"
   | "feature:replay-editor"
+  // Co-op joining on the setup screen, until each player has their own HUD and reward screens (multiplayer PR 6b).
+  | "feature:coop"
   // Every engineering query parameter and surface route.
   | "route:engineering-query"
   // Engineering window globals.
@@ -40,6 +42,7 @@ export const SURFACE_CHANNEL: Readonly<Record<FeatureSurfaceId, SurfaceChannel>>
   "setup:boss-picker": "engineering",
   "feature:seed-race": "engineering",
   "feature:replay-editor": "engineering",
+  "feature:coop": "engineering",
   "route:engineering-query": "engineering",
   "global:weapon-debug": "engineering",
 });
@@ -86,6 +89,7 @@ export function screenActionSurface(action: ScreenAction): SurfaceId | undefined
   if (action.type === "navigate") return screenSurface(action.to);
   if (action.type === "setup.start") return action.race === true ? "feature:seed-race" : undefined;
   if (action.type === "setup.selectBoss") return "setup:boss-picker";
+  if (action.type === "setup.coop") return "feature:coop";
   if (type.startsWith("replay.editor.")) return "feature:replay-editor";
   return undefined;
 }

@@ -41,6 +41,7 @@ function liveStartHost(previousScreen = "setup", failStarted = false, baselinePr
     achievementCheck = vi.fn();
   const dependencies = {
     ...replay.dependencies,
+    COOP_SEATS: { joined: () => [] },
     REMOTE,
     surfaces: createSurfaceAvailability("engineering"),
     PROFILE: { data: { stats: {}, ach: {}, rewards: {} }, markMode, cosmetics: emptyCosmeticState },

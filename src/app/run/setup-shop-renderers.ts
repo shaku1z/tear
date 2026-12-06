@@ -1,3 +1,4 @@
+import { modeAllowsCoop } from "../../gameplay/run/mode-catalog";
 import { BOSS_TEST_ROSTER } from "../../gameplay/run/content-director";
 import { buildSetupSnapshot } from "../../presentation/menu-setup-snapshots";
 import { firstRunProfileFacts, isFirstRunProfile } from "../../gameplay/progression/first-run-guidance";
@@ -107,6 +108,9 @@ export function createLiveSetupShopRenderers(state: MenuScreenState, services: M
           weapons: d.WEAPONS,
           bosses: BOSS_TEST_ROSTER,
           ...(bounties === undefined ? {} : { bounties }),
+          ...(modeAllowsCoop(selected.mode)
+            ? { coop: { joined: d.COOP_SEATS.joined().length, joining: d.COOP_SEATS.joining() } }
+            : {}),
           surfaces: d.surfaces,
           best: services.getBest(selected.mode, selected.difficulty),
           formatTime: services.formatTime,

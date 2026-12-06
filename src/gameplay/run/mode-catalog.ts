@@ -21,6 +21,11 @@ export interface ModeDefinition {
   readonly bossOnly: boolean;
   readonly sandbox: boolean;
   /**
+   * Players after the first may join this mode's run (MULTIPLAYER_PLAN.md step 2: Endless first). Adventure
+   * waits for cinematics PR 8; the others come when they are played as a team.
+   */
+  readonly coop: boolean;
+  /**
    * Release modes are offered to players; engineering modes (Boss Test, Enemy
    * Test) remain in the catalog for test builds, replays and scripts only.
    */
@@ -48,6 +53,7 @@ const authoredModes = [
     classification: "campaign",
     training: false,
     bossOnly: false,
+    coop: false,
     sandbox: false,
     surface: "release",
   },
@@ -60,6 +66,7 @@ const authoredModes = [
     classification: "endless",
     training: false,
     bossOnly: false,
+    coop: true,
     sandbox: false,
     surface: "release",
   },
@@ -72,6 +79,7 @@ const authoredModes = [
     classification: "gauntlet",
     training: false,
     bossOnly: false,
+    coop: false,
     sandbox: false,
     surface: "release",
   },
@@ -84,6 +92,7 @@ const authoredModes = [
     classification: "training",
     training: true,
     bossOnly: false,
+    coop: false,
     sandbox: false,
     surface: "release",
   },
@@ -96,6 +105,7 @@ const authoredModes = [
     classification: "training",
     training: true,
     bossOnly: false,
+    coop: false,
     sandbox: false,
     surface: "release",
   },
@@ -108,6 +118,7 @@ const authoredModes = [
     classification: "boss-only",
     training: false,
     bossOnly: true,
+    coop: false,
     sandbox: false,
     surface: "engineering",
   },
@@ -120,6 +131,7 @@ const authoredModes = [
     classification: "sandbox",
     training: false,
     bossOnly: false,
+    coop: false,
     sandbox: true,
     surface: "engineering",
   },
@@ -152,6 +164,11 @@ export function modeOwnsWaveActors(mode: RunMode): boolean {
 
 export function tracksModeProgress(mode: RunMode): boolean {
   return PROFILE_TRACKED_MODE_IDS.includes(mode);
+}
+
+/** Whether players after the first may join a run of `mode`. */
+export function modeAllowsCoop(mode: string): boolean {
+  return MODE_CATALOG.find((definition) => definition.id === mode)?.coop === true;
 }
 
 /** The surface channel that owns a run mode. */

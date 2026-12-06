@@ -8,6 +8,12 @@ export interface PlayerRendererDependencies {
   readonly clamp: (value: number, min: number, max: number) => number;
 }
 
+/**
+ * Each player's visor and rim light by slot after the first (MULTIPLAYER_PLAN.md step 2, PR 6a); the first
+ * player keeps the configured visor and the theme's rim.
+ */
+export const PLAYER_SEAT_COLORS: readonly string[] = Object.freeze(["#ffd23f"]);
+
 export function createPlayerRenderer({
   colors,
   graphics,
@@ -49,14 +55,15 @@ export function createPlayerRenderer({
       context.translate(player.x, player.y + player.hh);
       context.scale(scaleX, scaleY);
       context.translate(-player.x, -(player.y + player.hh));
+      const seatColor = player.slot > 0 ? PLAYER_SEAT_COLORS[player.slot - 1] : undefined;
       context.fillStyle = theme.ink;
       if (!graphics.low) {
-        context.shadowColor = theme.rim;
+        context.shadowColor = seatColor ?? theme.rim;
         context.shadowBlur = 7;
       }
       context.fillRect(player.x - player.hw, player.y - player.hh, player.hw * 2, player.hh * 2);
       context.shadowBlur = 0;
-      context.fillStyle = colors.eye;
+      context.fillStyle = seatColor ?? colors.eye;
       const eyeX = player.x + player.facing * 5;
       context.fillRect(eyeX - 4, player.y - player.hh + 12, 8, 5);
       context.restore();

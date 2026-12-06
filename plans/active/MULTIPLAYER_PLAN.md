@@ -214,7 +214,19 @@ One working session does them in order. Each step is one or a few pull requests.
        specials offered, reserved pick) is kept in `run.otherRewards`; the first player's stays on the run, so
        solo state is unchanged. The run's screen shows a player still choosing; PR 6 gives each player their own
        reward screen. Scenarios: `tests/unit/coop-wave-rewards.test.ts`.
-  6. **Screen, HUD, joining and the Co-op entry in PLAY.**
+  6. **Screen, HUD, joining and the Co-op entry in PLAY**, in three pull requests (decided by the lead,
+     2026-12-06):
+     - **6a, joining and a second player's input:** the input buffer keeps one lane per player under one
+       sequencer (`lane(player)` in `src/input/semantic-buffer.ts`), so a tick's actions are numbered in player
+       order and recording and discards cover every player. A controller joins as player 2 by pressing Start on
+       the Co-op row while it is open, unless it is the controller player 1 is using (input mode "gamepad");
+       a joined controller drives only player 2 (`src/input/coop-seats.ts`), and player 1's controller reader no
+       longer sees it. A run started with player 2 joined starts with them (`otherPlayers`), and each player is
+       drawn in their own colour. The Co-op row is an engineering surface (the setup screen's DEV section)
+       until 6b, because player 2 cannot see their own reward or health yet.
+     - **6b, HUD and reward screens:** each player's health and weapon on the HUD, each player's own draft,
+       reserve and tier-up screen, and the results screen and the ad continue for a team.
+     - **6c, the Co-op entry:** Co-op on PLAY for players, with its name in the terminology registry.
 - **Done when:**
   - [ ] Failure modes 1, 3, 4 and 5 have their tests, and they pass.
   - [x] A scripted two-player Endless run re-plays exactly from its record (`tests/unit/coop-endless-replay.test.ts`).
