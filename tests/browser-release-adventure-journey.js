@@ -2,10 +2,10 @@
 // test storage or debug hooks), a fresh profile and real input only.
 // A fresh profile is tutorial-first: PLAY starts the tutorial, and the player skips it on purpose
 // from its pause menu, which opens the run setup. Then ADVENTURE -> EASY -> START, the chapter
-// intro waits for input and advances,
+// card shows over the arena and wave 1 follows by itself,
 // wave 1 is fought and cleared by a small pixel-guided player loop, the draft opens,
 // a card is clicked and wave 2 begins. A defeat is retried within the time budget;
-// a retry must skip the already-seen chapter and still progress.
+// a retried run opens with its card again and still progresses.
 // The touch leg starts the same run on a phone with touch events only and with
 // document.exitPointerLock removed (iOS browsers and Android Chrome before 144 lack it): the
 // menus answer taps, the on-screen controls appear and the left thumb moves the player.
@@ -23,7 +23,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { assertCleanProductionUrl, serveProductionBuild } = require("./class-c-browser-harness");
-const { STATE_WAIT_MS, holdFor, notWithin, pollEvery, settleFor, launchJourney } = require("./browser-waits");
+const { STATE_WAIT_MS, holdFor, pollEvery, settleFor, launchJourney } = require("./browser-waits");
 const { chooseMove } = require("./release-adventure-pilot");
 
 const VIEW = Object.freeze({ width: 1280, height: 720 });
@@ -521,30 +521,19 @@ async function main() {
     note("started adventure", { leg });
   };
 
-  /** The chapter intro appears, waits for the player, and advances by clicks to wave 1. */
+  /**
+   * The chapter card appears over the live arena and play goes on by itself: the card never waits for the
+   * player (plans/active/CINEMATICS_OVERHAUL.md, PR 7). The HUD's WAVE 1 shows under it; that no enemy comes
+   * while it shows is proved by tests/browser-chapter-opening.js.
+   */
   const passChapterIntro = async (leg) => {
-    await waitForText(/^THE FIRST DESCENT$/u, STATE_WAIT_MS, `${leg}: chapter I intro`);
-    await page.waitForTimeout(settleFor(500));
+    const shownAt = Date.now();
+    await waitForText(/^THE FIRST DESCENT$/u, STATE_WAIT_MS, `${leg}: chapter I card`);
     await shot(`${leg}-chapter-intro`);
-    await page.waitForTimeout(notWithin(3_500));
-    let opening = await texts();
-    assert.ok(!has(opening, /^WAVE \d+$/u), "the chapter intro must wait for input before the first wave");
-    note("chapter intro holds without input", { leg });
-    let advances = 0;
-    const beats = new Set();
-    for (; advances < 20; advances += 1) {
-      opening = await texts();
-      for (const entry of opening) if (entry.t.length > 3 && entry.px >= 14) beats.add(entry.t);
-      if (has(opening, /^WAVE 1$/u)) break;
-      await click({ x: VIEW.width / 2, y: VIEW.height * 0.55 });
-      await page.waitForTimeout(pollEvery(1_100));
-    }
-    await waitForText(/^WAVE 1$/u, STATE_WAIT_MS, `${leg}: wave 1 after the chapter intro`);
-    assert.ok(advances >= 2, `the chapter intro advanced by input (${String(advances)} clicks)`);
-    note("chapter intro advanced", {
+    await waitForText(/^WAVE 1$/u, STATE_WAIT_MS, `${leg}: wave 1 after the chapter card, with no input`);
+    note("chapter card passed by itself", {
       leg,
-      clicks: advances,
-      beats: [...beats].slice(0, 12),
+      ms: Date.now() - shownAt,
       device: await page.evaluate(() => ({
         cores: navigator.hardwareConcurrency,
         touchPoints: navigator.maxTouchPoints,
@@ -553,10 +542,6 @@ async function main() {
         hover: matchMedia("(hover: hover)").matches,
         touchEvents: "ontouchstart" in window,
       })),
-      hints: opening
-        .filter((entry) => /move|blade|throw|dash/iu.test(entry.t))
-        .map((entry) => entry.t)
-        .slice(0, 6),
     });
     await shot(`${leg}-wave-1`);
   };
@@ -634,8 +619,8 @@ async function main() {
           await shot(`${leg}-defeated-${String(retries)}`);
           await page.waitForTimeout(settleFor(1_200));
           await clickLabel(/^RETRY$/u, "RETRY");
-          const back = await waitForText(/^(WAVE 1|THE FIRST DESCENT)$/u, STATE_WAIT_MS, `${leg}: the retried run`);
-          assert.equal(back.t, "WAVE 1", "a retry skips the chapter intro already seen this session");
+          // A retried run opens with its chapter card again; it passes by itself.
+          await waitForText(/^WAVE 1$/u, STATE_WAIT_MS, `${leg}: the retried run`);
           zeroLeftSince = null;
           continue;
         }
@@ -784,17 +769,16 @@ async function main() {
         (entry) => /^(YES|CONFIRM|RESTART)\b/u.test(entry.t) && !/^RESTART$/u.test(entry.t),
       );
       if (confirm) await click(confirm);
-      const restarted = await waitForText(/^(WAVE 1|THE FIRST DESCENT)$/u, STATE_WAIT_MS, "restart: the restarted run");
-      assert.equal(restarted.t, "WAVE 1", "a restart in the same session skips the chapter intro already seen");
-      note("restart skipped the seen chapter");
+      await waitForText(/^WAVE 1$/u, STATE_WAIT_MS, "restart: the restarted run");
+      note("restart reached wave 1");
       retries += await clearWaveOneAndPick("restart");
 
-      // Leg 3, a new session on the same profile: biome memory is not a seen chapter, so the intro plays again.
+      // Leg 3, a new session on the same profile: the chapter card opens the run again.
       await page.reload({ waitUntil: "domcontentloaded", timeout: STATE_WAIT_MS });
       await startAdventure("new-session");
-      await waitForText(/^THE FIRST DESCENT$/u, STATE_WAIT_MS, "new session: chapter I intro");
+      await waitForText(/^THE FIRST DESCENT$/u, STATE_WAIT_MS, "new session: chapter I card");
       await shot("new-session-intro");
-      note("new session shows the chapter intro");
+      note("new session shows the chapter card");
     }
 
     // Leg 4, while mobile is paused: a phone gets the computer-only line, a touchscreen laptop plays.

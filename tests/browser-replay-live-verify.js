@@ -7,11 +7,11 @@
 // - Cold leg: a run started straight after boot, before anything waits for the recorder. A run that
 //   starts before the recorder's code has loaded is not recorded and is counted (`notLoaded`); run start
 //   never waits for it. The leg reports which happened.
-// - Campaign leg: the opening chapter skipped by a held confirm, wave 1 cleared and a draft card taken,
+// - Campaign leg: the opening chapter card (no scene frames), wave 1 cleared and a draft card taken,
 //   then on into wave 2, ended by the pause screen's QUIT.
 // - Boss Rush leg: a run that opens on the boss arrival.
 //
-// Each warm leg's record must hold its scene frames (campaign) and its draft pick as an action, be
+// Each warm leg's record must hold no scene frames (campaign) and its draft pick as an action, be
 // stored, and verify as read back from the store.
 const assert = require("node:assert/strict");
 const { withJourney } = require("./browser-journey-harness");
@@ -40,11 +40,8 @@ withJourney(
       "quit",
     );
     console.log("campaign", JSON.stringify(summary(campaign)));
-    assert.ok(campaign.record.run.frames.length > 0, "the chapter's live frames were not recorded");
-    assert.ok(
-      campaign.record.run.frames.some((frame) => frame.confirm.key),
-      "the held confirm that skips the chapter was not recorded",
-    );
+    // The chapter card is world state stepped in ticks, not a scene on application frames: nothing to skip.
+    assert.equal(campaign.record.run.frames.length, 0, "the chapter opening recorded application frames");
     assert.ok(
       campaign.record.run.actions.some((action) => action.command.type === "draft-choice"),
       "the draft pick was not recorded as an action",
