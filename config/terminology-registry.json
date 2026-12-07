@@ -259,6 +259,25 @@
       }
     },
     {
+      "id": "coop",
+      "displayName": "Co-op",
+      "codeId": "coop",
+      "deprecatedAliases": ["Local Multiplayer", "Couch Co-op"],
+      "deprecatedCopyAliases": ["Local Multiplayer", "Couch Co-op"],
+      "persistenceImpact": {
+        "scope": "Player-facing name of playing a run as a team on one machine (MULTIPLAYER_PLAN.md step 2); no saved data",
+        "legacyRead": [],
+        "canonicalWrite": "CO-OP on the setup screen; players are P1, P2 and PLAYER 1, PLAYER 2",
+        "preserve": ["setup.coop action id", "feature:coop surface id", "coop field of the mode definitions"]
+      },
+      "owner": "Multiplayer workstream owner",
+      "compatibilityStrategy": "One name from the first release: the aliases guard against a second name for the same thing.",
+      "removalCheckpoint": {
+        "id": "COOP-ONE-NAME",
+        "condition": "Keep while co-op ships; the aliases have no compatibility use to retire."
+      }
+    },
+    {
       "id": "replay",
       "displayName": "Replay",
       "codeId": "replay",

@@ -42,7 +42,7 @@ export const SURFACE_CHANNEL: Readonly<Record<FeatureSurfaceId, SurfaceChannel>>
   "setup:boss-picker": "engineering",
   "feature:seed-race": "engineering",
   "feature:replay-editor": "engineering",
-  "feature:coop": "engineering",
+  "feature:coop": "release",
   "route:engineering-query": "engineering",
   "global:weapon-debug": "engineering",
 });

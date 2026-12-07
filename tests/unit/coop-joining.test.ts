@@ -6,6 +6,8 @@
  *
  * PR 6b: outside play a joined controller works the menus beside player 1's (steps and confirm, no back), and the
  * reward screens show the player choosing now, with that player's own upgrades.
+ *
+ * PR 6c: Co-op is offered to players (release builds), and the pause screen lists every player's abilities.
  */
 import { describe, expect, it } from "vitest";
 
@@ -16,6 +18,12 @@ import { BOSS_ROSTER } from "../../src/gameplay/run/content-director";
 import { createCoopSeats, type SeatPadSettings } from "../../src/input/coop-seats";
 import { SemanticInputBuffer } from "../../src/input/semantic-buffer";
 import { buildSetupSnapshot } from "../../src/presentation/menu-setup-snapshots";
+import {
+  createLiveRunScreenAdapters,
+  type RunScreenServices,
+  type RunScreenState,
+} from "../../src/app/run/run-screen-adapters";
+import type { PausedScreenView } from "../../src/presentation/screens/contracts";
 import { buildHudSnapshot, type HudSnapshotInput } from "../../src/presentation/world/hud-snapshot";
 
 const FRAME = 1 / 60;
@@ -228,7 +236,7 @@ describe("the Co-op entry", () => {
     expect(modeAllowsCoop("campaign")).toBe(false);
   });
 
-  it("shows on the setup screen in engineering builds only, until each player has their own HUD", () => {
+  it("shows on the setup screen in release and engineering builds", () => {
     const input = {
       selectedMode: "endless",
       selectedDifficulty: "normal",
@@ -243,11 +251,46 @@ describe("the Co-op entry", () => {
       best: { wave: 0, score: 0 },
       formatTime: String,
     };
-    expect(buildSetupSnapshot({ ...input, surfaces: createSurfaceAvailability("release") }).coop).toBeUndefined();
-    expect(buildSetupSnapshot({ ...input, surfaces: createSurfaceAvailability("engineering") }).coop).toEqual({
-      joined: 1,
-      joining: false,
-    });
+    for (const channel of ["release", "engineering"] as const)
+      expect(buildSetupSnapshot({ ...input, surfaces: createSurfaceAvailability(channel) }).coop).toEqual({
+        joined: 1,
+        joining: false,
+      });
     expect(screenActionSurface({ type: "setup.coop" })).toBe("feature:coop");
+  });
+});
+
+describe("the pause screen in a team", () => {
+  function pausedAbilities(owned: readonly Readonly<Record<string, number>>[]): readonly string[] {
+    const shown: PausedScreenView[] = [];
+    const players = owned.map((each) => ({ mods: { owned: each, tier: {} } }));
+    const adapters = createLiveRunScreenAdapters(
+      {
+        run: () => ({ mode: "playground", runTime: 0 }),
+        player: () => players[0],
+        players: () => players,
+      } as unknown as RunScreenState,
+      {
+        dependencies: {
+          UPGRADES: [
+            { id: "cut", name: "CUT", desc: "", cat: "edge" },
+            { id: "guard", name: "GUARD", desc: "", cat: "edge" },
+          ],
+        },
+        renderers: { paused: (view: PausedScreenView) => void shown.push(view) },
+        categories: () => ({}),
+        fallbackCategory: () => ({ color: "#fff" }),
+        categoryOrder: ["edge"],
+        specialColor: "#f0f",
+        formatTime: String,
+      } as unknown as RunScreenServices,
+    );
+    adapters.renderPaused();
+    return shown[0]?.abilities.map((card) => card.label) ?? [];
+  }
+
+  it("lists every player's abilities, each marked with its player, and one player's unmarked", () => {
+    expect(pausedAbilities([{ cut: 1 }])).toEqual(["CUT"]);
+    expect(pausedAbilities([{ cut: 1 }, { guard: 2, cut: 1 }])).toEqual(["P1 · CUT", "P2 · CUT", "P2 · GUARD"]);
   });
 });
