@@ -120,13 +120,19 @@ async function chapterOpeningCarriesThroughOnEveryDevice(browser, configure, wan
     if (device.gamepad) await connectGamepad(page);
 
     const opened = await openUnderTheCard(page, where);
+    // A jump is pressed once the player stands, so leaving the ground can only be the jump. Airborne lasts the
+    // whole arc, so one slow frame that steps many ticks cannot hide it (a rising speed lasts a few frames).
+    if (device.act === "jump")
+      await page.waitForFunction(() => window.__PANTHEON_TEST.state().playerTrace?.onGround === true, undefined, {
+        timeout: STATE_WAIT_MS,
+      });
     await device.press(page);
     if (device.act === "jump") {
-      // The press is play from the first tick: it reaches the player, and the card stays up.
+      // The press is play under the card: it reaches the player, and the card stays up.
       await page.waitForFunction(
         () => {
           const trace = window.__PANTHEON_TEST.state().playerTrace;
-          return trace !== null && (trace.jumpBuffer > 0 || trace.vy < -460);
+          return trace !== null && (trace.jumpBuffer > 0 || !trace.onGround);
         },
         undefined,
         { timeout: STATE_WAIT_MS },
