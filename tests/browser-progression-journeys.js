@@ -61,7 +61,6 @@ withJourney(
       if (directory) fs.mkdirSync(path.resolve(directory), { recursive: true });
       await boot();
       await page.evaluate(async () => {
-        window.__PANTHEON_TEST.setOptions({ cinematics: "off" });
         await window.__PANTHEON_TEST.startMode("campaign", "normal");
         window.__PANTHEON_TEST.prepareCurrentGameplayScenario();
         window.__PANTHEON_TEST.openDraft({ preserveRun: true, expanded: false, rerolls: 0, reserve: false });

@@ -105,7 +105,7 @@ export function createUiState(colors: UiPalette) {
         chapterCardTitleY: 226,
         chapterCardTitleSize: 84,
         chapterCardTitleMaxW: 560,
-        chapterCardTitleTrack: 1,
+        chapterCardTitleTrack: 0,
         chapterCardRuleY: 245,
         chapterCardRuleW: 80,
         chapterCardRuleH: 3,

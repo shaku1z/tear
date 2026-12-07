@@ -66,7 +66,9 @@ export function createUiChapter(dependencies: UiDependencies) {
       }
       ctx.fillStyle = this.ink;
       ctx.font = role.title.font(card.titleSize);
-      this.trackedText(ctx, title, card.anchorX, m.chapterCardTitleY, role.title.track, align);
+      // The title is set solid (no tracking), so it is drawn as one run of text and kerned by the font.
+      ctx.textAlign = align;
+      ctx.fillText(title, card.anchorX, m.chapterCardTitleY);
       ctx.fillStyle = accent;
       const ruleW = m.chapterCardRuleW * Math.max(0, Math.min(o.reveal ?? 1, 1));
       ctx.fillRect(
