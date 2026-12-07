@@ -231,6 +231,7 @@ export function createLiveCombatActionPorts(options: LiveCombatActionPortsOption
         runDamageMultiplier: runDamageMult,
         updateWeaponAbilities,
         stepCinematic: stepCinematicPlaying,
+        stepFinale: campaignTraining.campaign.runtime.stepFinale,
         syncVoidSupport: syncVoidPlayerSupport,
         activateThrowSecondary,
         updateWave,

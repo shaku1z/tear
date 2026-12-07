@@ -131,6 +131,7 @@ export interface LiveCombatLocalPorts<Enemy extends CombatEnemy = CombatEnemy> {
     runDamageMultiplier: Collision["runDamageMultiplier"];
     updateWeaponAbilities: Opening["updateWeaponAbilities"];
     stepCinematic: Opening["stepCinematic"];
+    stepFinale: Opening["stepFinale"];
     syncVoidSupport: Opening["syncVoidSupport"];
     activateThrowSecondary: Opening["activateThrowSecondary"];
     updateWave: Opening["updateWave"];

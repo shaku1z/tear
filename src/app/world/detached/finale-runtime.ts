@@ -3,19 +3,18 @@ import { FinaleController } from "../../../gameplay/campaign/finale-controller";
 import type { PreparedVictory } from "../../../gameplay/run/outcome-planner";
 import type { LiveGameHostState } from "../game-host-state";
 import type { RunLifecycleController } from "../../../gameplay/run/lifecycle";
-import type { CinematicDirectorPort, CinematicScript } from "../../../gameplay/runtime/cinematic-director";
 import type { CONFIG } from "../../../config/game-config";
 import { clamp } from "../../../domain/geometry";
-import { stagePlatforms } from "../../../gameplay/stages";
+import { stageAt, stagePlatforms } from "../../../gameplay/stages";
+import { epilogueBeat } from "../../../gameplay/stage-beat";
 
-/** Real finale controller/director over a detached world's actors. All durable ports stay absent. */
+/** The real finale over a detached world's actors, stepped by its combat step. All durable ports stay absent. */
 export function createProductionFinaleRuntime(
   options: Readonly<{
     state: LiveGameHostState;
     lifecycle: RunLifecycleController;
     config: typeof CONFIG;
     stage: { index: number; platforms: unknown[] };
-    cinema: CinematicDirectorPort & { start(script: CinematicScript, context?: Record<string, unknown>): void };
     zoom(value: number): void;
   }>,
 ) {
@@ -51,38 +50,8 @@ export function createProductionFinaleRuntime(
   let win: ((campaign: boolean) => void) | undefined;
   const runtime = createFinaleRuntime({
     runtime: story,
-    cinema: {
-      start(script, context) {
-        // Callback context is captured by the shared runtime, exactly as in the live host adapter.
-        options.cinema.start(
-          {
-            ...script,
-            beats: script.beats.map((beat) => ({
-              ...beat,
-              onEnter: (_, d) => {
-                beat.onEnter?.(context, d);
-              },
-              onUpdate: (_, d) => {
-                beat.onUpdate?.(context, d);
-              },
-              waitUntil: (_, d) => beat.waitUntil?.(context, d) ?? true,
-            })),
-            onStart: (_, d) => {
-              script.onStart?.(context, d);
-            },
-            onSkip: (_, d) => {
-              script.onSkip?.(context, d);
-            },
-            onComplete: (_, d) => {
-              script.onComplete?.(context, d);
-            },
-            onCancel: () => {
-              script.onCancel?.(context);
-            },
-          },
-          {},
-        );
-      },
+    openEpilogue: () => {
+      state.setStageBeat(epilogueBeat(stageAt(options.stage.index).accent));
     },
     run,
     player,

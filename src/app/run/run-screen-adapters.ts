@@ -95,7 +95,8 @@ export interface RunScreenServices {
   readonly saveBest: (mode: string, difficulty: string, wave: number, score: number, seconds: number) => void;
   readonly awardCoins: (score: number) => void;
   readonly cinema: Readonly<{ active: boolean; cancel(reason: string): void }>;
-  readonly clearFinale: () => void;
+  /** Ends a finale in progress without winning, returning the world's mix (the run is being left). */
+  readonly cancelFinale: () => void;
   readonly terminateRun: (reason: "quit") => void;
   readonly addFloater: (x: number, y: number, text: string, big: boolean, color: string) => void;
   readonly addShake: (amount: number) => void;
@@ -375,7 +376,7 @@ export function createLiveRunScreenAdapters(state: RunScreenState, services: Run
         services.awardCoins(run.score);
       }
       if (services.cinema.active) services.cinema.cancel("quit-run");
-      services.clearFinale();
+      services.cancelFinale();
       services.terminateRun("quit");
       // The screen rules let a run be left only from its quit confirm, to the main menu, so a run
       // ended from its pause takes that same route (no confirm is drawn on the way) before opening

@@ -157,13 +157,13 @@ function prepareProductionRuntime(
   const lifecycle = validateRunLifecycleSnapshot(runtime.lifecycle);
   // Validate timing and executable identities without changing the destination's director/configuration.
   const director = new CinematicTimeline.Director(configuration);
-  const finale = replay.finale.runtime.stageBinding(runtime.finaleBinding, new FinaleController(configuration.finale));
-  const cinema = director.validateState(runtime.cinema, finale?.binding ?? existingBinding);
+  const finale = replay.finale.runtime.stage(runtime.finale, new FinaleController(configuration.finale));
+  const cinema = director.validateState(runtime.cinema, existingBinding);
   return { lifecycle, cinema, director, finale };
 }
 
 interface PreparedRuntimeOwners {
-  readonly finale: ReturnType<ProductionReplayWorld["finale"]["runtime"]["stageBinding"]>;
+  readonly finale: ReturnType<ProductionReplayWorld["finale"]["runtime"]["stage"]>;
   readonly lifecycle: RunLifecycleSnapshot;
   readonly director: Pick<
     CinematicDirectorPort,
@@ -183,9 +183,9 @@ function productionRuntimeState(replay: ProductionReplayWorld, prepared?: Prepar
   } = replay.world;
   return createLiveStateSetupRuntimeBridge({
     finale: {
-      capture: replay.finale.runtime.captureBinding,
-      clear: replay.finale.runtime.clearBinding,
-      stage: (value) => (prepared === undefined ? replay.finale.runtime.stageBinding(value) : prepared.finale),
+      capture: replay.finale.runtime.capture,
+      clear: replay.finale.runtime.clear,
+      stage: (value) => (prepared === undefined ? replay.finale.runtime.stage(value) : prepared.finale),
     },
     tutorial: replay.tutorial,
     practiceCinema: replay.practiceCinematic.runtime,

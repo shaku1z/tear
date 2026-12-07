@@ -1406,7 +1406,7 @@ describe("leaving a run", () => {
       } as unknown as RunScreenState,
       {
         cinema: { active: false },
-        clearFinale: () => undefined,
+        cancelFinale: () => undefined,
         terminateRun: (reason: string) => void ended.push(reason),
       } as unknown as RunScreenServices,
     );

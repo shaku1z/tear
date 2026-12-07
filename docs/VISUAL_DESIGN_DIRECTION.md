@@ -116,7 +116,7 @@ The authored safe composition remains 1600×900. `screenRectangle` is the true p
 
 - A chapter opens with its chapter card over the live arena, in the upper sky on the stage's composition side, clear of every platform: the chapter numeral in the accent, a large condensed title in the biome ink, a short accent rule and one mono line, on a faint panel of the sky's paper colour. The player plays from the first tick.
 - The card holds 2.4 s, or ends at a player's first throw; the first wave starts when it ends, with its WAVE banner. The chapter pages, the prologue and the boss outros are read in the Codex STORY tab, not in play.
-- A boss arrival is a stage beat banner under the boss bar, with the HUD kept; nothing letterboxes a live fight. The finale epilogue alone sits on the dark rail fade, because it is already on the cinematic field.
+- A boss arrival is a stage beat banner under the boss bar, with the HUD kept; nothing letterboxes a live fight. The finale's epilogue is the same card as a chapter's, over the restored world: the players stand in it while it reads, and a throw ends it.
 - The full contract, its tokens and its test are in DESIGN_SYSTEM.md, "Adventure chapter presentation contract".
 
 ### Playground and HUD

@@ -264,9 +264,7 @@ export function assembleLiveInterface(options: LiveInterfaceAssemblyOptions) {
           saveBest,
           awardCoins,
           cinema: CINEMA,
-          clearFinale: () => {
-            story.finale = null;
-          },
+          cancelFinale: campaignTraining.campaign.runtime.cancelFinale,
           terminateRun: (reason) => {
             options.abandonRun(reason);
           },

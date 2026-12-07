@@ -1,10 +1,10 @@
 /**
  * The Codex STORY tab (plans/active/CINEMATICS_OVERHAUL.md, PR 7): play shows only each chapter's card, so the
- * prologue, every chapter's pages and every fallen boss's outro are read here, in Adventure order.
+ * prologue, every chapter's pages, every fallen boss's outro and the ending are read here, in Adventure order.
  */
 import { describe, expect, it } from "vitest";
 
-import { CAMPAIGN_INTRO } from "../../src/gameplay/campaign/chapter-controller";
+import { CAMPAIGN_ENDING, CAMPAIGN_INTRO } from "../../src/gameplay/campaign/chapter-controller";
 import { STAGES } from "../../src/gameplay/stages";
 import {
   CODEX_TABS,
@@ -14,10 +14,10 @@ import {
   buildStoryEntries,
 } from "../../src/presentation/codex-snapshots";
 
-const story = buildStoryEntries(CAMPAIGN_INTRO, STAGES, "#fff");
+const story = buildStoryEntries(CAMPAIGN_INTRO, STAGES, "#fff", CAMPAIGN_ENDING);
 
 describe("the Codex story", () => {
-  it("lists the prologue, then each chapter's pages and its boss outro, with nothing left out", () => {
+  it("lists the prologue, then each chapter's pages and its boss outro, then the ending, with nothing left out", () => {
     const expected = [
       ...CAMPAIGN_INTRO.map((page) => ["PROLOGUE", page.label, page.text]),
       ...STAGES.flatMap((stage) =>
@@ -27,6 +27,7 @@ describe("the Codex story", () => {
           page.text,
         ]),
       ),
+      ["EPILOGUE", CAMPAIGN_ENDING.label, CAMPAIGN_ENDING.text],
     ];
     expect(story.map((entry) => [entry.chapter, entry.label, entry.text])).toEqual(expected);
     STAGES.forEach((stage) => {

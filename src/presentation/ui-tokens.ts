@@ -43,48 +43,10 @@ export function createUiState(colors: UiPalette) {
       // letter-spacing before recent specs) and line-height roles (multipliers).
       track: { label: 3.2, title: 0.5, body: 0.2 },
       lineH: { title: 1.02, body: 1.5 },
-      // Living-biome chapter composition (authored at 1600×900; see chapter-layout.ts).
-      // The text block lives in the upper sky of one side, above every stage's
-      // platforms, on the main-menu rail's soft dark fade (never a panel).
+      // Safe screen margin for corner-anchored cinematic text (boss declarations).
       chapter: {
         safeMargin: 48,
         safeVW: 0.06, // max(48, 6vw)
-        bodyColW: 580,
-        titleMaxW: 860, // ~50 mono chars per line; titles may run wider
-        labelY: 92,
-        titleGap: 20,
-        ruleGap: 12,
-        captionGap: 34,
-        bodyGap: 34,
-        bodyMaxLines: 4, // longer pages step the body size down to `bodyFloor`
-        floorY: 800, // the arena floor (CONFIG.world.groundY): the fade never paints below it
-        promptY: 855, // prompt baseline, centred in the floor band under the arena
-        ruleW: 72,
-        tickW: 7,
-        tickActiveW: 18,
-        tickGap: 6,
-        tickLead: 18,
-        // the sky haze: an ellipse from the upper corner whose radius puts the text's far
-        // edge (+ `fadeHold`) and `hazeDepth` at `hazeReach`; dense to `hazeCore`, clear at 1
-        fadeHold: 40,
-        hazeDepth: 270,
-        hazeReach: 0.78,
-        hazeCore: 0.5,
-        fadeTail: 640, // the finale epilogue's rail fade clears this far past its text
-        skyInk: "#12131a", // chapter ink on a light sky (the biome ink of the light stages)
-      },
-      // chapter type roles (logical px at desktop density; touch raises them to the floor)
-      chapterType: {
-        label: 15,
-        title: 64,
-        titleFloor: 44,
-        caption: 14,
-        body: 19,
-        bodyFloor: 17,
-        line: 17,
-        prompt: 14,
-        bodyLineHeight: 1.55,
-        titleLineHeight: 1.0,
       },
       // component metrics
       metric: {
@@ -163,8 +125,6 @@ export function createUiState(colors: UiPalette) {
         finalRewardSigilR: 54,
         finalRewardRuleW: 310,
         finalRewardPromptBottom: 34,
-        finalFractureW: 680,
-        finalFractureH: 12,
         rallyInset: 2,
         settingsTop: 182,
         settingsContentInset: 40,
@@ -220,8 +180,6 @@ export function createUiState(colors: UiPalette) {
         // chapter text roles on the chapter fade: caption, intro line and prompt
         chapterCaption: 0.72,
         chapterLine: 0.86,
-        chapterPrompt: 0.86,
-        chapterHaze: 0.6,
         finalRewardDim: 0.78,
         finalRewardPanel: 0.96,
         finalRewardGhost: 0.18,
@@ -264,8 +222,6 @@ export function createUiState(colors: UiPalette) {
         cinemaFrameIn: 0.45,
         cinemaDialogueIn: 0.22,
         // the finale epilogue's page crossfade
-        chapterPageCross: 0.35,
-        finalRewardIn: 0.34,
         rallyPulse: 9,
       },
     },

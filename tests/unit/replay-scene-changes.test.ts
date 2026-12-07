@@ -36,16 +36,6 @@ const SCENE_CHANGES: readonly Readonly<{ site: string; how: How; why: string }>[
     why: "the live frame: the confirm it samples is the frame the replay tap records, then the scene updates on it",
   },
   {
-    site: "src/app/campaign/campaign-host.ts",
-    how: "simulated",
-    why: "the campaign runtime's scene ports; the detached world binds the same runtime (detached-run-start.ts)",
-  },
-  {
-    site: "src/gameplay/campaign/finale-runtime.ts",
-    how: "simulated",
-    why: "the finale's scene and its skip target, run by the director",
-  },
-  {
     site: "src/gameplay/campaign/cinematic-launch-runtime.ts",
     how: "simulated",
     why: "a boss ritual, started by the boss's arrival in a tick",
@@ -71,7 +61,6 @@ const SCENE_CHANGES: readonly Readonly<{ site: string; how: How; why: string }>[
     how: "not-recorded",
     why: "a practice reset (Playground): never recorded",
   },
-  { site: "src/app/world/detached/finale-runtime.ts", how: "replay", why: "the replay's finale" },
   { site: "src/app/world/detached/replay-composition.ts", how: "replay", why: "plays the recorded frames" },
   { site: "src/app/world/detached/world-factory.ts", how: "replay", why: "the replay world's practice reset" },
   {

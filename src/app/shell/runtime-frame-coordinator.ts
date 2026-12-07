@@ -260,8 +260,7 @@ export class RuntimeFrameCoordinator {
     }
     this.#options.advanceContinue(deltaSeconds);
     this.#options.updateAttract(deltaSeconds, this.#options.isMenuScreen(state));
-    this.#options.input.uiMode =
-      !playing || (this.#options.cinema.active && this.#options.cinema.playerMode !== "finalBlade");
+    this.#options.input.uiMode = !playing || this.#options.cinema.active;
     const density = {
       touch: this.#options.input.touchActive(),
       cssPerLogicalPixel: this.#options.cssPerLogicalPixel(),

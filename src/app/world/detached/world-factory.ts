@@ -339,7 +339,6 @@ export function createProductionReplayWorld(options: ProductionReplayWorldOption
     lifecycle: world.lifecycle,
     config,
     stage,
-    cinema: world.context.cinema,
     zoom: (value) => {
       world.context.transient.feel.worldZoomTarget = value;
       world.context.transient.feel.worldZoom = value;
@@ -350,18 +349,7 @@ export function createProductionReplayWorld(options: ProductionReplayWorldOption
     state: state,
     sourceController: createLiveSourceVoidController({ CONFIG: config }, config.view.w, config.view.h),
     cinema: world.context.cinema,
-    story: {
-      get finale() {
-        return finale.story.finale;
-      },
-      lastCinemaPlayerMode: null,
-      markFinaleLanded: () => {
-        finale.story.finaleController.markLanded();
-      },
-      syncFinale: () => {
-        finale.story.syncFinale();
-      },
-    },
+    story: { lastCinemaPlayerMode: null },
     stage: {
       get platforms() {
         return stage.platforms as never[];
@@ -395,7 +383,6 @@ export function createProductionReplayWorld(options: ProductionReplayWorldOption
     loseStyle: () => undefined,
     shieldAbsorb: () => undefined,
     addFloater: () => undefined,
-    finaleBladeCut: finale.runtime.tryBladeCut,
     playSound: () => undefined,
   });
   const tutorialOutward: string[] = [];

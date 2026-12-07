@@ -1,8 +1,5 @@
 import { GameMath } from "../../domain/geometry";
 
-export const CAMPAIGN_ENDING =
-  "The Tear closes behind you like a held breath let go. Every guardian, every echo of the ones who came before — all of it was the long way of asking whether you'd still be going somewhere when you arrived. You are. Whatever waits on the other side, you walked the whole length of someone else's ending to reach your own beginning. Go finish it.";
-
 export interface FinaleAnchor {
   x: number;
   y: number;
@@ -11,11 +8,21 @@ export interface FinaleAnchor {
   cut: boolean;
   auto?: boolean;
 }
+/**
+ * The Adventure finale's phases, stepped one simulation tick at a time on the live combat step
+ * (plans/active/CINEMATICS_OVERHAUL.md, "Finale"). The player plays through all of them.
+ */
+export type FinalePhase = "opening" | "cut" | "restoration" | "epilogue";
+
 export interface FinaleState {
   readonly origin: Readonly<{ x: number; y: number }>;
   readonly anchors: FinaleAnchor[];
   severed: number;
-  phase: "silence" | "wound" | "relics" | "cut" | "restoration" | "epilogue" | "reward";
+  phase: FinalePhase;
+  /** Ticks spent in the current phase. */
+  age: number;
+  /** Ticks since the last anchor was cut, in the cut phase; one is cut for the players once it reaches `cutAutoTicks`. */
+  idle: number;
   relicProgress: number;
   relicSounds: number;
   restore: number;
@@ -28,46 +35,47 @@ export interface FinaleState {
   readonly prepared: Readonly<{ isNew: boolean }>;
 }
 
+/** Finale geometry, and its timing in simulation ticks (120 a second). */
 export interface FinaleConfig {
   readonly anchorRadius: number;
   readonly worldZoom: number;
-  readonly silence: number;
-  readonly wound: number;
-  readonly relics: number;
-  readonly cutAutoAt: number;
-  readonly cutAutoStep: number;
+  /** The Source's death, its wound and the relics flying to the blade, as one beat the player already moves in. */
+  readonly openingTicks: number;
+  /** How long no anchor may be cut before one is cut for the players. */
+  readonly cutAutoTicks: number;
+  /** The pause between anchors cut for the players. */
+  readonly cutAutoStepTicks: number;
   readonly cutSpeed: number;
-  readonly restorationMin: number;
-  readonly epilogueReveal: number;
-  readonly rewardHold: number;
+  /** The least time colour and gravity take to return; it also waits for the players to land. */
+  readonly restorationTicks: number;
 }
 
-export interface FinaleBeat {
-  readonly id: FinaleState["phase"];
-  readonly duration?: number;
-  readonly minDuration?: number;
-  readonly completion?: "confirm";
-  readonly playerMode: "locked" | "finalBlade" | "finalLanding";
-  readonly hint?: string;
-  readonly view?: "epilogue" | "reward";
-  readonly reveal?: Readonly<{ mode: "phrase"; duration: number }>;
-  readonly label?: string;
-  readonly title?: string;
-  readonly text?: string;
-  readonly sigil?: string;
-  readonly reward?: string;
-  readonly detail?: string;
+/** What one tick of the finale reads from the world. */
+export interface FinaleTick {
+  /** Each player's blade tip this tick: the anchors are cut by the ordinary held or thrown blade. */
+  readonly blades: readonly FinaleBladeSegment[];
+  /** Whether every player stands on the ground. */
+  readonly standing: boolean;
+  /** Whether a player threw this tick: the epilogue card's hand-off, as on a chapter card. */
+  readonly threw: boolean;
+  /** Whether the epilogue card is still showing. */
+  readonly epilogueShowing: boolean;
+  readonly viewportWidth: number;
 }
 
-export interface FinaleSequence {
-  readonly id: "adventure-final-cut";
-  readonly kind: "finale";
-  readonly color: string;
-  readonly blocksCombat: true;
-  readonly hideHud: true;
-  readonly hint: string;
-  readonly skipHint: string;
-  readonly beats: readonly FinaleBeat[];
+export interface FinaleBladeSegment {
+  readonly previousX: number;
+  readonly previousY: number;
+  readonly x: number;
+  readonly y: number;
+  readonly speed: number;
+}
+
+/** What one tick of the finale did: its outward intents, whether the epilogue card opens, and whether it ended. */
+export interface FinaleTickResult {
+  readonly intents: readonly FinaleIntent[];
+  readonly epilogue: boolean;
+  readonly done: boolean;
 }
 
 export type FinaleIntent =
@@ -103,6 +111,9 @@ export interface FinaleStartInput {
   readonly lowGraphics?: boolean;
 }
 
+/** How much of a cut's flash fades each tick: all of it in 0.4 s. */
+const CUT_FLASH_FADE = 1 / 48;
+
 export class FinaleController {
   state: FinaleState | null = null;
   private perfectColor = "#fff";
@@ -127,10 +138,8 @@ export class FinaleController {
     ];
   }
 
-  start(
-    input: FinaleStartInput,
-  ): Readonly<{ state: FinaleState | null; sequence: FinaleSequence | null; intents: readonly FinaleIntent[] }> {
-    if (!input.campaign) return { state: null, sequence: null, intents: [{ type: "win-run", campaign: false }] };
+  start(input: FinaleStartInput): Readonly<{ state: FinaleState | null; intents: readonly FinaleIntent[] }> {
+    if (!input.campaign) return { state: null, intents: [{ type: "win-run", campaign: false }] };
     const origin = input.death ??
       input.rememberedDeath ?? { x: input.viewport.width / 2, y: input.viewport.height * 0.42 };
     this.perfectColor = input.perfectColor;
@@ -140,7 +149,9 @@ export class FinaleController {
       origin: { x: origin.x, y: origin.y },
       anchors: this.anchors(input.player.x, input.player.y, input.viewport),
       severed: 0,
-      phase: "silence",
+      phase: "opening",
+      age: 0,
+      idle: 0,
       relicProgress: 0,
       relicSounds: 0,
       restore: 0,
@@ -153,78 +164,25 @@ export class FinaleController {
       prepared: input.prepared,
     };
     this.state = state;
-    const beats: FinaleBeat[] = [
-      { id: "silence", duration: this.config.silence, playerMode: "locked", hint: "SILENCE" },
-      { id: "wound", duration: this.config.wound, playerMode: "locked", hint: "THE WOUND REMAINS" },
-      {
-        id: "relics",
-        duration: this.config.relics,
-        playerMode: "finalBlade",
-        hint: "THE PANTHEON RETURNS TO THE BLADE",
-      },
-      {
-        id: "cut",
-        minDuration: 0.45,
-        playerMode: "finalBlade",
-        hint: "SWING THROUGH EACH ANCHOR  ·  HOLD CONFIRM OR WAIT FOR ASSIST",
-      },
-      {
-        id: "restoration",
-        minDuration: this.config.restorationMin,
-        playerMode: "finalLanding",
-        hint: "THE WORLD REMEMBERS",
-      },
-      {
-        id: "epilogue",
-        view: "epilogue",
-        completion: "confirm",
-        playerMode: "locked",
-        reveal: { mode: "phrase", duration: this.config.epilogueReveal },
-        label: "AFTER THE DESCENT",
-        title: "THE FIRST MORNING",
-        text: CAMPAIGN_ENDING,
-        hint: "TAP TO REVEAL  ·  TAP AGAIN TO CONTINUE",
-      },
-      {
-        id: "reward",
-        view: "reward",
-        completion: "confirm",
-        duration: this.config.rewardHold,
-        minDuration: 0.45,
-        playerMode: "locked",
-        label: "ADVENTURE COMPLETE",
-        title: "THE WORLD REMEMBERS",
-        sigil: "◇",
-        reward: "RESTORED BLADE TRAIL · CAMPAIGN EMBLEM",
-        detail: `${input.prepared.isNew ? "NEW BEST  ·  " : ""}${String(input.score)} PTS  ·  ${input.formattedTime}`,
-        hint: "TAP TO REVEAL RESULTS",
-      },
-    ];
-    const sequence: FinaleSequence = {
-      id: "adventure-final-cut",
-      kind: "finale",
-      color: input.perfectColor,
-      blocksCombat: true,
-      hideHud: true,
-      hint: "MOVE THE BLADE  ·  CUT THE TEAR ANCHORS  ·  HOLD CONFIRM TO ASSIST",
-      skipHint: "RESTORING THE WORLD",
-      beats,
-    };
     return {
       state,
-      sequence,
       intents: [
         { type: "begin-finale-lifecycle" },
         { type: "clear-combat" },
         { type: "freeze-void" },
         { type: "world-zoom", value: this.config.worldZoom },
         { type: "final-blade", active: true, restoredTrail: true },
+        { type: "sound", cue: "final-silence" },
       ],
     };
   }
 
-  onStart(): readonly FinaleIntent[] {
-    return [{ type: "sound", cue: "final-silence" }];
+  /** Restores the presentation choices a saved finale was started with, for a restored world. */
+  adopt(state: FinaleState, input: FinaleStartInput): void {
+    this.state = state;
+    this.perfectColor = input.perfectColor;
+    this.reducedMotion = input.reducedMotion === true;
+    this.lowGraphics = input.lowGraphics === true;
   }
 
   sever(
@@ -241,6 +199,7 @@ export class FinaleController {
     anchor.cut = true;
     anchor.auto = auto;
     state.severed++;
+    state.idle = auto ? this.config.cutAutoTicks - this.config.cutAutoStepTicks : 0;
     state.cutFlash = 1;
     state.restoredColor = state.severed >= 1;
     state.restoredGravity = state.severed >= 2;
@@ -263,12 +222,7 @@ export class FinaleController {
     ];
   }
 
-  tryBladeCut(
-    blade: Readonly<{ previousX: number; previousY: number; x: number; y: number; speed: number }>,
-    perfectColor: string,
-    reducedMotion: boolean,
-    lowGraphics: boolean,
-  ): readonly FinaleIntent[] {
+  tryBladeCut(blade: FinaleBladeSegment): readonly FinaleIntent[] {
     const state = this.state,
       anchor = state?.anchors[state.severed];
     if (state?.phase !== "cut" || !anchor || blade.speed < this.config.cutSpeed) return [];
@@ -281,56 +235,60 @@ export class FinaleController {
     const dx = anchor.x - (blade.previousX + vx * amount),
       dy = anchor.y - (blade.previousY + vy * amount);
     return GameMath.hypot(dx, dy) <= anchor.r
-      ? this.sever(false, { x: vx, y: vy }, perfectColor, reducedMotion, lowGraphics)
+      ? this.sever(false, { x: vx, y: vy }, this.perfectColor, this.reducedMotion, this.lowGraphics)
       : [];
   }
 
-  enterBeat(beat: FinaleState["phase"], viewportWidth: number): readonly FinaleIntent[] {
+  /** One simulation tick of the finale. */
+  step(tick: FinaleTick): FinaleTickResult {
     const state = this.state;
-    if (!state) return [];
-    state.phase = beat;
-    if (beat !== "restoration" || state.restoring) return [];
+    if (!state) return { intents: [], epilogue: false, done: false };
     const intents: FinaleIntent[] = [];
-    while (state.severed < state.anchors.length)
-      intents.push(...this.sever(true, { x: 0, y: -1 }, this.perfectColor, this.reducedMotion, this.lowGraphics));
+    let epilogue = false;
+    state.age++;
+    state.cutFlash = Math.max(0, state.cutFlash - CUT_FLASH_FADE);
+    if (state.phase === "opening") {
+      state.relicProgress = Math.min(1, state.age / this.config.openingTicks);
+      const target = Math.min(4, Math.floor(state.relicProgress * 4.2));
+      while (state.relicSounds < target)
+        intents.push({ type: "sound", cue: "final-relic", index: state.relicSounds++ });
+      if (state.relicProgress >= 1) this.enter(state, "cut");
+    } else if (state.phase === "cut") {
+      for (const blade of tick.blades) intents.push(...this.tryBladeCut(blade));
+      state.idle++;
+      if (state.severed < state.anchors.length && state.idle >= this.config.cutAutoTicks)
+        intents.push(...this.sever(true, { x: 0, y: -1 }, this.perfectColor, this.reducedMotion, this.lowGraphics));
+      if (state.severed >= state.anchors.length) intents.push(...this.beginRestoration(state, tick.viewportWidth));
+    } else if (state.phase === "restoration") {
+      state.restore = Math.min(1, state.age / this.config.restorationTicks);
+      if (tick.standing) state.landed = true;
+      if (state.restore >= 1 && state.landed) {
+        this.enter(state, "epilogue");
+        epilogue = true;
+      }
+    } else if (tick.threw || !tick.epilogueShowing) {
+      return { intents: [...intents, ...this.complete()], epilogue: false, done: true };
+    }
+    return { intents, epilogue, done: false };
+  }
+
+  private enter(state: FinaleState, phase: FinalePhase): void {
+    state.phase = phase;
+    state.age = 0;
+    state.idle = 0;
+  }
+
+  private beginRestoration(state: FinaleState, viewportWidth: number): readonly FinaleIntent[] {
+    this.enter(state, "restoration");
     state.restoring = true;
     state.restore = 0;
-    intents.push(
+    return [
       { type: "restore-stage-zero" },
       { type: "freeze-void" },
       { type: "world-zoom", value: 1 },
       { type: "set-player-restoration", xMin: 20, xMax: viewportWidth - 20, yMax: 220, vy: 35 },
       { type: "sound", cue: "final-restore" },
-    );
-    return intents;
-  }
-
-  updateBeat(elapsed: number, progress: number, dt = 0): readonly FinaleIntent[] {
-    const state = this.state;
-    if (!state) return [];
-    const intents: FinaleIntent[] = [];
-    if (state.phase === "relics") {
-      state.relicProgress = progress;
-      const target = Math.min(4, Math.floor(progress * 4.2));
-      while (state.relicSounds < target)
-        intents.push({ type: "sound", cue: "final-relic", index: state.relicSounds++ });
-    } else if (state.phase === "cut" && elapsed >= this.config.cutAutoAt + state.severed * this.config.cutAutoStep) {
-      intents.push(...this.sever(true, { x: 0, y: -1 }, this.perfectColor, this.reducedMotion, this.lowGraphics));
-    } else if (state.phase === "restoration")
-      state.restore = Math.max(0, Math.min(elapsed / this.config.restorationMin, 1));
-    state.cutFlash = Math.max(0, state.cutFlash - dt * 2.5);
-    return intents;
-  }
-
-  markLanded(): void {
-    if (this.state) this.state.landed = true;
-  }
-  waitComplete(elapsed: number): boolean {
-    const state = this.state;
-    if (!state) return true;
-    if (state.phase === "cut") return state.severed >= state.anchors.length;
-    if (state.phase === "restoration") return state.landed && elapsed >= this.config.restorationMin;
-    return true;
+    ];
   }
 
   complete(): readonly FinaleIntent[] {

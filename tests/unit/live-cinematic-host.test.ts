@@ -35,7 +35,6 @@ describe("live cinematic persistence adapter", () => {
         loseStyle: vi.fn(),
         shieldAbsorb: vi.fn(),
         addFloater: vi.fn(),
-        finaleBladeCut: vi.fn(),
         playSound: vi.fn(),
       });
 

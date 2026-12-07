@@ -35,9 +35,18 @@ import { advancePlatformLifecycle, type BrokenPlatform, type CrackingPlatform } 
 import { resolveEnemyBladeCatch, type BladeCatchEnemy } from "./enemy-blade-catch-runtime";
 import type { BladeWeaponEvent } from "../entities/blade-contracts";
 import { advanceBossIntro, type BossIntroClock } from "../run/boss-encounter";
+import type { FinaleBladeSegment, FinaleStepInput } from "../campaign/finale-runtime";
 
 export type LivePlayer = CombatPreludePlayer & LocomotionPlayer & BossStepPlayer & { readonly tuning: PlayerTuning };
-export type LiveBlade = CombatPreludeBlade & LocomotionBlade & SecondaryBlade & TransportBlade;
+export type LiveBlade = CombatPreludeBlade &
+  LocomotionBlade &
+  SecondaryBlade &
+  TransportBlade & {
+    readonly prevTipX: number;
+    readonly prevTipY: number;
+    readonly tipX: number;
+    readonly tipY: number;
+  };
 export type LiveEnemy = LocomotionEnemy & SecondaryEnemy & EnemyStepActor & BossStepEnemy & BladeCatchEnemy;
 export type LivePlatform = CrackingPlatform & BossStepPlatform;
 export type LiveRun = CombatPreludeRun &
@@ -98,6 +107,8 @@ export interface LiveOpeningPhaseHost {
   overrunMovementMultiplier: () => number;
   runDamageMultiplier: () => number;
   stepCinematic: (dt: number) => void;
+  /** Steps the Adventure finale one tick when one is playing (`FinaleRuntimeApi.step`); nothing otherwise. */
+  stepFinale: (input: FinaleStepInput) => void;
   flushClosingInput: () => void;
   updateWeaponAbilities: (dt: number) => void;
   flushWeaponActions?(events: readonly BladeWeaponEvent[]): void;
@@ -186,7 +197,11 @@ export function runLiveOpeningPhase(host: LiveOpeningPhaseHost, dt: number): Liv
       blade.update(dt, player, host.platforms);
       blade.drainWeaponEvents();
     });
-  } else if (stepPlayers(host, dt)) return { blocked: true };
+  } else {
+    const stepped = stepPlayers(host, dt);
+    if (stepped === null) return { blocked: true };
+    host.stepFinale(stepped);
+  }
   host.updateWave(dt);
   const players = everyPlayer(host);
   const creditedKill = (enemy: LiveEnemy, cause: string, by: number) => {
@@ -246,8 +261,11 @@ function everyPlayer(host: LiveOpeningPhaseHost): LivePlayer[] {
   return players;
 }
 
-/** Every player's prelude, secondary, locomotion and transport; returns true when a scene blocks the tick. */
-function stepPlayers(host: LiveOpeningPhaseHost, dt: number): boolean {
+/**
+ * Every player's prelude, secondary, locomotion and transport. Returns what the finale reads from them (their
+ * blades' tips, whether they stand and whether one threw), or null when a scene blocks the tick.
+ */
+function stepPlayers(host: LiveOpeningPhaseHost, dt: number): FinaleStepInput | null {
   // Read before the prelude starts, as solo play always has.
   const overrun: number[] = [];
   host.eachPlayer(() => {
@@ -286,7 +304,7 @@ function stepPlayers(host: LiveOpeningPhaseHost, dt: number): boolean {
     syncVoidSupport: host.syncVoidSupport,
     activateThrowSecondary: host.activateThrowSecondary,
   });
-  if (prelude.blocked) return true;
+  if (prelude.blocked) return null;
   host.eachPlayer((index) => {
     const moved = prelude.players[index];
     if (moved === undefined) throw new Error(`player ${String(index)} has no prelude result`);
@@ -296,14 +314,30 @@ function stepPlayers(host: LiveOpeningPhaseHost, dt: number): boolean {
   const banner = lastFeedbackBanner(...host.updateFeedback(dt));
   if (banner !== null) host.world.setStageBeat(banner);
   const threw: boolean[] = [];
+  const blades: FinaleBladeSegment[] = [];
+  let standing = true;
   host.eachPlayer(() => {
     runLocomotion(host, dt);
     threw.push(runTransport(host));
+    const { blade, player } = host;
+    blades.push({
+      previousX: blade.prevTipX,
+      previousY: blade.prevTipY,
+      x: blade.tipX,
+      y: blade.tipY,
+      speed: blade.tipSpeed,
+    });
+    standing &&= player.onGround;
   });
   // A chapter card ends at a player's first throw, and its wave comes in (`chapterHoldsWave`). A swing is not
   // counted: the blade's tip speed crosses the swing threshold whenever the aim moves, and as it settles on spawn.
   if (threw.includes(true) && chapterHoldsWave(host.world.stageBeat())) host.world.setStageBeat(null);
-  return false;
+  return {
+    blades,
+    standing,
+    threw: threw.includes(true),
+    epilogueShowing: host.world.stageBeat()?.kind === "epilogue",
+  };
 }
 
 function runSecondary(

@@ -62,7 +62,12 @@ import { chapterHoldsWave } from "../../src/gameplay/stage-beat";
 import { stepCinematicPlayer } from "../../src/gameplay/campaign/cinematic-player-runtime";
 import { FinaleController, type FinaleIntent, type FinaleState } from "../../src/gameplay/campaign/finale-controller";
 import { observeFinaleOutwardCall, type FinaleOutwardCall } from "../../src/gameplay/campaign/finale-outward-call";
-import { createFinaleRuntime, type FinaleRuntimeState } from "../../src/gameplay/campaign/finale-runtime";
+import {
+  createFinaleRuntime,
+  type FinaleRuntimeState,
+  type FinaleStepInput,
+} from "../../src/gameplay/campaign/finale-runtime";
+import { epilogueBeat } from "../../src/gameplay/stage-beat";
 import {
   createOutcomeChronologyJournal,
   type OutcomeChronologyJournal,
@@ -326,12 +331,8 @@ export interface DetachedCombatPhaseOptions {
   readonly endRun?: () => void;
   /** Native gameplay facts published by portable production subsystems. */
   readonly gameplayEvents?: TearGameplayEventPort;
-  /** Optional portable finale state/callbacks consumed by cinematic player stepping. */
-  readonly finale?: Readonly<{
-    snapshot(): Readonly<{ phase: string; severed: number; anchors: readonly unknown[]; landed: boolean }> | null;
-    markLanded(): void;
-    tryBladeCut(segment: Readonly<{ previousX: number; previousY: number; x: number; y: number; speed: number }>): void;
-  }>;
+  /** The finale this world's combat step drives (`createDetachedFinaleComposition`), when it has one. */
+  readonly finale?: Readonly<{ step(input: FinaleStepInput): void }>;
 }
 
 export interface DetachedCombatSimulationOptions<State> extends DetachedCombatPhaseOptions {
@@ -511,27 +512,10 @@ export function createDetachedCombatPhases(detached: DetachedWorld, options: Det
     overrunMovementMultiplier: () => 1,
     runDamageMultiplier: () => 1,
     stepCinematic: (dt: number) => {
-      stepCinematicPlayer({
-        dt,
-        mode: world.context.cinema.playerMode,
-        player: player(),
-        blade: blade(),
-        platforms: platforms(),
-        gravity: config.world.gravity,
-        maxFall: config.players[0].player.maxFall,
-        descentLiftVelocity: config.source.descentLiftV,
-        viewportWidth: config.view.w,
-        finale: options.finale?.snapshot() ?? null,
-        lerp,
-        clamp,
-        onFinaleLanded: () => {
-          options.finale?.markLanded();
-        },
-        onFinaleBladeCut: (segment) => {
-          options.finale?.tryBladeCut(segment);
-        },
-        onLanding: () => undefined,
-      });
+      stepCinematicPlayer({ dt, player: player(), blade: blade(), platforms: platforms() });
+    },
+    stepFinale: (input: FinaleStepInput) => {
+      options.finale?.step(input);
     },
     flushClosingInput: note("flushClosingInput"),
     updateWeaponAbilities: () => undefined,
@@ -1118,12 +1102,8 @@ export function createDetachedFinaleComposition(
     };
   const finale = createFinaleRuntime({
     runtime,
-    cinema: {
-      start: (script, context) => {
-        // Finale callbacks own their FinaleState through `runtime`; the
-        // director only needs a structural context object for callback shape.
-        world.context.cinema.start(script as never, context as never);
-      },
+    openEpilogue: () => {
+      world.state.setStageBeat(epilogueBeat(stageAt(stage.index).accent));
     },
     run: () => run() as never,
     player,
@@ -1265,13 +1245,9 @@ export function createDetachedFinaleComposition(
   const api = {
     start: finale.start,
     severAnchor: finale.severAnchor,
-    beginRestoration: finale.beginRestoration,
+    step: finale.step,
+    capture: finale.capture,
     snapshot: (): FinaleState | null => runtime.finale,
-    markLanded: () => {
-      runtime.finaleController.markLanded();
-      runtime.syncFinale();
-    },
-    tryBladeCut: finale.tryBladeCut,
     outcome,
     get intentBatches() {
       return Object.freeze([...intentBatches]);

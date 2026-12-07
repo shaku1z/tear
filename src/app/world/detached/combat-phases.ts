@@ -51,12 +51,6 @@ export interface ProductionCombatPhaseOptions {
   readonly endRun?: () => void;
   /** Native gameplay facts published by portable production subsystems. */
   readonly gameplayEvents?: TearGameplayEventPort;
-  /** Optional portable finale state/callbacks consumed by cinematic player stepping. */
-  readonly finale?: Readonly<{
-    snapshot(): Readonly<{ phase: string; severed: number; anchors: readonly unknown[]; landed: boolean }> | null;
-    markLanded(): void;
-    tryBladeCut(segment: Readonly<{ previousX: number; previousY: number; x: number; y: number; speed: number }>): void;
-  }>;
 }
 
 /**
@@ -526,6 +520,7 @@ export function createProductionCombatPhases(
     stepCinematic: (dt: number) => {
       replay.practiceCinematic.runtime.step(dt);
     },
+    stepFinale: replay.finale.runtime.step,
     flushClosingInput: note("flushClosingInput"),
     updateWeaponAbilities: (dt: number) => {
       weaponRuntime.updateAbilities(dt);

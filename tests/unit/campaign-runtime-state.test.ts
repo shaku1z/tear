@@ -7,15 +7,11 @@ const config = {
   finale: {
     anchorRadius: 10,
     worldZoom: 1,
-    silence: 1,
-    wound: 1,
-    relics: 1,
-    cutAutoAt: 1,
-    cutAutoStep: 1,
+    openingTicks: 12,
+    cutAutoTicks: 24,
+    cutAutoStepTicks: 6,
     cutSpeed: 1,
-    restorationMin: 1,
-    epilogueReveal: 1,
-    rewardHold: 1,
+    restorationTicks: 12,
   },
 };
 

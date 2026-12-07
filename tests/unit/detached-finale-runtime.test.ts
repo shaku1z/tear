@@ -80,7 +80,7 @@ describe("detached portable finale runtime", () => {
     expect(actorId).not.toBe("enemy:41");
   });
 
-  it("crosses final campaign wave clear, real cinematic frames, and the victory outcome endpoint", () => {
+  it("crosses the final campaign wave clear, the finale on the combat step, and the victory outcome endpoint", () => {
     const detached = createDetachedWorld({ seed: "detached-finale", mode: "campaign" });
     const run = detached.world.state.run() as never as Record<string, unknown>;
     Object.assign(run, {
@@ -125,11 +125,7 @@ describe("detached portable finale runtime", () => {
       updateWave: (seconds) => {
         updateWave(seconds);
       },
-      finale: {
-        snapshot: finale.snapshot,
-        markLanded: finale.markLanded,
-        tryBladeCut: finale.tryBladeCut,
-      },
+      finale,
       snapshot: (tick) => ({
         tick,
         lifecycle: detached.world.lifecycle.phase,
@@ -149,14 +145,15 @@ describe("detached portable finale runtime", () => {
 
     const entry = core.simulationRuntime.advanceOne([]);
 
-    expect(entry.state).toMatchObject({ lifecycle: "finale", cinema: "adventure-final-cut" });
+    // The finale is no scene: it plays on the combat step's ticks.
+    expect(entry.state).toMatchObject({ lifecycle: "finale", cinema: null });
     expect(detached.world.lifecycle.snapshot()).toMatchObject({
       phase: "finale",
       wave: 60,
       bossWave: true,
       outcome: null,
     });
-    expect(finale.snapshot()?.phase).toBe("silence");
+    expect(finale.snapshot()?.phase).toBe("opening");
     expect(detached.world.state.bossIntro()).toBeNull();
     expect(detached.world.state.stageBeat()).toBeNull();
     expect(finale.outcome.pendingFinale()).not.toBeNull();
@@ -176,22 +173,20 @@ describe("detached portable finale runtime", () => {
       }),
     );
 
-    detached.world.context.cinema.requestSkip();
-    expect(finale.snapshot()).toMatchObject({ phase: "restoration", severed: 3, restoring: true });
-    let directorAdvancedBeforeSimulation = false;
-    let frames = 0;
-    while (detached.world.lifecycle.phase !== "terminated" && frames < 360) {
-      finale.advanceApplicationFrame(1 / 60, (seconds) => {
-        directorAdvancedBeforeSimulation ||= detached.world.context.cinema.elapsed > 0;
-        return core.simulationRuntime.advance(seconds * 1_000, () => []);
-      });
-      frames += 1;
+    // With no input at all the finale cuts the anchors for the player, restores the world, shows the epilogue
+    // card for its reading time and ends in the win: nothing waits for a press.
+    const phases: string[] = [];
+    let ticks = 0;
+    while (detached.world.lifecycle.phase !== "terminated" && ticks < 3_000) {
+      core.simulationRuntime.advanceOne([]);
+      const phase = finale.snapshot()?.phase;
+      if (phase !== undefined && phases.at(-1) !== phase) phases.push(phase);
+      if (detached.world.context.cinema.active) throw new Error("a scene ran during the finale");
+      ticks += 1;
     }
 
-    expect(directorAdvancedBeforeSimulation).toBe(true);
-    expect(frames).toBeLessThan(360);
-    expect(core.simulationRuntime.scheduler.tick).toBeGreaterThan(entry.tick);
-    expect(detached.world.context.cinema.active).toBe(false);
+    expect(phases).toEqual(["opening", "cut", "restoration", "epilogue"]);
+    expect(ticks).toBeLessThan(3_000);
     expect(finale.snapshot()).toBeNull();
     expect(detached.world.lifecycle.snapshot()).toMatchObject({ phase: "terminated", outcome: "victory" });
     expect(finale.outcome.pendingFinale()).toBeNull();

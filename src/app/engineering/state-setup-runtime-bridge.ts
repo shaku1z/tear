@@ -1,6 +1,6 @@
 import { stableVerificationHash } from "../../domain/hash";
 import { asRecord, isObject, isRecord, requireRecord } from "../../domain/records";
-import { parseFinaleConfig } from "../../gameplay/campaign/finale-binding";
+import { parseFinaleConfig } from "../../gameplay/campaign/finale-snapshot";
 import type { FinaleConfig } from "../../gameplay/campaign/finale-controller";
 import type { BossPracticeCandidate } from "../../gameplay/training/practice-boss-catalog";
 import type { CinematicDirectorBinding, CinematicDirectorPort } from "../../gameplay/runtime/cinematic-director";
@@ -13,7 +13,7 @@ export interface LiveStateSetupRuntimeBridgeOptions {
   readonly finale?: Readonly<{
     capture(): unknown;
     clear(): void;
-    stage(value: unknown, config?: FinaleConfig): { binding: CinematicDirectorBinding; install(): void } | undefined;
+    stage(value: unknown, config?: FinaleConfig): { install(): void } | undefined;
   }>;
   readonly tutorial?: Readonly<{
     captureSession(): unknown;
@@ -242,9 +242,8 @@ export function createLiveStateSetupRuntimeBridge(
       stageBanner: options.captureStageBanner(),
       cinemaProtection: options.captureCinemaProtection(),
       ...(tutorialSession === undefined ? {} : { tutorialSession }),
-      ...(options.finale?.capture() == null ? {} : { finaleBinding: options.finale.capture() }),
-      ...(options.finale?.capture() != null ||
-      (options.practiceCinema?.captureBinding() as { kind?: string } | null)?.kind === "source-descent"
+      ...(options.finale?.capture() == null ? {} : { finale: options.finale.capture() }),
+      ...((options.practiceCinema?.captureBinding() as { kind?: string } | null)?.kind === "source-descent"
         ? { cinemaInput: options.cinema.captureRecordedInput?.() }
         : {}),
       ...((isObject(tutorialSession) && "version" in tutorialSession && tutorialSession.version === 6) ||
@@ -269,10 +268,10 @@ export function createLiveStateSetupRuntimeBridge(
     const practiceBinding = world
       ? canonicalPracticeBinding(snapshot.bossCinematicBinding, world.run, world.platforms)
       : snapshot.bossCinematicBinding;
-    const finale = options.finale?.stage(snapshot.finaleBinding);
+    const finale = options.finale?.stage(snapshot.finale);
     if (finale === undefined) options.finale?.clear();
     else finale.install();
-    const binding = finale?.binding ?? options.practiceCinema?.stageBinding(practiceBinding, world?.actors ?? []);
+    const binding = options.practiceCinema?.stageBinding(practiceBinding, world?.actors ?? []);
     options.practiceCinema?.restoreBinding(practiceBinding);
     options.cinema.restoreState(snapshot.cinema, binding);
     if (snapshot.cinemaInput !== undefined) options.cinema.restoreRecordedInput?.(snapshot.cinemaInput);
@@ -314,39 +313,26 @@ export function createLiveStateSetupRuntimeBridge(
     const practiceBinding = options.practiceCinema?.stageBinding(canonicalBinding, candidateEnemies);
     const values: unknown = isObject(configuration) ? Reflect.get(configuration, "values") : undefined;
     const finaleConfig: unknown = isObject(values) ? Reflect.get(values, "finale") : undefined;
+    if (snapshot.finaleBinding !== undefined)
+      throw new RangeError("This state was saved inside the old finale scene, before cinematics PR 8");
     const finale = options.finale?.stage(
-      snapshot.finaleBinding,
+      snapshot.finale,
       finaleConfig === undefined ? undefined : parseFinaleConfig(finaleConfig),
     );
-    if (snapshot.finaleBinding != null && finale === undefined) throw new RangeError("Finale binding is unsupported");
-    const savedState: unknown = isObject(snapshot.finaleBinding)
-      ? Reflect.get(snapshot.finaleBinding, "state")
-      : undefined;
-    if (
-      finale !== undefined &&
-      (candidateRun.mode !== "campaign" ||
-        lifecycle.phase !== "finale" ||
-        cinema.scriptId !== "adventure-final-cut" ||
-        !isObject(savedState) ||
-        Reflect.get(savedState, "phase") !== cinema.beatId)
-    )
+    if (snapshot.finale != null && finale === undefined) throw new RangeError("A finale is unsupported here");
+    // The finale is played on the live combat step: no scene runs beside it.
+    if (finale !== undefined && (candidateRun.mode !== "campaign" || lifecycle.phase !== "finale" || cinema.active))
       throw new RangeError("Incoherent finale lifecycle");
-    if (lifecycle.phase === "finale" && finale === undefined)
-      throw new RangeError("Finale controller binding is missing");
+    if (lifecycle.phase === "finale" && finale === undefined) throw new RangeError("The finale's state is missing");
     if (practice && cinema.active === true && !practiceBinding)
       throw new RangeError("Active boss practice cinema is missing its candidate binding");
-    if (
-      cinema.active === true &&
-      !practiceBinding &&
-      !finale &&
-      lifecycle.sessionId !== options.captureLifecycle().sessionId
-    ) {
+    if (cinema.active === true && !practiceBinding && lifecycle.sessionId !== options.captureLifecycle().sessionId) {
       throw new RangeError("active cinematic belongs to a different run session");
     }
-    options.cinema.validateState(snapshot.cinema, finale?.binding ?? practiceBinding);
-    if (finale !== undefined || (canonicalBinding as { kind?: string } | null)?.kind === "source-descent") {
+    options.cinema.validateState(snapshot.cinema, practiceBinding);
+    if ((canonicalBinding as { kind?: string } | null)?.kind === "source-descent") {
       if (options.cinema.validateRecordedInput === undefined || snapshot.cinemaInput === undefined)
-        throw new RangeError("Source/finale input latch provenance is unavailable");
+        throw new RangeError("Source input latch provenance is unavailable");
       options.cinema.validateRecordedInput(snapshot.cinemaInput);
     } else if (snapshot.cinemaInput !== undefined)
       throw new TypeError("Cinematic source input lacks its behavior binding");

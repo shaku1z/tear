@@ -15,14 +15,7 @@ interface ScreenRect {
   h?: number;
 }
 export interface CinematicUiPort {
-  t: { motion: Record<string, number> & { finalRewardIn: number } };
-  chapterHeader(context: CanvasRenderingContext2D, options: Record<string, unknown>): void;
-  loreFragment(context: CanvasRenderingContext2D, options: Record<string, unknown>): void;
-  chapterPrompt(context: CanvasRenderingContext2D, options: Record<string, unknown>): void;
   cinematicFrame(context: CanvasRenderingContext2D, options: Record<string, unknown>): void;
-  finaleFracture(context: CanvasRenderingContext2D, options: Record<string, unknown>): void;
-  finalReward(context: CanvasRenderingContext2D, options: Record<string, unknown>): void;
-  cinematicPrompt(context: CanvasRenderingContext2D, options: Record<string, unknown>): void;
   bossDeclaration(context: CanvasRenderingContext2D, options: Record<string, unknown>): void;
   dialogueCard(context: CanvasRenderingContext2D, options: Record<string, unknown>): void;
 }
@@ -97,55 +90,6 @@ export function drawCinematicDirector(
   const script = director.script;
   if (!script) return;
   const b = director.beat;
-  if (script.kind === "finale") {
-    ui.cinematicFrame(ctx, {
-      screen,
-      amount: Math.min(1, director.totalElapsed / 0.45),
-      color: script.color,
-      reducedMotion,
-    });
-    if (b && (b.id === "silence" || b.id === "wound"))
-      ui.finaleFracture(ctx, {
-        amount: b.id === "silence" ? director.progress * 0.35 : 0.35 + director.progress * 0.65,
-        color: script.color,
-      });
-    if (b?.view === "epilogue") {
-      const inK = Math.min(1, director.elapsed / (ui.t.motion.chapterPageCross ?? 0.35)),
-        art = { color: b.color ?? script.color, composition: "left" };
-      ui.chapterHeader(ctx, Object.assign({ label: b.label, title: b.title, amount: inK }, art));
-      ui.loreFragment(
-        ctx,
-        Object.assign(
-          { title: b.title, text: b.text, reveal: reducedMotion ? 1 : director.revealProgress, amount: inK },
-          art,
-        ),
-      );
-      ui.chapterPrompt(
-        ctx,
-        Object.assign(
-          { text: prompt(b.hint ?? script.hint ?? ""), amount: director.revealProgress >= 1 ? inK : 0 },
-          art,
-        ),
-      );
-    } else if (b?.view === "reward")
-      ui.finalReward(ctx, {
-        label: b.label,
-        title: b.title,
-        sigil: b.sigil,
-        reward: b.reward,
-        detail: b.detail,
-        color: b.color ?? script.color,
-        amount: Math.min(1, director.elapsed / ui.t.motion.finalRewardIn),
-        hint: prompt(b.hint ?? script.hint ?? ""),
-      });
-    else if (b?.hint)
-      ui.cinematicPrompt(ctx, {
-        text: prompt(b.hint),
-        amount: Math.min(1, director.elapsed / 0.22),
-        color: b.color ?? script.color,
-      });
-    return;
-  }
   ui.cinematicFrame(ctx, {
     screen,
     amount: Math.min(1, director.totalElapsed / 0.45),
