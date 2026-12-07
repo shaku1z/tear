@@ -253,6 +253,11 @@
         "seconds": 11
       },
       {
+        "id": "cinematic-preferences",
+        "run": "node tests/browser-cinematic-preferences.js",
+        "seconds": 10
+      },
+      {
         "id": "music-screen",
         "run": "node tests/browser-music-screen.js --desktop",
         "seconds": 15
