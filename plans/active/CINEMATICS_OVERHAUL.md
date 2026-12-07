@@ -483,8 +483,7 @@ notes, starts here.
   the old descent no longer loads (`stageBinding` refuses it).
 - **Merged since:** PR 6, the stage beat (#399), and the test hooks' held-confirm skip (#409).
 - **Merged:** PR 7, the chapter card, ruleset v28 (#452).
-- **In review (2026-12-07):** PR 8, the finale in the world, ruleset v29, on branch `codex/cinematics-finale`.
-  The lead gives its verdict (owner delegation, 2026-12-03).
+- **Merged (2026-12-07):** PR 8, the finale in the world, ruleset v29 (#454). The lead approved its look.
 - **After it:** PR 5, which still waits for Rootbound's phase change, and now also deletes the director
   (see "PR 8: the finale").
 
