@@ -27,8 +27,9 @@ describe("legacy input compatibility composition", () => {
           firstPlayerPad: () => ({ index: -1, inUse: false }),
           settings: () => ({
             buttons: { jump: [0], dash: [1], throw: [2], tether: [4] },
-            pad: { deadL: 0.2, deadR: 0.2, triggerThreshold: 0.35, tetherMode: "hold" },
+            pad: { deadL: 0.2, deadR: 0.2, triggerThreshold: 0.35, tetherMode: "hold", menuRepeat: 0.24 },
           }),
+          menu: () => undefined,
         }),
       },
     );

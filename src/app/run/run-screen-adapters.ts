@@ -1,6 +1,6 @@
 import type { GameRuntimeDependencies } from "../shell/game-runtime-dependencies";
 import type { GamePlayer, GameRun } from "../../gameplay/runtime/game-runtime-state";
-import type { RewardRuntime } from "../../gameplay/run/reward-runtime";
+import type { TeamRewardRuntime } from "../../gameplay/run/reward-runtime";
 import { requireWorldPlayer } from "../../gameplay/runtime/tear-world-context";
 import type { createLiveScreenRenderers } from "../../presentation/screens/live-screen-renderers";
 import {
@@ -46,7 +46,7 @@ type Dependencies = Pick<
 >;
 type ActionRun = GameRun & { adRevived?: boolean };
 type Upgrade = GameRuntimeDependencies["UPGRADES"][number];
-type UpgradeRewardRuntime = RewardRuntime<Upgrade>;
+type UpgradeRewardRuntime = Omit<TeamRewardRuntime<Upgrade>, "seat" | "seatScreen" | "tierUpCount">;
 type ScreenRenderers = ReturnType<typeof createLiveScreenRenderers>;
 type AbilityCategories = Parameters<typeof buildDraftCard>[2];
 type AbilityCategory = Parameters<typeof buildDraftCard>[3];
@@ -69,6 +69,8 @@ export interface RunScreenState {
   readonly screen: () => string;
   readonly run: () => ActionRun;
   readonly player: () => GamePlayer;
+  /** Every player in the run, in slot order. */
+  readonly players: () => readonly GamePlayer[];
   readonly scroll: () => number;
   readonly setScroll: (value: number) => void;
   readonly continueSeconds: () => number;
@@ -125,6 +127,10 @@ export interface LiveRunScreenAdapters {
 
 export function createLiveRunScreenAdapters(state: RunScreenState, services: RunScreenServices): LiveRunScreenAdapters {
   const { dependencies: d, reward, renderers } = services;
+  /** The player whose reward is on screen: in a team, the one choosing now. */
+  const chooserPlayer = (): GamePlayer => state.players()[reward.chooser()] ?? requireWorldPlayer(state);
+  /** In a team, the choosing player's number (counting from 1) for the screen's title. */
+  const whose = (): { player?: number } => (state.players().length > 1 ? { player: reward.chooser() + 1 } : {});
   const presentUpgrade = (upgrade: RewardChoice): UpgradePresentationSource => ({
     id: upgrade.id,
     name: upgrade.name,
@@ -136,7 +142,7 @@ export function createLiveRunScreenAdapters(state: RunScreenState, services: Run
   const draftCard = (choice: RewardChoice) =>
     buildDraftCard(
       presentUpgrade(choice),
-      requireWorldPlayer(state).mods,
+      chooserPlayer().mods,
       services.categories(),
       services.fallbackCategory(),
       services.abilityBadge(choice),
@@ -194,6 +200,7 @@ export function createLiveRunScreenAdapters(state: RunScreenState, services: Run
       );
       renderers.draft({
         id: "draft",
+        ...whose(),
         wave: snapshot.wave,
         rerolls: snapshot.rerolls,
         ...(snapshot.seedLocked === undefined
@@ -227,6 +234,7 @@ export function createLiveRunScreenAdapters(state: RunScreenState, services: Run
         renderers.reserve({
           ...(snapshot.seedLocked === undefined ? {} : { race: true, keepCarried: snapshot.reservedChoice !== null }),
           id: "reserve",
+          ...whose(),
           cards: snapshot.reserveChoices.map(draftCard),
         });
     },
@@ -238,16 +246,17 @@ export function createLiveRunScreenAdapters(state: RunScreenState, services: Run
       state.setScroll(scroll);
       renderers.tierup({
         id: "tierup",
+        ...whose(),
         canScrollUp: scroll > 0,
         canScrollDown: scroll < maximum,
         cards: buildTierCards(
           snapshot.choices.map(presentUpgrade),
-          requireWorldPlayer(state).mods,
+          chooserPlayer().mods,
           services.categories(),
           services.fallbackCategory(),
           (upgrade) => {
             const source = d.UPGRADES.find((entry) => entry.id === upgrade.id);
-            return source ? d.nextTierDesc(source, requireWorldPlayer(state).mods) : upgrade.desc;
+            return source ? d.nextTierDesc(source, chooserPlayer().mods) : upgrade.desc;
           },
         ),
       });

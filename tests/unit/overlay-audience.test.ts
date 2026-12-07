@@ -43,6 +43,8 @@ const lowHealthWorld: WorldIndicatorState = {
       mods: { owned: {} },
     }) as never,
   blade: () => undefined,
+  players: () => [],
+  blades: () => [],
   enemies: () => [],
   bossIntro: () => null,
   bannerSeconds: () => 1,

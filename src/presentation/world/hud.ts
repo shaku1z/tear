@@ -5,6 +5,7 @@ import type {
   WorldRenderContext,
   WorldUiPort,
   RunHudSnapshot,
+  TeammateHudSnapshot,
 } from "./contracts";
 import { clamp } from "./primitives";
 import { INTERFACE_ACCESSIBILITY } from "../../domain/interface-accessibility";
@@ -159,6 +160,33 @@ export function createHudRenderer(context: WorldRenderContext) {
       shieldPip(shieldX + index * 20, resourceY, pip.h, index < player.shield, player.shieldColor);
     for (const [index, line] of abilityLines.entries())
       ui.text(canvas, line, x, abilityY + index * lineH, type.micro, "left", t.alpha.soft);
+    const teamY = abilityY + abilityLines.length * lineH + t.space.sm;
+    for (const [index, mate] of (snapshot.teammates ?? []).entries())
+      teammate(mate, x, teamY + index * (pip.h + t.space.sm), Math.round(barW / 2), pip.h);
+  }
+
+  /** Another player's line: their number in their colour, their health, and their weapon, or DOWN and the revive. */
+  function teammate(mate: TeammateHudSnapshot, x: number, y: number, w: number, h: number): void {
+    const t = ui.t,
+      type = hudType(context);
+    ui.tag(canvas, mate.label, x, y + h, ui.readable(mate.color), "left", type.micro);
+    const barX = x + measure(mate.label, type.micro, true) + t.space.md * 2;
+    canvas.save();
+    canvas.globalAlpha = 0.22;
+    canvas.fillStyle = ui.ink;
+    canvas.fillRect(barX, y, w, h);
+    canvas.globalAlpha = mate.down ? 0.5 : 0.9;
+    canvas.fillStyle = mate.down ? "#e23b3b" : mate.color;
+    canvas.fillRect(barX, y, w * (mate.down ? mate.reviveFraction : mate.hpFraction), h);
+    canvas.globalAlpha = 1;
+    canvas.strokeStyle = ui.ink;
+    canvas.lineWidth = 2;
+    canvas.strokeRect(barX, y, w, h);
+    canvas.restore();
+    const note = mate.down
+      ? `DOWN · REVIVE ${String(Math.round(mate.reviveFraction * 100))}%`
+      : mate.weapon.toUpperCase();
+    ui.text(canvas, note, barX + w + t.space.sm, y + h, type.micro, "left", mate.down ? t.alpha.full : t.alpha.soft);
   }
 
   /** HUD marks use the interface ink (`ui.ink`), the colour the per-biome theme contrasts with. */

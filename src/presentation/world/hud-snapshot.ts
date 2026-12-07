@@ -1,4 +1,5 @@
-import type { HudSnapshot } from "./contracts";
+import { PLAYER_SEAT_COLORS } from "../entities/player-renderer";
+import type { HudSnapshot, TeammateHudSnapshot } from "./contracts";
 
 export interface HudPlayerSource {
   readonly hp: number;
@@ -9,6 +10,16 @@ export interface HudPlayerSource {
   readonly dashCd: number;
   readonly shield: number;
   readonly maxShield: number;
+}
+/** Another player, as their HUD line reads them. */
+export interface HudTeammateSource {
+  readonly slot: number;
+  readonly hp: number;
+  readonly maxHp: number;
+  readonly down?: boolean;
+  readonly reviveT?: number;
+  /** The name of their weapon. */
+  readonly weapon: string;
 }
 export interface HudBossSource {
   readonly bossName?: string;
@@ -42,6 +53,10 @@ export interface HudRunSource {
 }
 export interface HudSnapshotInput {
   readonly player: HudPlayerSource;
+  /** The other players; empty or absent for one player. */
+  readonly teammates?: readonly HudTeammateSource[];
+  /** Seconds a revive takes, for a down player's progress. */
+  readonly reviveSeconds?: number;
   readonly run: HudRunSource;
   readonly boss?: HudBossSource;
   readonly bossIntro?: Readonly<{ boss: HudBossSource; delay: number; elapsed: number; duration: number }>;
@@ -71,6 +86,18 @@ export interface HudSnapshotResult {
   readonly multiplierPop: number;
 }
 const clamp01 = (value: number): number => Math.max(0, Math.min(1, value));
+
+function teammateSnapshot(source: HudTeammateSource, reviveSeconds: number): TeammateHudSnapshot {
+  const down = source.down === true;
+  return {
+    label: "P" + String(source.slot + 1),
+    color: PLAYER_SEAT_COLORS[(source.slot - 1) % PLAYER_SEAT_COLORS.length] ?? "#ffd23f",
+    weapon: source.weapon,
+    hpFraction: clamp01(source.hp / source.maxHp),
+    down,
+    reviveFraction: down && reviveSeconds > 0 ? clamp01((source.reviveT ?? 0) / reviveSeconds) : 0,
+  };
+}
 
 export function buildHudSnapshot(input: HudSnapshotInput): HudSnapshotResult {
   const hpFraction = clamp01(input.player.hp / input.player.maxHp);
@@ -123,6 +150,9 @@ export function buildHudSnapshot(input: HudSnapshotInput): HudSnapshotResult {
             ];
       }),
     },
+    ...(input.teammates === undefined || input.teammates.length === 0
+      ? {}
+      : { teammates: input.teammates.map((source) => teammateSnapshot(source, input.reviveSeconds ?? 0)) }),
     run: {
       mode: input.run.mode,
       bossWave: input.run.isBossWave === true,

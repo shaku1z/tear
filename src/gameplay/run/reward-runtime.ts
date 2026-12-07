@@ -248,8 +248,13 @@ export interface TeamRewardOptions<TChoice extends RewardChoice> {
   readonly transitionPorts: Omit<RewardTransitionPorts<TChoice>, "applyUpgrade" | "tierUp" | "rewardEffect">;
 }
 
-/** A team's reward: the first player's reward as `RewardRuntime`, and every player's by slot. */
+/**
+ * A team's reward: as `RewardRuntime`, the reward of the player choosing now (the first still choosing, as the
+ * run's screen shows), and every player's by slot. A team of one is the first player's reward.
+ */
 export interface TeamRewardRuntime<TChoice extends RewardChoice> extends RewardRuntime<TChoice> {
+  /** The slot of the player choosing now: the first whose reward is still open, else the first. */
+  readonly chooser: () => number;
   readonly seat: (slot: number) => RewardRuntime<TChoice> | undefined;
   /** A player's own screen: their draft, reserve or tier-up, or "playing" once they have picked. */
   readonly seatScreen: (slot: number) => RewardScreen;
@@ -360,15 +365,23 @@ export function createTeamRewardRuntime<TChoice extends RewardChoice>(
       else seat(slot)?.openDraft();
     }
   };
+  /** Picks happen in turn: the run's screen and its controls are the first open reward's (PR 6b). */
+  const chooser = (): number =>
+    Math.max(
+      0,
+      screens.findIndex((screen) => screen !== "playing"),
+    );
+  const choosing = (): RewardRuntime<TChoice> => runtimeOf(chooser());
   return {
+    chooser,
     decide: (decision, recordedSequence) => {
-      first().decide(decision, recordedSequence);
+      choosing().decide(decision, recordedSequence);
     },
-    legal: (choice) => first().legal(choice),
+    legal: (choice) => choosing().legal(choice),
     get selection() {
-      return first().selection;
+      return choosing().selection;
     },
-    snapshot: () => first().snapshot(),
+    snapshot: () => choosing().snapshot(),
     restore: (snapshot) => {
       first().restore(snapshot);
     },
@@ -385,16 +398,16 @@ export function createTeamRewardRuntime<TChoice extends RewardChoice>(
       else first().openTier(choices);
     },
     reroll: () => {
-      first().reroll();
+      choosing().reroll();
     },
     selectDraft: (index) => {
-      first().selectDraft(index);
+      choosing().selectDraft(index);
     },
     selectReserve: (index) => {
-      first().selectReserve(index);
+      choosing().selectReserve(index);
     },
     selectTier: (index) => {
-      first().selectTier(index);
+      choosing().selectTier(index);
     },
     seat,
     seatScreen: (slot) => screens[slot] ?? "playing",

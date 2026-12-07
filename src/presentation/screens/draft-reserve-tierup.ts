@@ -529,6 +529,10 @@ export function createDraftRenderers(context: ScreenRenderContext) {
     return actions;
   }
 
+  /** A reward screen's title, naming the player choosing when a team plays. */
+  const whose = (view: Readonly<{ player?: number }>, title: string): string =>
+    view.player === undefined ? title : `PLAYER ${String(view.player)} · ${title}`;
+
   function draft(view: DraftScreenView): void {
     const t = ui.t;
     const subtitle = view.race
@@ -536,7 +540,7 @@ export function createDraftRenderers(context: ScreenRenderContext) {
       : chooseLine(view.cards.length, "TAKE");
     const specs = view.cards.map((card, index) => draftSpec(card, { type: "draft.choose", index }));
     if (!ui.density.compact) {
-      classicHeader(`WAVE ${String(view.wave)} CLEARED`, [subtitle]);
+      classicHeader(whose(view, `WAVE ${String(view.wave)} CLEARED`), [subtitle]);
       if (view.onboarding) {
         ui.textBox(context.canvas, view.onboarding, width / 2, CLASSIC.title.onboardingY, Math.min(960, width - 64), {
           size: t.type.body,
@@ -550,7 +554,10 @@ export function createDraftRenderers(context: ScreenRenderContext) {
       actionRow(context, draftActions(view), CLASSIC.title.actionsY, width - 128);
       return;
     }
-    const layout = overlayHeader(context, { title: `WAVE ${String(view.wave)} CLEARED`, subtitle: [subtitle] });
+    const layout = overlayHeader(context, {
+      title: whose(view, `WAVE ${String(view.wave)} CLEARED`),
+      subtitle: [subtitle],
+    });
     let body = layout;
     if (view.onboarding) {
       // First-draft guidance wraps at body size above the cards; the deck starts under it.
@@ -581,12 +588,12 @@ export function createDraftRenderers(context: ScreenRenderContext) {
     ];
     if (view.keepCarried) actions.push({ label: "KEEP CARRIED CARD", action: { type: "reserve.choose", index: -2 } });
     if (!ui.density.compact) {
-      classicHeader("RESERVE A CARD", lines);
+      classicHeader(whose(view, "RESERVE A CARD"), lines);
       classicDeck(specs, true);
       actionRow(context, actions, CLASSIC.title.actionsY, width - 128);
       return;
     }
-    const layout = overlayHeader(context, { title: "RESERVE A CARD", subtitle: lines });
+    const layout = overlayHeader(context, { title: whose(view, "RESERVE A CARD"), subtitle: lines });
     deck(layout, specs);
     actionRow(context, actions, layout.footerY, layout.width);
   }
@@ -609,7 +616,7 @@ export function createDraftRenderers(context: ScreenRenderContext) {
     if (!ui.density.compact) {
       // One instruction line: the grid deals right under it.
       classicHeader(
-        "THE WAY OPENS",
+        whose(view, "THE WAY OPENS"),
         [`THE BOSS FALLS  ·  EVOLVE ONE ABILITY YOU OWN  ·  ${keysLine(view.cards.length, "EVOLVE")}`],
         reveal,
       );
@@ -619,7 +626,7 @@ export function createDraftRenderers(context: ScreenRenderContext) {
       return;
     }
     const layout = overlayHeader(context, {
-      title: "THE WAY OPENS",
+      title: whose(view, "THE WAY OPENS"),
       reveal,
       subtitle: ["THE BOSS FALLS  ·  EVOLVE ONE ABILITY YOU OWN", chooseLine(view.cards.length, "EVOLVE")],
     });

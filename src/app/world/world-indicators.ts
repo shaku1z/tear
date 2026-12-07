@@ -10,6 +10,8 @@ import {
 import { buildEnemyStatusSnapshot, type VisualEnemySource } from "../../presentation/world/runtime-snapshots";
 import { gauntletTrialCard, gauntletWave } from "../../gameplay/run/gauntlet-trials";
 import { bossName } from "../../gameplay/run/content-director";
+import { REVIVE } from "../../gameplay/combat/combat-tail-runtime";
+import { getWeapon } from "../../gameplay/weapons";
 import type { CONFIG } from "../../config/game-config";
 import { shownTo, type OverlayLayer, type OverlayViewer } from "./overlay-audience";
 
@@ -21,6 +23,9 @@ export interface WorldIndicatorState {
   readonly run: () => GameRun;
   readonly player: () => GamePlayer | undefined;
   readonly blade: () => GameBlade | undefined;
+  /** Every player and blade in slot order; the first are `player()` and `blade()`. */
+  readonly players: () => readonly GamePlayer[];
+  readonly blades: () => readonly GameBlade[];
   readonly enemies: () => readonly GameEnemy[];
   readonly bossIntro: () => { boss: GameEnemy; t: number; dur: number; delay: number } | null;
   /** Seconds left on the wave banner. */
@@ -78,8 +83,21 @@ export function createWorldIndicators(
     const intro = state.bossIntro();
     const player = state.player();
     if (!player) return undefined;
+    const blades = state.blades();
     return buildHudSnapshot({
       player,
+      teammates: state
+        .players()
+        .slice(1)
+        .map((mate, index) => ({
+          slot: index + 1,
+          hp: mate.hp,
+          maxHp: mate.maxHp,
+          ...(mate.down === undefined ? {} : { down: mate.down }),
+          ...(mate.reviveT === undefined ? {} : { reviveT: mate.reviveT }),
+          weapon: getWeapon(blades[index + 1]?.weapon?.id ?? "").name,
+        })),
+      reviveSeconds: REVIVE.seconds,
       run: { ...run, owned: player.mods.owned },
       ...(boss ? { boss } : {}),
       ...(intro ? { bossIntro: { boss: intro.boss, delay: intro.delay, elapsed: intro.t, duration: intro.dur } } : {}),

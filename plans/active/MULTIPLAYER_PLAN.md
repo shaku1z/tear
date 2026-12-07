@@ -223,10 +223,15 @@ One working session does them in order. Each step is one or a few pull requests.
        a joined controller drives only player 2 (`src/input/coop-seats.ts`), and player 1's controller reader no
        longer sees it. A run started with player 2 joined starts with them (`otherPlayers`), and each player is
        drawn in their own colour. The Co-op row is an engineering surface (the setup screen's DEV section)
-       until 6b, because player 2 cannot see their own reward or health yet.
-     - **6b, HUD and reward screens:** each player's health and weapon on the HUD, each player's own draft,
-       reserve and tier-up screen, and the results screen and the ad continue for a team.
-     - **6c, the Co-op entry:** Co-op on PLAY for players, with its name in the terminology registry.
+       until 6c.
+     - **6b, HUD and reward screens:** under player 1's vitals, each other player has a line with their number
+       in their colour, their health and their weapon, or DOWN and how far the revive has come. A reward
+       screen shows the first player still choosing, titled with their number in a team, with that player's own
+       upgrades, and a pick on it is that player's (`chooser` in `createTeamRewardRuntime`). Outside play a
+       joined controller works the menus beside player 1's: it steps focus and confirms, with no back, so either
+       player can make the pick on screen. The ad continue is already single-player only (5b).
+     - **6c, the Co-op entry:** Co-op on PLAY for players, with its name in the terminology registry, and the
+       results and pause screens list each player's abilities (today they list player 1's).
 - **Done when:**
   - [ ] Failure modes 1, 3, 4 and 5 have their tests, and they pass.
   - [x] A scripted two-player Endless run re-plays exactly from its record (`tests/unit/coop-endless-replay.test.ts`).

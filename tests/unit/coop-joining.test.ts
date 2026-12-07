@@ -3,6 +3,9 @@
  * player under one sequencer; a controller joins as player 2 by pressing Start while joining is open, unless it is
  * the controller player 1 is using; a joined controller drives only player 2, and player 1's reader no longer sees
  * it. Co-op is offered for Endless only, and only in engineering builds until each player has their own HUD.
+ *
+ * PR 6b: outside play a joined controller works the menus beside player 1's (steps and confirm, no back), and the
+ * reward screens show the player choosing now, with that player's own upgrades.
  */
 import { describe, expect, it } from "vitest";
 
@@ -13,10 +16,12 @@ import { BOSS_ROSTER } from "../../src/gameplay/run/content-director";
 import { createCoopSeats, type SeatPadSettings } from "../../src/input/coop-seats";
 import { SemanticInputBuffer } from "../../src/input/semantic-buffer";
 import { buildSetupSnapshot } from "../../src/presentation/menu-setup-snapshots";
+import { buildHudSnapshot, type HudSnapshotInput } from "../../src/presentation/world/hud-snapshot";
 
+const FRAME = 1 / 60;
 const SETTINGS: SeatPadSettings = {
   buttons: { jump: [0], dash: [1, 7], throw: [2, 5, 6], tether: [4] },
-  pad: { deadL: 0.22, deadR: 0.22, triggerThreshold: 0.35, tetherMode: "hold" },
+  pad: { deadL: 0.22, deadR: 0.22, triggerThreshold: 0.35, tetherMode: "hold", menuRepeat: 0.24 },
 };
 
 /** A controller whose pressed buttons and axes the test sets. */
@@ -40,20 +45,22 @@ function setup(firstPlayer: Readonly<{ index: number; inUse: boolean }> = { inde
   const pads = [pad(0), pad(1)];
   const buffer = new SemanticInputBuffer();
   buffer.startRecording();
+  const menu: string[] = [];
   const seats = createCoopSeats({
     navigator: { getGamepads: () => pads.map((each) => each.read()) },
     lane: (player) => buffer.lane(player),
     firstPlayerPad: () => firstPlayer,
     settings: () => SETTINGS,
+    menu: (action) => void menu.push(action),
     maxPlayers: 2,
   });
   const press = (index: number, button: number): void => {
     pads[index]?.pressed.add(button);
-    seats.poll();
+    seats.poll(FRAME, false);
     pads[index]?.pressed.delete(button);
-    seats.poll();
+    seats.poll(FRAME, false);
   };
-  return { pads, buffer, seats, press };
+  return { pads, buffer, seats, press, menu };
 }
 
 describe("the input buffer", () => {
@@ -123,12 +130,95 @@ describe("co-op seats", () => {
     second.axes[2] = 0.6;
     second.pressed.add(0);
     second.pressed.add(4);
-    seats.poll();
+    seats.poll(FRAME, false);
     const sealed = buffer.drain(2);
     expect(sealed.every((envelope) => envelope.player === 1)).toBe(true);
     expect(sealed.map((envelope) => envelope.command.type)).toEqual(["move", "aim", "jump", "weapon"]);
     expect(sealed[0]?.command).toEqual({ type: "move", x: -1000, y: 0 });
     expect(sealed[3]?.command).toEqual({ type: "weapon", intent: "primary", phase: "pressed" });
+  });
+});
+
+describe("a joined controller in a menu", () => {
+  function joinedInMenu() {
+    const joined = setup();
+    joined.seats.setJoining(true);
+    joined.press(1, 9);
+    const second = joined.pads[1];
+    if (second === undefined) throw new Error("no second controller");
+    return { ...joined, second };
+  }
+
+  it("steps focus, repeating while held, and confirms with A, without acting in play", () => {
+    const { seats, second, buffer, menu } = joinedInMenu();
+    second.pressed.add(15);
+    for (let frame = 0; frame < 20; frame += 1) seats.poll(FRAME, true);
+    second.pressed.delete(15);
+    second.axes[1] = -0.9;
+    seats.poll(FRAME, true);
+    second.axes[1] = 0;
+    second.pressed.add(0);
+    seats.poll(FRAME, true);
+    seats.poll(FRAME, true);
+    second.pressed.add(1);
+    seats.poll(FRAME, true);
+    expect(menu).toEqual(["menu-right", "menu-right", "menu-up", "confirm"]);
+    expect(buffer.drain(3).filter((envelope) => envelope.command.type !== "move")).toEqual([]);
+  });
+
+  it("lets go of a held tether when play gives way to a menu, and an A held from the menu never jumps", () => {
+    const { seats, second, buffer } = joinedInMenu();
+    second.pressed.add(4);
+    seats.poll(FRAME, false);
+    second.pressed.add(0);
+    seats.poll(FRAME, true);
+    second.pressed.delete(4);
+    seats.poll(FRAME, false);
+    const commands = buffer.drain(4).map((envelope) => envelope.command);
+    expect(commands.filter((command) => command.type === "weapon")).toEqual([
+      { type: "weapon", intent: "primary", phase: "pressed" },
+      { type: "weapon", intent: "primary", phase: "released" },
+    ]);
+    expect(commands.some((command) => command.type === "jump")).toBe(false);
+  });
+});
+
+describe("the HUD in a team", () => {
+  const hud = (teammates: HudSnapshotInput["teammates"]) =>
+    buildHudSnapshot({
+      player: { hp: 50, maxHp: 100, dashCd: 0, shield: 0, maxShield: 0 },
+      ...(teammates === undefined ? {} : { teammates }),
+      reviveSeconds: 3,
+      run: { mode: "endless", wave: 1, score: 0, runTime: 0, mult: 1, comboTimer: 0, spawnQueue: [], owned: {} },
+      upgrades: [],
+      enemyCount: 0,
+      previousLagHp: 1,
+      previousMultiplier: 1,
+      multiplierPop: 0,
+      nowMilliseconds: 0,
+      flashScale: 1,
+      deltaSeconds: 0,
+      stageAccent: "",
+      fallbackAccent: "#fff",
+      bossColor: "#f00",
+      dashCooldown: 1,
+      dashColor: "#0ff",
+      shieldColor: "#00f",
+      trickDecay: 2,
+      formatTime: String,
+      trickColor: () => "#fff",
+      ease: (value) => value,
+    }).snapshot;
+
+  it("shows each other player's number, colour, health and weapon, or that they are down and how far the revive is", () => {
+    expect(hud(undefined).teammates).toBeUndefined();
+    expect(hud([]).teammates).toBeUndefined();
+    expect(hud([{ slot: 1, hp: 30, maxHp: 120, weapon: "Hammer" }]).teammates).toEqual([
+      { label: "P2", color: "#ffd23f", weapon: "Hammer", hpFraction: 0.25, down: false, reviveFraction: 0 },
+    ]);
+    expect(hud([{ slot: 1, hp: 0, maxHp: 120, down: true, reviveT: 1.5, weapon: "Hammer" }]).teammates).toEqual([
+      { label: "P2", color: "#ffd23f", weapon: "Hammer", hpFraction: 0, down: true, reviveFraction: 0.5 },
+    ]);
   });
 });
 

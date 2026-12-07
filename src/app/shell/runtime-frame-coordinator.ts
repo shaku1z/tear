@@ -67,7 +67,7 @@ export interface RuntimeFrameCoordinatorOptions {
   readonly input: RuntimeFrameInputPort;
   readonly pad: RuntimeFramePadPort | null;
   /** Controllers joined as another player: read before the first player's (src/input/coop-seats.ts). */
-  readonly seats?: Readonly<{ poll(): void }>;
+  readonly seats?: Readonly<{ poll(deltaSeconds: number, uiMode: boolean): void }>;
   readonly navigator: RuntimeFrameNavigatorPort;
   readonly document: RuntimeFrameDocumentPort;
   readonly canvas: Pick<HTMLCanvasElement, "clientWidth" | "clientHeight">;
@@ -142,7 +142,7 @@ export class RuntimeFrameCoordinator {
 
   #prepareInput(deltaSeconds: number): void {
     const { cinema, clipper, document, input, navigator, pad } = this.#options;
-    this.#options.seats?.poll();
+    this.#options.seats?.poll(deltaSeconds, this.#options.state() !== "playing");
     if (pad !== null) {
       pad.poll(deltaSeconds, this.#options.state() !== "playing");
       if (
