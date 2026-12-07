@@ -74,10 +74,11 @@ describe("finale controller", () => {
     expect(sounds).toHaveLength(4);
     // No anchor is cut for cutAutoTicks, then one is cut for the player every cutAutoStepTicks.
     const cutAt: number[] = [];
+    const severed = (): number => controller.state?.severed ?? 0;
     while (controller.state?.phase === "cut") {
-      const before = controller.state.severed;
+      const before = severed();
       step();
-      if ((controller.state?.severed ?? 0) > before) cutAt.push(ticks - config.openingTicks);
+      if (severed() > before) cutAt.push(ticks - config.openingTicks);
     }
     expect(cutAt).toEqual([
       config.cutAutoTicks,
