@@ -10,7 +10,27 @@ import type {
 /** Menu stick deadzone, firmer than gameplay so stick drift never navigates. */
 const MENU_DEAD = 0.5;
 /** The pad drives keyboard-shaped consumers by holding or pressing an action's first bound key. */
-const keyFor = (action: KeyboardAction): string => keyCodes(action)[0] ?? action;
+export const keyFor = (action: KeyboardAction): string => keyCodes(action)[0] ?? action;
+
+/** Menu actions a controller steps focus with. */
+export type MenuStep = "menu-up" | "menu-down" | "menu-left" | "menu-right";
+
+/**
+ * The menu step a controller asks for this frame: the D-pad or left stick, in all four directions. The stick's
+ * dominant axis wins, so a diagonal never steps twice; a D-pad diagonal falls back to vertical, the safer default
+ * for lists. Every controller that works the menus reads its direction here.
+ */
+export function menuStep(gamepad: Gamepad, down: (button: number) => boolean): MenuStep | null {
+  const ax = gamepad.axes[0] ?? 0,
+    ay = gamepad.axes[1] ?? 0;
+  const dx = (down(14) ? -1 : 0) + (down(15) ? 1 : 0) + (Math.abs(ax) > MENU_DEAD ? Math.sign(ax) : 0);
+  const dy = (down(12) ? -1 : 0) + (down(13) ? 1 : 0) + (Math.abs(ay) > MENU_DEAD ? Math.sign(ay) : 0);
+  if (dx === 0 && dy === 0) return null;
+  const horiz = Math.abs(ax) > Math.abs(ay) && Math.abs(ax) > MENU_DEAD;
+  if (dy !== 0 && !horiz) return dy < 0 ? "menu-up" : "menu-down";
+  if (dx !== 0) return dx < 0 ? "menu-left" : "menu-right";
+  return dy < 0 ? "menu-up" : "menu-down";
+}
 
 type GlyphStyle = Exclude<GamepadSettings["glyphStyle"], "auto">;
 
@@ -410,19 +430,8 @@ export function createBrowserGamepad(dependencies: BrowserGamepadDependencies): 
         // B backs out. Left/Right were previously dropped; now emitted with dominant-
         // axis resolution so a diagonal never fires two nav events in one repeat.
         this._navT -= dt;
-        const dx =
-          (this._down(gp, 14) ? -1 : 0) + (this._down(gp, 15) ? 1 : 0) + (Math.abs(ax) > MENU_DEAD ? Math.sign(ax) : 0);
-        const dy =
-          (this._down(gp, 12) ? -1 : 0) + (this._down(gp, 13) ? 1 : 0) + (Math.abs(ay) > MENU_DEAD ? Math.sign(ay) : 0);
-        let navKey = null;
-        if (dx !== 0 || dy !== 0) {
-          // dominant axis: the analog stick compares magnitudes; a d-pad diagonal (no
-          // strong analog) falls back to vertical, the safer default for lists.
-          const horiz = Math.abs(ax) > Math.abs(ay) && Math.abs(ax) > MENU_DEAD;
-          if (dy !== 0 && !horiz) navKey = keyFor(dy < 0 ? "menu-up" : "menu-down");
-          else if (dx !== 0) navKey = keyFor(dx < 0 ? "menu-left" : "menu-right");
-          else navKey = keyFor(dy < 0 ? "menu-up" : "menu-down");
-        }
+        const step = menuStep(gp, (button) => this._down(gp, button));
+        const navKey = step === null ? null : keyFor(step);
         if (navKey && (navKey !== this._navKey || this._navT <= 0)) {
           Input.pressed.add(navKey); // menuUp/Down/Left/Right (and the Prev/Next wrappers) read these
           this._navT = PAD_CONFIG.menuRepeat;

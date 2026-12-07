@@ -5,8 +5,12 @@
  * lane of the one input buffer, and the first player's controller reader no longer sees it (`navigator`).
  *
  * A seat reads its controller the way the first player's reader does in play: the same preset, deadzones and
- * tether mode, the left stick and D-pad move, and the right stick aims.
+ * tether mode, the left stick and D-pad move, and the right stick aims. Outside play a joined controller works the
+ * menus beside the first player's, so each player can make their own pick on a reward screen: it steps focus
+ * (`menuStep`, the first player's reader's own directions) and confirms with A. It has no back, so it never leaves a
+ * screen for the team.
  */
+import { menuStep, type MenuStep } from "./browser-gamepad";
 import type { GamepadNavigatorPort, GamepadSettings } from "./browser-input-contracts";
 import type { SemanticInputLane } from "./semantic-buffer";
 
@@ -23,7 +27,7 @@ export interface SeatPadSettings {
     throw: readonly number[];
     tether: readonly number[];
   }>;
-  readonly pad: Pick<GamepadSettings, "deadL" | "deadR" | "triggerThreshold" | "tetherMode">;
+  readonly pad: Pick<GamepadSettings, "deadL" | "deadR" | "triggerThreshold" | "tetherMode" | "menuRepeat">;
 }
 
 export interface CoopSeatsOptions {
@@ -33,6 +37,8 @@ export interface CoopSeatsOptions {
   /** The controller the first player's reader follows, and whether the first player is using a controller now. */
   readonly firstPlayerPad: () => Readonly<{ index: number; inUse: boolean }>;
   readonly settings: () => SeatPadSettings;
+  /** A menu action from a joined controller, delivered as the first player's controller delivers its own. */
+  readonly menu: (action: MenuStep | "confirm") => void;
   /** The most players a run holds. */
   readonly maxPlayers: number;
 }
@@ -45,8 +51,11 @@ export interface CoopSeats {
   readonly setJoining: (open: boolean) => void;
   /** Every joined controller leaves. */
   readonly leave: () => void;
-  /** Once per frame, before the first player's reader: joins, then each joined controller's input. */
-  readonly poll: () => void;
+  /**
+   * Once per frame, before the first player's reader: joins, then each joined controller's input, which is play
+   * input in play and menu input in a menu (`uiMode`).
+   */
+  readonly poll: (deltaSeconds: number, uiMode: boolean) => void;
   /** The controllers as the first player's reader sees them: a joined one is absent. */
   readonly navigator: GamepadNavigatorPort;
 }
@@ -57,6 +66,9 @@ interface Seat {
   readonly was: Map<number, boolean>;
   tether: boolean;
   tetherWas: boolean;
+  /** The menu step held last frame and the seconds until it repeats. */
+  step: MenuStep | null;
+  stepIn: number;
 }
 
 function buttonDown(gamepad: Gamepad, button: number, threshold: number): boolean {
@@ -95,7 +107,42 @@ function readSeat(seat: Seat, gamepad: Gamepad | null, settings: SeatPadSettings
   const rx = gamepad.axes[2] ?? 0,
     ry = gamepad.axes[3] ?? 0;
   if (Math.hypot(rx, ry) > pad.deadR) seat.lane.setAimVector(rx, ry);
+  remember(seat, gamepad, down);
+}
+
+/** Remembers which of a controller's buttons are down, so the next frame sees only new presses. */
+function remember(seat: Seat, gamepad: Gamepad, down: (button: number) => boolean): void {
   gamepad.buttons.forEach((_, button) => seat.was.set(button, down(button)));
+}
+
+/** Leaves play: the player stops, and a held tether lets go. */
+function releasePlay(seat: Seat): void {
+  seat.lane.setMovement(0, 0);
+  if (!seat.tether) return;
+  seat.tether = false;
+  seat.lane.push({ type: "weapon", intent: "primary", phase: "released" });
+}
+
+/** Feeds one joined controller's frame into the menus: a step (repeating while held) and A to confirm. */
+function readSeatMenu(
+  seat: Seat,
+  gamepad: Gamepad | null,
+  menu: CoopSeatsOptions["menu"],
+  deltaSeconds: number,
+  pad: SeatPadSettings["pad"],
+): void {
+  releasePlay(seat);
+  if (gamepad === null) return;
+  const down = (button: number): boolean => buttonDown(gamepad, button, pad.triggerThreshold);
+  const step = menuStep(gamepad, down);
+  seat.stepIn -= deltaSeconds;
+  if (step !== null && (step !== seat.step || seat.stepIn <= 0)) {
+    menu(step);
+    seat.stepIn = pad.menuRepeat;
+  } else if (step === null) seat.stepIn = 0;
+  seat.step = step;
+  if (down(0) && seat.was.get(0) !== true) menu("confirm");
+  remember(seat, gamepad, down);
 }
 
 export function createCoopSeats(options: CoopSeatsOptions): CoopSeats {
@@ -120,6 +167,8 @@ export function createCoopSeats(options: CoopSeatsOptions): CoopSeats {
         was: new Map([[START, true]]),
         tether: false,
         tetherWas: false,
+        step: null,
+        stepIn: 0,
       });
     });
   };
@@ -133,11 +182,15 @@ export function createCoopSeats(options: CoopSeatsOptions): CoopSeats {
       for (const seat of seats) seat.lane.setMovement(0, 0);
       seats.length = 0;
     },
-    poll: () => {
+    poll: (deltaSeconds: number, uiMode: boolean) => {
       const pads = options.navigator.getGamepads();
       join(pads);
       const settings = options.settings();
-      for (const seat of seats) readSeat(seat, pads[seat.index] ?? null, settings);
+      for (const seat of seats) {
+        const gamepad = pads[seat.index] ?? null;
+        if (uiMode) readSeatMenu(seat, gamepad, options.menu, deltaSeconds, settings.pad);
+        else readSeat(seat, gamepad, settings);
+      }
     },
     navigator: Object.freeze({
       getGamepads: () => options.navigator.getGamepads().map((gamepad, index) => (claimed(index) ? null : gamepad)),

@@ -296,8 +296,22 @@ export interface BossHudSnapshot {
   readonly introSweep?: number | undefined;
 }
 
+/** Another player's line under the vitals (MULTIPLAYER_PLAN.md step 2, PR 6b). */
+export interface TeammateHudSnapshot {
+  /** "P2", "P3": the player's number. */
+  readonly label: string;
+  readonly color: string;
+  readonly weapon: string;
+  readonly hpFraction: number;
+  readonly down: boolean;
+  /** While down, how far a teammate's revive has come, 0 to 1. */
+  readonly reviveFraction: number;
+}
+
 export interface HudSnapshot {
   readonly player: PlayerHudSnapshot;
+  /** The other players in slot order; absent for one player. */
+  readonly teammates?: readonly TeammateHudSnapshot[];
   readonly run: RunHudSnapshot;
   readonly boss?: BossHudSnapshot | undefined;
 }

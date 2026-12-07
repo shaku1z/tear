@@ -247,6 +247,7 @@ export function assembleLiveInterface(options: LiveInterfaceAssemblyOptions) {
           },
           run: liveRun,
           player: livePlayer,
+          players: () => hostState.players(),
           scroll: interfaceInteraction.scroll,
           setScroll: interfaceInteraction.setScroll,
           continueSeconds: reviveCountdown.seconds,

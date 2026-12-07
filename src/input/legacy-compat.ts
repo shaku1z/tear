@@ -42,7 +42,7 @@ export function createLegacyInputCompatibility<TInput, TPad, TPresets>(
     maxPlayers: number;
     read: (
       composed: Readonly<{ Input: TInput; PAD: TPad; PAD_PRESETS: TPresets }>,
-    ) => Pick<CoopSeatsOptions, "firstPlayerPad" | "settings">;
+    ) => Pick<CoopSeatsOptions, "firstPlayerPad" | "settings" | "menu">;
   }>,
 ): Readonly<{
   Input: TInput;
@@ -63,6 +63,9 @@ export function createLegacyInputCompatibility<TInput, TPad, TPresets>(
     lane: (player) => semanticInput.lane(player),
     firstPlayerPad: () => read().firstPlayerPad(),
     settings: () => read().settings(),
+    menu: (action) => {
+      read().menu(action);
+    },
     maxPlayers: seatPorts.maxPlayers,
   });
   const { PAD, PAD_PRESETS } = factories.createGamepad({

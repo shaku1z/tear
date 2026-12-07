@@ -487,6 +487,8 @@ export interface DraftCardView extends CardView {
   readonly badgeColor?: string;
 }
 export interface DraftScreenView {
+  /** In a team, the player choosing now, counting from 1; absent for one player. */
+  readonly player?: number;
   readonly race?: Readonly<{ ordinal: number; carried?: DraftCardView; pass: boolean }>;
   readonly onboarding?: string;
   readonly id: "draft";
@@ -495,12 +497,16 @@ export interface DraftScreenView {
   readonly rerolls: number;
 }
 export interface ReserveScreenView {
+  /** In a team, the player choosing now, counting from 1; absent for one player. */
+  readonly player?: number;
   readonly race?: boolean;
   readonly keepCarried?: boolean;
   readonly id: "reserve";
   readonly cards: readonly DraftCardView[];
 }
 export interface TierUpScreenView {
+  /** In a team, the player choosing now, counting from 1; absent for one player. */
+  readonly player?: number;
   readonly id: "tierup";
   readonly cards: readonly DraftCardView[];
   readonly canScrollUp?: boolean;

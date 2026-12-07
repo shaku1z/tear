@@ -686,6 +686,8 @@ function liveIndicatorState(state: WorldPresentationState, stage: WorldPresentat
     run: state.run,
     player: state.player,
     blade: state.blade,
+    players: state.players,
+    blades: state.blades,
     enemies: state.enemies,
     bossIntro: state.bossIntro,
     bannerSeconds: state.bannerSeconds,

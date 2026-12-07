@@ -63,6 +63,26 @@ describe("a team's wave reward", () => {
     expect(run.wave).toBe(wave + 1);
   });
 
+  it("shows the team's screen for the player choosing now, so either controller picks for that player", () => {
+    const { runtime, owned } = clearedFirstWave(2);
+    const second = runtime.reward.seat(1)?.snapshot();
+    expect(runtime.reward.chooser()).toBe(0);
+    expect(runtime.reward.snapshot()).toEqual(runtime.reward.seat(0)?.snapshot());
+    const firstChoice = runtime.reward.snapshot()?.choices[0]?.id ?? "";
+    expect(runtime.routeAction({ type: "draft-choice", choiceId: firstChoice }, 0)).toBe(true);
+
+    expect(runtime.reward.chooser()).toBe(1);
+    expect(runtime.reward.snapshot()?.choices).toEqual(second?.choices);
+    // A pick on the team's screen is the choosing player's, whichever controller made it.
+    const secondChoice = second?.choices[0];
+    if (secondChoice === undefined) throw new Error("no second draft");
+    const before = owned(0);
+    runtime.reward.selectDraft(0);
+    expect(owned(1)[secondChoice.id]).toBeGreaterThan(0);
+    expect(owned(0)).toEqual(before);
+    expect(runtime.screen()).toBe("playing");
+  });
+
   it("gives a pick only to its own player: one that is not on their draft does nothing", () => {
     const { runtime, owned } = clearedFirstWave(2);
     const offered = new Set(

@@ -36,7 +36,7 @@ import { VoidGen } from "../../gameplay/voidgen";
 import { WEAPONS, applyWeapon, getWeapon } from "../../gameplay/weapons";
 import { createLegacyInputCompatibility } from "../../input/legacy-compat";
 import { MAX_RUN_PLAYERS } from "../../gameplay/run/run-start-choices";
-import { createBrowserGamepad } from "../../input/browser-gamepad";
+import { createBrowserGamepad, keyFor } from "../../input/browser-gamepad";
 import { createBrowserInput } from "../../input/browser-input";
 import { createProfileStore } from "../../persistence/profile-store";
 import type { CloudFactory } from "../../platform/cloud-factory";
@@ -214,6 +214,10 @@ export function composeTearApplication(options: TearCompositionOptions): void {
         // The first player's controller is the one their reader follows, in use while it owns the UI.
         firstPlayerPad: () => ({ index: pad.index, inUse: pad.connected && input.mode === "gamepad" }),
         settings: () => ({ buttons: presets[pad.preset], pad: worldConfig.pad }),
+        // A joined controller's menu input reaches the menus as the first player's controller's does.
+        menu: (action) => {
+          input.pressed.add(keyFor(action));
+        },
       }),
     },
   );
