@@ -1,6 +1,5 @@
 import type { RunDifficulty, RunMode } from "./session";
 import { migrateWeaponSelection, type WeaponId } from "../weapon-selection";
-import type { CinematicPreference } from "../campaign/cinematic-preference";
 import { MODE_IDS } from "./mode-catalog";
 
 /**
@@ -10,8 +9,7 @@ import { MODE_IDS } from "./mode-catalog";
  * world in live play and in a detached world.
  *
  * Settings that act on the device (pointer sensitivity, pad dead zones) are not here: they shape input
- * before it becomes an action, so the simulation never reads them. The cinematics preference is here
- * because it decides whether a chapter holds a stage's first wave.
+ * before it becomes an action, so the simulation never reads them.
  */
 /** The most players a run holds. `CONFIG.players` has a tuning record for each. */
 export const MAX_RUN_PLAYERS = 2;
@@ -33,10 +31,6 @@ export interface RunStartChoices {
   readonly achievementSnapshot: readonly string[];
   /** Whether the blade wears the restored trail reward. */
   readonly restoredTrail: boolean;
-  /** The cinematics setting for the whole run; a change made during the run applies from the next one. */
-  readonly cinematics: CinematicPreference;
-  /** Adventure chapters already played this session, by stage index; a retry skips their cinematic. */
-  readonly playedChapters: readonly number[];
   /** Each player after the first, in player order, with the weapon they start with. Absent in solo. */
   readonly otherPlayers?: readonly Readonly<{ weapon: WeaponId }>[];
 }
@@ -61,10 +55,7 @@ export function scenarioRunSeed(text: string): number {
 
 /** The saved progress and settings a start reads, as a scenario or a record states them. */
 export type SavedRunStart = Partial<
-  Pick<
-    RunStartChoices,
-    "metaRanks" | "variantDiscovery" | "achievementSnapshot" | "restoredTrail" | "cinematics" | "playedChapters"
-  >
+  Pick<RunStartChoices, "metaRanks" | "variantDiscovery" | "achievementSnapshot" | "restoredTrail">
 >;
 
 /** True for a mode the game publishes. */
@@ -100,8 +91,6 @@ export function scenarioRunStartChoices(scenario: ScenarioRunStart): RunStartCho
     variantDiscovery: Object.freeze([...(saved.variantDiscovery ?? [])]),
     achievementSnapshot: Object.freeze([...(saved.achievementSnapshot ?? [])]),
     restoredTrail: saved.restoredTrail ?? false,
-    cinematics: saved.cinematics ?? "full",
-    playedChapters: Object.freeze([...(saved.playedChapters ?? [])]),
     ...(scenario.otherPlayers === undefined
       ? {}
       : {

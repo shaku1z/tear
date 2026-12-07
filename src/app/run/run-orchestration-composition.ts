@@ -38,8 +38,8 @@ import type { EnvironmentRuntimeState } from "../../gameplay/environment/environ
 import { loadRunStage } from "../world/run-stage";
 import { cleanupBossEncounterActors } from "../../gameplay/run/boss-encounter";
 import type { RunStartWorld } from "./run-start-world";
-import type { CinematicPreference } from "../../gameplay/campaign/cinematic-preference";
 import type { AttackPresentationCueSink } from "../../gameplay/combat/attack-presentation-cue";
+import { chapterHoldsWave } from "../../gameplay/stage-beat";
 
 type Controllers = LiveRunControllerRegistry<GameRun, KeptReplay, PreparedVictory>;
 type CampaignHost = ReturnType<typeof createLiveCampaignHost>;
@@ -84,7 +84,6 @@ export interface LiveRunOrchestrationOptions {
   readonly world: RunStartWorld;
   readonly combat: Readonly<{ resetClock(): void; resetIdentity(): void }>;
   readonly hud: Readonly<{ restore(value: undefined): void }>;
-  readonly cinematicPreference: () => CinematicPreference;
   readonly race?: Readonly<{
     active(): boolean;
     apply(): boolean;
@@ -178,10 +177,6 @@ export function createLiveRunOrchestration(options: LiveRunOrchestrationOptions)
     width: options.width,
     combat: options.combat,
     hud: options.hud,
-    cinematics: {
-      preference: options.cinematicPreference,
-      playedChapters: campaignRuntime.playedChapters,
-    },
     applySettings: options.applySettings,
     ...(options.createRunSeed === undefined ? {} : { createRunSeed: options.createRunSeed }),
     loadStage: (index) => {
@@ -255,12 +250,12 @@ export function createLiveRunOrchestration(options: LiveRunOrchestrationOptions)
     enemies: options.enemies,
     players: () => options.state.players().length,
     spawn: content.spawn,
-    loreBusy: campaignRuntime.loreBusy,
     achievementTracking: options.achievementTracking,
     achievementCheck: options.achievementCheck,
     achievementTracker: options.achievementTracker,
     beginWipe: options.beginWipe,
     loadStage: loadTransitionStage,
+    chapterCardShowing: () => chapterHoldsWave(options.state.stageBeat()),
     beginCampaignChapter: campaignRuntime.beginChapter,
     campaignChapterGatesWave: campaignRuntime.chapterGatesWave,
     setBannerSeconds: options.setBannerSeconds,

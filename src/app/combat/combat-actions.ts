@@ -618,8 +618,6 @@ function createKill(context: LiveCombatActionContext): LiveKillHost {
     stageIndex: () => ports.stage.index,
     finalStageIndex: d.STAGES.length - 1,
     stageAccent: () => ports.stage.current.accent ?? "#ffffff",
-    stageChapterBossOutro: () => ports.stage.current.chapter?.bossOutro ?? null,
-    hasStageChapter: () => !!ports.stage.current.chapter,
     achievementsEnabled: f.achievementsEnabled,
     addKillScore: f.addKillScore,
     addStat: profileStats.add,

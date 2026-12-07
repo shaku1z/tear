@@ -15,7 +15,9 @@ import {
   buildCodexAbilityCards,
   buildCodexGuide,
   buildCodexScreenSnapshot,
+  buildStoryEntries,
 } from "../../presentation/codex-snapshots";
+import { CAMPAIGN_INTRO } from "../../gameplay/campaign/chapter-controller";
 import { buildAchievementSnapshot } from "../../presentation/achievement-snapshot";
 import type { AchievementSource } from "../../presentation/achievement-snapshot";
 import {
@@ -294,6 +296,7 @@ export function createLiveLibraryScreenAdaptersRuntime(services: LibraryScreenSe
       bestiaryFilters: bestiary.filters,
       bestiaryFilter,
       ...(guide === undefined ? {} : { guide }),
+      ...(codexTab === "story" ? { story: buildStoryEntries(CAMPAIGN_INTRO, d.STAGES, d.UI.t.color.accent) } : {}),
     });
     clampScroll(result.maximumScroll);
     services.renderers.codex(result.view);

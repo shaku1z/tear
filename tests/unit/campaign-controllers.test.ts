@@ -1,67 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  CAMPAIGN_INTRO,
-  CampaignChapterController,
-  chapterPageDwell,
-} from "../../src/gameplay/campaign/chapter-controller";
 import { FinaleController } from "../../src/gameplay/campaign/finale-controller";
-
-const chapterTiming = {
-  loreReveal: 0.5,
-  chapterIn: 0.3,
-  loreExit: 0.4,
-  biomeRevealBrief: 0.5,
-  biomeRevealFull: 1,
-  readyBrief: 0.5,
-  readyFull: 1,
-  dialogueDuck: 0.4,
-  biomeRevealDuck: 0.6,
-};
-const stage = {
-  name: "The Yard",
-  blurb: "Steel remembers.",
-  accent: "red",
-  dark: false,
-  chapter: {
-    number: 1,
-    symbol: "I",
-    title: "WARDEN",
-    intro: "Enter.",
-    transition: "ash" as const,
-    pages: [{ label: "YARD", text: "A gate." }],
-  },
-};
-
-describe("campaign chapter controller", () => {
-  it("shows the three-page prologue once and holds each page for its reading dwell", () => {
-    const controller = new CampaignChapterController(chapterTiming);
-    const first = controller.begin(0, stage, null, false);
-    expect(first.flow.pages).toHaveLength(CAMPAIGN_INTRO.length + 1);
-    expect(first.sequence.beats[1]).toMatchObject({
-      id: "page-0",
-      completion: "confirm-or-timeout",
-      dwell: 0.5 + chapterPageDwell(CAMPAIGN_INTRO[0].text),
-    });
-    controller.complete(false, false);
-    expect(controller.begin(0, stage, null, true).flow.pages).toHaveLength(1);
-  });
-
-  it("emits chapter state and deferred-wave activation in order", () => {
-    const controller = new CampaignChapterController(chapterTiming);
-    controller.begin(0, stage, null, false);
-    expect(controller.enterBeat("page-2")).toEqual([
-      { type: "chapter-state", state: "LORE_READ", page: 2 },
-      { type: "sound", cue: "chapter-dialogue" },
-    ]);
-    expect(controller.complete(true, true)).toEqual([
-      { type: "chapter-state", state: "WAVE_LIVE" },
-      { type: "reset-stage-banner" },
-      { type: "activate-prepared-wave" },
-      { type: "music-duck", amount: 1, duration: 0.7 },
-    ]);
-  });
-});
 
 describe("finale controller", () => {
   const config = {

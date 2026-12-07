@@ -42,8 +42,6 @@ export function recordPlayedRun(request: RunRequest, saved: SavedRunStart = {}):
     variantDiscovery: saved.variantDiscovery ?? [],
     achievementSnapshot: saved.achievementSnapshot ?? [],
     restoredTrail: saved.restoredTrail ?? false,
-    cinematics: saved.cinematics ?? "full",
-    playedChapters: saved.playedChapters ?? [],
   };
   const recorder = createReplayRecorder({
     ruleset: CURRENT_RULESET_VERSION,
@@ -110,8 +108,6 @@ export function recordPlayedRun(request: RunRequest, saved: SavedRunStart = {}):
         variantDiscovery: start.variantDiscovery,
         achievementSnapshot: start.achievementSnapshot,
         restoredTrail: start.restoredTrail,
-        cinematics: start.cinematics,
-        playedChapters: start.playedChapters,
       },
     },
     through,

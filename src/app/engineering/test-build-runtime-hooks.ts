@@ -444,7 +444,6 @@ function installBossDebug(
     selectBoss: (boss) => {
       session.setSelectedBoss(boss);
     },
-    chapterBrief: () => Boolean(story.chapterFlow?.brief),
     finale: () => story.finale,
     rewardSnapshot: rewardRuntime.snapshot,
     authoritative: () => authoritativeStep.lastResult,

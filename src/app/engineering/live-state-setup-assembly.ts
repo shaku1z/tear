@@ -102,9 +102,6 @@ export function assembleLiveStateSetup(options: LiveStateSetupAssemblyOptions) {
       stage: (value, config) =>
         campaignRuntime.stageFinaleBinding(value, new FinaleController(config ?? CONFIG.finale)),
     },
-    captureChapterBinding: story.captureChapterBinding.bind(story),
-    stageChapterBinding: campaignRuntime.stageChapterBinding,
-    installChapterBinding: campaignRuntime.installChapterBinding,
     captureCinemaProtection: story.protection.bind(story),
     restoreCinemaProtection: story.applyProtection.bind(story),
     captureStageBanner: () => ({ name: stageRuntime.name, seconds: stageRuntime.bannerSeconds }),

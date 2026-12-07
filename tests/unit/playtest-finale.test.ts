@@ -10,7 +10,7 @@ import { TEAR_CONTRACT_FORMAT, TEAR_CONTRACT_VERSION } from "../../src/gameplay/
 import { agentView } from "../../src/playtest/boss-fight";
 import { createBossPlayer } from "../../src/playtest/boss-player";
 import { readPlayerBox } from "../../src/playtest/boss-view";
-import { chapterHolds, finaleHolds, skipChapter, skipFinale } from "../../src/playtest/headless/chapter";
+import { finaleHolds, skipFinale } from "../../src/playtest/headless/chapter";
 import { createProductionHeadlessEnvironment } from "../../src/playtest/headless/production-headless-environment";
 import { requireProductionHeadlessScenario } from "../../src/playtest/headless/production-headless-scenario";
 import { TEAR_SIMULATION_TICKS_PER_SECOND } from "../../src/tearbench/simulation-profile";
@@ -49,7 +49,6 @@ describe("the Adventure's closing scene, headless", () => {
       );
       const player = createBossPlayer("scripted");
       for (let tick = 0; tick < BOSS_LIMIT_TICKS && !finaleHolds(environment); tick += 1) {
-        if (chapterHolds(environment) && environment.cinematicActive()) expect(skipChapter(environment)).toBe(true);
         environment.step(player.decide(agentView(environment, "riftlock"), null, readPlayerBox(environment.world())));
       }
       expect(environment.policyObservation().player.hp).toBeGreaterThan(0);

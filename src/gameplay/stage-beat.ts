@@ -13,6 +13,11 @@ import { isRecord } from "../domain/records";
 export const STAGE_BEAT_KINDS = Object.freeze({
   /** Under the boss bar: a boss phase change, a boss's named move, and the boss arrival. 1.15 s. */
   banner: Object.freeze({ ticks: 138 }),
+  /**
+   * In the stage's upper sky: an Adventure chapter opening over the live arena. 2.4 s, cut short when a player
+   * throws; the chapter's first wave waits for it (`chapterHoldsWave`).
+   */
+  chapter: Object.freeze({ ticks: 288 }),
 });
 
 export type StageBeatKind = keyof typeof STAGE_BEAT_KINDS;
@@ -37,17 +42,43 @@ export interface BannerBeatRequest {
   readonly line?: string | null;
 }
 
-/** A new banner beat at age 0. */
-export function bannerBeat(request: BannerBeatRequest): StageBeat {
+/** A new beat of `kind` at age 0. */
+function newBeat(kind: StageBeatKind, request: BannerBeatRequest): StageBeat {
   return Object.freeze({
-    kind: "banner",
+    kind,
     mark: request.mark ?? null,
     title: request.title,
     line: request.line ?? null,
     accent: request.accent,
     age: 0,
-    ticks: STAGE_BEAT_KINDS.banner.ticks,
+    ticks: STAGE_BEAT_KINDS[kind].ticks,
   });
+}
+
+/** A new banner beat at age 0. */
+export function bannerBeat(request: BannerBeatRequest): StageBeat {
+  return newBeat("banner", request);
+}
+
+/** What a chapter card is written from: the stage's chapter data and its accent. */
+export interface ChapterCardSource {
+  readonly accent: string;
+  readonly chapter: Readonly<{ number: string | number; title: string; intro: string }>;
+}
+
+/** A stage's chapter card: "CHAPTER III", the chapter's title and its one line, in the stage's accent. */
+export function chapterBeat(stage: ChapterCardSource): StageBeat {
+  return newBeat("chapter", {
+    mark: `CHAPTER ${String(stage.chapter.number)}`,
+    title: stage.chapter.title,
+    line: stage.chapter.intro,
+    accent: stage.accent,
+  });
+}
+
+/** Whether a chapter card is showing: while it is, its chapter's first wave waits. */
+export function chapterHoldsWave(beat: StageBeat | null): boolean {
+  return beat?.kind === "chapter";
 }
 
 /** The beat one tick later, or null once it has held for its ticks. */
@@ -111,9 +142,10 @@ export function parseStageBeat(value: unknown): StageBeat | null {
   const text = (field: unknown): field is string => typeof field === "string";
   const optional = (field: unknown): field is string | null => field === null || text(field);
   const { kind, mark, title, line, accent, age, ticks } = value;
-  const hold = STAGE_BEAT_KINDS.banner.ticks;
+  if (typeof kind !== "string" || !Object.hasOwn(STAGE_BEAT_KINDS, kind)) throw new TypeError("Invalid stage beat");
+  const beatKind = kind as StageBeatKind;
+  const hold = STAGE_BEAT_KINDS[beatKind].ticks;
   if (
-    kind !== "banner" ||
     !optional(mark) ||
     !text(title) ||
     !optional(line) ||
@@ -125,5 +157,5 @@ export function parseStageBeat(value: unknown): StageBeat | null {
     ticks !== hold
   )
     throw new TypeError("Invalid stage beat");
-  return Object.freeze({ kind: "banner", mark, title, line, accent, age, ticks: hold });
+  return Object.freeze({ kind: beatKind, mark, title, line, accent, age, ticks: hold });
 }

@@ -16,7 +16,6 @@ import { resolveDiscoveredVariantIds } from "../../gameplay/variants";
 import { CURRENT_RULESET_VERSION } from "../../gameplay/run/ruleset-version";
 import type { RunStartChoices } from "../../gameplay/run/run-start-choices";
 import { createRunStartWorldPort, type RunStartWorldContext } from "./run-start-world";
-import { sanitizeCinematicPreference, type CinematicPreference } from "../../gameplay/campaign/cinematic-preference";
 
 interface InstalledRunStartController {
   start(mode: RunMode, difficulty: RunDifficulty): GameRun;
@@ -35,8 +34,6 @@ interface RunStartHostContext extends Omit<RunStartWorldContext, "dependencies" 
     finalize(): void;
   }>;
   readonly createRunSeed?: () => number;
-  /** The cinematics setting a new run starts with, and the chapters this session has played. */
-  readonly cinematics: Readonly<{ preference(): CinematicPreference; playedChapters(): readonly number[] }>;
   /** The HUD feedback a new run clears; presentation only. */
   readonly hud?: Readonly<{ restore(value: undefined): void }>;
   readonly install: (controller: InstalledRunStartController) => void;
@@ -148,8 +145,6 @@ export function createLiveRunStartHost(context: RunStartHostContext): LiveRunSta
         variantDiscovery: Object.freeze([...ordinary]),
         achievementSnapshot: Object.freeze(Object.keys(PROFILE.data.ach)),
         restoredTrail: Boolean(PROFILE.data.rewards?.restoredBladeTrail),
-        cinematics: sanitizeCinematicPreference(context.cinematics.preference()),
-        playedChapters: Object.freeze([...context.cinematics.playedChapters()]),
         ...(joined.length === 0 ? {} : { otherPlayers: Object.freeze(joined.map(() => Object.freeze({ weapon }))) }),
       });
     },

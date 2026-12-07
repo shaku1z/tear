@@ -217,7 +217,6 @@ const CONFIG = {
   },
   presentation: {
     dialogueDuck: 0.45,
-    biomeRevealDuck: 0.72,
     voidUnmakeMix: 0.45,
     voidReleaseMix: 1.0,
     voidRevealMix: 0.72,

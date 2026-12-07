@@ -1,18 +1,6 @@
-import { CampaignChapterController } from "./chapter-controller";
 import { FinaleController } from "./finale-controller";
 
-export interface ChapterMotionTokens {
-  readonly loreReveal: number;
-  readonly chapterIn: number;
-  readonly loreExit: number;
-  readonly biomeRevealBrief: number;
-  readonly biomeRevealFull: number;
-  readonly readyBrief: number;
-  readonly readyFull: number;
-}
-
 export interface CampaignControllerConfig {
-  readonly presentation: { readonly dialogueDuck: number; readonly biomeRevealDuck: number };
   readonly finale: {
     readonly anchorRadius: number;
     readonly worldZoom: number;
@@ -26,17 +14,6 @@ export interface CampaignControllerConfig {
     readonly epilogueReveal: number;
     readonly rewardHold: number;
   };
-}
-
-export function createCampaignChapterController(
-  motion: ChapterMotionTokens,
-  config: CampaignControllerConfig,
-): CampaignChapterController {
-  return new CampaignChapterController({
-    ...motion,
-    dialogueDuck: config.presentation.dialogueDuck,
-    biomeRevealDuck: config.presentation.biomeRevealDuck,
-  });
 }
 
 export function createFinaleController(config: CampaignControllerConfig): FinaleController {

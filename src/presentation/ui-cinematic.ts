@@ -176,6 +176,10 @@ export function createUiCinematic(dependencies: UiDependencies) {
       const o = truthyOr<UiOptions>(opts, () => ({})),
         title = truthyOr(o.text, () => "");
       if (!title) return;
+      if (o.layout === "chapter") {
+        this.chapterCard(ctx, o);
+        return;
+      }
       const t = this.t,
         m = t.metric;
       const a = o.alpha == null ? 1 : Math.max(0, Math.min(o.alpha || 0, 1));

@@ -40,6 +40,7 @@ function drawn(viewer: OverlayViewer) {
     cinema: { active: false, hideHud: false },
     parryFlash: 0.8,
     stageBeat: null,
+    stageSide: "left",
     waveBannerSeconds: 0,
     stageBannerSeconds: 0,
     rankPopup: { seconds: 0.5, text: "STYLISH", multiplier: 3 },

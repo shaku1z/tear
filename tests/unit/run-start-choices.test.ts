@@ -13,8 +13,6 @@ describe("a scenario's start choices", () => {
       boss: "shuffle",
       runSeed,
       metaRanks: {},
-      cinematics: "full",
-      playedChapters: [],
     });
     expect(scenarioRunStartChoices({ runSeed }).mode).toBe("endless");
   });

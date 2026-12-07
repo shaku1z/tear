@@ -13,9 +13,7 @@ function campaignRun(): GameRun {
   return {
     mode: "campaign",
     wave: 1,
-    chapterState: "LORE_ENTER",
     _biomeIdx: 0,
-    _prologueShown: true,
     isBossWave: false,
   } as unknown as GameRun;
 }
@@ -59,9 +57,6 @@ describe("live State Setup runtime bridge", () => {
       restoreTransient: vi.fn(),
       captureLifecycle: initialRunLifecycleSnapshot,
       restoreLifecycle: vi.fn(),
-      captureChapterBinding: () => null,
-      stageChapterBinding: () => null,
-      installChapterBinding: () => undefined,
       captureCinemaProtection: () => ({ active: false, lastMode: null }),
       restoreCinemaProtection: vi.fn(),
       captureStageBanner: () => ({ name: "", seconds: 0 }),
@@ -85,23 +80,23 @@ describe("live State Setup runtime bridge", () => {
     ) as BossIntroState;
     const snapshot = { ...bridge.capture(), bossIntro: hydratedIntro, cinema: INACTIVE_CINEMATIC_DIRECTOR_STATE_V1 };
     expect(() => {
-      bridge.validate(snapshot, campaignRun(), candidatePlayer(), 0, [restoredBoss]);
+      bridge.validate(snapshot, campaignRun(), candidatePlayer(), [restoredBoss]);
     }).not.toThrow();
     expect(() => {
-      bridge.validate(snapshot, campaignRun(), candidatePlayer(), 0, [oldBoss]);
+      bridge.validate(snapshot, campaignRun(), candidatePlayer(), [oldBoss]);
     }).toThrow(/not owned/);
     expect(() => {
-      bridge.validate({ ...snapshot, bossIntro: null }, campaignRun(), candidatePlayer(), 0, [restoredBoss]);
+      bridge.validate({ ...snapshot, bossIntro: null }, campaignRun(), candidatePlayer(), [restoredBoss]);
     }).toThrow(/missing its intro binding/);
     expect(() => {
-      bridge.validate({ ...snapshot, bossIntroVersion: 3 }, campaignRun(), candidatePlayer(), 0, [restoredBoss]);
+      bridge.validate({ ...snapshot, bossIntroVersion: 3 }, campaignRun(), candidatePlayer(), [restoredBoss]);
     }).toThrow(/unsupported/);
     // A version 1 clock counted the slowed arrival; it is refused by name.
     expect(() => {
-      bridge.validate({ ...snapshot, bossIntroVersion: 1 }, campaignRun(), candidatePlayer(), 0, [restoredBoss]);
+      bridge.validate({ ...snapshot, bossIntroVersion: 1 }, campaignRun(), candidatePlayer(), [restoredBoss]);
     }).toThrow(/slowed arrival before ruleset v24/);
     expect(() => {
-      bridge.validate({ ...snapshot, stageBeat: { ...beat, age: 138 } }, campaignRun(), candidatePlayer(), 0, [
+      bridge.validate({ ...snapshot, stageBeat: { ...beat, age: 138 } }, campaignRun(), candidatePlayer(), [
         restoredBoss,
       ]);
     }).toThrow(/Invalid stage beat/);
@@ -110,7 +105,6 @@ describe("live State Setup runtime bridge", () => {
         { ...snapshot, bossIntro: { ...hydratedIntro, t: Number.NaN } },
         campaignRun(),
         candidatePlayer(),
-        0,
         [restoredBoss],
       );
     }).toThrow(/invalid timers/);
@@ -148,9 +142,6 @@ describe("live State Setup runtime bridge", () => {
       restoreTransient: vi.fn(),
       captureLifecycle: initialRunLifecycleSnapshot,
       restoreLifecycle: vi.fn(),
-      captureChapterBinding: () => null,
-      stageChapterBinding: () => null,
-      installChapterBinding: () => undefined,
       captureCinemaProtection: () => ({ active: false, lastMode: null }),
       restoreCinemaProtection,
       captureStageBanner: () => ({ name: "", seconds: 0 }),
@@ -168,93 +159,6 @@ describe("live State Setup runtime bridge", () => {
     expect(clearEnvironmentRestore).not.toHaveBeenCalled();
   });
 
-  it("validates reconstructed chapter position and lifecycle before commit", () => {
-    const binding = { script: { id: "chapter-0", revision: "binding", beats: [{ id: "enter" }] }, context: {} };
-    const validateState = vi.fn(() => INACTIVE_CINEMATIC_DIRECTOR_STATE_V1);
-    const bridge = createLiveStateSetupRuntimeBridge({
-      captureBossIntro: () => null,
-      restoreBossIntro: vi.fn(),
-      captureStageBeat: () => null,
-      restoreStageBeat: vi.fn(),
-      captureTransient: () => ({}),
-      restoreTransient: vi.fn(),
-      captureLifecycle: initialRunLifecycleSnapshot,
-      restoreLifecycle: vi.fn(),
-      captureChapterBinding: () => ({}),
-      stageChapterBinding: () => ({
-        binding,
-        spec: { stageIndex: 0, prologueShownAfter: true, flowState: "LORE_ENTER", page: 0 },
-      }),
-      installChapterBinding: () => binding,
-      captureCinemaProtection: () => ({ active: true, lastMode: "locked" }),
-      restoreCinemaProtection: vi.fn(),
-      captureStageBanner: () => ({ name: "", seconds: 0 }),
-      restoreStageBanner: vi.fn(),
-      cinema: { captureState: () => INACTIVE_CINEMATIC_DIRECTOR_STATE_V1, validateState, restoreState: vi.fn() },
-    });
-    const snapshot = {
-      ...transient,
-      chapterBinding: {},
-      stageBanner: { name: "", seconds: 0 },
-      cinemaProtection: { active: true, lastMode: "locked" },
-      cinema: { active: true, scriptId: "chapter-0", beatId: "enter" },
-      lifecycle: {
-        ...initialRunLifecycleSnapshot(),
-        phase: "wave-prepared" as const,
-        sessionId: "run-1",
-        wave: 1,
-        activationDeferred: true,
-      },
-    };
-    bridge.validate(snapshot, campaignRun(), candidatePlayer(), 0);
-    expect(validateState).toHaveBeenCalledWith(snapshot.cinema, binding);
-    expect(() => {
-      bridge.validate(
-        { ...snapshot, cinema: { ...snapshot.cinema, beatId: "page-1" } },
-        campaignRun(),
-        candidatePlayer(),
-        0,
-      );
-    }).toThrow(/inconsistent/);
-  });
-
-  it("rejects active legacy chapters without a reconstructible binding", () => {
-    const bridge = createLiveStateSetupRuntimeBridge({
-      captureBossIntro: () => null,
-      restoreBossIntro: vi.fn(),
-      captureStageBeat: () => null,
-      restoreStageBeat: vi.fn(),
-      captureTransient: () => ({}),
-      restoreTransient: vi.fn(),
-      captureLifecycle: initialRunLifecycleSnapshot,
-      restoreLifecycle: vi.fn(),
-      captureChapterBinding: () => null,
-      stageChapterBinding: () => null,
-      installChapterBinding: () => undefined,
-      captureCinemaProtection: () => ({ active: false, lastMode: null }),
-      restoreCinemaProtection: vi.fn(),
-      captureStageBanner: () => ({ name: "", seconds: 0 }),
-      restoreStageBanner: vi.fn(),
-      cinema: {
-        captureState: () => INACTIVE_CINEMATIC_DIRECTOR_STATE_V1,
-        validateState: () => INACTIVE_CINEMATIC_DIRECTOR_STATE_V1,
-        restoreState: vi.fn(),
-      },
-    });
-    expect(() => {
-      bridge.validate(
-        {
-          ...transient,
-          cinema: { active: true, scriptId: "chapter-0", beatId: "enter" },
-          lifecycle: initialRunLifecycleSnapshot(),
-        },
-        campaignRun(),
-        candidatePlayer(),
-        0,
-      );
-    }).toThrow(/missing its reconstructible binding/);
-  });
-
   it("rejects non-finite transient runtime data before commit", () => {
     const bridge = createLiveStateSetupRuntimeBridge({
       captureBossIntro: () => null,
@@ -265,9 +169,6 @@ describe("live State Setup runtime bridge", () => {
       restoreTransient: vi.fn(),
       captureLifecycle: initialRunLifecycleSnapshot,
       restoreLifecycle: vi.fn(),
-      captureChapterBinding: () => null,
-      stageChapterBinding: () => null,
-      installChapterBinding: () => undefined,
       captureCinemaProtection: () => ({ active: false, lastMode: null }),
       restoreCinemaProtection: vi.fn(),
       captureStageBanner: () => ({ name: "", seconds: 0 }),
@@ -283,7 +184,6 @@ describe("live State Setup runtime bridge", () => {
         { ...transient, hitStop: "not-a-number", cinema: INACTIVE_CINEMATIC_DIRECTOR_STATE_V1 },
         campaignRun(),
         candidatePlayer(),
-        0,
       );
     }).toThrow(/hitStop must be finite/);
     expect(() => {
@@ -301,7 +201,6 @@ describe("live State Setup runtime bridge", () => {
         },
         campaignRun(),
         candidatePlayer(),
-        0,
       );
     }).toThrow(/inconsistent with its phase/);
     const legacy = {
@@ -322,7 +221,7 @@ describe("live State Setup runtime bridge", () => {
       cinema: INACTIVE_CINEMATIC_DIRECTOR_STATE_V1,
     };
     expect(() => {
-      bridge.validate(legacy, campaignRun(), candidatePlayer(), 0);
+      bridge.validate(legacy, campaignRun(), candidatePlayer());
     }).not.toThrow();
   });
 });

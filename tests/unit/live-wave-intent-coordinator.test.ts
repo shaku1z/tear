@@ -10,7 +10,7 @@ describe("live wave intent coordinator", () => {
       { type: "begin-wipe" },
       { type: "load-stage", stageIndex: 2 },
       { type: "set-stage-banner", name: "Ash", duration: 3 },
-      { type: "begin-campaign-chapter", stageIndex: 2, priorBossOutro: "outro" },
+      { type: "begin-campaign-chapter", stageIndex: 2 },
       { type: "wave-mark", wave: 11, marker: "boss" },
       { type: "prepare-wave", wave: 11, boss: true, deferred: true },
       { type: "activate-wave" },
@@ -27,8 +27,8 @@ describe("live wave intent coordinator", () => {
       setStageBanner: (name, duration) => {
         calls.push(`banner:${name}:${String(duration)}`);
       },
-      beginCampaignChapter: (index, outro) => {
-        calls.push(`chapter:${String(index)}:${String(outro)}`);
+      beginCampaignChapter: (index) => {
+        calls.push(`chapter:${String(index)}`);
       },
       recordWave: (wave, marker) => {
         calls.push(`wave:${String(wave)}:${marker}`);
@@ -50,7 +50,7 @@ describe("live wave intent coordinator", () => {
       "wipe",
       "stage:2",
       "banner:Ash:3",
-      "chapter:2:outro",
+      "chapter:2",
       "wave:11:boss",
       "prepare:11:true:true",
       "activate",

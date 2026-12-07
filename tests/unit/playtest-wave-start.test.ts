@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import { stableVerificationHash } from "../../src/domain/hash";
 import { stageIdsAvailableOn } from "../../src/gameplay/stages";
-import { CHAPTER_WAVE_LIVE, chapterState, skipChapter } from "../../src/playtest/headless/chapter";
 import {
   createProductionHeadlessEnvironment,
   ProductionCheckpointUnavailableError,
@@ -55,15 +54,13 @@ describe("a headless run opened on a chosen wave", () => {
   const stages = stageIdsAvailableOn("adventure");
 
   it.each(stages.map((stage, index) => [stage, index] as const))(
-    "opens the Adventure on the first wave of %s, in that stage, behind its story chapter",
+    "opens the Adventure on the first wave of %s, in that stage, under its chapter card",
     (stage, index) => {
       const wave = index * 10 + 1;
       opened({ mode: "campaign", wave, stage }, (environment) => {
         expect(runOf(environment)).toMatchObject({ wave, stage: index, isBossWave: false });
-        // The stage's story holds the wave, as in a player's run, until it is skipped the way a player skips it.
-        expect(chapterState(environment)).not.toBe(CHAPTER_WAVE_LIVE);
-        expect(skipChapter(environment)).toBe(true);
-        expect(runOf(environment).wave).toBe(wave);
+        // The stage's chapter card holds the wave, as in a player's run, until it ends.
+        expect(environment.world().stageBeat()?.kind).toBe("chapter");
       });
     },
   );
@@ -71,7 +68,6 @@ describe("a headless run opened on a chosen wave", () => {
   it("starts the wave the game plans for that number: enemies arrive and the wave is the one asked for", () => {
     opened({ mode: "campaign", wave: 35 }, (environment) => {
       expect(runOf(environment)).toMatchObject({ wave: 35, stage: 3 });
-      expect(skipChapter(environment)).toBe(true);
       let most = 0;
       for (let tick = 0; tick < 600; tick += 1) {
         environment.step([]);

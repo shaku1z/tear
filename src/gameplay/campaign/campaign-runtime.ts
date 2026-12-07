@@ -1,24 +1,13 @@
-import type { CampaignStage, ChapterPage } from "./chapter-controller";
 import type { PreparedVictory } from "../run/outcome-planner";
 import type { CampaignCinematicChannel } from "./campaign-sequences";
 import { beginRunChapter, runChapterGatesWave, type RunChapterPort } from "./run-chapter";
-import { createChapterLaunchMemory, type CinematicPreference } from "./cinematic-preference";
-import { dispatchChapterIntents, type ChapterIntentPorts } from "./campaign-intent-coordinator";
 import { createFinaleRuntime, type FinaleBladeSegment, type FinaleIntentPorts } from "./finale-runtime";
 import type { FinaleIntent } from "./finale-controller";
 import type { CampaignRuntimeState } from "./campaign-runtime-state";
-import {
-  parseCampaignChapterBindingSpec,
-  stageCampaignChapterBinding,
-  type CampaignChapterBindingPort,
-  type CampaignChapterBindingSpecV1,
-} from "./chapter-cinematic-binding";
-import type { CinematicDirectorBinding } from "../runtime/cinematic-director";
+import type { StageBeat } from "../stage-beat";
 
 export interface LiveCampaignRun {
   readonly mode: string;
-  chapterState: string;
-  _prologueShown?: boolean;
   _victoryPrepared?: PreparedVictory;
   readonly finalBossDeath?: Readonly<{ x: number; y: number }>;
   readonly score: number;
@@ -46,14 +35,10 @@ export interface LiveCampaignRuntimePort {
   readonly run: () => LiveCampaignRun | null;
   readonly player: () => LiveCampaignActor;
   readonly blade: () => LiveCampaignBlade;
-  readonly stageAt: (index: number) => CampaignStage | null;
-  readonly preference: () => CinematicPreference;
-  readonly preparedWave: () => boolean;
-  readonly activationDeferred: () => boolean;
-  readonly chapterIntents: ChapterIntentPorts;
+  readonly stageAt: RunChapterPort["stageAt"];
+  readonly setStageBeat: (beat: StageBeat | null) => void;
   readonly finaleIntents: FinaleIntentPorts;
   readonly observeFinaleIntents?: (intents: readonly FinaleIntent[]) => void;
-  readonly clearStageBeat: () => void;
   readonly prepareVictory: (campaign: boolean, persistFinale: boolean) => PreparedVictory;
   readonly win: (campaign: boolean) => void;
   readonly formatTime: (seconds: number) => string;
@@ -67,50 +52,19 @@ export interface LiveCampaignRuntimeApi {
   readonly clearFinaleBinding: ReturnType<typeof createFinaleRuntime>["clearBinding"];
   readonly captureFinaleBinding: ReturnType<typeof createFinaleRuntime>["captureBinding"];
   readonly stageFinaleBinding: ReturnType<typeof createFinaleRuntime>["stageBinding"];
-  readonly loreBusy: () => boolean;
-  readonly beginChapter: (index: number, priorOutro?: ChapterPage | null) => void;
-  /**
-   * Whether `beginChapter(index)` will play a cinematic. Only such a chapter may hold its
-   * first wave prepared-but-inactive: a skipped chapter completes before that wave is
-   * prepared, so nothing would ever release a deferred wave.
-   */
+  /** Opens the stage's chapter card, or lets its wave go at once (`beginRunChapter`). */
+  readonly beginChapter: (index: number) => void;
+  /** Whether the stage at `index` opens with a chapter card (`runChapterGatesWave`). */
   readonly chapterGatesWave: (index: number) => boolean;
-  /** Chapters played this session, by stage index; a run start records them. */
-  readonly playedChapters: () => readonly number[];
   readonly severFinaleAnchor: (assisted: boolean) => boolean;
   readonly beginFinaleRestoration: () => void;
   readonly tryFinaleBladeCut: (segment: LiveFinaleBladeSegment) => void;
   readonly startAdventureFinale: (death?: Readonly<{ x: number; y: number }>, recovered?: boolean) => void;
-  readonly stageChapterBinding: (value: unknown) => StagedLiveChapterBinding | null;
-  readonly installChapterBinding: (value: unknown) => CinematicDirectorBinding | undefined;
-}
-
-export interface StagedLiveChapterBinding {
-  readonly binding: CinematicDirectorBinding;
-  readonly spec: CampaignChapterBindingSpecV1;
-  install(): void;
 }
 
 /** Bound campaign API that owns all spanning chapter/finale orchestration and intent dispatch. */
 export function createLiveCampaignRuntime(port: LiveCampaignRuntimePort): LiveCampaignRuntimeApi {
-  // Chapters played in this session; a retry of one of them skips its cinematic.
-  const chapters = createChapterLaunchMemory(port.preference);
-  const dispatchChapter = (intents: Parameters<typeof dispatchChapterIntents>[0]): void => {
-    dispatchChapterIntents(intents, port.chapterIntents);
-  };
-  const chapterPort: RunChapterPort = {
-    run: port.run,
-    stageAt: port.stageAt,
-    chapters,
-    launch: {
-      runtime: port.runtime,
-      cinema: port.cinema,
-      preparedWave: port.preparedWave,
-      activationDeferred: port.activationDeferred,
-      dispatch: dispatchChapter,
-      clearStageBeat: port.clearStageBeat,
-    },
-  };
+  const chapterPort: RunChapterPort = { run: port.run, stageAt: port.stageAt, setStageBeat: port.setStageBeat };
   const finale = createFinaleRuntime({
     runtime: port.runtime,
     cinema: port.cinema,
@@ -127,56 +81,18 @@ export function createLiveCampaignRuntime(port: LiveCampaignRuntimePort): LiveCa
     lowGraphics: port.lowGraphics,
     ...(port.observeFinaleIntents === undefined ? {} : { observeIntents: port.observeFinaleIntents }),
   });
-  const chapterBindingPort = (): CampaignChapterBindingPort => ({
-    dispatch: dispatchChapter,
-    preparedWave: port.preparedWave,
-    activationDeferred: port.activationDeferred,
-    clear: () => {
-      port.runtime.clearChapterBinding();
-    },
-  });
-  const stageChapterBinding = (value: unknown): StagedLiveChapterBinding | null => {
-    if (value === null || value === undefined) return null;
-    const spec = parseCampaignChapterBindingSpec(value);
-    const stage = port.stageAt(spec.stageIndex);
-    if (stage?.chapter === undefined)
-      throw new RangeError(`campaign chapter stage ${String(spec.stageIndex)} is unavailable`);
-    const staged = stageCampaignChapterBinding(spec, stage, chapterBindingPort());
-    return Object.freeze({
-      binding: staged.binding,
-      spec: staged.spec,
-      install() {
-        port.runtime.installChapterBinding(staged);
-      },
-    });
-  };
   const api: LiveCampaignRuntimeApi = {
     clearFinaleBinding: finale.clearBinding,
     captureFinaleBinding: finale.captureBinding,
     stageFinaleBinding: finale.stageBinding,
-    loreBusy: () => {
-      const run = port.run();
-      return run?.mode === "campaign" && run.chapterState !== "WAVE_LIVE";
+    beginChapter: (index) => {
+      beginRunChapter(chapterPort, index);
     },
-    beginChapter: (index, priorOutro = null) => {
-      beginRunChapter(chapterPort, index, priorOutro);
-    },
-    playedChapters: chapters.played,
     chapterGatesWave: (index) => runChapterGatesWave(chapterPort, index),
     severFinaleAnchor: finale.severAnchor,
     beginFinaleRestoration: finale.beginRestoration,
     tryFinaleBladeCut: finale.tryBladeCut,
     startAdventureFinale: finale.start,
-    stageChapterBinding,
-    installChapterBinding: (value) => {
-      const staged = stageChapterBinding(value);
-      if (staged === null) {
-        port.runtime.resetChapter();
-        return undefined;
-      }
-      staged.install();
-      return staged.binding;
-    },
   };
   return Object.freeze(api);
 }

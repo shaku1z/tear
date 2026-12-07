@@ -47,6 +47,7 @@ import {
   type DetachedSceneFrame,
 } from "../../app/world/detached/detached-step";
 import { scenarioRunSeed } from "../../gameplay/run/run-start-choices";
+import { chapterHoldsWave } from "../../gameplay/stage-beat";
 
 type ProductionHeadlessCore = Readonly<{
   replay: ProductionReplayWorld;
@@ -239,8 +240,7 @@ export function createProductionHeadlessEnvironment(
       (phase === "reward-pending") !== selecting ||
       (phase === "wave-prepared" &&
         (!current.replay.world.lifecycle.activationDeferred ||
-          !current.replay.world.context.cinema.active ||
-          current.replay.world.context.cinema.script?.kind !== "chapter")) ||
+          !chapterHoldsWave(current.replay.world.state.stageBeat()))) ||
       (selecting ? screen !== selection.phase : !["playing", "paused"].includes(screen)) ||
       current.simulation.simulationRuntime.scheduler.tick >= current.scenario.maxTicks ||
       // A checkpoint attests recorded-canonical source state; a run opened on a chosen wave has none.

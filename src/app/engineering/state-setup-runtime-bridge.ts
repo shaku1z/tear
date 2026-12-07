@@ -9,16 +9,6 @@ import type { GameEnemy, GamePlayer, GameRun } from "../../gameplay/runtime/game
 import type { BossIntroState } from "../world/game-host-state";
 import { parseStageBeat, type StageBeat } from "../../gameplay/stage-beat";
 
-interface StagedChapterBinding {
-  readonly binding: CinematicDirectorBinding;
-  readonly spec: Readonly<{
-    stageIndex: number;
-    prologueShownAfter: boolean;
-    flowState: string;
-    page: number;
-  }>;
-}
-
 export interface LiveStateSetupRuntimeBridgeOptions {
   readonly finale?: Readonly<{
     capture(): unknown;
@@ -50,9 +40,6 @@ export interface LiveStateSetupRuntimeBridgeOptions {
   readonly restoreTransient: (snapshot: Readonly<Record<string, unknown>>) => void;
   readonly captureLifecycle: () => RunLifecycleSnapshot;
   readonly restoreLifecycle: (snapshot: RunLifecycleSnapshot) => void;
-  readonly captureChapterBinding: () => unknown;
-  readonly stageChapterBinding: (value: unknown) => StagedChapterBinding | null;
-  readonly installChapterBinding: (value: unknown) => CinematicDirectorBinding | undefined;
   readonly captureCinemaProtection: () => Readonly<{ active: boolean; lastMode: string | null }>;
   readonly restoreCinemaProtection: (value: Readonly<{ active: boolean; lastMode: string | null }>) => void;
   readonly captureStageBanner: () => Readonly<{ name: string; seconds: number }>;
@@ -70,7 +57,6 @@ export interface LiveStateSetupRuntimeBridge {
     snapshot: Readonly<Record<string, unknown>>,
     candidateRun: GameRun,
     candidatePlayer: GamePlayer,
-    candidateStageIndex: number,
     candidateEnemies?: readonly GameEnemy[],
     candidatePlatforms?: readonly object[],
     configuration?: unknown,
@@ -182,21 +168,6 @@ function normalizeTransient(snapshot: Readonly<Record<string, unknown>>): Readon
   });
 }
 
-function expectedChapterPosition(beatId: unknown): Readonly<{ state: string | undefined; page: number | undefined }> {
-  if (typeof beatId !== "string") return Object.freeze({ state: undefined, page: undefined });
-  if (beatId.startsWith("page-")) {
-    return Object.freeze({ state: "LORE_READ", page: Number.parseInt(beatId.slice(5), 10) });
-  }
-  const states: Readonly<Record<string, string>> = Object.freeze({
-    enter: "LORE_ENTER",
-    exit: "LORE_EXIT",
-    reveal: "BIOME_REVEAL",
-    ready: "READY",
-  });
-  const state = states[beatId];
-  return Object.freeze({ state, page: undefined });
-}
-
 function cinemaProtection(value: unknown): Readonly<{ active: boolean; lastMode: string | null }> {
   if (value === undefined) return Object.freeze({ active: false, lastMode: null });
   const candidate = requireRecord(value, "cinematic protection state must be an object");
@@ -268,7 +239,6 @@ export function createLiveStateSetupRuntimeBridge(
       bossIntro: options.captureBossIntro(),
       stageBeat: options.captureStageBeat(),
       lifecycle: options.captureLifecycle(),
-      chapterBinding: options.captureChapterBinding(),
       stageBanner: options.captureStageBanner(),
       cinemaProtection: options.captureCinemaProtection(),
       ...(tutorialSession === undefined ? {} : { tutorialSession }),
@@ -302,10 +272,7 @@ export function createLiveStateSetupRuntimeBridge(
     const finale = options.finale?.stage(snapshot.finaleBinding);
     if (finale === undefined) options.finale?.clear();
     else finale.install();
-    const binding =
-      finale?.binding ??
-      options.installChapterBinding(snapshot.chapterBinding) ??
-      options.practiceCinema?.stageBinding(practiceBinding, world?.actors ?? []);
+    const binding = finale?.binding ?? options.practiceCinema?.stageBinding(practiceBinding, world?.actors ?? []);
     options.practiceCinema?.restoreBinding(practiceBinding);
     options.cinema.restoreState(snapshot.cinema, binding);
     if (snapshot.cinemaInput !== undefined) options.cinema.restoreRecordedInput?.(snapshot.cinemaInput);
@@ -315,7 +282,6 @@ export function createLiveStateSetupRuntimeBridge(
     snapshot: Readonly<Record<string, unknown>>,
     candidateRun: GameRun,
     candidatePlayer: GamePlayer,
-    candidateStageIndex: number,
     candidateEnemies: readonly GameEnemy[] = [],
     candidatePlatforms: readonly object[] = [],
     configuration?: unknown,
@@ -337,34 +303,6 @@ export function createLiveStateSetupRuntimeBridge(
     }
     const cinema = activeCinema(snapshot.cinema);
     const lifecycle = validateRunLifecycleSnapshot(snapshot.lifecycle);
-    const chapter = options.stageChapterBinding(snapshot.chapterBinding);
-    const isActiveChapter =
-      cinema.active === true && typeof cinema.scriptId === "string" && cinema.scriptId.startsWith("chapter-");
-
-    if (isActiveChapter && chapter === null) {
-      throw new RangeError("active campaign chapter is missing its reconstructible binding");
-    }
-    if (chapter !== null) {
-      const expected = expectedChapterPosition(cinema.beatId);
-      if (
-        cinema.active !== true ||
-        candidateRun.mode !== "campaign" ||
-        chapter.spec.stageIndex !== candidateStageIndex ||
-        (candidateRun._biomeIdx ?? 0) !== candidateStageIndex ||
-        candidateRun._prologueShown !== chapter.spec.prologueShownAfter ||
-        candidateRun.chapterState !== chapter.spec.flowState ||
-        expected.state !== chapter.spec.flowState ||
-        (expected.page !== undefined && expected.page !== chapter.spec.page) ||
-        lifecycle.phase !== "wave-prepared" ||
-        !lifecycle.activationDeferred ||
-        typeof lifecycle.sessionId !== "string" ||
-        lifecycle.sessionId.length === 0 ||
-        lifecycle.wave !== candidateRun.wave ||
-        lifecycle.bossWave !== Boolean(candidateRun.isBossWave)
-      ) {
-        throw new RangeError("active campaign chapter binding is inconsistent with candidate world state");
-      }
-    }
     const practice = isObject(tutorial) && "version" in tutorial && tutorial.version === 6;
     const canonicalBinding = canonicalPracticeBinding(snapshot.bossCinematicBinding, candidateRun, candidatePlatforms);
     if (practice && cinema.active === true) {
@@ -389,7 +327,6 @@ export function createLiveStateSetupRuntimeBridge(
       (candidateRun.mode !== "campaign" ||
         lifecycle.phase !== "finale" ||
         cinema.scriptId !== "adventure-final-cut" ||
-        chapter !== null ||
         !isObject(savedState) ||
         Reflect.get(savedState, "phase") !== cinema.beatId)
     )
@@ -400,14 +337,13 @@ export function createLiveStateSetupRuntimeBridge(
       throw new RangeError("Active boss practice cinema is missing its candidate binding");
     if (
       cinema.active === true &&
-      chapter === null &&
       !practiceBinding &&
       !finale &&
       lifecycle.sessionId !== options.captureLifecycle().sessionId
     ) {
       throw new RangeError("active cinematic belongs to a different run session");
     }
-    options.cinema.validateState(snapshot.cinema, finale?.binding ?? chapter?.binding ?? practiceBinding);
+    options.cinema.validateState(snapshot.cinema, finale?.binding ?? practiceBinding);
     if (finale !== undefined || (canonicalBinding as { kind?: string } | null)?.kind === "source-descent") {
       if (options.cinema.validateRecordedInput === undefined || snapshot.cinemaInput === undefined)
         throw new RangeError("Source/finale input latch provenance is unavailable");

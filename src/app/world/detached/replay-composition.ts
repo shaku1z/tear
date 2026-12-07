@@ -8,6 +8,7 @@ import { definedFields } from "../../../domain/records";
 import { applyWeapon } from "../../../gameplay/weapons";
 import { A11Y, GFX } from "../../../config/game-config";
 import { beginRunChapter, runChapterGatesWave } from "../../../gameplay/campaign/run-chapter";
+import { chapterHoldsWave, parseStageBeat } from "../../../gameplay/stage-beat";
 import { scenarioRunSeed, scenarioRunStartChoices, type SavedRunStart } from "../../../gameplay/run/run-start-choices";
 import { createDetachedChapterPort, startDetachedRun } from "./detached-run-start";
 import { createLiveParticlePresentationState } from "./particle-state";
@@ -18,13 +19,6 @@ import { UPGRADES, type UpgradeDefinition } from "../../../gameplay/upgrades";
 import { eligibleTierChoices, type RewardSelectionSnapshot } from "../../../gameplay/run/reward-selection";
 import { restoreUpgradeHooks } from "../../../gameplay/upgrade-hooks";
 import { hydrateRewardCodecPayload, hydrateRewardUpgrade } from "./reward-hydrator";
-import {
-  captureCampaignChapterBindingSpec,
-  parseCampaignChapterBindingSpec,
-  stageCampaignChapterBinding,
-  type StagedCampaignChapterBinding,
-} from "../../../gameplay/campaign/chapter-cinematic-binding";
-import type { ChapterIntent } from "../../../gameplay/campaign/chapter-controller";
 import { validateRunLifecycleSnapshot, type RunLifecycleSnapshot } from "../../../gameplay/run/lifecycle";
 import {
   CinematicTimeline,
@@ -46,7 +40,7 @@ import {
 import { projectLiveCanonicalEnemy } from "../canonical-enemy-projection";
 import type { AuthoritativeInputs, AuthoritativeInputSnapshot } from "../../../gameplay/runtime/authoritative-input";
 import type { TearGameplayEventPort } from "../../../gameplay/runtime/gameplay-events";
-import { CAMPAIGN_STAGE_IDS, stageAt } from "../../../gameplay/stages";
+import { CAMPAIGN_STAGE_IDS } from "../../../gameplay/stages";
 import { stableVerificationHash } from "../../../domain/hash";
 import type { TearBuildIdentityV1, TearSnapshotV1 } from "../../../gameplay/snapshot/snapshot-contract";
 import type { TearCodecWorld } from "../../../gameplay/snapshot/state-codec";
@@ -71,7 +65,6 @@ import { rebaseEnvironmentSnapshot } from "../../../gameplay/snapshot/environmen
 import { validateAuthoredEnvironmentCodecPayload as validateEnvironmentCodecPayload } from "../../../gameplay/snapshot/authored-environment-validation";
 import { createDetachedFrameClock, type DetachedFrameDebt } from "./frame-clock";
 
-const productionChapterBindings = new WeakMap<ProductionReplayWorld, StagedCampaignChapterBinding>();
 const productionFocus = new WeakMap<ProductionReplayWorld, number>();
 /** Canonical portable reward data owned by the production replay composition. */
 export function captureProductionRewardSelection(selection: RewardSelectionSnapshot<UpgradeDefinition> | null) {
@@ -155,82 +148,21 @@ export function captureProductionReplayCanonicalState(
   );
 }
 
-function dispatchProductionChapter(replay: ProductionReplayWorld, intents: readonly ChapterIntent[]): void {
-  for (const intent of intents) {
-    if (intent.type === "chapter-state") {
-      const run = replay.world.state.run() as never as { chapterState: string };
-      run.chapterState = intent.state;
-    } else if (intent.type === "clear-projectiles") {
-      replay.world.state.setProjectiles([]);
-    } else if (intent.type === "activate-prepared-wave" && replay.world.lifecycle.hasPreparedWave) {
-      // Bare snapshot helpers have no composition root yet. Lazily use the same
-      // canonical owner; a subsequently installed event-enabled owner takes precedence.
-      let owner = productionWaveRewards.get(replay);
-      if (owner === undefined) {
-        owner = createProductionWaveRewardRuntime(replay);
-        productionWaveRewards.set(replay, owner);
-      }
-      owner.waves.activatePreparedWave();
-    }
-  }
-}
-
-function stageProductionChapter(replay: ProductionReplayWorld, rawSpec: unknown): StagedCampaignChapterBinding | null {
-  if (rawSpec === null || rawSpec === undefined) return null;
-  const spec = parseCampaignChapterBindingSpec(rawSpec);
-  return stageCampaignChapterBinding(spec, stageAt(spec.stageIndex), {
-    dispatch: (intents) => {
-      dispatchProductionChapter(replay, intents);
-    },
-    preparedWave: () => replay.world.lifecycle.hasPreparedWave,
-    activationDeferred: () => replay.world.lifecycle.activationDeferred,
-    clear: () => {
-      productionChapterBindings.delete(replay);
-    },
-  });
-}
-
-function installProductionChapter(replay: ProductionReplayWorld, chapter: StagedCampaignChapterBinding | null) {
-  if (chapter === null) productionChapterBindings.delete(replay);
-  else productionChapterBindings.set(replay, chapter);
-  return chapter?.binding;
-}
-
-function prepareProductionChapter(
+function prepareProductionRuntime(
   replay: ProductionReplayWorld,
   runtime: Readonly<Record<string, unknown>>,
   configuration = replay.configuration.value,
   existingBinding?: CinematicDirectorBinding,
 ) {
   const lifecycle = validateRunLifecycleSnapshot(runtime.lifecycle);
-  const chapter = stageProductionChapter(replay, runtime.chapterBinding);
   // Validate timing and executable identities without changing the destination's director/configuration.
   const director = new CinematicTimeline.Director(configuration);
   const finale = replay.finale.runtime.stageBinding(runtime.finaleBinding, new FinaleController(configuration.finale));
-  const cinema = director.validateState(runtime.cinema, finale?.binding ?? chapter?.binding ?? existingBinding);
-  if (chapter !== null && (!cinema.active || lifecycle.phase !== "wave-prepared" || !lifecycle.activationDeferred)) {
-    throw new RangeError("active campaign chapter requires a deferred prepared-wave lifecycle");
-  }
-  return { lifecycle, chapter, cinema, director, finale };
-}
-
-/** Restores a prepared data-bound chapter without replaying start/enter callbacks. */
-export function restoreProductionReplayChapterBinding(
-  replay: ProductionReplayWorld,
-  runtime: Readonly<Record<string, unknown>>,
-): void {
-  const cinema = replay.world.context.cinema;
-  // This helper retains the same world. Only here may an already-bound owner be
-  // validated on the isolated director; full-world replacement supplies no fallback.
-  const existingBinding = cinema.script === null ? undefined : { script: cinema.script, context: cinema.context ?? {} };
-  const prepared = prepareProductionChapter(replay, runtime, replay.configuration.value, existingBinding);
-  replay.world.lifecycle.restore(prepared.lifecycle);
-  replay.world.context.cinema.restoreState(prepared.cinema, prepared.chapter?.binding);
-  installProductionChapter(replay, prepared.chapter);
+  const cinema = director.validateState(runtime.cinema, finale?.binding ?? existingBinding);
+  return { lifecycle, cinema, director, finale };
 }
 
 interface PreparedRuntimeOwners {
-  readonly chapter: StagedCampaignChapterBinding | null;
   readonly finale: ReturnType<ProductionReplayWorld["finale"]["runtime"]["stageBinding"]>;
   readonly lifecycle: RunLifecycleSnapshot;
   readonly director: Pick<
@@ -324,16 +256,6 @@ function productionRuntimeState(replay: ProductionReplayWorld, prepared?: Prepar
     captureLifecycle:
       prepared === undefined ? replay.world.lifecycle.snapshot.bind(replay.world.lifecycle) : () => prepared.lifecycle,
     restoreLifecycle: replay.world.lifecycle.restore.bind(replay.world.lifecycle),
-    captureChapterBinding: () => {
-      const chapter = productionChapterBindings.get(replay);
-      return chapter === undefined ? null : captureCampaignChapterBindingSpec(chapter.spec, chapter.flow);
-    },
-    stageChapterBinding: (value) => (prepared === undefined ? stageProductionChapter(replay, value) : prepared.chapter),
-    installChapterBinding: (value) =>
-      installProductionChapter(
-        replay,
-        prepared === undefined ? stageProductionChapter(replay, value) : prepared.chapter,
-      ),
     captureCinemaProtection: () => Object.freeze({ ...transient.protection }),
     restoreCinemaProtection: transient.assignProtection.bind(transient),
     // The stage banner, as play's checkpoint carries it, so a replay started from a checkpoint shows it.
@@ -526,12 +448,11 @@ export function restoreProductionReplaySnapshot(replay: ProductionReplayWorld, s
     staged.runtime.bossCinematicBinding,
     staged.enemies,
   );
-  const preparedRuntime = prepareProductionChapter(replay, staged.runtime, candidateConfiguration, bossBinding);
+  const preparedRuntime = prepareProductionRuntime(replay, staged.runtime, candidateConfiguration, bossBinding);
   productionRuntimeState(replay, preparedRuntime).validate(
     staged.runtime,
     staged.run,
     staged.player,
-    staged.stageIndex,
     staged.enemies,
     staged.platforms as object[],
   );
@@ -551,12 +472,9 @@ export function restoreProductionReplaySnapshot(replay: ProductionReplayWorld, s
     snapshot.tick === 0 &&
     staged.run.runTime === 0 &&
     noPendingReward &&
-    preparedRuntime.chapter?.spec.flowState === "LORE_ENTER" &&
+    chapterHoldsWave(parseStageBeat(staged.runtime.stageBeat)) &&
     preparedRuntime.lifecycle.phase === "wave-prepared" &&
-    preparedRuntime.lifecycle.activationDeferred &&
-    preparedRuntime.cinema.active &&
-    preparedRuntime.cinema.beatId === "enter" &&
-    preparedRuntime.cinema.elapsedSeconds === 0;
+    preparedRuntime.lifecycle.activationDeferred;
   if (
     !["playing", "paused", "draft", "reserve", "tierup"].includes(staged.screen) &&
     !(openingCampaign && staged.screen === "menu")
@@ -688,18 +606,7 @@ export function createProductionReplayComposition(options: ProductionReplayCompo
         ...definedFields(options, ["mode", "weaponId", "otherPlayers", "difficulty", "firstBoss", "saved"]),
         runSeed: options.runSeed,
       });
-      const unbindChapter = () => {
-        productionChapterBindings.delete(replay);
-      };
-      const chapters = createDetachedChapterPort(replay, choices, {
-        install: (chapter) => {
-          installProductionChapter(replay, chapter);
-        },
-        clear: unbindChapter,
-        dispatch: (intents) => {
-          dispatchProductionChapter(replay, intents);
-        },
-      });
+      const chapters = createDetachedChapterPort(replay);
       const runtimeBuild = injectedBuildIdentity("production-headless", REPLAY_CONTENT_HASH);
       const inheritedBuild = snapshot?.provenance.build;
       const suppliedBuild = inheritedBuild === undefined ? (options.buildIdentity ?? runtimeBuild) : undefined;
@@ -748,10 +655,9 @@ export function createProductionReplayComposition(options: ProductionReplayCompo
           outcome.controller.victory(false);
           waveReward?.restoreScreen("win");
         },
-        chapterFlowActive: () => productionChapterBindings.has(replay),
         chapterGatesWave: (index) => runChapterGatesWave(chapters, index),
-        beginCampaignChapter: (index, priorOutro = null) => {
-          beginRunChapter(chapters, index, priorOutro);
+        beginCampaignChapter: (index) => {
+          beginRunChapter(chapters, index);
         },
       });
       productionWaveRewards.set(replay, waveReward);
@@ -763,7 +669,6 @@ export function createProductionReplayComposition(options: ProductionReplayCompo
           waveReward,
           combat: core,
           choices,
-          resetChapter: unbindChapter,
           ...definedFields(options, ["opening"]),
         });
       else {

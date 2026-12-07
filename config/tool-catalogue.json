@@ -309,7 +309,7 @@
       "duration": "minutes"
     },
     "test:browser:journeys": {
-      "purpose": "Browser navigation, progression, playground, terminal and cinematic-preference journeys",
+      "purpose": "Browser navigation, progression, playground and terminal journeys, and the retired cinematic preference",
       "effects": [
         "writes-artifacts",
         "launches-browser"

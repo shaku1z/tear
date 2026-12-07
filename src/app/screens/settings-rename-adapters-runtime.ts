@@ -179,7 +179,6 @@ export function createLiveSettingsRenameAdaptersRuntime(services: SettingsRename
     } else if (key === "glyphStyle") cycle(key, ["auto", "playstation", "xbox", "generic"]);
     else if (key === "controls") cycle(key, ["auto", "touch", "desktop"]);
     else if (key === "touchAim") cycle(key, ["stick", "drag"]);
-    else if (key === "cinematics") cycle(key, ["full", "brief", "off"]);
     else if (key === "musicMode") cycle(key, ["adaptive", "full", "calm", "dynamic"]);
     else if (key === "menuMusic") cycle(key, musicPickChoices(getMusicLibrary()));
     else if (key === "guide") services.setCodexGuide();
@@ -240,8 +239,6 @@ export function createLiveSettingsRenameAdaptersRuntime(services: SettingsRename
       installAvailable: services.installPrompt.available,
       update: d.PwaUpdate.snapshot(),
       buildLabel: formatBuildLabel(d.build),
-      // Settings opens from the pause screen during a run, and from the menu otherwise.
-      duringRun: d.APP.snapshot().back === "paused",
       privacy: {
         privacyLink: d.privacy.stance.privacyUrl !== null,
         termsLink: d.privacy.stance.termsUrl !== null,

@@ -51,7 +51,7 @@ export interface RunStartWorldContext {
   /** Loads a stage at the start of a run, with its environment. */
   readonly loadStage: (index: number) => void;
   readonly stage: { platforms: unknown[]; resetBanner(): void };
-  readonly story: Readonly<{ resetFinale(): void; resetChapter(): void }>;
+  readonly story: Readonly<{ resetFinale(): void }>;
   readonly content: Readonly<{
     shuffledRoster(): BossId[];
     gauntletTrials(): BossId[];
@@ -157,7 +157,6 @@ export function createRunStartWorldPort(context: RunStartWorldContext): RunStart
         scaling: startingPlan.scaling,
         achievementSnapshot: [...start.achievementSnapshot],
         variantDiscovery: [...start.variantDiscovery],
-        cinematics: start.cinematics,
       };
     },
     resetAuthoritativeClocks: () => {
@@ -169,7 +168,6 @@ export function createRunStartWorldPort(context: RunStartWorldContext): RunStart
       transient.resetOpening();
       context.loadStage(0);
       context.stage.resetBanner();
-      context.story.resetChapter();
     },
     resetRunRandom: (seed) => {
       services.random.resetRun(seed);

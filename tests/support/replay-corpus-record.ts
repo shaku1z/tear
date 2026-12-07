@@ -40,8 +40,6 @@ export function recordCorpusStream(
         variantDiscovery: [],
         achievementSnapshot: [],
         restoredTrail: false,
-        cinematics: "full",
-        playedChapters: [],
       },
       look: LOOK,
     });

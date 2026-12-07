@@ -72,7 +72,6 @@ export function createUiState(colors: UiPalette) {
         hazeCore: 0.5,
         fadeTail: 640, // the finale epilogue's rail fade clears this far past its text
         skyInk: "#12131a", // chapter ink on a light sky (the biome ink of the light stages)
-        revealRest: 0.55, // how much fade remains once the biome name has resolved
       },
       // chapter type roles (logical px at desktop density; touch raises them to the floor)
       chapterType: {
@@ -107,7 +106,7 @@ export function createUiState(colors: UiPalette) {
         chipW: 96,
         barH: 14,
         cardRound: 0,
-        // boss theater: shared HUD + cinematic proportions. Ratios remain tokens so
+        // boss HUD: shared HUD + cinematic proportions. Ratios remain tokens so
         // callers can resize the surfaces without rebuilding their internal layout.
         bossHudH: 16,
         bossSegments: 10,
@@ -130,6 +129,27 @@ export function createUiState(colors: UiPalette) {
         beatBannerLineGap: 40,
         beatBannerLineSize: 16,
         beatBannerLineTrack: 2,
+        // the chapter card stage beat, from the approved look board frame (1600x900): a faint panel in the
+        // upper sky on the stage's composition side, the mark, the title, a short accent rule and the line,
+        // anchored to that edge; the band and the title's width keep every stage's platforms clear
+        chapterCardPanelY: 108,
+        chapterCardTextInset: 96,
+        chapterCardOuterPad: 56,
+        chapterCardInnerPad: 40,
+        chapterCardPadBottom: 14,
+        chapterCardMarkY: 153,
+        chapterCardMarkSize: 16,
+        chapterCardMarkTrack: 6,
+        chapterCardTitleY: 226,
+        chapterCardTitleSize: 84,
+        chapterCardTitleMaxW: 560,
+        chapterCardTitleTrack: 0,
+        chapterCardRuleY: 245,
+        chapterCardRuleW: 80,
+        chapterCardRuleH: 3,
+        chapterCardLineY: 284,
+        chapterCardLineSize: 18,
+        chapterCardLineTrack: 4,
         cinemaBarH: 74,
         cinemaAccentH: 3,
         cinemaDialogueW: 780,
@@ -243,16 +263,8 @@ export function createUiState(colors: UiPalette) {
         bossGuardPulse: 14,
         cinemaFrameIn: 0.45,
         cinemaDialogueIn: 0.22,
-        chapterIn: 0.6, // the chapter header and its fade breathe in
-        // Living-biome chapter timings. Pages hold for a reading dwell computed
-        // from their words (chapter-controller.ts); these are the transitions.
+        // the finale epilogue's page crossfade
         chapterPageCross: 0.35,
-        loreReveal: 0.6,
-        loreExit: 0.45,
-        biomeRevealFull: 1.8,
-        biomeRevealBrief: 1.1,
-        readyFull: 1.5,
-        readyBrief: 1.0,
         finalRewardIn: 0.34,
         rallyPulse: 9,
       },

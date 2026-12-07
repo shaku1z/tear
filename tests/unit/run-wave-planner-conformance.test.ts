@@ -43,7 +43,6 @@ function state(overrides: Partial<WavePlanningState> = {}): WavePlanningState {
     curBoss: null,
     currentStageIndex: 0,
     biomeIdx: null,
-    pendingBossOutro: null,
     ...overrides,
   };
 }
@@ -169,8 +168,8 @@ describe("wave planning conformance", () => {
   it("defers campaign activation without overwriting live timers", () => {
     const planned = planNextWave(
       options({
-        state: state({ mode: "campaign", pendingBossOutro: { page: 2 } }),
-        chapterFlowActive: true,
+        state: state({ mode: "campaign" }),
+        chapterHoldsWave: true,
       }),
     );
     expect(planned).toMatchObject({
@@ -180,7 +179,6 @@ describe("wave planning conformance", () => {
       waveKills: null,
       wavePeak: null,
     });
-    expect(planned.state.pendingBossOutro).toBeNull();
     expect(planned.intents.at(-1)).toEqual({ type: "prepare-wave", wave: 1, boss: false, deferred: true });
     expect(activatePreparedWave(0.8, 4)).toMatchObject({ spawnTimer: 0.8, waveTime: 0, waveKills: 0, wavePeak: 4 });
   });

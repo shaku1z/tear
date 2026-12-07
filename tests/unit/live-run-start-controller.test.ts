@@ -87,12 +87,11 @@ function liveStartHost(previousScreen = "setup", failStarted = false, baselinePr
         source.combat.combatEntityRuntime.resetIdentity();
       },
     },
-    cinematics: { preference: () => "full", playedChapters: () => [] },
     applySettings: noop,
     createRunSeed: () => 12345,
     loadStage: noop,
     stage: { platforms: [], resetBanner: noop },
-    story: { resetChapter: noop, resetFinale: noop },
+    story: { resetFinale: noop },
     install: noop,
     setScreen: (next: "playing") => {
       order.push("playing");
@@ -194,8 +193,6 @@ describe("LiveRunStartController", () => {
         variantDiscovery: [],
         achievementSnapshot: [],
         restoredTrail: false,
-        cinematics: "full",
-        playedChapters: [],
       }),
       openReplayRecord: () => events.push("replay-record"),
       resetRunRandom: () => events.push("random"),

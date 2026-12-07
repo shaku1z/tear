@@ -11,7 +11,6 @@ import { CONFIG } from "../../src/config/game-config";
 import { agentView } from "../../src/playtest/boss-fight";
 import { createBossPlayer } from "../../src/playtest/boss-player";
 import { readPlayerBox } from "../../src/playtest/boss-view";
-import { chapterHolds, skipChapter } from "../../src/playtest/headless/chapter";
 import { createProductionHeadlessEnvironment } from "../../src/playtest/headless/production-headless-environment";
 import { runScenario } from "../../src/playtest/run-play";
 import { TEAR_SIMULATION_TICKS_PER_SECOND } from "../../src/tearbench/simulation-profile";
@@ -46,7 +45,6 @@ describe("the scripted player and the walls", () => {
       let atWall = 0;
       let longest = 0;
       for (let tick = 0; tick < PLAYED_TICKS; tick += 1) {
-        if (chapterHolds(environment) && environment.cinematicActive()) skipChapter(environment);
         const view = agentView(environment, "riftlock");
         const { x } = view.state.player;
         atWall = x < WALL_MARGIN_PIXELS || x > CONFIG.view.w - WALL_MARGIN_PIXELS ? atWall + 1 : 0;

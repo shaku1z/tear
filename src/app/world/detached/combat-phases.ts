@@ -997,8 +997,6 @@ export function createProductionCombatPhases(
     stageIndex: () => stage.index,
     finalStageIndex: STAGES.length - 1,
     stageAccent: () => stageAt(stage.index).accent,
-    stageChapterBossOutro: () => stageAt(stage.index).chapter.bossOutro,
-    hasStageChapter: () => true,
     achievementsEnabled: nativeTracking,
     addKillScore: () => {
       addKillScore(state.run() as never, config.run.scorePerKill, ownTuning().score.scoreMult);

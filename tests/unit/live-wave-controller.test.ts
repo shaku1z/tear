@@ -20,7 +20,6 @@ function runState(overrides: Partial<LiveWaveRun> = {}): LiveWaveRun {
     curBoss: null,
     spawnQueue: [],
     spawnTimer: 0,
-    pendingBossOutro: null,
     waveTime: 0,
     waveKills: 0,
     wavePeak: 1,
@@ -55,7 +54,7 @@ function harness(
     modeDefinition: () => ({}),
     currentStage: () => ({ index: options.currentStageIndex ?? 0, accent: "#fff" }),
     stageHasChapter: (index) => index === options.chapterStageIndex,
-    chapterFlowActive: () => options.chapterStageIndex !== undefined,
+    chapterCardShowing: () => options.chapterStageIndex !== undefined,
     lifecycle: {
       hasPreparedWave: () => prepared,
       isWaveActive: () => active,
@@ -71,7 +70,6 @@ function harness(
       enemies += 1;
     },
     enemyCount: () => enemies,
-    loreBusy: () => false,
     achievementTracking: () => false,
     playerOneHit: () => false,
     playerHealth: () => ({ hp: 100, maxHp: 100 }),
@@ -133,19 +131,17 @@ describe("LiveWaveController", () => {
   });
 
   it("enters Verdant naturally at campaign wave 31 through the chapter boundary", () => {
-    const priorBossOutro = { label: "THE CROWN", text: "The prior chapter is complete." };
     const run = runState({
       mode: "campaign",
       wave: 30,
       stage: 2,
       _biomeIdx: 2,
-      pendingBossOutro: priorBossOutro,
     });
     const live = harness(run, { currentStageIndex: 2, chapterStageIndex: 3 });
 
     live.controller.startNextWave();
 
-    expect(run).toMatchObject({ wave: 31, stage: 3, _biomeIdx: 3, pendingBossOutro: null });
+    expect(run).toMatchObject({ wave: 31, stage: 3, _biomeIdx: 3 });
     expect(run.spawnQueue.every((entry) => ["flyer", "ranged", "charger"].includes(entry.type))).toBe(true);
     expect(
       run.spawnQueue.some((entry) => ["rootbinder", "mender", "anchor", "armored", "chimera"].includes(entry.type)),
@@ -154,7 +150,7 @@ describe("LiveWaveController", () => {
       { type: "begin-wipe" },
       { type: "load-stage", stageIndex: 3 },
       { type: "set-stage-banner", duration: 0, name: "The Verdant Sanctum" },
-      { type: "begin-campaign-chapter", stageIndex: 3, priorBossOutro },
+      { type: "begin-campaign-chapter", stageIndex: 3 },
       { type: "wave-mark", wave: 31, marker: "start" },
       { type: "prepare-wave", wave: 31, boss: false, deferred: true },
     ]);
@@ -162,11 +158,10 @@ describe("LiveWaveController", () => {
   });
 
   it("transitions directly from Verdant into Voidspire at campaign wave 41", () => {
-    const priorBossOutro = { label: "THE NAMEPLATES", text: "The garden finally let go." };
-    const run = runState({ mode: "campaign", wave: 40, stage: 3, _biomeIdx: 3, pendingBossOutro: priorBossOutro });
+    const run = runState({ mode: "campaign", wave: 40, stage: 3, _biomeIdx: 3 });
     const live = harness(run, { currentStageIndex: 3, chapterStageIndex: 4 });
     live.controller.startNextWave();
-    expect(run).toMatchObject({ wave: 41, stage: 4, _biomeIdx: 4, pendingBossOutro: null });
+    expect(run).toMatchObject({ wave: 41, stage: 4, _biomeIdx: 4 });
     expect(run.spawnQueue.every((entry) => ["wraith", "flyer", "ranged"].includes(entry.type))).toBe(true);
     expect(run.spawnQueue.some((entry) => ["rimehound", "priest", "chimera", "mender"].includes(entry.type))).toBe(
       false,
@@ -175,7 +170,7 @@ describe("LiveWaveController", () => {
       { type: "begin-wipe" },
       { type: "load-stage", stageIndex: 4 },
       { type: "set-stage-banner", duration: 0, name: "The Voidspire" },
-      { type: "begin-campaign-chapter", stageIndex: 4, priorBossOutro },
+      { type: "begin-campaign-chapter", stageIndex: 4 },
       { type: "wave-mark", wave: 41, marker: "start" },
       { type: "prepare-wave", wave: 41, boss: false, deferred: true },
     ]);

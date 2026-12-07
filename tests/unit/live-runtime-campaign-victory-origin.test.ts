@@ -62,7 +62,6 @@ function sourceWorld(): TearCodecWorld {
         reward: null,
         outcome: null,
       },
-      chapterBinding: null,
     },
   });
   components.set("tear.enemy.v1", []);
@@ -101,7 +100,6 @@ function fixture(
       wave: 60,
       stage: 5,
       _biomeIdx: 5,
-      chapterState: "WAVE_LIVE",
       spawnQueue: [],
     });
     const world = active.components.get("tear.world.v1") as {

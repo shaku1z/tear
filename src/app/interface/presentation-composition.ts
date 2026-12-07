@@ -39,7 +39,9 @@ interface FlashingEnemy {
   readonly flash: number;
   readonly whiteFlash?: number;
 }
-interface StagePresentationState<Stage extends Readonly<{ readonly bg: string }>> {
+interface StagePresentationState<
+  Stage extends Readonly<{ readonly bg: string; readonly chapterArt: Readonly<{ composition: string }> }>,
+> {
   readonly current: Stage;
   readonly bannerSeconds: number;
 }
@@ -70,7 +72,15 @@ interface PresentationUi extends ButtonLayerUiPort, CinematicUiPort {
   sheet(context: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, hue?: string): void;
   beatBanner(
     context: CanvasRenderingContext2D,
-    model: Readonly<{ text: string; mark: string | null; line?: string; color: string; alpha: number; reveal: number }>,
+    model: Readonly<{
+      layout: "banner" | "chapter";
+      text: string;
+      mark: string | null;
+      line?: string;
+      color: string;
+      alpha: number;
+      reveal: number;
+    }>,
   ): void;
   cursor(context: CanvasRenderingContext2D, x: number, y: number): void;
   badge(
@@ -119,7 +129,10 @@ export interface LivePresentationFrameState<Screen extends string> {
   readonly timeSeconds: () => number;
 }
 
-export interface LivePresentationFrameServices<Screen extends string, Stage extends Readonly<{ readonly bg: string }>> {
+export interface LivePresentationFrameServices<
+  Screen extends string,
+  Stage extends Readonly<{ readonly bg: string; readonly chapterArt: Readonly<{ composition: string }> }>,
+> {
   readonly canvas: HTMLCanvasElement;
   readonly context: CanvasRenderingContext2D;
   readonly width: number;
@@ -186,7 +199,10 @@ function setDisplay(element: HTMLElement | null, display: string): void {
 }
 
 /** Composes the complete canvas frame and non-gameplay input host from narrow live ports. */
-export function createLivePresentationFrameHost<Screen extends string, Stage extends Readonly<{ readonly bg: string }>>(
+export function createLivePresentationFrameHost<
+  Screen extends string,
+  Stage extends Readonly<{ readonly bg: string; readonly chapterArt: Readonly<{ composition: string }> }>,
+>(
   state: LivePresentationFrameState<Screen>,
   services: LivePresentationFrameServices<Screen, Stage>,
 ): LivePresentationHost {
@@ -202,6 +218,7 @@ export function createLivePresentationFrameHost<Screen extends string, Stage ext
     cinema: services.cinema,
     parryFlash: state.flash(),
     stageBeat: state.stageBeat(),
+    stageSide: services.stage.current.chapterArt.composition,
     waveBannerSeconds: state.bannerSeconds(),
     stageBannerSeconds: services.stage.bannerSeconds,
     rankPopup: state.rankPopup(),

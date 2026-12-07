@@ -52,7 +52,6 @@ function queueOf(mode: RunMode, wave: number, stageIndex: number, seed: string):
       curBoss: null,
       currentStageIndex: stageIndex,
       biomeIdx: stageIndex,
-      pendingBossOutro: null,
     },
     tuning: CONFIG.run,
     stages,

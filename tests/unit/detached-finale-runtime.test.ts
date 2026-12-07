@@ -31,7 +31,6 @@ describe("detached portable finale runtime", () => {
       spawnQueue: [],
       _dmgThisWave: false,
       _dmgThisRun: false,
-      chapterState: "WAVE_LIVE",
     });
     const events = new TearGameplayEventBus();
     const native: TearGameplayEvent[] = [];
@@ -104,7 +103,6 @@ describe("detached portable finale runtime", () => {
       _dmgThisWave: false,
       _dmgThisStage: false,
       _dmgThisRun: false,
-      chapterState: "WAVE_LIVE",
       finalBossDeath: { x: 800, y: 320 },
     });
     detached.stage.index = 6;

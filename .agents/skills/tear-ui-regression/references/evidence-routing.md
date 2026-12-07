@@ -8,7 +8,7 @@
 | Focus, back, scroll, shortcut | Navigation and action tests | A journey, and `pnpm test:browser:input` when input modes differ |
 | Controller or keyboard mapping | Semantic input unit tests | `pnpm test:browser:input` |
 | Viewport, pixel ratio, safe area | Canvas viewport and presentation tests | `pnpm test:browser:responsive` |
-| Scene preference or screen transition | Campaign and scene unit tests | `node tests/browser-cinematic-preferences.js` |
+| Adventure chapter card or screen transition | `chapter-card.test.ts` and scene unit tests | `node tests/browser-progression-journeys.js` |
 | Music screen | `tests/unit/music-screen.test.ts` | `pnpm test:browser:music-screen` |
 | Settings and accessibility presentation | Settings snapshot and render tests | The feature, input or responsive check for the behaviour |
 

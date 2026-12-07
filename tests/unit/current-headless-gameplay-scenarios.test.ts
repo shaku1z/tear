@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { GameAction } from "../../src/input/game-action";
 import { CANONICAL_ENGINEERING_SCENARIOS, type TearCausalEventV1, type TearObservationV1 } from "../../src/tearbench";
 import { createProductionHeadlessEnvironment } from "../../src/playtest/headless/production-headless-environment";
-import { skipOpeningChapter } from "./headless-opening-chapter";
+import { expectOpeningChapterCard } from "./headless-opening-chapter";
 
 const scenarios = CANONICAL_ENGINEERING_SCENARIOS.filter(
   (scenario) => scenario.subject.kind === "gameplay" && scenario.backends.includes("headless"),
@@ -63,7 +63,7 @@ describe("source-owned current headless gameplay scenario subjects", () => {
     const actions: GameAction[] = [];
     try {
       environment.reset(scenario);
-      if (scenario.start.mode === "campaign") skipOpeningChapter(environment);
+      if (scenario.start.mode === "campaign") expectOpeningChapterCard(environment);
       let opening = environment.policyObservation();
       if (scenario.subject.id === "movement") {
         for (let tick = 0; tick < 30 && !opening.player.grounded; tick += 1) {
@@ -96,7 +96,7 @@ describe("source-owned current headless gameplay scenario subjects", () => {
     const environment = createProductionHeadlessEnvironment();
     try {
       environment.reset(scenario);
-      if (scenario.start.mode === "campaign") skipOpeningChapter(environment);
+      if (scenario.start.mode === "campaign") expectOpeningChapterCard(environment);
       const opening = environment.policyObservation();
       expect(() => {
         assertSubjectTransition("dash", opening, [], [], []);

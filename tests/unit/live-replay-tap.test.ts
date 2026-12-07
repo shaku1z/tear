@@ -20,8 +20,6 @@ const CHOICES: RunStartChoices = Object.freeze({
   variantDiscovery: [],
   achievementSnapshot: [],
   restoredTrail: false,
-  cinematics: "full",
-  playedChapters: [],
 });
 const HEADER = Object.freeze({
   build: { version: "test", revision: "test", target: "test" },

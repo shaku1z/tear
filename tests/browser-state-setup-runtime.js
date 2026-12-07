@@ -123,63 +123,39 @@ withJourney({ name: "C23 live State Setup" }, async ({ page, buildInfo }) => {
     ordinaryReset.clean.state,
     "neutral prior history must produce the same strict reset baseline",
   );
-  // Structured reset owns a stopped frame loop; the original cinematic journey needs a fresh live boot.
+  // Structured reset owns a stopped frame loop; the chapter card journey needs a fresh live boot.
   await reloadPage(page);
   await page.waitForFunction(() => window.__TEAR_RUNTIME_ENVIRONMENT__, undefined, { timeout: STATE_WAIT_MS });
   await page.waitForFunction(() => window.__PANTHEON_TEST, undefined, { timeout: STATE_WAIT_MS });
   await page.evaluate(() => window.__PANTHEON_TEST.startMode("campaign"));
   await page.waitForFunction(
     () => {
-      const state = window.__PANTHEON_TEST.state();
-      return state.active === true && state.cinema === "chapter-0" && state.cinemaElapsed > 0.05;
+      const beat = window.__TEAR_RUNTIME_ENVIRONMENT__.create("A").captureSnapshot("c27a-card-wait").state[
+        "tear.world.v1"
+      ].runtime.stageBeat;
+      return beat?.kind === "chapter" && beat.age > 6;
     },
     undefined,
     { timeout: STATE_WAIT_MS },
   );
-  const activeCinemaResult = await page.evaluate(() => {
+  const chapterCardResult = await page.evaluate(() => {
     const environment = window.__TEAR_RUNTIME_ENVIRONMENT__.create("A");
-    const source = environment.captureSnapshot("c27a-active-cinema-source");
+    const source = environment.captureSnapshot("c27a-chapter-card-source");
+    const beat = (snapshot) => snapshot.state["tear.world.v1"].runtime.stageBeat;
     return new Promise((resolve) =>
       requestAnimationFrame(() =>
         requestAnimationFrame(() => {
-          const prior = environment.captureSnapshot("c27a-active-cinema-prior");
-          const inactiveHostile = structuredClone(prior);
-          inactiveHostile.state["tear.cinematic.v1"] = {
-            format: "tear.cinematic-director",
-            schemaVersion: 1,
-            active: false,
-            scriptId: null,
-            scriptRevision: null,
-            beatId: null,
-            beatIndex: -1,
-            elapsedSeconds: 0,
-            revealElapsedSeconds: 0,
-            fullyVisibleElapsedSeconds: 0,
-            totalElapsedSeconds: 0,
-            fullyVisible: true,
-            skipping: false,
-            finished: false,
-          };
-          inactiveHostile.state["tear.world.v1"].runtime.chapterBinding = null;
-          inactiveHostile.state["tear.ui.v1"].screen = "invalid-state-setup-screen";
-          const inactiveFailure = environment.restoreSnapshot(inactiveHostile);
-          const afterInactiveFailure = environment.captureSnapshot("c27a-active-after-inactive-rollback");
+          const prior = environment.captureSnapshot("c27a-chapter-card-prior");
           const hostile = structuredClone(source);
           hostile.state["tear.ui.v1"].screen = "invalid-state-setup-screen";
           const failure = environment.restoreSnapshot(hostile);
-          const afterFailure = environment.captureSnapshot("c27a-active-cinema-after-rollback");
+          const afterFailure = environment.captureSnapshot("c27a-chapter-card-after-rollback");
           const success = environment.restoreSnapshot(source);
-          const afterSuccess = environment.captureSnapshot("c27a-active-cinema-after-restore");
+          const afterSuccess = environment.captureSnapshot("c27a-chapter-card-after-restore");
           window.__PANTHEON_TEST.startMode("campaign");
           const newSession = environment.captureSnapshot("c27a-new-campaign-session");
           const crossSessionRestore = environment.restoreSnapshot(source);
-          const afterCrossSessionRestore = environment.captureSnapshot("c27a-after-cross-session-reconstruction");
-          window.__PANTHEON_TEST.advance();
-          const afterCrossSessionAdvance = environment.captureSnapshot("c27a-after-cross-session-advance");
-          const malformedBinding = structuredClone(source);
-          malformedBinding.state["tear.world.v1"].runtime.chapterBinding.page = 9999;
-          const malformedBindingFailure = environment.restoreSnapshot(malformedBinding);
-          const afterMalformedBindingFailure = environment.captureSnapshot("c27a-after-malformed-binding-rejection");
+          const afterCrossSessionRestore = environment.captureSnapshot("c27a-after-cross-session-restore");
           const malformedTransient = structuredClone(source);
           malformedTransient.state["tear.world.v1"].runtime.hitStop = "not-a-number";
           const malformedTransientFailure = environment.restoreSnapshot(malformedTransient);
@@ -187,22 +163,16 @@ withJourney({ name: "C23 live State Setup" }, async ({ page, buildInfo }) => {
             "c27a-after-malformed-transient-rejection",
           );
           resolve({
-            source: source.state["tear.cinematic.v1"],
-            prior: prior.state["tear.cinematic.v1"],
-            inactiveFailure,
-            afterInactiveFailure: afterInactiveFailure.state["tear.cinematic.v1"],
+            source: beat(source),
+            sourceLifecycle: source.state["tear.world.v1"].runtime.lifecycle,
+            prior: beat(prior),
             failure,
-            afterFailure: afterFailure.state["tear.cinematic.v1"],
+            afterFailure: beat(afterFailure),
             success,
-            afterSuccess: afterSuccess.state["tear.cinematic.v1"],
-            newSession: newSession.state["tear.cinematic.v1"],
-            sourceRuntime: source.state["tear.world.v1"].runtime,
+            afterSuccess: beat(afterSuccess),
             newSessionRuntime: newSession.state["tear.world.v1"].runtime,
             crossSessionRestore,
             afterCrossSessionRestore: afterCrossSessionRestore.state,
-            afterCrossSessionAdvance: afterCrossSessionAdvance.state,
-            malformedBindingFailure,
-            afterMalformedBindingFailure: afterMalformedBindingFailure.state,
             malformedTransientFailure,
             afterMalformedTransientFailure: afterMalformedTransientFailure.state,
           });
@@ -210,89 +180,48 @@ withJourney({ name: "C23 live State Setup" }, async ({ page, buildInfo }) => {
       ),
     );
   });
-  assert.equal(activeCinemaResult.source.active, true);
-  assert.equal(activeCinemaResult.source.scriptId, "chapter-0");
-  assert.ok(activeCinemaResult.source.elapsedSeconds > 0);
+  assert.equal(chapterCardResult.source.kind, "chapter");
+  assert.equal(chapterCardResult.sourceLifecycle.phase, "wave-prepared");
+  assert.equal(chapterCardResult.sourceLifecycle.activationDeferred, true);
   assert.notDeepEqual(
-    activeCinemaResult.prior,
-    activeCinemaResult.source,
-    "the campaign timeline must advance between source and prior captures",
+    chapterCardResult.prior,
+    chapterCardResult.source,
+    "the chapter card must age between source and prior captures",
   );
-  assert.deepEqual(activeCinemaResult.inactiveFailure, {
+  assert.deepEqual(chapterCardResult.failure, {
     ok: false,
     phase: "commit",
-    issues: activeCinemaResult.inactiveFailure.issues,
+    issues: chapterCardResult.failure.issues,
     rolledBack: true,
   });
   assert.deepEqual(
-    activeCinemaResult.afterInactiveFailure,
-    activeCinemaResult.prior,
-    "an active prior must survive rollback from an inactive cinematic candidate",
+    chapterCardResult.afterFailure,
+    chapterCardResult.prior,
+    "a commit failure must restore the exact prior chapter card",
   );
-  assert.deepEqual(activeCinemaResult.failure, {
-    ok: false,
-    phase: "commit",
-    issues: activeCinemaResult.failure.issues,
-    rolledBack: true,
-  });
-  assert.deepEqual(
-    activeCinemaResult.afterFailure,
-    activeCinemaResult.prior,
-    "a later commit failure must restore the exact prior cinematic position",
-  );
-  assert.equal(activeCinemaResult.success.ok, true, JSON.stringify(activeCinemaResult.success));
-  assert.deepEqual(
-    activeCinemaResult.afterSuccess,
-    activeCinemaResult.source,
-    "a valid restore must recover the exact active cinematic position",
-  );
+  assert.equal(chapterCardResult.success.ok, true, JSON.stringify(chapterCardResult.success));
+  assert.deepEqual(chapterCardResult.afterSuccess, chapterCardResult.source, "a valid restore recovers the card");
   assert.notEqual(
-    activeCinemaResult.sourceRuntime.lifecycle.sessionId,
-    activeCinemaResult.newSessionRuntime.lifecycle.sessionId,
+    chapterCardResult.sourceLifecycle.sessionId,
+    chapterCardResult.newSessionRuntime.lifecycle.sessionId,
     "a fresh campaign must have a different lifecycle identity",
   );
-  assert.equal(activeCinemaResult.crossSessionRestore.ok, true, JSON.stringify(activeCinemaResult.crossSessionRestore));
+  assert.equal(chapterCardResult.crossSessionRestore.ok, true, JSON.stringify(chapterCardResult.crossSessionRestore));
   assert.deepEqual(
-    activeCinemaResult.afterCrossSessionRestore["tear.cinematic.v1"],
-    activeCinemaResult.source,
-    "a portable chapter binding must reconstruct the exact cinematic in a fresh run session",
+    chapterCardResult.afterCrossSessionRestore["tear.world.v1"].runtime.stageBeat,
+    chapterCardResult.source,
+    "the chapter card is world state and restores into a fresh run session",
   );
-  assert.deepEqual(
-    activeCinemaResult.afterCrossSessionRestore["tear.world.v1"].runtime.chapterBinding,
-    activeCinemaResult.sourceRuntime.chapterBinding,
-    "cross-session restoration must retain the data-only chapter binding",
-  );
-  assert.notEqual(
-    activeCinemaResult.afterCrossSessionAdvance["tear.cinematic.v1"].beatId,
-    activeCinemaResult.afterCrossSessionRestore["tear.cinematic.v1"].beatId,
-    "the reconstructed binding must continue into the next real chapter beat",
-  );
-  assert.deepEqual(
-    activeCinemaResult.afterCrossSessionAdvance["tear.world.v1"].runtime.chapterBinding,
-    { ...activeCinemaResult.sourceRuntime.chapterBinding, flowState: "LORE_READ", page: 0 },
-    "advancing a reconstructed chapter must update its portable flow pointer",
-  );
-  assert.deepEqual(activeCinemaResult.malformedBindingFailure, {
+  assert.deepEqual(chapterCardResult.malformedTransientFailure, {
     ok: false,
     phase: "validate",
-    issues: activeCinemaResult.malformedBindingFailure.issues,
+    issues: chapterCardResult.malformedTransientFailure.issues,
     rolledBack: false,
   });
   assert.deepEqual(
-    activeCinemaResult.afterMalformedBindingFailure,
-    activeCinemaResult.afterCrossSessionAdvance,
-    "a malformed chapter binding must fail before mutating the reconstructed world",
-  );
-  assert.deepEqual(activeCinemaResult.malformedTransientFailure, {
-    ok: false,
-    phase: "validate",
-    issues: activeCinemaResult.malformedTransientFailure.issues,
-    rolledBack: false,
-  });
-  assert.deepEqual(
-    activeCinemaResult.afterMalformedTransientFailure,
-    activeCinemaResult.afterCrossSessionAdvance,
-    "non-finite transient runtime data must fail before mutating the reconstructed world",
+    chapterCardResult.afterMalformedTransientFailure,
+    chapterCardResult.afterCrossSessionRestore,
+    "non-finite transient runtime data must fail before mutating the restored world",
   );
 
   const bossIntroResult = await page.evaluate((scenarioValue) => {

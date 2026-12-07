@@ -22,8 +22,6 @@ const NEW_PLAYER = Object.freeze({
   variantDiscovery: [],
   achievementSnapshot: [],
   restoredTrail: false,
-  cinematics: "full" as const,
-  playedChapters: [],
 });
 
 /** A look with `count` cosmetics, one per made-up slot. */
@@ -145,8 +143,6 @@ describe("the replay record", () => {
       { ...record, run: { ...record.run, start: { ...record.run.start, metaRanks: { tough: -1 } } } },
       { ...record, run: { ...record.run, start: { ...record.run.start, variantDiscovery: [1] } } },
       { ...record, run: { ...record.run, start: { ...record.run.start, restoredTrail: "yes" } } },
-      { ...record, run: { ...record.run, start: { ...record.run.start, cinematics: "loud" } } },
-      { ...record, run: { ...record.run, start: { ...record.run.start, playedChapters: [2, 1] } } },
       { ...record, run: { ...record.run, start: { ...record.run.start, achievementSnapshot: undefined } } },
       { ...record, run: { ...record.run, start: { ...record.run.start, weapon: "spoon" } } },
       { ...record, run: { ...record.run, start: { ...record.run.start, mode: "waves" } } },

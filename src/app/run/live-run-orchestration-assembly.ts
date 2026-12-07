@@ -104,7 +104,6 @@ export function assembleLiveRunOrchestration(options: LiveRunOrchestrationAssemb
       },
     },
     hud: options.hudFeedback,
-    cinematicPreference: () => services.settings.cinematics,
     race: seedRace,
     createRunSeed: () => seedRace.seed() ?? session.takeRunSeed() ?? dependencies.createRunSeed(),
     authoritativeResult: () => options.combat().authoritativeStep.lastResult,

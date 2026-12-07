@@ -44,7 +44,6 @@ function planGauntlet(seed: string, order = trialOrder(seed)) {
     curBoss: null,
     currentStageIndex: 0,
     biomeIdx: null,
-    pendingBossOutro: null,
   };
   const waves = [];
   for (let index = 0; index < order.length * GAUNTLET_WAVES_PER_TRIAL; index += 1) {

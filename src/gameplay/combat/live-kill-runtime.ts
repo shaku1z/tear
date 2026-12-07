@@ -42,8 +42,6 @@ export interface LiveKillHost extends KillCallbacks {
   stageIndex(): number;
   readonly finalStageIndex: number;
   stageAccent(): string;
-  stageChapterBossOutro(): unknown;
-  hasStageChapter(): boolean;
   achievementsEnabled(): boolean;
 }
 
@@ -68,8 +66,6 @@ export class LiveKillRuntime {
       stageIndex: host.stageIndex(),
       finalStageIndex: host.finalStageIndex,
       stageAccent: host.stageAccent(),
-      stageChapterBossOutro: host.stageChapterBossOutro(),
-      hasStageChapter: host.hasStageChapter(),
       scoring: { scorePerKill: host.config.run.scorePerKill, cleanWindow: host.config.overrun.cleanWindow },
       colors: { charger: host.config.colors.charger, slam: host.config.colors.slam },
       deathShards: host.config.juice.deathShards,

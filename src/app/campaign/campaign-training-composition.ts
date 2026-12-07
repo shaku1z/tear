@@ -5,7 +5,6 @@ import { tutorialGoldGlyphs } from "../../presentation/world/tutorial-input-prom
 import { createLiveWeaponRuntime } from "../../gameplay/combat/live-weapon-runtime";
 import type { RunLifecycleController } from "../../gameplay/run/lifecycle";
 import { drawTutorialGhost } from "../../presentation/tutorial-ghost";
-import { cinematicLaunchPolicy, type CinematicPreference } from "../../gameplay/campaign/cinematic-preference";
 import type { GameRuntimeDependencies } from "../shell/game-runtime-dependencies";
 import {
   createFloater,
@@ -69,7 +68,6 @@ export interface LiveCampaignTrainingOptions {
   readonly resetRun: (difficulty: RunDifficulty) => void;
   readonly startPractice: (origin?: "completion") => void;
   readonly resetTrainingCarry?: () => void;
-  readonly applySettingsCinematicPreference: () => CinematicPreference;
   readonly shakeScale: () => number;
   readonly getShake: () => number;
   readonly setShake: (value: number) => void;
@@ -89,12 +87,12 @@ export interface LiveCampaignTrainingOptions {
   readonly observeFinaleOutwardCall?: FinaleOutwardCallObserver;
 }
 
+/** Boss scenes always play in full: the cinematics setting is retired (plans/active/CINEMATICS_OVERHAUL.md, PR 7). */
+const BOSS_SCENE_POLICY = Object.freeze({ play: true, brief: false });
+
 /** Composes campaign, training, cinematics, weapon feedback, and style progression. */
 export function createLiveCampaignTrainingComposition(options: LiveCampaignTrainingOptions) {
   const d = options.dependencies;
-  // A run's chapters and boss scenes follow the cinematics setting it started with, so its replay does too.
-  const runCinematics = (): CinematicPreference =>
-    options.state.run()?.cinematics ?? options.applySettingsCinematicPreference();
   let style: ReturnType<typeof createLiveStyleHost> | null = null;
   const requireStyle = () => {
     if (style === null) throw new Error("Style runtime is not installed");
@@ -108,7 +106,6 @@ export function createLiveCampaignTrainingComposition(options: LiveCampaignTrain
       options.controllers.installStage(controller);
     },
     lifecycle: options.lifecycle,
-    activatePreparedWave: options.controllers.api.activatePreparedWave,
     prepareVictory: options.controllers.api.prepareVictoryRecord,
     win: options.controllers.api.winRun,
     achievementsEnabled: () => requireStyle().tracks(),
@@ -119,7 +116,6 @@ export function createLiveCampaignTrainingComposition(options: LiveCampaignTrain
       if (options.persistentEffects?.() !== false) d.biomeProgressPersistence.remember(name);
       requireStyle().check();
     },
-    cinematicPreference: runCinematics,
     addFlash: (amount): FinaleMaximumFeelReceipt => {
       const before = options.getFlash();
       options.setFlash(Math.max(before, amount));
@@ -280,7 +276,7 @@ export function createLiveCampaignTrainingComposition(options: LiveCampaignTrain
         campaign.story.syncFinale();
       },
     },
-    policy: () => cinematicLaunchPolicy(runCinematics()),
+    policy: () => BOSS_SCENE_POLICY,
     clearStageBeat: () => {
       options.state.setStageBeat(null);
     },

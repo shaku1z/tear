@@ -20,7 +20,6 @@ import {
 import { emptyCosmeticState } from "../../src/domain/cosmetics";
 import { stableVerificationHash } from "../../src/domain/hash";
 import { createSurfaceAvailability } from "../../src/domain/surface-availability";
-import type { CinematicPreference } from "../../src/gameplay/campaign/cinematic-preference";
 import { COSMETIC_CATALOG } from "../../src/gameplay/progression/cosmetic-catalog";
 import { scenarioRunSeed, type SavedRunStart } from "../../src/gameplay/run/run-start-choices";
 import type { RunDifficulty, RunMode } from "../../src/gameplay/run/session";
@@ -40,8 +39,6 @@ interface StartCase {
   readonly biomes: readonly string[];
   readonly achievements: readonly string[];
   readonly restoredTrail: boolean;
-  readonly cinematics: CinematicPreference;
-  readonly playedChapters: readonly number[];
 }
 
 const CASES: readonly StartCase[] = [
@@ -55,8 +52,6 @@ const CASES: readonly StartCase[] = [
     biomes: ["The Verdant Sanctum"],
     achievements: ["firstBlood"],
     restoredTrail: true,
-    cinematics: "full",
-    playedChapters: [],
   },
   {
     id: "Boss Rush against a chosen boss",
@@ -68,8 +63,6 @@ const CASES: readonly StartCase[] = [
     biomes: [],
     achievements: [],
     restoredTrail: false,
-    cinematics: "full",
-    playedChapters: [],
   },
   {
     id: "Campaign with cinematics off after a played chapter",
@@ -81,8 +74,6 @@ const CASES: readonly StartCase[] = [
     biomes: [],
     achievements: [],
     restoredTrail: false,
-    cinematics: "off",
-    playedChapters: [0],
   },
   {
     id: "Gauntlet trials with Verdant variants",
@@ -94,8 +85,6 @@ const CASES: readonly StartCase[] = [
     biomes: ["verdant-sanctum"],
     achievements: [],
     restoredTrail: false,
-    cinematics: "full",
-    playedChapters: [],
   },
 ];
 
@@ -103,13 +92,11 @@ const TICKS = 180;
 const nothing = (): undefined => undefined;
 
 /** A detached world that has played a few seconds of another run, as the live world has before a new one. */
-function usedWorld(start: StartCase) {
-  // The chapters this session has played belong to the session, not to the run that ends.
+function usedWorld() {
   const used = createProductionReplayComposition({
     runSeed: scenarioRunSeed("run-start-parity:previous-run"),
     mode: "endless",
     weaponId: "greatsword",
-    saved: { playedChapters: start.playedChapters },
   }).create(undefined);
   for (let tick = 0; tick < 90; tick += 1) used.simulation.advanceOne([]);
   return used;
@@ -117,9 +104,9 @@ function usedWorld(start: StartCase) {
 
 /** Starts `start` on a used detached world through the live run start host. */
 function liveStart(start: StartCase, runSeed: number) {
-  const used = usedWorld(start);
+  const used = usedWorld();
   const { replay, waveReward } = used;
-  const base = detachedRunStartWorld({ replay, waveReward, combat: used.combat, resetChapter: nothing });
+  const base = detachedRunStartWorld({ replay, waveReward, combat: used.combat });
   const context = {
     ...base,
     dependencies: {
@@ -147,7 +134,6 @@ function liveStart(start: StartCase, runSeed: number) {
     },
     createRunSeed: () => runSeed,
     selectedBoss: () => start.boss,
-    cinematics: { preference: () => start.cinematics, playedChapters: () => start.playedChapters },
     applySettings: nothing,
     install: nothing,
     setScreen: () => {
@@ -171,8 +157,6 @@ function detachedStart(start: StartCase, runSeed: number) {
     variantDiscovery: resolveDiscoveredVariantIds(start.mode, start.biomes),
     achievementSnapshot: start.achievements,
     restoredTrail: start.restoredTrail,
-    cinematics: start.cinematics,
-    playedChapters: start.playedChapters,
   };
   return createProductionReplayComposition({
     runSeed,

@@ -8,7 +8,7 @@ import { agentView } from "./boss-fight";
 import { BOSS_PLAYER_IDS, type BossPlayer, type BossPlayerId } from "./boss-player";
 import { createSeededPlayer } from "./player-variation";
 import { readBoss, readPlayerBox } from "./boss-view";
-import { chapterHolds, finaleHolds, skipChapter, skipFinale } from "./headless/chapter";
+import { finaleHolds, skipFinale } from "./headless/chapter";
 import {
   createProductionHeadlessEnvironment,
   type ProductionHeadlessEnvironment,
@@ -157,13 +157,6 @@ export function playRun(
     let end: RunEnd | undefined;
     let reason: string | undefined;
     while (end === undefined) {
-      // The Adventure opens each stage with a story chapter that holds the run until the player skips it.
-      if (chapterHolds(environment) && environment.cinematicActive())
-        if (!skipChapter(environment)) {
-          end = "broken";
-          reason = `the story chapter before wave ${String(run().wave)} did not end`;
-          break;
-        }
       // The Adventure closes with a scene after its last boss; a player holds confirm through it to the win.
       if (finaleHolds(environment)) {
         const before = environment.policyObservation().tick;

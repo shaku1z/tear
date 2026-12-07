@@ -89,7 +89,6 @@ async function main() {
     musicMuted: true,
     sfxMuted: false,
     interfaceMuted: true,
-    cinematics: "full",
   });
   assert.equal(settings.reducedMotion, true);
   assert.equal(settings.highContrast, true);

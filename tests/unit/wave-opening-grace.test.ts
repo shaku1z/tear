@@ -74,11 +74,10 @@ function planningState(mode: WavePlanningState["mode"], wave: number): WavePlann
     curBoss: null,
     currentStageIndex: 0,
     biomeIdx: null,
-    pendingBossOutro: null,
   };
 }
 
-function plannedGrace(mode: WavePlanningState["mode"], priorWave: number, chapterFlowActive: boolean): number {
+function plannedGrace(mode: WavePlanningState["mode"], priorWave: number, chapterHoldsWave: boolean): number {
   let cursor = 0;
   const random: RandomSource = { next: () => (cursor++ % 7) / 7 };
   return planNextWave({
@@ -92,7 +91,7 @@ function plannedGrace(mode: WavePlanningState["mode"], priorWave: number, chapte
     })),
     presets: [],
     random,
-    chapterFlowActive,
+    chapterHoldsWave,
     startDelay: CONFIG.run.startDelay,
     currentMultiplier: 1,
   }).grace;
@@ -148,30 +147,28 @@ describe("the Adventure opening, played by a player who does nothing", () => {
     (entry) => entry.start.mode === "campaign" && entry.backends.includes("headless"),
   );
 
-  it("passes no time on the run or wave clock during the story, then takes no damage for the grace", () => {
+  it("holds the wave while the chapter card shows, then takes no damage for the grace", () => {
     if (scenario === undefined) throw new Error("no headless Adventure scenario to open");
     const environment = createProductionHeadlessEnvironment();
     try {
       environment.reset(scenario);
-      const run = () => environment.world().run() as { runTime: number; waveTime: number; waveGrace: number };
-      const chapter = () => (environment.world().run() as { chapterState?: string }).chapterState;
+      const run = () => environment.world().run() as { waveTime: number; waveGrace: number };
+      const card = () => environment.world().stageBeat()?.kind === "chapter";
       const living = () =>
         environment
           .world()
           .enemies()
           .filter((enemy) => !enemy.dead).length;
-      // The story: frames pass and simulation ticks are asked for, and neither clock moves.
-      for (let frame = 0; frame < 240; frame += 1) environment.advanceApplicationFrame(1 / 60, { key: false });
-      for (let tick = 0; tick < 240; tick += 1) environment.step([]);
-      expect(run().runTime).toBe(0);
-      expect(run().waveTime).toBe(0);
-      expect(living()).toBe(0);
-      // Skip the rest as a player does: hold confirm until the chapter hands over to the wave.
-      for (let frame = 0; frame < 600 && chapter() !== "WAVE_LIVE"; frame += 1) {
-        environment.advanceApplicationFrame(1 / 60, { key: frame >= 12 });
+      // The card: ticks pass and the player stands still; the wave sends nobody until the card ends.
+      expect(card()).toBe(true);
+      let ticks = 0;
+      while (card() && ticks < 600) {
+        environment.step([]);
+        expect(living()).toBe(0);
+        ticks += 1;
       }
-      environment.advanceApplicationFrame(1 / 60, { key: false });
-      expect(chapter()).toBe("WAVE_LIVE");
+      // The tick the card ends, the wave goes live with a fresh clock and its full grace.
+      expect(card()).toBe(false);
       expect(run().waveGrace).toBe(OPENING_GRACE_SECONDS);
       expect(run().waveTime).toBeLessThan(0.1);
 
