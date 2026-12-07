@@ -148,15 +148,23 @@ export function createLiveRunScreenAdapters(state: RunScreenState, services: Run
       services.abilityBadge(choice),
       services.specialColor,
     );
-  const abilityCards = () =>
+  const abilityCardsOf = (player: GamePlayer) =>
     buildAbilityCards(
       d.UPGRADES.map(presentUpgrade),
-      requireWorldPlayer(state).mods,
+      player.mods,
       services.categories(),
       services.fallbackCategory(),
       services.categoryOrder,
       services.specialColor,
     );
+  /** The run's abilities: the player's own, or in a team every player's in slot order, each marked with its player. */
+  const abilityCards = () => {
+    const players = state.players();
+    if (players.length <= 1) return abilityCardsOf(requireWorldPlayer(state));
+    return players.flatMap((player, slot) =>
+      abilityCardsOf(player).map((card) => ({ ...card, label: `P${String(slot + 1)} · ${card.label}` })),
+    );
+  };
   const progressRows = () => {
     if (services.persistentEffects?.() === false) return [];
     const run = state.run();

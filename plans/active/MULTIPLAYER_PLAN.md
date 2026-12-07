@@ -230,8 +230,11 @@ One working session does them in order. Each step is one or a few pull requests.
        upgrades, and a pick on it is that player's (`chooser` in `createTeamRewardRuntime`). Outside play a
        joined controller works the menus beside player 1's: it steps focus and confirms, with no back, so either
        player can make the pick on screen. The ad continue is already single-player only (5b).
-     - **6c, the Co-op entry:** Co-op on PLAY for players, with its name in the terminology registry, and the
-       results and pause screens list each player's abilities (today they list player 1's).
+     - **6c, the Co-op entry:** the CO-OP control on the Endless setup screen is offered to players
+       (`feature:coop` is a release surface), right of START (the engineering seed-race button moves to the
+       footer row when both show); "Co-op" is in the terminology
+       registry; the pause screen lists every player's abilities, each marked P1 or P2 (the results screens
+       list none). The touch layout has no CO-OP control: co-op needs a controller for each player.
 - **Done when:**
   - [ ] Failure modes 1, 3, 4 and 5 have their tests, and they pass.
   - [x] A scripted two-player Endless run re-plays exactly from its record (`tests/unit/coop-endless-replay.test.ts`).
