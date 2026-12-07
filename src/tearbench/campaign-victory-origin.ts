@@ -288,14 +288,10 @@ export function createCampaignWave59RewardFrontier(
     bossIdx: finalStageIndex,
     curBoss: null,
     bossAdds: null,
-    pendingBossOutro: null,
-    chapterState: "WAVE_LIVE",
-    _prologueShown: true,
   });
   Object.assign(world, { clock: certificate.statistics.elapsedTicks });
   Object.assign(runtime, {
     lifecycle: lifecycle.snapshot(),
-    chapterBinding: null,
     stageBanner: { name: stage.name, seconds: 0 },
     cinemaProtection: { active: false, lastMode: null },
   });

@@ -138,8 +138,6 @@ function wholeRecord(seed: number, recordedAt: string): ReplayRecord {
       variantDiscovery: [],
       achievementSnapshot: [],
       restoredTrail: false,
-      cinematics: "full",
-      playedChapters: [],
     },
     look: { playerName: "Player", cosmetics: {}, music: null, recordedAt },
   });

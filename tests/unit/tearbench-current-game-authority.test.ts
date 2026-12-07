@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { skipOpeningChapter } from "./headless-opening-chapter";
+import { expectOpeningChapterCard } from "./headless-opening-chapter";
 import scenarioCatalog from "../../src/tearbench/canonical-scenarios.json";
 import { BOSS_IDENTITY_IDS, bossStageOwner } from "../../src/gameplay/run/boss-definitions";
 import { DIFFICULTY_IDS as GAME_DIFFICULTY_IDS } from "../../src/gameplay/run/difficulty-catalog";
@@ -396,7 +396,7 @@ describe("TearBench current-game catalog authority", () => {
           weapon: entry.start.weapon,
           stage: "grounds",
         });
-        if (entry.start.mode === "campaign") skipOpeningChapter(environment, entry.id);
+        if (entry.start.mode === "campaign") expectOpeningChapterCard(environment, entry.id);
         const advanced = environment.step([{ type: "move", x: 1_000, y: 0 }]);
         expect(advanced.observation.tick, entry.id).toBe(1);
         if (advanced.observation.player === null || opening.player === null) {

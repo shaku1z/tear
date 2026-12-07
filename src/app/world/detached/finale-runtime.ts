@@ -112,7 +112,6 @@ export function createProductionFinaleRuntime(
         state.setBossIntro(null);
         state.setStageBeat(null);
         run().spawnQueue.length = 0;
-        run().chapterState = "WAVE_LIVE";
       },
       freezeVoid() {
         const r = run();

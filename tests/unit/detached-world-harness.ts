@@ -58,11 +58,7 @@ import type { ProductionReplayWorld } from "../../src/app/world/detached/world-f
 import { createLiveStyleAchievementRuntime } from "../../src/gameplay/scoring/live-style-achievement-runtime";
 import { tracksAchievements } from "../../src/gameplay/progression/achievement-runtime";
 import { CinematicTimeline } from "../../src/gameplay/runtime/cinematic-director";
-import {
-  parseCampaignChapterBindingSpec,
-  stageCampaignChapterBinding,
-} from "../../src/gameplay/campaign/chapter-cinematic-binding";
-import type { ChapterIntent } from "../../src/gameplay/campaign/chapter-controller";
+import { chapterHoldsWave } from "../../src/gameplay/stage-beat";
 import { stepCinematicPlayer } from "../../src/gameplay/campaign/cinematic-player-runtime";
 import { FinaleController, type FinaleIntent, type FinaleState } from "../../src/gameplay/campaign/finale-controller";
 import { observeFinaleOutwardCall, type FinaleOutwardCall } from "../../src/gameplay/campaign/finale-outward-call";
@@ -310,38 +306,13 @@ export function restoreDetachedTransientRuntime(
   });
 }
 
-/** Rebuilds an active chapter from data only; exact Class-A ticks do not advance RAF cinema time. */
-export function restoreDetachedChapterBinding(
+/** Restores the run lifecycle and the scene state; exact Class-A ticks do not advance RAF cinema time. */
+export function restoreDetachedLifecycleAndCinema(
   detached: DetachedWorld,
   runtime: Readonly<Record<string, unknown>>,
 ): void {
   detached.world.lifecycle.restore(runtime.lifecycle as RunLifecycleSnapshot);
-  const rawSpec = runtime.chapterBinding;
-  if (rawSpec === null || rawSpec === undefined) {
-    detached.world.context.cinema.restoreState(runtime.cinema);
-    return;
-  }
-  const spec = parseCampaignChapterBindingSpec(rawSpec);
-  const stage = stageAt(spec.stageIndex);
-  const dispatch = (intents: readonly ChapterIntent[]): void => {
-    for (const intent of intents) {
-      if (intent.type === "chapter-state") {
-        const run = detached.world.state.run() as never as { chapterState: string };
-        run.chapterState = intent.state;
-      } else if (intent.type === "clear-projectiles") {
-        detached.world.state.setProjectiles([]);
-      } else if (intent.type === "activate-prepared-wave" && detached.world.lifecycle.hasPreparedWave) {
-        detached.world.lifecycle.activateWave();
-      }
-    }
-  };
-  const staged = stageCampaignChapterBinding(spec, stage, {
-    dispatch,
-    preparedWave: () => detached.world.lifecycle.hasPreparedWave,
-    activationDeferred: () => detached.world.lifecycle.activationDeferred,
-    clear: () => undefined,
-  });
-  detached.world.context.cinema.restoreState(runtime.cinema, staged.binding);
+  detached.world.context.cinema.restoreState(runtime.cinema);
 }
 
 export interface DetachedCombatPhaseOptions {
@@ -838,8 +809,6 @@ export function createDetachedCombatPhases(detached: DetachedWorld, options: Det
     stageIndex: () => stage.index,
     finalStageIndex: STAGES.length - 1,
     stageAccent: () => stageAt(stage.index).accent,
-    stageChapterBossOutro: () => stageAt(stage.index).chapter.bossOutro,
-    hasStageChapter: () => true,
     achievementsEnabled: nativeTracking,
     addKillScore: () => {
       addKillScore(world.state.run() as never, config.run.scorePerKill, config.players[0].score.scoreMult);
@@ -1184,7 +1153,6 @@ export function createDetachedFinaleComposition(
         world.state.setStageBeat(null);
         const active = run();
         if (Array.isArray(active.spawnQueue)) active.spawnQueue.length = 0;
-        active.chapterState = "WAVE_LIVE";
       },
       freezeVoid: () => {
         const active = run();
@@ -1485,7 +1453,7 @@ export function createDetachedWaveRuntime(
     modeDefinition: (mode: string) => config.modes.find((candidate) => candidate.id === mode) ?? {},
     currentStage: () => ({ index: stage.index, accent: stageAt(stage.index).accent }),
     stageHasChapter: () => true,
-    chapterFlowActive: () => false,
+    chapterCardShowing: () => chapterHoldsWave(world.state.stageBeat()),
     lifecycle: {
       hasPreparedWave: () => world.lifecycle.hasPreparedWave,
       isWaveActive: () => world.lifecycle.isWaveActive,
@@ -1538,7 +1506,6 @@ export function createDetachedWaveRuntime(
       content.spawn(spec as never);
     },
     enemyCount: () => world.state.enemies().length,
-    loreBusy: () => false,
     achievementTracking: () => false,
     playerOneHit: () => (world.state.player() as never as { oneHit: boolean }).oneHit,
     playerHealth: () => {

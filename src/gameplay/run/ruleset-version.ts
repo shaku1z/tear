@@ -39,8 +39,14 @@
  * the same in Chromium, Firefox and WebKit (plans/active/MULTIPLAYER_PLAN.md, step 1). v27: each player owns their
  * tuning (`CONFIG.players`), and a burn, bleed or mark keeps the strength of the player who put it on, stored on
  * the enemy (`bleedDps`, `markMult`) and checked with its other statuses (plans/active/MULTIPLAYER_PLAN.md, step 2).
+ * v28: an Adventure chapter opens with its chapter card over the live arena, the player moving from the first tick;
+ * the chapter's first wave comes when the card ends or a player first throws, and the chapter pages, the
+ * prologue and the boss outros left play for the Codex (plans/active/CINEMATICS_OVERHAUL.md, PR 7).
  */
-export const CURRENT_RULESET_VERSION = "tear-rules-six-biome-verdant-r3-pale-preview-v27";
+export const CURRENT_RULESET_VERSION = "tear-rules-six-biome-verdant-r3-pale-preview-v28";
+
+/** The identity while a burn, bleed or mark kept its putter's strength and chapters played as scenes; historical replays only. */
+export const SIX_BIOME_PALE_PREVIEW_V27_RULESET_VERSION = "tear-rules-six-biome-verdant-r3-pale-preview-v27";
 
 /** The identity while game rules read one shared tuning for the player; historical replays only. */
 export const SIX_BIOME_PALE_PREVIEW_V26_RULESET_VERSION = "tear-rules-six-biome-verdant-r3-pale-preview-v26";
@@ -211,8 +217,12 @@ export const RULESET_STEPS: readonly RulesetStep[] = Object.freeze(
     },
     { version: SIX_BIOME_PALE_PREVIEW_V26_RULESET_VERSION, change: "the game's math became the same in every browser" },
     {
-      version: CURRENT_RULESET_VERSION,
+      version: SIX_BIOME_PALE_PREVIEW_V27_RULESET_VERSION,
       change: "a burn, bleed or mark began keeping the strength of the player who put it on",
+    },
+    {
+      version: CURRENT_RULESET_VERSION,
+      change: "an Adventure chapter began opening with its card while the player plays",
     },
   ].map((step) => Object.freeze(step)),
 );

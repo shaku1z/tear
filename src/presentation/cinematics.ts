@@ -19,7 +19,6 @@ export interface CinematicUiPort {
   chapterHeader(context: CanvasRenderingContext2D, options: Record<string, unknown>): void;
   loreFragment(context: CanvasRenderingContext2D, options: Record<string, unknown>): void;
   chapterPrompt(context: CanvasRenderingContext2D, options: Record<string, unknown>): void;
-  biomeReveal(context: CanvasRenderingContext2D, options: Record<string, unknown>): void;
   cinematicFrame(context: CanvasRenderingContext2D, options: Record<string, unknown>): void;
   finaleFracture(context: CanvasRenderingContext2D, options: Record<string, unknown>): void;
   finalReward(context: CanvasRenderingContext2D, options: Record<string, unknown>): void;
@@ -98,10 +97,6 @@ export function drawCinematicDirector(
   const script = director.script;
   if (!script) return;
   const b = director.beat;
-  if (script.kind === "chapter") {
-    drawChapterBeat(director, policy, ctx, ui, reducedMotion, prompt);
-    return;
-  }
   if (script.kind === "finale") {
     ui.cinematicFrame(ctx, {
       screen,
@@ -187,75 +182,5 @@ export function drawCinematicDirector(
           shared,
         ),
       );
-  }
-}
-
-type ChapterDirector = Parameters<typeof drawCinematicDirector>[0];
-
-/**
- * Living-biome chapter beats. The header (numeral, title, fade) breathes in on ENTER
- * and then holds still while pages crossfade under it; a page's prompt appears once
- * its words are all shown, so it never promises a press that only finishes a reveal.
- */
-function drawChapterBeat(
-  director: ChapterDirector,
-  policy: CinematicPresentationPolicy,
-  ctx: CanvasRenderingContext2D,
-  ui: CinematicUiPort,
-  reducedMotion: boolean,
-  prompt: CinematicPromptTransform,
-): void {
-  const script = director.script,
-    b = director.beat;
-  if (!script || !b) return;
-  const mo = ui.t.motion,
-    cross = mo.chapterPageCross ?? 0.35;
-  const art = {
-    color: b.color ?? script.color,
-    composition: b.composition,
-    title: b.title,
-    ground: b.ground,
-    sky: b.sky,
-  };
-  const header = { label: `CHAPTER ${String(b.number ?? "")}`, count: b.pageCount, index: b.pageIndex ?? -1 };
-  if (b.view === "enter") {
-    const k = reducedMotion ? 1 : Math.min(1, director.progress);
-    ui.chapterHeader(ctx, Object.assign({}, header, art, { amount: k }));
-    return;
-  }
-  if (b.view === "page") {
-    const inK = reducedMotion ? 1 : Math.min(1, director.elapsed / cross);
-    const loreK = b.exit ? Math.max(0, 1 - director.progress) : inK;
-    ui.chapterHeader(ctx, Object.assign({}, header, art, { amount: 1 }));
-    ui.loreFragment(
-      ctx,
-      Object.assign({}, art, {
-        caption: b.label,
-        text: b.text,
-        amount: loreK,
-        reveal: b.exit || reducedMotion ? 1 : director.revealProgress,
-      }),
-    );
-    if (b.exit) return;
-    const shown = director.revealProgress >= 1 ? Math.min(1, director.fullyVisibleElapsed / cross) : 0;
-    const hold = director.latchArmed ? Math.min(1, director.latchHoldSeconds / policy.presentation.skipHold) : 0;
-    const text = director.skipping
-      ? (script.skipHint ?? "")
-      : prompt(script.hint ?? "TAP TO CONTINUE  ·  HOLD TO SKIP");
-    ui.chapterPrompt(ctx, Object.assign({}, art, { text, amount: reducedMotion ? 1 : shown, hold }));
-    return;
-  }
-  if (b.view === "reveal" || b.view === "ready") {
-    ui.biomeReveal(
-      ctx,
-      Object.assign({}, art, {
-        number: b.number,
-        name: b.name,
-        line: b.line,
-        amount: b.view === "ready" ? 1 : Math.min(1, director.progress),
-        ready: b.view === "ready",
-        readyK: b.view === "ready" ? director.progress : 0,
-      }),
-    );
   }
 }

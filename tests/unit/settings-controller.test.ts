@@ -141,24 +141,13 @@ describe("SettingsController", () => {
     expect(JSON.parse(test.values.get("tear_settings") ?? "{}")).toMatchObject({ musicVolume: 0.33 });
   });
 
-  it("applies and round-trips mouse sensitivity and every cinematic preference", () => {
-    const test = fixture(JSON.stringify({ sens: 1.65, cinematics: "off" }));
+  it("applies and round-trips mouse sensitivity", () => {
+    const test = fixture(JSON.stringify({ sens: 1.65 }));
     const controller = new SettingsController(test.dependencies);
-
     expect(test.config.players[0]?.blade.aimSensitivity).toBe(1.65);
-    expect(controller.settings.cinematics).toBe("off");
     controller.save();
-
     const reloaded = new SettingsController(test.dependencies);
     expect(reloaded.settings.sens).toBe(1.65);
-    expect(reloaded.settings.cinematics).toBe("off");
-
-    for (const preference of ["full", "brief", "off"] as const) {
-      reloaded.settings.cinematics = preference;
-      reloaded.save();
-      reloaded.reload();
-      expect(reloaded.settings.cinematics).toBe(preference);
-    }
   });
 
   it("repairs frozen or malformed stored mouse sensitivity", () => {
@@ -173,10 +162,15 @@ describe("SettingsController", () => {
     expect(malformed.config.players[0]?.blade.aimSensitivity).toBe(0.9);
   });
 
-  it("repairs unsupported cinematic values to full", () => {
-    const test = fixture(JSON.stringify({ cinematics: "director-cut" }));
-    const controller = new SettingsController(test.dependencies);
-    expect(controller.settings.cinematics).toBe("full");
+  it("loads a save from before the chapter card: the retired story-scenes setting is dropped", () => {
+    for (const old of ["full", "brief", "off", "director-cut"]) {
+      const test = fixture(JSON.stringify({ sens: 1.2, cinematics: old }));
+      const controller = new SettingsController(test.dependencies);
+      expect(controller.settings).not.toHaveProperty("cinematics");
+      expect(controller.settings.sens).toBe(1.2);
+      controller.save();
+      expect(JSON.parse(test.values.get("tear_settings") ?? "{}")).not.toHaveProperty("cinematics");
+    }
   });
 
   it("loads a save from before the Radio: the retired station is dropped and the old menu pick is read as a pick", () => {

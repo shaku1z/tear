@@ -46,7 +46,6 @@ export function startDetachedTestRun(
       saved: { variantDiscovery: run.variantDiscovery ?? [] },
       ...(options.otherPlayers === undefined ? {} : { otherPlayers: options.otherPlayers }),
     }),
-    resetChapter: () => undefined,
     ...(options.opening === undefined ? {} : { opening: options.opening }),
   });
 }

@@ -27,7 +27,6 @@ describe("run session factory", () => {
       scoreMod: 1.4,
       diffHp: 1.3,
       diffCount: 1.15,
-      chapterState: mode === "campaign" ? "LORE_ENTER" : "WAVE_LIVE",
     });
     expect(session.spawnQueue).toEqual([]);
     expect(session.waveLog).toEqual([]);

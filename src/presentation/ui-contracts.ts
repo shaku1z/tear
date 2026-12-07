@@ -96,17 +96,14 @@ export interface UiOptions {
   lowGraphics?: boolean;
   /** beatBanner: written in the accent colour before the title (a phase numeral or a boss's name). */
   mark?: string | null;
+  /** beatBanner: `chapter` draws the chapter card in the upper sky instead of the banner. */
+  layout?: "banner" | "chapter";
   maxWidth?: number;
-  morphK?: number;
-  morphTo?: string;
   name?: string;
   number?: number | string;
   phaseFlash?: number;
   phaseMarks?: number[];
   rallyFrac?: number;
-  ready?: boolean;
-  /** chapter: progress through the READY beat, 0..1. */
-  readyK?: number;
   /** chapter: a minimum fade reach (logical px from the screen edge). */
   reach?: number;
   reducedMotion?: boolean;
@@ -116,6 +113,8 @@ export interface UiOptions {
   /** chapter: the biome sky colour (the haze tone and the ink that reads on it). */
   sky?: string;
   screen?: Rect;
+  /** chapter card: the stage's composition side ("left" or "right"). */
+  side?: string;
   sigil?: string;
   speaker?: string;
   t?: number;
@@ -229,6 +228,7 @@ export interface UiRuntime {
     amount: number,
   ): void;
   chapterHeader(context: CanvasRenderingContext2D, options?: UiOptions): ChapterLayout;
+  chapterCard(context: CanvasRenderingContext2D, options: UiOptions): void;
   buttonFitWidth(context: CanvasRenderingContext2D, button: ButtonLabelSpec): number;
   buttonFitHeight(context: CanvasRenderingContext2D, button: ButtonLabelSpec & Readonly<{ w: number }>): number;
   buttonLabelFit(

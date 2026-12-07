@@ -45,7 +45,7 @@ export interface LiveCampaignTrainingAssemblyOptions {
  */
 export function assembleLiveCampaignTraining(options: LiveCampaignTrainingAssemblyOptions) {
   const { dependencies, world, surface, navigation, interaction, practiceStart, journals, run: liveRun } = options;
-  const { controllers: runControllers, settings, settingsController } = options.services;
+  const { controllers: runControllers, settingsController } = options.services;
   const { startRun: startRunImmediate, loadStage } = runControllers.api;
   const { state: hostState, entities: worldEntities, lifecycle: RUN_LIFECYCLE } = world;
   const { transient } = world.context;
@@ -116,7 +116,6 @@ export function assembleLiveCampaignTraining(options: LiveCampaignTrainingAssemb
       transient.resetOpening();
       impact.hitStop = 0;
     },
-    applySettingsCinematicPreference: () => settings.cinematics,
     shakeScale: () => settingsController.shakeScale,
     getShake: () => impact.shake,
     setShake: (value) => {

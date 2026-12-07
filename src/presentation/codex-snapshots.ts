@@ -31,8 +31,53 @@ export const ABILITY_CATEGORY_ORDER = Object.freeze([
 export const CODEX_TABS = Object.freeze([
   ["abilities", "ABILITIES"],
   ["bestiary", "BESTIARY"],
+  ["story", "STORY"],
   ["guide", "GUIDE"],
 ] as const);
+
+/** Story entries on desktop: a fixed pitch, and how many show at once. Renderer and scroll bounds share these. */
+export const STORY_ENTRY_PITCH = 112,
+  STORY_ROWS = 4;
+
+/** One page of Adventure lore as the Codex's STORY tab lists it. */
+export interface StoryEntry {
+  /** Where it belongs: the prologue, or a chapter's numeral and title. */
+  readonly chapter: string;
+  readonly label: string;
+  readonly text: string;
+  readonly color: string;
+}
+
+/** What a stage gives the story: its chapter's pages, then the page its fallen boss leaves. */
+export interface StoryStageSource {
+  readonly accent: string;
+  readonly chapter: Readonly<{
+    number: string;
+    title: string;
+    pages: readonly Readonly<{ label: string; text: string }>[];
+    bossOutro: Readonly<{ label: string; text: string }>;
+  }>;
+}
+
+/**
+ * The Adventure's lore in reading order: the prologue, then each chapter's pages and its boss's outro. Play shows
+ * only the chapter card (`chapterBeat`); the rest of the story is read here.
+ */
+export function buildStoryEntries(
+  prologue: readonly Readonly<{ label: string; text: string }>[],
+  stages: readonly StoryStageSource[],
+  prologueColor: string,
+): readonly StoryEntry[] {
+  const entry = (chapter: string, color: string) => (page: Readonly<{ label: string; text: string }>) =>
+    Object.freeze({ chapter, label: page.label, text: page.text, color });
+  return Object.freeze([
+    ...prologue.map(entry("PROLOGUE", prologueColor)),
+    ...stages.flatMap((stage) => {
+      const chapter = entry(`CHAPTER ${stage.chapter.number}  ·  ${stage.chapter.title}`, stage.accent);
+      return [...stage.chapter.pages.map(chapter), chapter(stage.chapter.bossOutro)];
+    }),
+  ]);
+}
 export const SPECIAL_ABILITY_COLOR = "#e8a32e";
 
 export function buildCodexScreenSnapshot(input: {
@@ -47,6 +92,7 @@ export function buildCodexScreenSnapshot(input: {
   readonly bestiaryFilters: readonly CardView[];
   readonly bestiaryFilter: string;
   readonly guide?: NonNullable<CodexScreenView["guide"]>;
+  readonly story?: readonly StoryEntry[];
 }): Readonly<{ view: CodexScreenView; maximumScroll: number }> {
   const cards = input.tab === "abilities" ? input.abilityCards : input.tab === "bestiary" ? input.bestiaryCards : [];
   const filters =
@@ -57,10 +103,11 @@ export function buildCodexScreenSnapshot(input: {
         : undefined;
   const columns = input.tab === "bestiary" ? 2 : 4;
   // bestiary rows use BESTIARY_ROW_PITCH; ability grid rows 150 + 20
-  const maximumScroll = Math.max(
-    0,
-    (Math.ceil(cards.length / columns) - 3) * (input.tab === "bestiary" ? BESTIARY_ROW_PITCH : 170),
-  );
+  const story = input.tab === "story" ? (input.story ?? []) : undefined;
+  const maximumScroll =
+    story === undefined
+      ? Math.max(0, (Math.ceil(cards.length / columns) - 3) * (input.tab === "bestiary" ? BESTIARY_ROW_PITCH : 170))
+      : Math.max(0, (story.length - STORY_ROWS) * STORY_ENTRY_PITCH);
   const scroll = Math.max(0, Math.min(maximumScroll, input.scroll));
   return Object.freeze({
     maximumScroll,
@@ -73,6 +120,7 @@ export function buildCodexScreenSnapshot(input: {
       filter: input.tab === "bestiary" ? input.bestiaryFilter : input.filter,
       sort: input.sort,
       ...(input.guide === undefined ? {} : { guide: input.guide }),
+      ...(story === undefined ? {} : { story }),
       canScrollUp: scroll > 0,
       canScrollDown: scroll < maximumScroll,
     }),

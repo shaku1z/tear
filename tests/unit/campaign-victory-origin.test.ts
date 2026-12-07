@@ -52,7 +52,6 @@ function sourceSnapshot(): TearSnapshotV1 {
           outcome: null,
           revision: 2,
         },
-        chapterBinding: { stageIndex: 0 },
         stageBanner: { name: "The Grounds", seconds: 2 },
         cinemaProtection: { active: true, lastMode: "intro" },
       },
@@ -192,7 +191,6 @@ describe("campaign victory State Setup origin", () => {
       stage: 5,
       _biomeIdx: 5,
       spawnQueue: [],
-      chapterState: "WAVE_LIVE",
       score: certificate.statistics.score,
     });
     expect(waveLog).toHaveLength(59);
@@ -224,7 +222,6 @@ describe("campaign victory State Setup origin", () => {
         outcome: null,
         revision: 237,
       },
-      chapterBinding: null,
       stageBanner: { name: "The Tear", seconds: 0 },
       cinemaProtection: { active: false, lastMode: null },
     });

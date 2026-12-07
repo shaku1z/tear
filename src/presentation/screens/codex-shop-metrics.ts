@@ -1,5 +1,5 @@
 import type { CardView, CodexScreenView, ScreenRenderContext, ShopScreenView } from "./contracts";
-import { BESTIARY_CARD_HEIGHT, BESTIARY_ROW_PITCH } from "../codex-snapshots";
+import { BESTIARY_CARD_HEIGHT, BESTIARY_ROW_PITCH, STORY_ENTRY_PITCH } from "../codex-snapshots";
 import { SHOP_LIST_TOP, SHOP_ROW_PITCH, SHOP_SECTION_GAP, SHOP_SECTION_HEAD } from "../shop-snapshot";
 import type { createPageFrame, PageFrame } from "./page-frame";
 
@@ -78,6 +78,17 @@ export interface BestiaryEntry extends CardGrid {
   readonly affix: Readonly<{ lead: number; pad: number; rise: number; height: number; inset: number; gap: number }>;
 }
 
+/** A STORY entry's parts (baselines below its top): where it belongs and its label, then the page's text. */
+export interface StoryEntryPlan {
+  readonly span: Span;
+  readonly height: (text: string, width: number) => number;
+  readonly labelY: number;
+  readonly textY: number;
+  readonly size: number;
+  readonly lineHeight: number;
+  readonly maxLines: number;
+}
+
 /** What both densities draw, with different numbers: the drawers read only this and `DESKTOP`. */
 export interface Metrics {
   readonly gap: number;
@@ -97,6 +108,7 @@ export interface Metrics {
   readonly codex: Readonly<{ tierHint: string; guideCaption: string | undefined }>;
   readonly ability: AbilityCard;
   readonly bestiary: BestiaryEntry;
+  readonly story: StoryEntryPlan;
   readonly guide: (view: Guide) => GuidePlan;
 }
 
@@ -196,6 +208,15 @@ function desktop(t: Tokens, width: number): Metrics {
       },
       footerY: (_cursor, height) => height - 8,
       affix: { lead: 12, pad: 16, rise: 14, height: 19, inset: 8, gap: 7 },
+    },
+    story: {
+      span,
+      height: () => STORY_ENTRY_PITCH,
+      labelY: 22,
+      textY: 50,
+      size: t.type.caption,
+      lineHeight: 20,
+      maxLines: 3,
     },
     guide: () => ({
       height: 0,
@@ -302,6 +323,15 @@ function phone(t: Tokens, frame: PageFrame, m: Measure): Metrics {
         inset: space.md / 2,
         gap: space.sm,
       },
+    },
+    story: {
+      span: frame,
+      height: (text, width) => pad + type.micro + space.sm + copyLines(text, width, type.micro, 8) * micro + pad,
+      labelY: pad + type.micro,
+      textY: pad + type.micro + space.sm + type.micro,
+      size: type.micro,
+      lineHeight: micro,
+      maxLines: 8,
     },
     guide: (view) => phoneGuide(t, frame, m, view),
   };

@@ -25,7 +25,7 @@ import {
   createDetachedWaveRewardRuntime,
   createDetachedWorld,
   type CapturedSynchronousOutcomeInputs,
-  restoreDetachedChapterBinding,
+  restoreDetachedLifecycleAndCinema,
   restoreDetachedTransientRuntime,
 } from "./detached-world-harness";
 
@@ -157,7 +157,7 @@ function restorePreFinale(artifact: CampaignVictoryArtifact) {
   detached.stage.platforms = [...staged.platforms];
 
   restoreDetachedTransientRuntime(detached, staged.runtime);
-  restoreDetachedChapterBinding(detached, staged.runtime);
+  restoreDetachedLifecycleAndCinema(detached, staged.runtime);
   return { detached, staged };
 }
 

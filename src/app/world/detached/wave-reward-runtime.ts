@@ -27,7 +27,7 @@ import { GFX } from "../../../config/game-config";
 import { asPlayer, requireWorldPlayer } from "../../../gameplay/runtime/tear-world-context";
 import { playEnemyArrival } from "../content-host";
 import type { ProductionReplayWorld } from "./world-factory";
-import type { ChapterPage } from "../../../gameplay/campaign/chapter-controller";
+import { chapterHoldsWave } from "../../../gameplay/stage-beat";
 
 export interface ProductionWaveRewardRuntimeOptions {
   readonly gameplayEvents?: TearGameplayEventPort;
@@ -38,9 +38,8 @@ export interface ProductionWaveRewardRuntimeOptions {
   readonly recordIntent?: (entry: ProductionWaveRewardIntent) => void;
   /** The authoritative scheduler tick when an intent is applied. */
   readonly currentTick?: () => number;
-  readonly beginCampaignChapter?: (index: number, priorOutro?: ChapterPage | null) => void;
-  readonly chapterFlowActive?: () => boolean;
-  /** Whether a stage's chapter will play and hold its first wave; never, without one. */
+  readonly beginCampaignChapter?: (index: number) => void;
+  /** Whether a stage opens with a chapter card that holds its first wave; never, without one. */
   readonly chapterGatesWave?: (index: number) => boolean;
   readonly bossIntroDelay?: (enemy: object, duration: number) => number;
 }
@@ -99,7 +98,6 @@ type ProductionRun = ReturnType<ProductionReplayWorld["world"]["state"]["run"]> 
   runSeed: number;
   spawnQueue?: unknown[];
   spawnTimer?: number;
-  pendingBossOutro?: unknown;
   specialBlock: number;
   specialsOffered: number;
   reservedUpgrade: UpgradeDefinition | null;
@@ -259,7 +257,7 @@ export function createProductionWaveRewardRuntime(
     modeDefinition: (mode) => config.modes.find((candidate) => candidate.id === mode) ?? {},
     currentStage: () => ({ index: stage.index, accent: stageAt(stage.index).accent }),
     stageHasChapter: options.chapterGatesWave ?? (() => false),
-    chapterFlowActive: options.chapterFlowActive ?? (() => false),
+    chapterCardShowing: () => chapterHoldsWave(world.state.stageBeat()),
     lifecycle: {
       hasPreparedWave: () => world.lifecycle.hasPreparedWave,
       isWaveActive: () => world.lifecycle.isWaveActive,
@@ -330,7 +328,6 @@ export function createProductionWaveRewardRuntime(
     },
     enemyCount: () => world.state.enemies().length,
     players: () => world.state.players().length,
-    loreBusy: options.chapterFlowActive ?? (() => false),
     achievementTracking: () => false,
     playerOneHit: () => (world.state.player() as never as { oneHit: boolean }).oneHit,
     playerHealth: () => {
@@ -455,9 +452,6 @@ export function createProductionWaveRewardRuntime(
     if (firstWave > 1) {
       const opening = run();
       opening.wave = firstWave - 1;
-      // A later opening wave begins after its stage's chapter has handed over; the wave planner launches the
-      // next stage's chapter itself when the opening wave starts one.
-      if (opening.mode === "campaign") opening.chapterState = "WAVE_LIVE";
       if (build !== undefined) for (let wave = 1; wave < firstWave; wave += 1) draftForBuild(build);
     }
     waves.startNextWave();

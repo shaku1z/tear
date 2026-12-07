@@ -1,15 +1,12 @@
 import { expect } from "vitest";
 
-import { CHAPTER_WAVE_LIVE, chapterState, skipChapter } from "../../src/playtest/headless/chapter";
 import type { ProductionHeadlessEnvironment } from "../../src/playtest/headless/production-headless-environment";
 
 /**
- * Since 6dfd99c7 a natural headless Campaign opening plays the real opening chapter with the player locked, as
- * live play does. Skips it the way the playtest tool does (`skipChapter`), and requires that the run was showing
- * the opening chapter and that it handed over to the live wave.
+ * A natural headless Adventure opening shows the first chapter's card over the live arena, as live play does
+ * (plans/active/CINEMATICS_OVERHAUL.md, PR 7). Nothing needs skipping: the player is in control from the first
+ * tick. Requires that the card is showing.
  */
-export function skipOpeningChapter(environment: ProductionHeadlessEnvironment, label = "opening chapter"): void {
-  expect(chapterState(environment), label).toBe("LORE_ENTER");
-  expect(skipChapter(environment), label).toBe(true);
-  expect(chapterState(environment), label).toBe(CHAPTER_WAVE_LIVE);
+export function expectOpeningChapterCard(environment: ProductionHeadlessEnvironment, label = "opening chapter"): void {
+  expect(environment.world().stageBeat()?.kind, label).toBe("chapter");
 }

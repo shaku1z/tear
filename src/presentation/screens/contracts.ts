@@ -194,6 +194,8 @@ export interface CodexScreenView {
   readonly cards: readonly CardView[];
   readonly canScrollUp?: boolean;
   readonly canScrollDown?: boolean;
+  /** The STORY tab: the Adventure's lore pages in reading order. */
+  readonly story?: readonly Readonly<{ chapter: string; label: string; text: string; color: string }>[];
   readonly guide?: {
     readonly controls: readonly { readonly keys: readonly string[]; readonly description: string }[];
     readonly controller: readonly string[];

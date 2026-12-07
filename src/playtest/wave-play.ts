@@ -9,7 +9,7 @@ import { agentView, UNMARKED_HIT, type AttributedHits } from "./boss-fight";
 import { BOSS_PLAYER_IDS, type BossPlayer, type BossPlayerId } from "./boss-player";
 import { createSeededPlayer } from "./player-variation";
 import { boxOverlaps, readPlayerBox, type PlayerBox } from "./boss-view";
-import { chapterHolds, skipChapter } from "./headless/chapter";
+import { STAGE_BEAT_KINDS, chapterHoldsWave } from "../gameplay/stage-beat";
 import {
   createProductionHeadlessEnvironment,
   type ProductionHeadlessEnvironment,
@@ -150,7 +150,8 @@ export function waveScenario(request: WaveRequest): TearScenarioV1 {
       wave: request.wave,
       stage: request.stage,
     },
-    maxTicks: request.maxTicks,
+    // Room for a chapter card before the wave (see `start`); the wave itself stops at `request.maxTicks`.
+    maxTicks: request.maxTicks + STAGE_BEAT_KINDS.chapter.ticks,
     assertions: ["runtime.finite-state"],
     tags: ["playtest"],
   });
@@ -202,7 +203,9 @@ export function copyActors(world: WaveWorld): Readonly<{ projectiles: Projectile
 
 function start(environment: ProductionHeadlessEnvironment, request: WaveRequest): string | undefined {
   environment.reset(waveScenario(request));
-  if (chapterHolds(environment) && !skipChapter(environment)) return "the stage's story chapter did not end";
+  // A wave that opens an Adventure chapter waits for its card; the measure starts with the wave, not the card.
+  for (let tick = 0; chapterHoldsWave(environment.world().stageBeat()) && tick < STAGE_BEAT_KINDS.chapter.ticks; tick++)
+    environment.step([]);
   const run = environment.world().run() as unknown as RunView;
   return run.wave === request.wave
     ? undefined

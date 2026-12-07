@@ -1,54 +1,25 @@
-import type { CampaignStage, ChapterPage } from "./chapter-controller";
-import { launchCampaignChapter, type ChapterSequenceLaunchOptions } from "./campaign-sequences";
-import type { ChapterLaunchMemory } from "./cinematic-preference";
+import { chapterBeat, type ChapterCardSource, type StageBeat } from "../stage-beat";
 
-/** What a run's Adventure chapter launch reaches, in live play or in a detached world. */
+/** What a run's Adventure chapter opening reaches, in live play or in a detached world. */
 export interface RunChapterPort {
-  readonly run: () => { readonly mode: string; chapterState: string; _prologueShown?: boolean } | null;
-  readonly stageAt: (index: number) => CampaignStage | null | undefined;
-  readonly chapters: ChapterLaunchMemory;
-  readonly launch: Omit<
-    ChapterSequenceLaunchOptions,
-    "stageIndex" | "stage" | "priorOutro" | "brief" | "play" | "prologueShown" | "rememberPrologue"
-  >;
+  readonly run: () => { readonly mode: string } | null;
+  readonly stageAt: (index: number) => ChapterCardSource | null | undefined;
+  readonly setStageBeat: (beat: StageBeat | null) => void;
+}
+
+/** Whether the stage at `index` opens with a chapter card in this run: Adventure stages that have a chapter. */
+export function runChapterGatesWave(port: Pick<RunChapterPort, "run" | "stageAt">, index: number): boolean {
+  return port.run()?.mode === "campaign" && port.stageAt(index)?.chapter !== undefined;
 }
 
 /**
- * The one chapter launch of a run: outside Adventure, or on a stage with no chapter, the wave goes live at
- * once; otherwise the chapter plays, plays brief or is skipped as the run's cinematics setting and the
- * chapters already played say.
+ * The one chapter opening of a run (plans/active/CINEMATICS_OVERHAUL.md, PR 7). An Adventure stage with a chapter
+ * writes its chapter card as a stage beat over the live arena, and the chapter's first wave waits for the card
+ * (`chapterHoldsWave`): it goes live when the card ends or a player throws. Anywhere else the wave is live at once.
+ * The player is in control from the first tick either way.
  */
-export function beginRunChapter(port: RunChapterPort, index: number, priorOutro: ChapterPage | null = null): void {
-  const run = port.run();
+export function beginRunChapter(port: RunChapterPort, index: number): void {
   const stage = port.stageAt(index);
-  if (run === null) return;
-  if (run.mode !== "campaign" || stage?.chapter === undefined) {
-    run.chapterState = "WAVE_LIVE";
-    return;
-  }
-  const policy = port.chapters.policy(index);
-  port.chapters.launched(index, policy);
-  launchCampaignChapter({
-    ...port.launch,
-    stageIndex: index,
-    stage,
-    priorOutro,
-    brief: policy.brief,
-    play: policy.play,
-    prologueShown: run._prologueShown === true,
-    rememberPrologue: (shown) => {
-      run._prologueShown = shown;
-    },
-  });
-}
-
-/**
- * Whether `beginRunChapter(index)` plays a cinematic. Only such a chapter may hold its first wave
- * prepared-but-inactive: a skipped chapter completes before that wave is prepared, so nothing would ever
- * release a deferred wave.
- */
-export function runChapterGatesWave(port: RunChapterPort, index: number): boolean {
-  return (
-    port.run()?.mode === "campaign" && port.stageAt(index)?.chapter !== undefined && port.chapters.policy(index).play
-  );
+  if (!runChapterGatesWave(port, index) || stage === null || stage === undefined) return;
+  port.setStageBeat(chapterBeat(stage));
 }

@@ -49,8 +49,9 @@ describe("a run played headless from wave 1", () => {
     expect(Object.values(result.upgrades).reduce((total, count) => total + count, 0)).toBeGreaterThan(0);
   }, 60_000);
 
-  it("skips the Adventure's opening chapter and plays on", () => {
-    const result = playRun(run({ mode: "campaign", maxTicks: 1500 }));
+  it("plays through the Adventure's opening chapter card and on", () => {
+    // 1,500 ticks of play after the card's 288.
+    const result = playRun(run({ mode: "campaign", maxTicks: 1788 }));
     expect(result.end).toBe("time limit");
     expect(result.waves[0]).toMatchObject({ wave: 1, cleared: true });
     expect(result.endWave).toBeGreaterThan(1);

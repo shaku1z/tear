@@ -6,7 +6,7 @@ export interface WavePlanIntentPort {
   beginWipe(): void;
   loadStage(index: number): void;
   setStageBanner(name: string, duration: number): void;
-  beginCampaignChapter(index: number, priorOutro: unknown): void;
+  beginCampaignChapter(index: number): void;
   recordWave(wave: number, marker: "start" | "boss"): void;
   prepareWave(wave: number, boss: boolean, deferred: boolean): void;
   activateWave(): void;
@@ -28,7 +28,7 @@ export function dispatchWavePlanIntents(intents: readonly WavePlanIntent[], port
         port.setStageBanner(intent.name, intent.duration);
         break;
       case "begin-campaign-chapter":
-        port.beginCampaignChapter(intent.stageIndex, intent.priorBossOutro);
+        port.beginCampaignChapter(intent.stageIndex);
         break;
       case "wave-mark":
         port.recordWave(intent.wave, intent.marker);

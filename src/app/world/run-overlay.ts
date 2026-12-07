@@ -1,5 +1,5 @@
 import type { ScreenRectangle } from "../../presentation/render-pipeline";
-import { stageBeatProgress, type StageBeat } from "../../gameplay/stage-beat";
+import { chapterHoldsWave, stageBeatProgress, type StageBeat } from "../../gameplay/stage-beat";
 import { clamp } from "../../domain/geometry";
 import { shownTo, type OverlayLayer, type OverlayViewer } from "./overlay-audience";
 
@@ -14,6 +14,10 @@ export interface RunOverlayCinema {
 }
 
 export interface BeatBannerModel {
+  /** `chapter` is the chapter card in the upper sky; every other beat is the banner under the boss bar. */
+  readonly layout: "banner" | "chapter";
+  /** A chapter card's side: its stage's `chapterArt.composition`. */
+  readonly side: string;
   readonly text: string;
   readonly mark: string | null;
   readonly line?: string;
@@ -36,6 +40,8 @@ export interface RunOverlayFrame {
   /** The whole-screen inverted flash a parry raises, 0 when none. */
   readonly parryFlash: number;
   readonly stageBeat: StageBeat | null;
+  /** The current stage's composition side, where a chapter card sits (`chapterArt.composition`). */
+  readonly stageSide: string;
   readonly waveBannerSeconds: number;
   readonly stageBannerSeconds: number;
   readonly rankPopup: Readonly<{ seconds: number; text: string; multiplier: number }>;
@@ -83,7 +89,6 @@ export interface RunOverlay {
  * in the same order on the same conditions for a watcher, and OVERLAY_LAYERS leaves the player's own out.
  */
 export function createRunOverlay(viewer: OverlayViewer): RunOverlay {
-  const handoff = createChapterHandoff();
   const seen = (layer: OverlayLayer): boolean => shownTo(layer, viewer);
   return Object.freeze({
     background(input: RunBackgroundInput): string {
@@ -105,7 +110,6 @@ export function createRunOverlay(viewer: OverlayViewer): RunOverlay {
         context.restore();
       }
       // The HUD belongs to live play; run overlays (pause, draft, results) carry their own summary.
-      handoff.observe(cinema.active && cinema.script?.kind === "chapter", frame.waveBannerSeconds);
       if (!frame.interfaceShown) return;
       // A scene keeps running under the pause and draft screens; the rest belongs to the playing frame.
       const playing = frame.playing;
@@ -116,6 +120,8 @@ export function createRunOverlay(viewer: OverlayViewer): RunOverlay {
         // In over the first sixth of the hold, out over the last fifth; the rule is drawn by the first third.
         const progress = stageBeatProgress(beat);
         paint.beatBanner({
+          layout: chapterHoldsWave(beat) ? "chapter" : "banner",
+          side: frame.stageSide,
           text: beat.title,
           mark: beat.mark,
           ...(beat.line === null ? {} : { line: beat.line }),
@@ -129,9 +135,7 @@ export function createRunOverlay(viewer: OverlayViewer): RunOverlay {
       if (frame.touchControls && (!cinema.active || cinema.playerMode === "finalBlade") && seen("touchControls"))
         paint.touchControls();
       // The stage banner owns the announcement band while it shows (no duplicate WAVE title).
-      // The chapter that hands off to a wave already announced it; its WAVE banner is not repeated.
-      if (frame.waveBannerSeconds > 0 && frame.stageBannerSeconds <= 0 && !cinema.active && !handoff.muted())
-        paint.waveBanner();
+      if (frame.waveBannerSeconds > 0 && frame.stageBannerSeconds <= 0 && !cinema.active) paint.waveBanner();
       if (frame.stageBannerSeconds > 0 && !cinema.active) paint.stageBanner();
       const rank = frame.rankPopup;
       if (rank.seconds > 0 && seen("rankPopup")) {
@@ -150,22 +154,5 @@ export function createRunOverlay(viewer: OverlayViewer): RunOverlay {
       if (!frame.interfaceShown || !frame.playing) return;
       if (!cinema.active || cinema.playerMode === "landing" || cinema.playerMode === "finalBlade") paint.reticle();
     },
-  });
-}
-
-/**
- * Tracks the hand-off from a chapter cinematic to its first wave: the wave banner that
- * activation raises in the same tick is muted until it has run out.
- */
-function createChapterHandoff() {
-  let chapterActive = false;
-  let muted = false;
-  return Object.freeze({
-    observe(active: boolean, bannerSeconds: number): void {
-      if (chapterActive && !active) muted = bannerSeconds > 0;
-      else if (bannerSeconds <= 0) muted = false;
-      chapterActive = active;
-    },
-    muted: () => muted,
   });
 }

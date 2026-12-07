@@ -31,7 +31,6 @@ function options(target: KillEnemy): KillRuntimeOptions {
     stageIndex: 4,
     finalStageIndex: 4,
     stageAccent: "white",
-    hasStageChapter: true,
     scoring: { scorePerKill: 100, cleanWindow: 2 },
     colors: { charger: "c", slam: "s" },
     deathShards: 12,
@@ -103,9 +102,8 @@ describe("enemy kill transaction", () => {
     expect(addKillScore).not.toHaveBeenCalled();
   });
 
-  it("preserves Rootbound defeat cleanup, terminal presentation, reward, and chapter-outro order", () => {
+  it("preserves Rootbound defeat cleanup, terminal presentation and reward order", () => {
     const trace: string[] = [];
-    const outro = { id: "verdant-rootbound-outro" };
     const target = enemy({
       isBoss: true,
       bossId: "rootbound",
@@ -116,7 +114,6 @@ describe("enemy kill transaction", () => {
     const input = options(target);
     input.stageIndex = 3;
     input.finalStageIndex = 5;
-    input.stageChapterBossOutro = outro;
     input.makeDeathEvent = () => {
       trace.push("boss-defeated");
       return {};
@@ -130,7 +127,6 @@ describe("enemy kill transaction", () => {
     const addStat = vi.fn();
     input.addStat = addStat;
     resolveEnemyKill(input);
-    expect(input.run.pendingBossOutro).toBe(outro);
     expect(addStat).toHaveBeenCalledWith("rootboundKills", 1);
     expect(addStat).toHaveBeenCalledWith("rootboundNoHitKills", 1);
 
@@ -169,14 +165,12 @@ describe("enemy kill transaction", () => {
     });
     if (clear.intents.some((intent) => intent.type === "prepare-reward" && intent.reward === "boss"))
       trace.push("boss-reward");
-    if (input.run.pendingBossOutro === outro) trace.push("chapter-outro-pending");
     expect(trace).toEqual([
       "boss-defeated",
       "boss-terminal-cleanup",
       "terminal-release",
       "terminal-presentation",
       "boss-reward",
-      "chapter-outro-pending",
     ]);
   });
 
@@ -188,10 +182,8 @@ describe("enemy kill transaction", () => {
     input.run.wave = 1;
     input.stageIndex = 3;
     input.finalStageIndex = 5;
-    input.stageChapterBossOutro = { id: "must-not-enter-boss-test" };
     resolveEnemyKill(input);
     expect(cleanupEncounter).toHaveBeenCalledWith("death");
-    expect(input.run.pendingBossOutro).toBeUndefined();
 
     const clear = planWaveClear({
       state: {

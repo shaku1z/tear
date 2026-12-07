@@ -263,7 +263,6 @@ function patchBossFinisher(snapshot: TearSnapshotV1, launch: StateSetupBossFinis
       run.wave !== 60 ||
       run.stage !== finalStageIndex ||
       run._biomeIdx !== finalStageIndex ||
-      run.chapterState !== "WAVE_LIVE" ||
       lifecycle.wave !== 60)
   ) {
     throw new TypeError(`${launch.id} requires the final campaign Source frontier`);

@@ -44,7 +44,6 @@ export interface LiveDebugCompositionOptions {
   readonly applyOptions: (options: object) => void;
   readonly settings: Parameters<typeof createLiveDebugSnapshot>[0]["settings"];
   readonly selected: () => Parameters<typeof createLiveDebugSnapshot>[0]["selected"];
-  readonly chapterBrief: () => boolean;
   readonly finale: () => Parameters<typeof createLiveDebugSnapshot>[0]["finale"];
   readonly rewardSnapshot: () => Parameters<typeof createLiveDebugSnapshot>[0]["reward"];
   readonly authoritative: () => Parameters<typeof createLiveDebugSnapshot>[0]["authoritative"];
@@ -108,7 +107,6 @@ export function installLiveGameDebug(options: LiveDebugCompositionOptions): void
         screen: options.screen(),
         cinema: options.cinema,
         settings: {
-          cinematics: options.settings.cinematics,
           masterVolume: options.settings.masterVolume,
           musicVolume: options.settings.musicVolume,
           sfxVolume: options.settings.sfxVolume,
@@ -119,7 +117,6 @@ export function installLiveGameDebug(options: LiveDebugCompositionOptions): void
           interfaceMuted: options.settings.interfaceMuted,
         },
         selected: options.selected(),
-        chapterBrief: options.chapterBrief(),
         finale: options.finale(),
         reward: options.rewardSnapshot(),
         rename: options.renameSnapshot(),

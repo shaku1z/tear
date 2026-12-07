@@ -168,7 +168,6 @@ export function createProductionReplayRun(
     bossIdx: 0,
     bossesBeaten: 0,
     curBoss: null,
-    pendingBossOutro: null,
     _dmgThisWave: false,
     _dmgThisStage: false,
     weaponStats: {

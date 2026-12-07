@@ -53,7 +53,6 @@ describe("presentation system boundaries", () => {
         chapterHeader: () => undefined,
         loreFragment: () => undefined,
         chapterPrompt: () => undefined,
-        biomeReveal: () => undefined,
         cinematicFrame: () => undefined,
         finaleFracture: () => undefined,
         finalReward: () => undefined,

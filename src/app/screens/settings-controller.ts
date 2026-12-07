@@ -1,13 +1,10 @@
 import type { LegacyAudioCompatibility } from "../../audio/legacy-live-audio";
 import { setMusicMode } from "../../audio/music-mode";
 import { musicSourceValue, parseMusicSource, setMusicSource } from "../../audio/music/music-source";
-import { sanitizeCinematicPreference, type CinematicPreference } from "../../gameplay/campaign/cinematic-preference";
 import { applyKeyboardRemap, rebindKey, type RebindOutcome, type RebindableAction } from "../../domain/keyboard-remap";
 import { keyboardSettings, readKeyboardSettings, type KeyboardSettingsRead } from "../../persistence/keyboard-settings";
 import { asRecord } from "../../domain/records";
 import type { StatisticsChoice } from "../../platform/statistics-consent";
-
-export type { CinematicPreference } from "../../gameplay/campaign/cinematic-preference";
 
 export type GraphicsPreference = "auto" | "high" | "low";
 export type ControlPreference = "auto" | "desktop" | "touch";
@@ -43,7 +40,6 @@ export interface GameSettings extends Record<string, unknown> {
   gfx: GraphicsPreference;
   controls: ControlPreference;
   touchAim: TouchAimPreference;
-  cinematics: CinematicPreference;
   padPreset: string;
   padDeadL: number;
   padDeadR: number;
@@ -66,7 +62,7 @@ export interface GameSettings extends Record<string, unknown> {
 }
 
 /** Settings a past build saved and this one no longer has; dropped on load, so the next save omits them. */
-const RETIRED_SETTINGS = ["station"] as const;
+const RETIRED_SETTINGS = ["station", "cinematics"] as const;
 
 /** The aim sensitivity the players have now (the first player's; the setting writes them all alike). */
 function currentAimSensitivity(config: SettingsConfig): number {
@@ -152,7 +148,6 @@ function defaults(aimSensitivity: number): GameSettings {
     gfx: "auto",
     controls: "auto",
     touchAim: "stick",
-    cinematics: "full",
     padPreset: "default",
     padDeadL: 0.22,
     padDeadR: 0.22,
@@ -244,7 +239,6 @@ export class SettingsController {
     graphics.low = settings.gfx === "low" || (settings.gfx === "auto" && lowEnd);
     input.forceMode = settings.controls;
     input.touchAimMode = settings.touchAim;
-    settings.cinematics = sanitizeCinematicPreference(settings.cinematics);
     settings.padPreset = gamepad.setPreset(settings.padPreset);
     config.pad.deadL = clamp(settings.padDeadL, 0.1, 0.4);
     config.pad.deadR = clamp(settings.padDeadR, 0.08, 0.4);

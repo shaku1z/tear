@@ -55,19 +55,10 @@ describe("settings snapshots", () => {
     expect(buildSettingsSections("signal", settings, environment)).toEqual(audio);
     expect(buildSettingsSections("music", settings, environment)).toEqual(audio);
   });
-  it("exposes the full cinematic preference in accessibility", () => {
+  it("has no story scenes row: the setting is retired with the chapter scenes", () => {
     expect(
-      buildSettingsSections("accessibility", settings, environment)[0]?.rows.find((row) => row.key === "cinematics")
-        ?.value,
-    ).toBe("FULL");
-  });
-  it("says during a run that a story-scene change applies from the next run", () => {
-    const row = (duringRun: boolean) =>
-      buildSettingsSections("accessibility", settings, { ...environment, duringRun })[0]?.rows.find(
-        (entry) => entry.key === "cinematics",
-      );
-    expect(row(true)?.note).toBe("A CHANGE APPLIES FROM THE NEXT RUN");
-    expect(row(false)?.note).toBeUndefined();
+      buildSettingsSections("accessibility", settings, environment)[0]?.rows.some((row) => row.key === "cinematics"),
+    ).toBe(false);
   });
   it("ends the general list with the build as a read-only row, even when install and update rows show", () => {
     const rows = (env: typeof environment) => buildSettingsSections("general", settings, env)[0]?.rows ?? [];

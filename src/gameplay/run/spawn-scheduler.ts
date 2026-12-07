@@ -24,6 +24,7 @@ export interface SpawnScheduleInput {
   readonly state: SpawnScheduleState;
   readonly tuning: SpawnTuning;
   readonly enemyCount: number;
+  /** A chapter card is holding its first wave (`chapterHoldsWave`): nothing spawns yet. */
   readonly loreBusy: boolean;
   readonly dt: number;
 }

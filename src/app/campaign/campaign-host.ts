@@ -3,14 +3,10 @@ import type { LiveGameHostState } from "../world/game-host-state";
 import { CampaignRuntimeState } from "../../gameplay/campaign/campaign-runtime-state";
 import { StageRuntimeState } from "../world/stage-runtime-state";
 import { createRunStageController } from "../world/run-stage";
-import {
-  createCampaignChapterController,
-  createFinaleController,
-} from "../../gameplay/campaign/campaign-controller-factory";
+import { createFinaleController } from "../../gameplay/campaign/campaign-controller-factory";
 import { createLiveCampaignRuntime, type LiveCampaignRuntimeApi } from "../../gameplay/campaign/campaign-runtime";
 import type { RunLifecycleController } from "../../gameplay/run/lifecycle";
 import type { PreparedVictory } from "../../gameplay/run/outcome-planner";
-import type { CinematicPreference } from "../../gameplay/campaign/cinematic-preference";
 import type {
   CampaignCinematicBeat,
   CampaignCinematicDirector,
@@ -36,13 +32,11 @@ export interface CampaignHostServices {
   readonly cinema: Cinema;
   readonly installStage: (controller: Readonly<{ load(index: number): void }>) => void;
   readonly lifecycle: RunLifecycleController;
-  readonly activatePreparedWave: () => void;
   readonly prepareVictory: (campaign: boolean, persistFinale: boolean) => PreparedVictory;
   readonly win: (campaign: boolean) => void;
   readonly achievementsEnabled: () => boolean;
   readonly checkAchievements: () => void;
   readonly rememberBiome: (name: string) => void;
-  readonly cinematicPreference: () => CinematicPreference;
   readonly addFlash: (amount: number) => FinaleMaximumFeelReceipt;
   readonly addShake: (amount: number) => FinaleMaximumFeelReceipt;
   readonly formatTime: (seconds: number) => string;
@@ -69,10 +63,7 @@ export function createLiveCampaignHost(services: CampaignHostServices): LiveCamp
   const run = () => required(state.run(), "run");
   const player = () => required(state.player(), "player");
   const blade = () => required(state.blade(), "blade");
-  const story = new CampaignRuntimeState(
-    () => createCampaignChapterController(d.UI.t.motion, d.CONFIG),
-    () => createFinaleController(d.CONFIG),
-  );
+  const story = new CampaignRuntimeState(() => createFinaleController(d.CONFIG));
   services.installStage(
     createRunStageController({
       stage,
@@ -93,38 +84,13 @@ export function createLiveCampaignHost(services: CampaignHostServices): LiveCamp
       start: (script, context) => {
         cinema.start(adaptCinematicScript(script, context), {});
       },
-      startBinding: (binding) => {
-        cinema.start(binding.script, binding.context);
-      },
     },
     run: () => state.run(),
     player,
     blade,
     stageAt: (index) => d.stageAt(index),
-    preference: () => services.cinematicPreference(),
-    preparedWave: () => lifecycle.hasPreparedWave,
-    activationDeferred: () => lifecycle.activationDeferred,
-    chapterIntents: {
-      activatePreparedWave: services.activatePreparedWave,
-      setChapterState(value, page) {
-        run().chapterState = value;
-        if (story.chapterFlow) {
-          story.chapterFlow.state = value;
-          if (page != null) story.chapterFlow.page = page;
-        }
-      },
-      clearProjectiles: () => {
-        state.projectiles().length = 0;
-      },
-      musicDuck: (amount, duration) => {
-        d.SFX.setMusicDuck(amount, duration);
-      },
-      resetStageBanner: () => {
-        stage.resetBanner();
-      },
-      sound: () => {
-        d.SFX.dialogueTone("chapter");
-      },
+    setStageBeat: (beat) => {
+      state.setStageBeat(beat);
     },
     finaleIntents: {
       beginLifecycle: () => {
@@ -138,7 +104,6 @@ export function createLiveCampaignHost(services: CampaignHostServices): LiveCamp
         state.setBossIntro(null);
         state.setStageBeat(null);
         run().spawnQueue.length = 0;
-        run().chapterState = "WAVE_LIVE";
       },
       freezeVoid() {
         const activeRun = run();
@@ -228,9 +193,6 @@ export function createLiveCampaignHost(services: CampaignHostServices): LiveCamp
         observeFinaleOutwardCall(services.observeFinaleOutwardCall, { type: "music-duck", amount, duration });
       },
       win: services.win,
-    },
-    clearStageBeat: () => {
-      state.setStageBeat(null);
     },
     prepareVictory: services.prepareVictory,
     win: services.win,

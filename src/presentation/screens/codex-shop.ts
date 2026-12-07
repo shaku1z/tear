@@ -12,6 +12,7 @@ import {
 } from "./codex-shop-metrics";
 import { createPageFrame, type PageFrame, type ScrollBlock, type ScrollView } from "./page-frame";
 import { createShardShelves } from "./shard-shelves";
+import { STORY_ROWS } from "../codex-snapshots";
 
 const GOLD = "#e0a326",
   SPECIAL_GOLD = "#e8a32e";
@@ -210,7 +211,7 @@ export function createCodexShopRenderers(context: ScreenRenderContext) {
             action: { type: "codex.cycleSort" } as const,
           }
         : undefined;
-    const filters = view.filters && tab !== "guide" ? view.filters : undefined;
+    const filters = view.filters && tab !== "guide" && tab !== "story" ? view.filters : undefined;
     const frame = pf.open({
       title: "CODEX",
       tabs: view.tabs,
@@ -232,14 +233,16 @@ export function createCodexShopRenderers(context: ScreenRenderContext) {
     const m = metrics(frame);
     const guide = tab === "guide" ? view.guide : undefined,
       grid = tab === "bestiary" ? m.bestiary : m.ability;
-    const gap = tab === "guide" ? m.gap : grid.rowGap;
+    const gap = tab === "guide" || tab === "story" ? m.gap : grid.rowGap;
     const caption = pf.prose(
       frame,
       tab === "guide"
         ? m.codex.guideCaption
-        : tab === "bestiary"
-          ? "every foe — what it does, its stats, and the affixes it can roll"
-          : `STACKS pile up  ·  ★ UNIQUE are one-time  ·  ✦ SPECIAL evolve a tier with every boss  —  ${m.codex.tierHint}`,
+        : tab === "story"
+          ? "the Adventure's story: the prologue, each chapter's pages and what each fallen guardian left behind"
+          : tab === "bestiary"
+            ? "every foe — what it does, its stats, and the affixes it can roll"
+            : `STACKS pile up  ·  ★ UNIQUE are one-time  ·  ✦ SPECIAL evolve a tier with every boss  —  ${m.codex.tierHint}`,
       {
         size: t.type.caption,
         maxLines: tab === "abilities" ? 3 : 2,
@@ -263,14 +266,16 @@ export function createCodexShopRenderers(context: ScreenRenderContext) {
     const width = (grid.span.width - grid.gap * (grid.columns - 1)) / grid.columns;
     const list = guide
       ? [guideBlock(m.guide(guide), guide)]
-      : pf.grid(
-          grid.span,
-          view.cards,
-          grid.columns,
-          (row) => Math.max(...row.map((card) => grid.height(card, width))),
-          cell,
-          grid.gap,
-        );
+      : view.story
+        ? view.story.map((entry) => storyEntry(m, entry))
+        : pf.grid(
+            grid.span,
+            view.cards,
+            grid.columns,
+            (row) => Math.max(...row.map((card) => grid.height(card, width))),
+            cell,
+            grid.gap,
+          );
     const state = pf.body(frame, {
       head: [caption],
       list,
@@ -279,12 +284,30 @@ export function createCodexShopRenderers(context: ScreenRenderContext) {
         top: DESKTOP.captionY,
         cull: { above: 0, below: 0 },
         scrolls: false,
-        snap: DESKTOP.rows,
+        snap: view.story ? STORY_ROWS : DESKTOP.rows,
         canScrollUp: view.canScrollUp,
         canScrollDown: view.canScrollDown,
       },
     });
     pf.close(frame, state);
+  }
+
+  /** One STORY page: where it belongs and its label in the chapter's accent, then the page's text. */
+  function storyEntry(m: Metrics, entry: NonNullable<CodexScreenView["story"]>[number]): ScrollBlock {
+    const s = m.story,
+      t = ui.t;
+    const draw = (y: number): void => {
+      const { canvas } = context;
+      const label = `${entry.chapter}  ·  ${entry.label}`;
+      ui.tag(canvas, label, s.span.left, y + s.labelY, ui.readable(entry.color), "left", t.type.micro);
+      ui.textBox(canvas, entry.text, s.span.left, y + s.textY, s.span.width, {
+        size: s.size,
+        lineHeight: s.lineHeight,
+        alpha: t.alpha.soft,
+        maxLines: s.maxLines,
+      });
+    };
+    return { height: s.height(entry.text, s.span.width), draw };
   }
 
   function abilityCard(

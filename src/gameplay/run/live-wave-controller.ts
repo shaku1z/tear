@@ -40,7 +40,7 @@ export interface LiveWaveRun {
   spawnQueue: WaveSpawnSpec[];
   spawnTimer: number;
   waveKinds?: EnemyKind[];
-  pendingBossOutro: unknown;
+  /** "WAVE_LIVE" once the stage's chapter card has let its first wave go (`beginRunChapter`). */
   _biomeIdx?: number;
   waveTime: number;
   waveGrace?: number;
@@ -71,8 +71,10 @@ export interface LiveWavePort {
   readonly random: RandomSource;
   readonly modeDefinition: (mode: RunMode) => Readonly<{ waves?: number; bossOnly?: boolean }>;
   readonly currentStage: () => Readonly<{ index: number; accent: string }>;
+  /** Whether the stage at `index` opens with a chapter card (`runChapterGatesWave`). */
   readonly stageHasChapter: (index: number) => boolean;
-  readonly chapterFlowActive: () => boolean;
+  /** A chapter card is showing (`chapterHoldsWave`): its chapter's first wave waits for it. */
+  readonly chapterCardShowing: () => boolean;
   readonly lifecycle: Readonly<{
     hasPreparedWave: () => boolean;
     isWaveActive: () => boolean;
@@ -82,7 +84,6 @@ export interface LiveWavePort {
   readonly executeClearIntents: (intents: readonly WaveClearIntent[]) => void;
   readonly spawn: (spec: WaveSpawnSpec) => void;
   readonly enemyCount: () => number;
-  readonly loreBusy: () => boolean;
   readonly achievementTracking: () => boolean;
   readonly playerOneHit: () => boolean;
   readonly playerHealth: () => Readonly<{ hp: number; maxHp: number }>;
@@ -144,7 +145,6 @@ export class LiveWaveController {
         curBoss: run.curBoss ?? null,
         currentStageIndex: stage.index,
         biomeIdx: run._biomeIdx ?? null,
-        pendingBossOutro: run.pendingBossOutro,
       },
       tuning,
       stages: this.#stages,
@@ -153,7 +153,7 @@ export class LiveWaveController {
       random: this.#port.random,
       configuredWaves: mode.waves ?? 0,
       bossOnly: Boolean(mode.bossOnly),
-      chapterFlowActive: this.#port.chapterFlowActive() || startsCampaignChapter,
+      chapterHoldsWave: this.#port.chapterCardShowing() || startsCampaignChapter,
       startDelay: tuning.startDelay,
       currentMultiplier: run.mult,
     });
@@ -171,7 +171,6 @@ export class LiveWaveController {
       waveTag: next.waveTag,
       spawnQueue: [...next.spawnQueue],
       waveKinds: [...next.waveKinds],
-      pendingBossOutro: next.pendingBossOutro,
     });
     if (next.biomeIdx !== null) run._biomeIdx = next.biomeIdx;
     if (plan.spawnTimer !== null) run.spawnTimer = plan.spawnTimer;
@@ -195,6 +194,10 @@ export class LiveWaveController {
 
   update(dt: number): void {
     const run = this.#requireRun();
+    // A chapter's first wave waits for its card: it goes live the tick the card ends or a player throws.
+    if (this.#port.lifecycle.hasPreparedWave() && !this.#port.chapterCardShowing()) {
+      this.activatePreparedWave();
+    }
     const tuning = this.#port.tuning();
     const stage = this.#port.currentStage();
     const stageId = stageAt(this.#stages, stage.index).id;
@@ -209,7 +212,7 @@ export class LiveWaveController {
       },
       tuning,
       enemyCount: this.#port.enemyCount(),
-      loreBusy: this.#port.loreBusy(),
+      loreBusy: this.#port.chapterCardShowing(),
       dt,
     });
     run.spawnQueue = [...scheduled.state.spawnQueue];

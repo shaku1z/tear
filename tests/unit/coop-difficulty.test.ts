@@ -42,7 +42,6 @@ function plan(mode: RunMode, wave: number, players: number, diffHp = 1, diffCoun
     curBoss: null,
     currentStageIndex: mode === "campaign" ? Math.floor(wave / 10) : 0,
     biomeIdx: null,
-    pendingBossOutro: null,
   };
   return planNextWave({
     state,

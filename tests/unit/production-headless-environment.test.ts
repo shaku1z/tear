@@ -405,7 +405,7 @@ describe("C30 production headless environment", () => {
     expect(checkpoint.snapshot.state["tear.world.v1"]).toMatchObject({
       runtime: {
         lifecycle: { phase: "wave-prepared", activationDeferred: true },
-        chapterBinding: { flowState: "LORE_ENTER" },
+        stageBeat: { kind: "chapter", mark: "CHAPTER I" },
       },
     });
     const restored = createProductionHeadlessEnvironment();

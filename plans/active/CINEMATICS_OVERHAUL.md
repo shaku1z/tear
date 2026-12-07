@@ -136,8 +136,9 @@ All seven chapter openings together run 200.8 s at Full (169.5 s for the six pub
   one-line intro (`chapter.intro`, for example "ORDER ENDS AT THE EDGE.") write themselves into the
   stage's upper sky in the biome ink. They hold for 2.4 s and fade.
   - The player is in control from the first tick and can move through the empty arena.
-  - The first wave arrives when the card ends, or at once if the player attacks or throws first.
-    That attack is the skip: it needs no prompt, no extra key and no hold. The wave's existing grace
+  - The first wave arrives when the card ends, or at once if the player throws first. (Decided in PR 7: a
+    swing is not counted, because the blade's tip speed crosses the swing threshold whenever the aim moves.)
+    That throw is the skip: it needs no prompt, no extra key and no hold. The wave's existing grace
     (ruleset v9) still applies.
   - The lore pages, the three-page prologue and the fallen boss's outro page leave play. They add
     reading time to the run, and the owner's verdict and the brief ("cut them hard") do not keep
@@ -480,11 +481,10 @@ notes, starts here.
   cinematic float mode, `descentLiftV` (unused), and the saved names `voidDelayT` and
   `requestVoidCinematic`, which now hold the Unmake's clock and its request. A world saved inside
   the old descent no longer loads (`stageBinding` refuses it).
-- **In review:** PR 6, the stage beat, the banner and the arrival (below), ruleset v24, on branch
-  `codex/cinematics-stage-beat`. It goes ahead of PR 5, which still waits for Rootbound's pull
-  request (see "Coordination"). Its before and after pictures are on a new ledger card, one per
-  kind of arrival.
-- **After it:** PR 5, then PRs 7-8 on the owner-approved look board.
+- **Merged since:** PR 6, the stage beat (#399), and the test hooks' held-confirm skip (#409).
+- **In review (2026-12-06):** PR 7, the chapter card, ruleset v28, on branch
+  `codex/cinematics-chapter-card`. The lead gives its verdict (owner delegation, 2026-12-03).
+- **After it:** PR 8 (the finale and the director). PR 5 still waits for Rootbound's phase change.
 
 ### PR 0: this plan (docs only)
 
@@ -627,7 +627,7 @@ The owner approved the look board on 2026-11-21.
 Waits for the owner's verdict on the look board.
 
 - Chapter openings become `chapter` stage beats over the live arena.
-- The wave rule is "card ended or first attack".
+- The wave rule is "card ended or first throw" (a swing does not count; see "Outside fights").
 - The pages, prologue and boss outros leave play, and their text moves into the Codex as lore data
   rows in this pull request.
 - The cinematic preference is retired with its old-save test, and the Settings row goes.
@@ -636,6 +636,9 @@ Waits for the owner's verdict on the look board.
   `VISUAL_DESIGN_DIRECTION.md` ("Adventure chapters, boss cards, and the finale") are rewritten to
   the approved board.
 - Ruleset step.
+- `tests/unit/replay-frame-clock.test.ts` goes too: its only scene was the chapter's, skipped by a held
+  confirm. Until PR 8 removes the frame clock, the finale is the one scene on frames, and
+  `detached-finale-live-parity.test.ts` is what covers it; no seed-to-verify test plays finale frames.
 - Done when an Adventure run reaches wave 1 of Chapter I with the player moving from the first
   tick, the card matches the approved board in a built screenshot, and the browser progression
   journeys pass.

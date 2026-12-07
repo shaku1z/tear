@@ -77,7 +77,8 @@ export interface LiveWaveCompositionOptions {
   /** How many players the run holds. */
   readonly players: () => number;
   readonly spawn: Content["spawn"];
-  readonly loreBusy: () => boolean;
+  /** A chapter card is showing, so the stage's first wave waits (`chapterHoldsWave`). */
+  readonly chapterCardShowing: () => boolean;
   readonly achievementTracking: () => boolean;
   readonly achievementCheck: () => void;
   readonly achievementTracker: Readonly<{
@@ -87,7 +88,7 @@ export interface LiveWaveCompositionOptions {
   readonly beginWipe: () => void;
   readonly loadStage: (index: number) => void;
   readonly beginCampaignChapter: WavePlanIntentPort["beginCampaignChapter"];
-  /** The chapter about to begin for this stage plays a cinematic that will activate its wave. */
+  /** The chapter about to begin for this stage opens with a chapter card that holds its first wave. */
   readonly campaignChapterGatesWave: (stageIndex: number) => boolean;
   readonly setBannerSeconds: (value: number) => void;
   readonly startAdventureFinale: () => void;
@@ -115,10 +116,8 @@ export function createLiveWaveComposition(options: LiveWaveCompositionOptions): 
     random: options.worldServices.random.stream("world"),
     modeDefinition: (mode) => d.CONFIG.modes.find((candidate) => candidate.id === mode) ?? {},
     currentStage: () => ({ index: options.stage.index, accent: options.stage.current.accent }),
-    // Defer a stage's first wave only behind a chapter cinematic that will play and later
-    // release it; a skipped chapter (retry, "off") would otherwise strand the wave unactivated.
     stageHasChapter: options.campaignChapterGatesWave,
-    chapterFlowActive: () => options.story.chapterFlow !== null,
+    chapterCardShowing: options.chapterCardShowing,
     lifecycle: {
       hasPreparedWave: () => options.lifecycle.hasPreparedWave,
       isWaveActive: () => options.lifecycle.isWaveActive,
@@ -190,7 +189,6 @@ export function createLiveWaveComposition(options: LiveWaveCompositionOptions): 
     spawn: options.spawn,
     enemyCount: () => options.enemies().length,
     players: options.players,
-    loreBusy: options.loreBusy,
     achievementTracking: options.achievementTracking,
     playerOneHit: () => options.player().oneHit,
     playerHealth: () => {

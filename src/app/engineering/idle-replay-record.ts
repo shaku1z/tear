@@ -20,8 +20,6 @@ const IDLE_RUN: Pick<ReplayRun, "seed" | "start"> = Object.freeze({
     variantDiscovery: Object.freeze([]),
     achievementSnapshot: Object.freeze([]),
     restoredTrail: false,
-    cinematics: "off",
-    playedChapters: Object.freeze([]),
   }),
 });
 

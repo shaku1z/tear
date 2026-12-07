@@ -18,7 +18,7 @@ import {
   createDetachedWaveRewardRuntime,
   createDetachedWorld,
   createDetachedRunOutcomeController,
-  restoreDetachedChapterBinding,
+  restoreDetachedLifecycleAndCinema,
 } from "./detached-world-harness";
 
 const ARTIFACT_DIR = resolve("artifacts/tearbench/checkpoints/core/C27A/live-parity");
@@ -182,7 +182,7 @@ function replayDetached(trace: LiveTrace) {
   for (const binding of staged.identityBindings) core.combatEntityRuntime.bindId(binding.entity, binding.id);
   const originIdentity = core.combatEntityRuntime.captureIdentityState();
   runtime.reset(trace.origin.tick);
-  restoreDetachedChapterBinding(detached, staged.runtime);
+  restoreDetachedLifecycleAndCinema(detached, staged.runtime);
   const outward = core.outward;
 
   const sequencer = new EnvelopeSequencer();

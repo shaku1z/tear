@@ -51,7 +51,6 @@ function state(overrides: Partial<WavePlanningState>): WavePlanningState {
     curBoss: null,
     currentStageIndex: 0,
     biomeIdx: null,
-    pendingBossOutro: null,
     ...overrides,
   };
 }

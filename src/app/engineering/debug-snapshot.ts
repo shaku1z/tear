@@ -26,7 +26,6 @@ interface DebugRenameSnapshot {
 }
 
 interface DebugSettingsSnapshot {
-  readonly cinematics: string;
   readonly masterVolume: number;
   readonly musicVolume: number;
   readonly sfxVolume: number;
@@ -46,7 +45,6 @@ export interface LiveDebugSnapshotOptions {
   readonly cinema: DebugCinemaSnapshot;
   readonly settings: DebugSettingsSnapshot;
   readonly selected: Readonly<{ mode: string; difficulty: string; weapon: string; boss: string }>;
-  readonly chapterBrief: boolean;
   readonly finale: Readonly<{ phase: string; severed: number; landed: boolean; restoring?: unknown }> | null;
   readonly reward: DebugRewardSnapshot | null;
   readonly rename: DebugRenameSnapshot;
@@ -95,6 +93,7 @@ export function createLiveDebugSnapshot(options: LiveDebugSnapshotOptions): obje
     beat: options.cinema.beatId,
     active: options.cinema.active,
     cinemaElapsed: options.cinema.elapsed,
+    stageBeat: state.stageBeat()?.kind ?? null,
     touch: d.Input.touchActive(),
     pad:
       typeof d.PAD === "undefined"
@@ -116,7 +115,6 @@ export function createLiveDebugSnapshot(options: LiveDebugSnapshotOptions): obje
     mode: run?.mode,
     difficulty: run?.diff,
     weapon: run?.weaponId,
-    chapterBrief: options.chapterBrief,
     attract: { ready: d.Attract.ready, biome: d.Attract.ready ? d.Attract.stage().name : null },
     setup: options.selected,
     draft:

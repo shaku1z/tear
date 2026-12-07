@@ -258,6 +258,7 @@ export function createReplayFrames(
       cinema: context.cinema,
       parryFlash: context.transient.feel.flash,
       stageBeat: state.stageBeat(),
+      stageSide: stage.chapterArt.composition,
       waveBannerSeconds: context.transient.feel.bannerSeconds,
       stageBannerSeconds: replay.stage.bannerSeconds,
       rankPopup: {

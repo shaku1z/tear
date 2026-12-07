@@ -3,6 +3,7 @@ import type { CONFIG as GameConfiguration } from "../../config/game-config";
 import type { PlayerTuning } from "../../config/player-tuning";
 import {
   arrivalBanner,
+  chapterHoldsWave,
   lastFeedbackBanner,
   stepStageBeat,
   type FeedbackBannerBatch,
@@ -294,10 +295,14 @@ function stepPlayers(host: LiveOpeningPhaseHost, dt: number): boolean {
   });
   const banner = lastFeedbackBanner(...host.updateFeedback(dt));
   if (banner !== null) host.world.setStageBeat(banner);
+  const threw: boolean[] = [];
   host.eachPlayer(() => {
     runLocomotion(host, dt);
-    runTransport(host);
+    threw.push(runTransport(host));
   });
+  // A chapter card ends at a player's first throw, and its wave comes in (`chapterHoldsWave`). A swing is not
+  // counted: the blade's tip speed crosses the swing threshold whenever the aim moves, and as it settles on spawn.
+  if (threw.includes(true) && chapterHoldsWave(host.world.stageBeat())) host.world.setStageBeat(null);
   return false;
 }
 
@@ -428,13 +433,16 @@ function runLocomotion(host: LiveOpeningPhaseHost, dt: number): void {
   run._dashContacts = locomotion.contacts;
 }
 
-function runTransport(host: LiveOpeningPhaseHost): void {
+/** The acting player's throw and recall; returns whether a throw launched this tick. */
+function runTransport(host: LiveOpeningPhaseHost): boolean {
+  let threw = false;
   const result = handleWeaponTransport({
     requested: host.consumeThrow(),
     player: host.player,
     blade: host.blade,
     cooldown: host.state.throwCooldown,
     onThrow: (throwId) => {
+      threw = true;
       host.run.weaponStats.throws++;
       host.logThrowLaunch(throwId);
       host.burst(host.blade.x, host.blade.y, host.blade.vx, host.blade.vy, 6);
@@ -452,6 +460,7 @@ function runTransport(host: LiveOpeningPhaseHost): void {
     },
   });
   host.state.throwCooldown = result.cooldown;
+  return threw;
 }
 
 function runPlatformLifecycle(host: LiveOpeningPhaseHost, dt: number): void {

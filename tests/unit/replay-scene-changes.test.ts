@@ -41,11 +41,6 @@ const SCENE_CHANGES: readonly Readonly<{ site: string; how: How; why: string }>[
     why: "the campaign runtime's scene ports; the detached world binds the same runtime (detached-run-start.ts)",
   },
   {
-    site: "src/gameplay/campaign/chapter-cinematic-binding.ts",
-    how: "simulated",
-    why: "a chapter script's own skip target, run by the director on a recorded skip",
-  },
-  {
     site: "src/gameplay/campaign/finale-runtime.ts",
     how: "simulated",
     why: "the finale's scene and its skip target, run by the director",
@@ -76,7 +71,6 @@ const SCENE_CHANGES: readonly Readonly<{ site: string; how: How; why: string }>[
     how: "not-recorded",
     why: "a practice reset (Playground): never recorded",
   },
-  { site: "src/app/world/detached/detached-run-start.ts", how: "replay", why: "the replay's run start" },
   { site: "src/app/world/detached/finale-runtime.ts", how: "replay", why: "the replay's finale" },
   { site: "src/app/world/detached/replay-composition.ts", how: "replay", why: "plays the recorded frames" },
   { site: "src/app/world/detached/world-factory.ts", how: "replay", why: "the replay world's practice reset" },

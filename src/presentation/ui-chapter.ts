@@ -1,7 +1,13 @@
 import type { ChapterLayout, UiDependencies, UiOptions, UiRuntime } from "./ui-contracts";
 import { truthyOr } from "./value-fallback";
 import { darkenToContrast, inkIsLight, lightenToContrast } from "./ui-color";
-import { layoutChapterPage, type ChapterMeasure, type ChapterTextRole, type ChapterTypeSizes } from "./chapter-layout";
+import {
+  layoutChapterCard,
+  layoutChapterPage,
+  type ChapterMeasure,
+  type ChapterTextRole,
+  type ChapterTypeSizes,
+} from "./chapter-layout";
 import { cssToLogical, INTERFACE_ACCESSIBILITY } from "../domain/interface-accessibility";
 
 // Tracking (px) per chapter text role; the title is set solid.
@@ -20,10 +26,6 @@ export function createUiChapter(dependencies: UiDependencies) {
     clamp,
     presentation: { overscan, view },
   } = dependencies;
-  const ease = (value: number) => {
-    const k = clamp(value, 0, 1);
-    return k * k * (3 - 2 * k);
-  };
   return {
     // Chapter type roles at the live density: desktop keeps the authored sizes; touch
     // raises every role to the physical touch-text floor so a phone can read the lore.
@@ -111,8 +113,7 @@ export function createUiChapter(dependencies: UiDependencies) {
       };
     },
     // Header: the sky haze (or the epilogue's dark fade), the chapter numeral (with page ticks beside it), the
-    // condensed title and its short accent rule. `morphTo`/`morphK` crossfade the
-    // title into the biome name in place. Returns the layout it drew.
+    // condensed title and its short accent rule. Returns the layout it drew.
     chapterHeader(this: UiRuntime, ctx: CanvasRenderingContext2D, o?: UiOptions) {
       o = truthyOr<UiOptions>(o, () => ({}));
       const t = this.t,
@@ -140,17 +141,10 @@ export function createUiChapter(dependencies: UiDependencies) {
         L.align,
       );
       this._chapterTicks(ctx, L, labelW, accent, Number(o.count) || 0, o.index ?? -1, k);
-      const mk = clamp(Number(o.morphK) || 0, 0, 1);
       ctx.fillStyle = ink;
-      ctx.globalAlpha = k * (o.morphTo ? 1 - ease(mk * 1.6) : 1);
       L.titleLines.forEach((line, index) => {
         this._chapterText(ctx, line, "title", L.titleSize, L.anchorX, L.titleY[index] ?? L.labelY, L.align);
       });
-      if (o.morphTo) {
-        ctx.globalAlpha = k * ease((mk - 0.3) / 0.5);
-        this._chapterText(ctx, o.morphTo, "title", L.titleSize, L.anchorX, L.titleY[0] ?? L.labelY, L.align);
-      }
-      ctx.globalAlpha = k;
       ctx.fillStyle = accent;
       const ruleW = t.chapter.ruleW * (o.ruleW ?? 1);
       ctx.fillRect(L.side === "right" ? L.anchorX - ruleW : L.anchorX, L.ruleY, ruleW, 2);
@@ -243,41 +237,78 @@ export function createUiChapter(dependencies: UiDependencies) {
       }
       ctx.restore();
     },
-    // The biome reveal is the same composition breathing open: the fade retreats,
-    // the chapter title crossfades into the biome name and the intro line settles
-    // under the rule. On the READY beat (`ready`, `readyK` 0..1) the text and the
-    // last of the fade dissolve while the HUD returns, so nothing lingers at hand-off.
-    biomeReveal(this: UiRuntime, ctx: CanvasRenderingContext2D, o?: UiOptions) {
-      o = truthyOr<UiOptions>(o, () => ({}));
+    // The chapter card stage beat (plans/active/CINEMATICS_OVERHAUL.md, PR 7, approved look board): the chapter mark
+    // in the accent colour, the chapter title in the condensed display face and the biome ink, a short accent rule and
+    // the chapter's line in mono, left-aligned on a faint paper panel in the upper sky. The live arena and the HUD stay
+    // in view; the caller supplies a 0..1 alpha from the beat's tick progress and the rule's `reveal`.
+    chapterCard(this: UiRuntime, ctx: CanvasRenderingContext2D, o: UiOptions) {
+      const title = truthyOr(o.text, () => "");
+      if (!title) return;
       const t = this.t,
-        k = clamp(Number(o.amount) || 0, 0, 1),
-        readyK = o.ready ? clamp(Number(o.readyK) || 0, 0, 1) : 0;
-      const rest = t.chapter.revealRest;
-      const fade = o.ready ? rest * (1 - ease(readyK)) : 1 - (1 - rest) * ease(k);
-      const textK = o.ready ? 1 - ease(readyK / 0.6) : 1;
-      const art: UiOptions = {
-        composition: truthyOr(o.composition, () => "left"),
-        color: truthyOr(o.color, () => t.color.accent),
-        ...(o.sky === undefined ? {} : { sky: o.sky }),
+        m = t.metric;
+      const a = o.alpha == null ? 1 : Math.max(0, Math.min(o.alpha || 0, 1));
+      const accent = truthyOr(o.color, () => t.color.danger);
+      const mark = truthyOr(o.mark, () => "");
+      const line = truthyOr(o.line, () => "");
+      const role = {
+        mark: { font: (size: number) => this.bodyFont(size), track: m.chapterCardMarkTrack },
+        title: { font: (size: number) => this.displayFont(size), track: m.chapterCardTitleTrack },
+        line: { font: (size: number) => this.bodyFont(size), track: m.chapterCardLineTrack },
       };
-      const title = truthyOr(o.title, () => ""),
-        name = truthyOr(o.name, () => "");
-      const source = this._chapterLayout({ ...art, title }, ctx);
-      const L = this.chapterHeader(ctx, {
-        ...art,
-        label: `CHAPTER ${String(truthyOr(o.number, () => ""))}`,
-        title: o.ready ? name : title,
-        ...(o.ready ? {} : { morphTo: name, morphK: k }),
-        amount: textK,
-        fade,
-        reach: source.reach,
-      });
-      if (!o.line) return;
       ctx.save();
+      const card = layoutChapterCard(
+        { side: truthyOr(o.side, () => "left"), viewWidth: view.w, mark, title, line },
+        {
+          panelY: m.chapterCardPanelY,
+          textInset: m.chapterCardTextInset,
+          outerPad: m.chapterCardOuterPad,
+          innerPad: m.chapterCardInnerPad,
+          padBottom: m.chapterCardPadBottom,
+          markY: m.chapterCardMarkY,
+          markSize: m.chapterCardMarkSize,
+          titleY: m.chapterCardTitleY,
+          titleSize: m.chapterCardTitleSize,
+          titleMaxW: m.chapterCardTitleMaxW,
+          ruleY: m.chapterCardRuleY,
+          ruleW: m.chapterCardRuleW,
+          lineY: m.chapterCardLineY,
+          lineSize: m.chapterCardLineSize,
+        },
+        (text, kind, size) => {
+          ctx.font = role[kind].font(size);
+          let total = 0;
+          for (let i = 0; i < text.length; i++)
+            total += ctx.measureText(text.charAt(i)).width + (i < text.length - 1 ? role[kind].track : 0);
+          return total;
+        },
+      );
+      const align = card.side;
       ctx.textBaseline = "alphabetic";
-      ctx.fillStyle = this._chapterTone(art).ink;
-      ctx.globalAlpha = textK * t.alpha.chapterLine * (o.ready ? 1 : ease((k - 0.45) / 0.4));
-      this._chapterText(ctx, o.line, "line", L.sizes.line, L.anchorX, L.lineY, L.align);
+      ctx.globalAlpha = a * t.alpha.ghost;
+      ctx.fillStyle = t.color.paper;
+      ctx.fillRect(card.panel.x, card.panel.y, card.panel.w, card.panel.h);
+      ctx.globalAlpha = a;
+      if (mark) {
+        ctx.fillStyle = accent;
+        ctx.font = role.mark.font(m.chapterCardMarkSize);
+        this.trackedText(ctx, mark, card.anchorX, m.chapterCardMarkY, role.mark.track, align);
+      }
+      ctx.fillStyle = this.ink;
+      ctx.font = role.title.font(card.titleSize);
+      this.trackedText(ctx, title, card.anchorX, m.chapterCardTitleY, role.title.track, align);
+      ctx.fillStyle = accent;
+      const ruleW = m.chapterCardRuleW * Math.max(0, Math.min(o.reveal ?? 1, 1));
+      ctx.fillRect(
+        align === "right" ? card.anchorX - ruleW : card.ruleX,
+        m.chapterCardRuleY,
+        ruleW,
+        m.chapterCardRuleH,
+      );
+      if (line) {
+        ctx.fillStyle = this.ink;
+        ctx.font = role.line.font(m.chapterCardLineSize);
+        this.trackedText(ctx, line, card.anchorX, m.chapterCardLineY, role.line.track, align);
+      }
       ctx.restore();
     },
     cinematicPrompt(this: UiRuntime, ctx: CanvasRenderingContext2D, opts?: UiOptions) {

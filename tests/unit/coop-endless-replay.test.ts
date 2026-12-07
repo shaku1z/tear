@@ -34,8 +34,6 @@ const START: ReplayStart = {
   variantDiscovery: [],
   achievementSnapshot: [],
   restoredTrail: false,
-  cinematics: "off",
-  playedChapters: [],
   otherPlayers: [{ weapon: "hammer" }],
 };
 const BUILD = Object.freeze({ version: "0.1.0", revision: "coop", target: "test" });

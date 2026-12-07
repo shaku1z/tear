@@ -39,7 +39,6 @@ export interface KillRun {
   _arenaBroken?: unknown[] | null;
   voidDescent?: unknown;
   voidScroll?: { active: boolean; frozen: boolean } | null;
-  pendingBossOutro?: unknown;
 }
 
 export interface KillPlayer {
@@ -78,8 +77,6 @@ export interface KillRuntimeOptions {
   stageIndex: number;
   finalStageIndex: number;
   stageAccent: string;
-  stageChapterBossOutro?: unknown;
-  hasStageChapter: boolean;
   scoring: { scorePerKill: number; cleanWindow: number };
   colors: { charger: string; slam: string };
   deathShards: number;
@@ -212,5 +209,4 @@ function resolveBossDeath(options: KillRuntimeOptions): void {
     run.voidScroll.frozen = true;
   }
   options.releaseStolenBlade(enemy);
-  if (run.mode === "campaign" && options.hasStageChapter) run.pendingBossOutro = options.stageChapterBossOutro ?? null;
 }

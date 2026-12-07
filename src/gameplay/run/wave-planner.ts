@@ -61,7 +61,6 @@ export interface WavePlanningState {
   readonly curBoss: BossId | null;
   readonly currentStageIndex: number;
   readonly biomeIdx: number | null;
-  readonly pendingBossOutro: unknown;
 }
 
 export interface PlannedWaveState extends WavePlanningState {
@@ -79,7 +78,7 @@ export type WavePlanIntent =
   | Readonly<{ type: "begin-wipe" }>
   | Readonly<{ type: "load-stage"; stageIndex: number }>
   | Readonly<{ type: "set-stage-banner"; duration: number; name: string }>
-  | Readonly<{ type: "begin-campaign-chapter"; stageIndex: number; priorBossOutro: unknown }>
+  | Readonly<{ type: "begin-campaign-chapter"; stageIndex: number }>
   | Readonly<{ type: "wave-mark"; wave: number; marker: "start" | "boss" }>
   | Readonly<{ type: "prepare-wave"; wave: number; boss: boolean; deferred: boolean }>
   | Readonly<{ type: "activate-wave" }>
@@ -96,7 +95,8 @@ export interface PlanNextWaveOptions {
   readonly random: RandomSource;
   readonly configuredWaves?: number;
   readonly bossOnly?: boolean;
-  readonly chapterFlowActive?: boolean;
+  /** The wave opens a chapter (or one is showing): it is prepared and waits for the chapter card. */
+  readonly chapterHoldsWave?: boolean;
   readonly startDelay: number;
   readonly currentMultiplier: number;
 }
@@ -302,7 +302,7 @@ export function planNextWave(options: PlanNextWaveOptions): PlannedWave {
       intents.push(
         { type: "load-stage", stageIndex: stage },
         { type: "set-stage-banner", duration: 0, name: selectedStage.name },
-        { type: "begin-campaign-chapter", stageIndex: stage, priorBossOutro: prior.pendingBossOutro },
+        { type: "begin-campaign-chapter", stageIndex: stage },
       );
       biomeIdx = stage;
     }
@@ -368,7 +368,7 @@ export function planNextWave(options: PlanNextWaveOptions): PlannedWave {
         .filter((type): type is EnemyKind => type !== "boss" && type !== "miniboss" && attackKinds.has(type)),
     ),
   ];
-  const deferred = prior.mode === "campaign" && Boolean(options.chapterFlowActive);
+  const deferred = prior.mode === "campaign" && Boolean(options.chapterHoldsWave);
   intents.push({ type: "wave-mark", wave, marker: description.bossWave ? "boss" : "start" });
   intents.push({ type: "prepare-wave", wave, boss: description.bossWave, deferred });
   if (!deferred) intents.push({ type: "activate-wave" }, { type: "show-wave-banner" }, { type: "play-wave-sfx" });
@@ -381,10 +381,6 @@ export function planNextWave(options: PlanNextWaveOptions): PlannedWave {
       bossIdx,
       currentStageIndex: stage ?? prior.currentStageIndex,
       biomeIdx,
-      pendingBossOutro:
-        prior.mode === "campaign" && intents.some((intent) => intent.type === "begin-campaign-chapter")
-          ? null
-          : prior.pendingBossOutro,
       isBossWave: description.bossWave,
       stage,
       horde,
