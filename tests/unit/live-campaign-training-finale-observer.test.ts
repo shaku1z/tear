@@ -16,10 +16,10 @@ vi.mock("../../src/app/campaign/campaign-host", () => ({
       story: {
         finale: null,
         lastCinemaPlayerMode: null,
-        finaleController: { markLanded: () => undefined },
+        finaleController: {},
         syncFinale: () => null,
       },
-      runtime: { tryFinaleBladeCut: () => undefined },
+      runtime: {},
     };
   },
 }));

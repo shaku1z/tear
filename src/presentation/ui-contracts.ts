@@ -1,4 +1,3 @@
-import type { ChapterMeasure, ChapterPageLayout, ChapterTextRole, ChapterTypeSizes } from "./chapter-layout";
 export type Clock = TearWorldClock;
 export type Align = CanvasTextAlign;
 export interface UiPalette {
@@ -126,7 +125,6 @@ export interface UiOptions {
   x?: number;
   y?: number;
 }
-export type ChapterLayout = ChapterPageLayout & Readonly<{ vw: number; vh: number; sizes: ChapterTypeSizes }>;
 export interface TokenSnapshot {
   type: Record<string, number>;
   metric: Record<string, number>;
@@ -164,8 +162,6 @@ export interface UiRuntime {
     tracking: number,
     align?: Align,
   ): number;
-  chapterWash(context: CanvasRenderingContext2D, side: string, amount: number, reach: number, sky?: string): string;
-  _chapterTone(options: UiOptions): Readonly<{ ink: string; accent: string }>;
   text(
     context: CanvasRenderingContext2D,
     text: string,
@@ -205,29 +201,6 @@ export interface UiRuntime {
     color?: string,
   ): void;
   cinematicPrompt(context: CanvasRenderingContext2D, options?: UiOptions): void;
-  _chapterLayout(options: UiOptions, context?: CanvasRenderingContext2D): ChapterLayout;
-  _chapterSizes(): ChapterTypeSizes;
-  _chapterFont(role: ChapterTextRole, size: number): string;
-  _chapterMeasure(context: CanvasRenderingContext2D): ChapterMeasure;
-  _chapterText(
-    context: CanvasRenderingContext2D,
-    text: string,
-    role: ChapterTextRole,
-    size: number,
-    x: number,
-    y: number,
-    align: CanvasTextAlign,
-  ): void;
-  _chapterTicks(
-    context: CanvasRenderingContext2D,
-    layout: ChapterLayout,
-    labelWidth: number,
-    color: string,
-    count: number,
-    index: number,
-    amount: number,
-  ): void;
-  chapterHeader(context: CanvasRenderingContext2D, options?: UiOptions): ChapterLayout;
   chapterCard(context: CanvasRenderingContext2D, options: UiOptions): void;
   buttonFitWidth(context: CanvasRenderingContext2D, button: ButtonLabelSpec): number;
   buttonFitHeight(context: CanvasRenderingContext2D, button: ButtonLabelSpec & Readonly<{ w: number }>): number;

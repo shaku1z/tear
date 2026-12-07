@@ -1,5 +1,5 @@
 import type { ScreenRectangle } from "../../presentation/render-pipeline";
-import { chapterHoldsWave, stageBeatProgress, type StageBeat } from "../../gameplay/stage-beat";
+import { stageBeatProgress, writtenInTheSky, type StageBeat } from "../../gameplay/stage-beat";
 import { clamp } from "../../domain/geometry";
 import { shownTo, type OverlayLayer, type OverlayViewer } from "./overlay-audience";
 
@@ -120,7 +120,7 @@ export function createRunOverlay(viewer: OverlayViewer): RunOverlay {
         // In over the first sixth of the hold, out over the last fifth; the rule is drawn by the first third.
         const progress = stageBeatProgress(beat);
         paint.beatBanner({
-          layout: chapterHoldsWave(beat) ? "chapter" : "banner",
+          layout: writtenInTheSky(beat) ? "chapter" : "banner",
           side: frame.stageSide,
           text: beat.title,
           mark: beat.mark,
@@ -132,8 +132,7 @@ export function createRunOverlay(viewer: OverlayViewer): RunOverlay {
       }
       if (cinema.active && seen("cinematic")) paint.scene(screen);
       if (!playing) return;
-      if (frame.touchControls && (!cinema.active || cinema.playerMode === "finalBlade") && seen("touchControls"))
-        paint.touchControls();
+      if (frame.touchControls && !cinema.active && seen("touchControls")) paint.touchControls();
       // The stage banner owns the announcement band while it shows (no duplicate WAVE title).
       if (frame.waveBannerSeconds > 0 && frame.stageBannerSeconds <= 0 && !cinema.active) paint.waveBanner();
       if (frame.stageBannerSeconds > 0 && !cinema.active) paint.stageBanner();
@@ -152,7 +151,7 @@ export function createRunOverlay(viewer: OverlayViewer): RunOverlay {
     drawReticle(frame: RunOverlayFrame, paint: RunOverlayPainters): void {
       const { cinema } = frame;
       if (!frame.interfaceShown || !frame.playing) return;
-      if (!cinema.active || cinema.playerMode === "landing" || cinema.playerMode === "finalBlade") paint.reticle();
+      if (!cinema.active) paint.reticle();
     },
   });
 }

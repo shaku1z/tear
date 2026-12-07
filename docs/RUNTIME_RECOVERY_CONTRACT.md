@@ -85,6 +85,14 @@ its scored terminal; the Theater refuses an existing companion capsule instead
 of opening it, and a linked file still imports both members. PR 5 records the
 finale as actions at ticks so the one record runs to the run's real end.
 
+Since cinematics PR 8 (ruleset v29) the finale is world state stepped on the
+simulation tick, with no scene and no application frames. A world in its finale
+saves the runtime field `finale` (`{ version: 2, input, state }`, read by
+`parseFinaleSnapshot`), and State Setup restores it in place: the anchors are
+rebuilt from the saved input and must match the saved ones. A world saved
+inside the old finale scene (`finaleBinding`) or with a version 1 finale is
+refused by name.
+
 
 Source restoration preserves the frozen run-owned void graph after the actual
 finale owner replaces the collision roster with stage-zero floors. The codec

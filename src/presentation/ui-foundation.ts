@@ -11,7 +11,6 @@ import type {
 import { truthyOr } from "./value-fallback";
 import { wrapSpaceSeparated } from "./ui-text-fit";
 import { densityTokens, isCompactDensity, type DensityProfile } from "./ui-density";
-import { inkIsLight, withAlpha } from "./ui-color";
 
 /**
  * The default button's padding: what its text never draws into. A centred label keeps `centred`
@@ -37,7 +36,7 @@ const BUTTON_PAD = Object.freeze({
 export function createUiFoundation(dependencies: UiDependencies) {
   const {
     Input,
-    presentation: { overscan, view },
+    presentation: { view },
   } = dependencies;
   const controllerGlyph =
     dependencies.controllerGlyph ??
@@ -79,63 +78,6 @@ export function createUiFoundation(dependencies: UiDependencies) {
       }
       ctx.textAlign = savedAlign;
       return cx;
-    },
-    // The chapter field. With a `sky` colour (every Adventure chapter) it is a haze of
-    // the biome's own sky, densest in the upper corner on the text's side and clearing
-    // in an elliptical falloff: it quiets backdrop props behind the words without ever
-    // reading as a shape, and the text keeps the biome ink (as the HUD does). Without
-    // one (the finale epilogue, on the cinematic field) it is the main-menu rail's soft
-    // dark fade from the screen edge. Neither paints below the arena floor. Returns the
-    // ink that reads on it.
-    chapterWash(
-      this: UiRuntime,
-      ctx: CanvasRenderingContext2D,
-      side: string,
-      amount: number,
-      reach: number,
-      sky?: string,
-    ) {
-      const t = this.t,
-        c = t.chapter,
-        vw = view.w,
-        k = Math.max(0, Math.min(amount, 1));
-      const right = side === "right",
-        ink = sky !== undefined && inkIsLight(sky) ? c.skyInk : t.color.cinemaInk;
-      if (k <= 0) return ink;
-      ctx.save();
-      ctx.globalAlpha = k;
-      if (sky === undefined) {
-        const edge = right ? vw + overscan.x : -overscan.x,
-          hold = right ? vw - reach - c.fadeHold : reach + c.fadeHold;
-        const end = right ? hold - c.fadeTail : hold + c.fadeTail,
-          span = Math.abs(end - edge),
-          at = Math.abs(hold - edge) / span;
-        const g = ctx.createLinearGradient(edge, 0, end, 0);
-        g.addColorStop(0, withAlpha(t.color.rail, t.alpha.rail));
-        g.addColorStop(at, withAlpha(t.color.rail, t.alpha.rail * 0.96));
-        g.addColorStop(at + (1 - at) * 0.45, withAlpha(t.color.rail, t.alpha.railMid * 0.8));
-        g.addColorStop(1, withAlpha(t.color.rail, 0));
-        ctx.fillStyle = g;
-        ctx.fillRect(Math.min(edge, end), -overscan.y, span, c.floorY + overscan.y);
-        ctx.restore();
-        return ink;
-      }
-      // Centred on the logical corner, so extra aspect (ultrawide, 4:3) never stretches it over the arena.
-      const rx = (reach + c.fadeHold) / c.hazeReach,
-        ry = c.hazeDepth / c.hazeReach;
-      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, ry);
-      g.addColorStop(0, withAlpha(sky, t.alpha.chapterHaze));
-      g.addColorStop(c.hazeCore, withAlpha(sky, t.alpha.chapterHaze * 0.92));
-      g.addColorStop(1, withAlpha(sky, 0));
-      ctx.beginPath();
-      ctx.rect(right ? vw - rx : -overscan.x, -overscan.y, rx + overscan.x, c.floorY + overscan.y);
-      ctx.clip();
-      ctx.translate(right ? vw : 0, 0);
-      ctx.scale(rx / ry, 1);
-      ctx.fillStyle = g;
-      ctx.fillRect(-ry, -ry, ry * 2, ry * 2);
-      ctx.restore();
-      return ink;
     },
     // ---- TEXT ---------------------------------------------------------------
     // body / inline copy. size defaults to the `body` token.

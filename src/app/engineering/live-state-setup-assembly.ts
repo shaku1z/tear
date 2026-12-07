@@ -97,10 +97,9 @@ export function assembleLiveStateSetup(options: LiveStateSetupAssemblyOptions) {
     captureLifecycle: RUN_LIFECYCLE.snapshot.bind(RUN_LIFECYCLE),
     restoreLifecycle: RUN_LIFECYCLE.restore.bind(RUN_LIFECYCLE),
     finale: {
-      capture: campaignRuntime.captureFinaleBinding,
-      clear: campaignRuntime.clearFinaleBinding,
-      stage: (value, config) =>
-        campaignRuntime.stageFinaleBinding(value, new FinaleController(config ?? CONFIG.finale)),
+      capture: campaignRuntime.captureFinale,
+      clear: campaignRuntime.clearFinale,
+      stage: (value, config) => campaignRuntime.stageFinale(value, new FinaleController(config ?? CONFIG.finale)),
     },
     captureCinemaProtection: story.protection.bind(story),
     restoreCinemaProtection: story.applyProtection.bind(story),

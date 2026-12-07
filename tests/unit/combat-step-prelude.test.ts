@@ -115,7 +115,7 @@ describe("combat step prelude", () => {
 
   it("preserves update order and transition snapshots", () => {
     const { order, player, blade, run } = fixtures();
-    const protection = { active: true, lastMode: "landing" as string | null },
+    const protection = { active: true, lastMode: "locked" as string | null },
       timers = { throwCooldown: 0.5 };
     const result = stepCombatPrelude({
       dt: 0.1,
@@ -163,7 +163,7 @@ describe("combat step prelude", () => {
       blocked: false,
       players: [{ previousBladeState: "returning", wasReturning: true, linkBreakReason: "range" }],
     });
-    expect(player.cinematicGraceT).toBe(0.7);
+    expect(player.cinematicGraceT).toBe(0.45);
     expect(timers.throwCooldown).toBeCloseTo(0.4);
     expect(run.weaponStats.distanceMoved).toBeCloseTo(0.5);
   });

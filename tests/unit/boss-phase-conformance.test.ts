@@ -26,7 +26,6 @@ import { CinematicTimeline } from "../../src/gameplay/runtime/cinematic-director
 import { stepBossRuntime } from "../../src/gameplay/combat/boss-step-runtime";
 import { createEnvironmentRuntime } from "../../src/gameplay/environment/environment-runtime";
 import { bindLiveRootboundActors } from "../../src/gameplay/environment/biome-actors/rootbound-actors";
-import { clamp, lerp } from "../../src/domain/geometry";
 import { describe, expect, it } from "vitest";
 
 import { CONFIG } from "../../src/config/game-config";
@@ -425,25 +424,17 @@ function practiceWorld() {
       projectiles = value as EnemyProjectile[];
     },
     hasVoidScroll: () => stream !== null,
-    story: { finale: null, lastCinemaPlayerMode: null, markFinaleLanded: no, syncFinale: no },
+    story: { lastCinemaPlayerMode: null },
     policy: () => ({ play: true, brief: true }),
     reducedMotion: () => false,
-    gravity: () => CONFIG.world.gravity,
-    maxFall: () => 1600,
-    descentLiftVelocity: () => -120,
-    viewportWidth: CONFIG.view.w,
     groundY: () => CONFIG.world.groundY,
     bomberColor: () => CONFIG.colors.bomber,
     dialogueDuck: () => CONFIG.presentation.dialogueDuck,
     time: () => tick / 120,
-    lerp,
-    clamp,
     clearStageBeat: no,
     setMusicDuck: no,
     playSound: no,
     storeSeen: no,
-    landing: no,
-    finaleBladeCut: no,
   });
   const arenaRules = new BossArenaRules(CONFIG.bossArena, CONFIG.colors);
   let broken: ArenaPlatform[] = [];

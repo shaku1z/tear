@@ -1,19 +1,7 @@
-import { FinaleController } from "./finale-controller";
+import { FinaleController, type FinaleConfig } from "./finale-controller";
 
 export interface CampaignControllerConfig {
-  readonly finale: {
-    readonly anchorRadius: number;
-    readonly worldZoom: number;
-    readonly silence: number;
-    readonly wound: number;
-    readonly relics: number;
-    readonly cutAutoAt: number;
-    readonly cutAutoStep: number;
-    readonly cutSpeed: number;
-    readonly restorationMin: number;
-    readonly epilogueReveal: number;
-    readonly rewardHold: number;
-  };
+  readonly finale: FinaleConfig;
 }
 
 export function createFinaleController(config: CampaignControllerConfig): FinaleController {

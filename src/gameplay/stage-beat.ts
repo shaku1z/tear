@@ -9,16 +9,24 @@
 
 import { isRecord } from "../domain/records";
 
-/** The kinds of beat and how many simulation ticks (120 a second) each holds. */
+/**
+ * The kinds of beat: how many simulation ticks (120 a second) each holds, and where it is written: under the
+ * boss bar (`banner`) or in the stage's upper sky (`sky`).
+ */
 export const STAGE_BEAT_KINDS = Object.freeze({
-  /** Under the boss bar: a boss phase change, a boss's named move, and the boss arrival. 1.15 s. */
-  banner: Object.freeze({ ticks: 138 }),
+  /** A boss phase change, a boss's named move, and the boss arrival. 1.15 s. */
+  banner: Object.freeze({ ticks: 138, place: "banner" }),
   /**
-   * In the stage's upper sky: an Adventure chapter opening over the live arena. 2.4 s, cut short when a player
-   * throws; the chapter's first wave waits for it (`chapterHoldsWave`).
+   * An Adventure chapter opening over the live arena. 2.4 s, cut short when a player throws; the chapter's first
+   * wave waits for it (`chapterHoldsWave`).
    */
-  chapter: Object.freeze({ ticks: 288 }),
-});
+  chapter: Object.freeze({ ticks: 288, place: "sky" }),
+  /**
+   * The Adventure's last card, after the finale's restoration: its reading time, 4 s, cut short when a player
+   * throws. The results screen follows it (`FinaleController.step`).
+   */
+  epilogue: Object.freeze({ ticks: 480, place: "sky" }),
+} as const);
 
 export type StageBeatKind = keyof typeof STAGE_BEAT_KINDS;
 
@@ -74,6 +82,16 @@ export function chapterBeat(stage: ChapterCardSource): StageBeat {
     line: stage.chapter.intro,
     accent: stage.accent,
   });
+}
+
+/** The epilogue card: the Adventure's last words over the restored world, in the accent of the stage it shows. */
+export function epilogueBeat(accent: string): StageBeat {
+  return newBeat("epilogue", { mark: "AFTER THE DESCENT", title: "THE FIRST MORNING", line: "GO FINISH IT.", accent });
+}
+
+/** Whether a beat is written in the stage's upper sky (a chapter or the epilogue card) rather than as a banner. */
+export function writtenInTheSky(beat: StageBeat): boolean {
+  return STAGE_BEAT_KINDS[beat.kind].place === "sky";
 }
 
 /** Whether a chapter card is showing: while it is, its chapter's first wave waits. */

@@ -18,6 +18,12 @@ export const CAMPAIGN_INTRO = Object.freeze([
   },
 ] as const);
 
+/** The Adventure's last page, after the finale's epilogue card ("THE FIRST MORNING"); read in the Codex's story tab. */
+export const CAMPAIGN_ENDING = Object.freeze({
+  label: "THE FIRST MORNING",
+  text: "The Tear closes behind you like a held breath let go. Every guardian, every echo of the ones who came before — all of it was the long way of asking whether you'd still be going somewhere when you arrived. You are. Whatever waits on the other side, you walked the whole length of someone else's ending to reach your own beginning. Go finish it.",
+});
+
 export interface ChapterPage {
   readonly label: string;
   readonly text: string;

@@ -1,6 +1,6 @@
 import { asRecord } from "../../domain/records";
 import { stableVerificationHash } from "../../domain/hash";
-import { parseFinaleBinding } from "../campaign/finale-binding";
+import { parseFinaleSnapshot } from "../campaign/finale-snapshot";
 import type { TearCodecWorld, TearCodecIssue } from "./state-codec";
 
 /** Retired Source geometry remains run-owned data, never additional collision actors. */
@@ -27,13 +27,11 @@ export function sourceVoidHistoryReferences(
     return { local, issues };
   let restored = false;
   try {
-    const binding = parseFinaleBinding(runtime?.finaleBinding);
+    const finale = parseFinaleSnapshot(runtime?.finale);
     restored =
-      binding.state.restoring &&
-      binding.state.severed === 3 &&
-      ["restoration", "epilogue", "reward"].includes(binding.state.phase);
+      finale.state.restoring && finale.state.severed === 3 && ["restoration", "epilogue"].includes(finale.state.phase);
   } catch {
-    /* Existing binding validation reports malformed behavior. */
+    /* The world runtime's own validation reports a malformed finale. */
   }
   if (!restored) return { local, issues };
   const root = "$.voidScroll";

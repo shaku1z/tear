@@ -478,7 +478,7 @@ export function createPauseResultRenderers(context: ScreenRenderContext) {
         color: ui.t.color.accent,
         actions: true,
         reward: `${String(view.score)} PTS  ·  ${view.time}${view.isNew ? "  ·  NEW BEST" : ""}`,
-        detail: `+${String(view.earned)} COINS  ·  ${String(view.coins)} TOTAL`,
+        detail: `RESTORED BLADE TRAIL  ·  CAMPAIGN EMBLEM  ·  +${String(view.earned)} COINS  ·  ${String(view.coins)} TOTAL`,
       });
       actionRow(context, actions, panel.actionsY, panel.w - ui.t.space.xl * 2);
       return;

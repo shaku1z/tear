@@ -482,9 +482,11 @@ notes, starts here.
   `requestVoidCinematic`, which now hold the Unmake's clock and its request. A world saved inside
   the old descent no longer loads (`stageBinding` refuses it).
 - **Merged since:** PR 6, the stage beat (#399), and the test hooks' held-confirm skip (#409).
-- **In review (2026-12-06):** PR 7, the chapter card, ruleset v28, on branch
-  `codex/cinematics-chapter-card`. The lead gives its verdict (owner delegation, 2026-12-03).
-- **After it:** PR 8 (the finale and the director). PR 5 still waits for Rootbound's phase change.
+- **Merged:** PR 7, the chapter card, ruleset v28 (#452).
+- **In review (2026-12-07):** PR 8, the finale in the world, ruleset v29, on branch `codex/cinematics-finale`.
+  The lead gives its verdict (owner delegation, 2026-12-03).
+- **After it:** PR 5, which still waits for Rootbound's phase change, and now also deletes the director
+  (see "PR 8: the finale").
 
 ### PR 0: this plan (docs only)
 
@@ -583,10 +585,14 @@ empty.
   - the transformation poses in the enemy renderer;
   - the State Setup ritual and descent branches and the codec fields listed under "Old data";
   - the seen keys;
-  - the tests listed as deleted for rituals and descent.
+  - the tests listed as deleted for rituals and descent;
+  - moved here from PR 8 (lead ruling, 2026-12-07), because the rituals are the director's last users:
+    `cinematic-director.ts` and `tear.cinematic.v1`, the application-frame confirm path, replay's
+    frame-clock exception and its test, `scene-release.ts`, the remaining cinematic presentation and
+    prompts, and the playtest tool's `cinematicTicks` and `cinematicActive()`.
 - The rule test loses its allowlist.
-- Done when nothing in `src/` mentions `blocksCombat`, `cinematicRequest` or `ritual`, the rule
-  passes for every boss, and `pnpm check:functional` passes.
+- Done when nothing in `src/` mentions `blocksCombat`, `cinematicRequest`, `ritual` or the cinematic
+  director, the rule passes for every boss, and `pnpm check:functional` passes.
 
 ### PR 6: the stage beat, the banner and the arrival
 
@@ -637,28 +643,46 @@ Waits for the owner's verdict on the look board.
   the approved board.
 - Ruleset step.
 - `tests/unit/replay-frame-clock.test.ts` goes too: its only scene was the chapter's, skipped by a held
-  confirm. Until PR 8 removes the frame clock, the finale is the one scene on frames, and
-  `detached-finale-live-parity.test.ts` is what covers it; no seed-to-verify test plays finale frames.
+  confirm. Until PR 8, the finale was the one scene on frames. This plan said
+  `detached-finale-live-parity.test.ts` covered it. It did not: that test read an artifact nothing in the
+  repository produces, so it always skipped. PR 8 deletes it, and the finale leaves frames.
 - Done when an Adventure run reaches wave 1 of Chapter I with the player moving from the first
   tick, the card matches the approved board in a built screenshot, and the browser progression
   journeys pass.
 
-### PR 8: the finale and the director go
+### PR 8: the finale
 
 Waits for the owner's verdict on the look board (the epilogue card).
 
 - The finale plays on the live combat step, with the epilogue card. The reward beat merges into
   the results screen.
-- Delete:
+- **Narrowed (lead ruling, 2026-12-07).** The director cannot go in this pull request: Rootbound's two
+  transformation rituals and Echo's still run through it (`bossTransformation` and `cinematicRequest`).
+  They leave with PR 5, which waits for the Verdant rebuild. So these move to PR 5's done list:
   - `cinematic-director.ts` and `tear.cinematic.v1`;
-  - the application-frame confirm path and the UI-mode switch during scenes;
+  - the application-frame confirm path;
   - replay's frame-clock exception and its test (see "Coordination");
-  - `scene-release.ts`, the cinematic presentation files and prompts.
+  - `scene-release.ts`, the remaining cinematic presentation and prompts;
+  - `cinematicTicks` and `cinematicActive()` in the playtest tool.
+- What PR 8 does (ruleset v29):
+  - The finale is world state (`CampaignRuntimeState.finale`), stepped once per tick from `runLiveOpeningPhase`,
+    live and detached. Its phases are in ticks:
+    - opening, 144 ticks;
+    - cut: any player's blade (held or thrown, tip speed at least `cutSpeed`) severs the next anchor. After 720
+      idle ticks one anchor is cut for the players, then one every 138;
+    - restoration: at least 180 ticks, and until the players stand;
+    - epilogue: a stage beat of kind `epilogue` ("AFTER THE DESCENT", "THE FIRST MORNING", "GO FINISH IT."),
+      480 ticks.
+  - The epilogue ends at its end or on a player's throw, the chapter card's rule. Then the run is won.
+  - No director, no player modes and no blocking. The reward beat's line ("RESTORED BLADE TRAIL · CAMPAIGN
+    EMBLEM") moves to the results screen. The ending text moves to the Codex STORY tab, after the last chapter.
+  - The snapshot is the world runtime field `finale` (`{ version: 2, input, state }`). A world saved inside
+    the old finale scene (`finaleBinding`) is refused by name.
+  - Leaving a run during the finale cancels it through the finale runtime, which returns the world's mix.
 - Update `docs/FEATURE_INVENTORY.md`, `RUNTIME_RECOVERY_CONTRACT.md`, `PITFALLS.md`, the skills'
   routing text and `config/change-impact-defaults.json`.
-- Ruleset step.
-- Done when Adventure finishes from the Source's death to the results screen with no press
-  required, nothing in `src/` mentions the cinematic director, and `pnpm check:functional` passes.
+- Done when Adventure finishes from the Source's death to the results screen with no press required,
+  the finale is on ticks in live and detached worlds, and `pnpm check:functional` passes.
 
 ## Evidence per pull request
 
@@ -687,21 +711,23 @@ Waits for the owner's verdict on the look board (the epilogue card).
     main after that lands and use the new paths.
   - The stage beat field (PR 6) goes in three places: the world codec, live capture and the
     detached world hydrator. `tests/unit/detached-live-parity.test.ts` and
-    `detached-finale-live-parity.test.ts` check that they agree.
+    `detached-finale-runtime.test.ts` check that they agree.
   - Replay PR 5 deletes `ghost-frame-recording.ts` and `application-frame-events.ts`. Whichever
-    of that and PR 8 lands second deletes the remaining application-frame confirm path.
+    of that and PR 5 lands second deletes the remaining application-frame confirm path.
   - **The frame-clock exception (lead ruling, 2026-11-21).** Replay PR 5b records the cinematic
     and boss-intro frame clock as its one exception to "actions at ticks only". This plan narrows it
     and then removes it:
     - the intro-clock slice takes the boss arrival off it;
     - PR 5 takes the rituals and the Source's descent off it;
     - PR 6 adds no frame-clock reader (the arrival stays on ticks);
-    - PR 8's done list deletes the exception and its test.
+    - PR 8 takes the finale off it;
+    - PR 5's done list deletes the exception and its test, with the director (moved from PR 8, see
+      "PR 8: the finale").
     Skip and confirm are removed with the scenes, not made into GameActions.
   - The lead's Verdant and Pale rebuild plan may touch the same snapshot fields; agree the order
     with the lead before PR 5.
 - **Playtest tool:** `cinematicTicks` in `src/playtest/boss-fight.ts` stays as the measure (it reads
-  0 after PR 5). It is removed in PR 8 together with `cinematicActive()`.
+  0 after PR 5). It is removed in PR 5 together with `cinematicActive()` and the director.
 
 ## Not in scope
 

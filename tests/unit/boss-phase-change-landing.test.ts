@@ -2,12 +2,6 @@ import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/config/game-config";
 import { AIM_MAGNITUDE_SCALE, AIM_TURN_SCALE } from "../../src/domain/input-scales";
 import type { GameAction } from "../../src/input/game-action";
-import {
-  stepCinematicPlayer,
-  type CinematicPlayerRuntimeOptions,
-  type CinematicRuntimeBlade,
-  type CinematicRuntimePlatform,
-} from "../../src/gameplay/campaign/cinematic-player-runtime";
 import { bossDefinition } from "../../src/gameplay/run/boss-definitions";
 import { bossFightScenario, bossPhaseCount } from "../../src/playtest/boss-fight";
 import { REPORT_BOSSES } from "../../src/playtest/boss-report";
@@ -143,83 +137,5 @@ describe("a boss phase change with the player at a wall", () => {
     } finally {
       environment.dispose();
     }
-  });
-});
-
-describe("the cinematic step", () => {
-  const shard: CinematicRuntimePlatform = { x: 1000, y: 700, w: 300, h: 20, oneway: true, void: true };
-  const body = (x: number, y: number) => ({
-    x,
-    y,
-    vx: 0,
-    vy: 0,
-    hw: 16,
-    hh: 25,
-    onGround: false,
-    facing: 1,
-    updateSafetyTimers: () => undefined,
-  });
-  const stepOnce = (
-    player: ReturnType<typeof body>,
-    mode: string,
-    blade: CinematicRuntimeBlade | null = null,
-  ): void => {
-    const options: CinematicPlayerRuntimeOptions = {
-      dt: 1 / TICKS_PER_SECOND,
-      mode,
-      player,
-      blade,
-      platforms: [shard],
-      gravity: 2400,
-      maxFall: 1500,
-      descentLiftVelocity: -310,
-      viewportWidth: 1600,
-      finale: null,
-      lerp: (from, to, amount) => from + (to - from) * amount,
-      clamp: (value, minimum, maximum) => Math.min(Math.max(value, minimum), maximum),
-      onFinaleLanded: () => undefined,
-      onFinaleBladeCut: () => undefined,
-      onLanding: () => undefined,
-    };
-    stepCinematicPlayer(options);
-  };
-
-  it("lands a player who falls onto the shard", () => {
-    const player = body(1100, 600);
-    for (let tick = 0; tick < 120 && !player.onGround; tick += 1) stepOnce(player, "landing");
-    expect(player).toMatchObject({ x: 1100, y: 675, onGround: true });
-  });
-
-  it("sets a player already below every shard on the nearest one", () => {
-    const player = body(1584, 760);
-    stepOnce(player, "landing");
-    expect(player).toMatchObject({ x: 1284, y: 675, vy: 0, onGround: true });
-  });
-
-  it("brings a player beside every shard over the nearest one, to fall onto it", () => {
-    const player = body(400, 500);
-    stepOnce(player, "landing");
-    expect(player.x).toBe(1016);
-    expect(player.onGround).toBe(false);
-    for (let tick = 0; tick < 120 && !player.onGround; tick += 1) stepOnce(player, "landing");
-    expect(player).toMatchObject({ x: 1016, y: 675, onGround: true });
-  });
-
-  it("hands the blade the trigger only in the finale's blade cut", () => {
-    const seen: (boolean | undefined)[] = [];
-    const blade: CinematicRuntimeBlade = {
-      lmbOverride: true,
-      prevTipX: 0,
-      prevTipY: 0,
-      tipX: 0,
-      tipY: 0,
-      tipSpeed: 0,
-      update() {
-        seen.push(this.lmbOverride);
-      },
-    };
-    for (const mode of ["locked", "float", "landing", "finalBlade"]) stepOnce(body(800, 500), mode, blade);
-    expect(seen).toEqual([false, false, false, true]);
-    expect(blade.lmbOverride).toBe(true);
   });
 });

@@ -31,20 +31,22 @@ withJourney({ name: "terminal journeys", recordFrames: true }, async ({ page, wa
   await waitArmed("win");
   await clickLabel("MAIN MENU", "menu");
 
+  // The finale plays in the world on ticks (cinematics PR 8): each anchor is cut as it is offered, then the
+  // restoration and the epilogue card run out on their own and the run is won, with no press.
   await page.evaluate(() => window.__PANTHEON_TEST.startFinale());
   await page.waitForFunction(() => window.__PANTHEON_TEST.state().finale !== null);
-  for (let step = 0; step < 80; step++) {
-    const state = await page.evaluate(() => window.__PANTHEON_TEST.state());
-    if (state.game === "win") break;
-    if (state.finale && state.finale.phase === "cut") await page.evaluate(() => window.__PANTHEON_TEST.cut());
-    else await page.evaluate(() => window.__PANTHEON_TEST.advance());
-    await page.waitForTimeout(pollEvery(40));
+  const phases = [];
+  let finaleState = null;
+  for (let poll = 0; poll < 400; poll++) {
+    finaleState = await page.evaluate(() => window.__PANTHEON_TEST.state());
+    if (finaleState.game === "win") break;
+    const phase = finaleState.finale?.phase;
+    if (phase && phases.at(-1) !== phase) phases.push(phase);
+    if (phase === "cut") await page.evaluate(() => window.__PANTHEON_TEST.cut());
+    await page.waitForTimeout(pollEvery(50));
   }
-  const finaleState = await page.evaluate(() => window.__PANTHEON_TEST.state());
-  assert.ok(
-    finaleState.game === "win" || (finaleState.finale && finaleState.finale.restoring),
-    `finale debug journey did not reach restoration/results: ${JSON.stringify(finaleState)}`,
-  );
+  assert.equal(finaleState.game, "win", `the finale did not reach the results: ${JSON.stringify(finaleState)}`);
+  assert.deepEqual(phases, ["opening", "cut", "restoration", "epilogue"]);
 })
   .then(() => console.log("browser terminal journeys passed"))
   .catch((error) => {

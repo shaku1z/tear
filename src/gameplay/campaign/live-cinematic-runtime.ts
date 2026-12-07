@@ -15,7 +15,6 @@ import {
 } from "./cinematic-launch-runtime";
 import {
   stepCinematicPlayer,
-  type CinematicFinaleSnapshot,
   type CinematicRuntimeBlade,
   type CinematicRuntimePlayer,
 } from "./cinematic-player-runtime";
@@ -24,10 +23,7 @@ import { isObject, requireRecord } from "../../domain/records";
 
 export type LiveRitualOwner = BossRitualActor;
 export interface LiveCinematicStory {
-  finale: CinematicFinaleSnapshot | null;
   lastCinemaPlayerMode: string | null;
-  markFinaleLanded(): void;
-  syncFinale(): void;
 }
 export interface LiveCinematicRuntimeOptions {
   readonly cinema: RuntimeCinematicChannel & Readonly<{ playerMode: string }>;
@@ -44,24 +40,14 @@ export interface LiveCinematicRuntimeOptions {
   readonly story: LiveCinematicStory;
   readonly policy: () => Readonly<{ play: boolean; brief: boolean }>;
   readonly reducedMotion: () => boolean;
-  readonly gravity: () => number;
-  readonly maxFall: () => number;
-  readonly descentLiftVelocity: () => number;
-  readonly viewportWidth: number;
   readonly groundY: () => number;
   readonly bomberColor: () => string;
   readonly dialogueDuck: () => number;
   readonly time: () => number;
-  readonly lerp: (from: number, to: number, amount: number) => number;
-  readonly clamp: (value: number, minimum: number, maximum: number) => number;
   readonly clearStageBeat: () => void;
   readonly setMusicDuck: (amount: number, duration: number) => void;
   readonly playSound: (cue: string) => void;
   readonly storeSeen: (key: string) => void;
-  readonly landing: (x: number, y: number) => void;
-  readonly finaleBladeCut: (
-    segment: Readonly<{ previousX: number; previousY: number; x: number; y: number; speed: number }>,
-  ) => void;
 }
 
 export function createLiveCinematicRuntime(options: LiveCinematicRuntimeOptions): Readonly<{
@@ -191,26 +177,7 @@ export function createLiveCinematicRuntime(options: LiveCinematicRuntimeOptions)
     step(dt) {
       const mode = options.cinema.playerMode;
       options.story.lastCinemaPlayerMode = mode;
-      stepCinematicPlayer({
-        dt,
-        mode,
-        player: options.player(),
-        blade: options.blade(),
-        platforms: options.platforms(),
-        gravity: options.gravity(),
-        maxFall: options.maxFall(),
-        descentLiftVelocity: options.descentLiftVelocity(),
-        viewportWidth: options.viewportWidth,
-        finale: options.story.finale,
-        lerp: options.lerp,
-        clamp: options.clamp,
-        onFinaleLanded() {
-          options.story.markFinaleLanded();
-          options.story.syncFinale();
-        },
-        onLanding: options.landing,
-        onFinaleBladeCut: options.finaleBladeCut,
-      });
+      stepCinematicPlayer({ dt, player: options.player(), blade: options.blade(), platforms: options.platforms() });
       if (options.hasVoidScroll()) options.sourceRuntime.syncPlayer();
     },
   });

@@ -260,20 +260,11 @@ export function createLiveCampaignTrainingComposition(options: LiveCampaignTrain
     stage: campaign.stage,
     width: options.width,
     story: {
-      get finale() {
-        return campaign.story.finale;
-      },
       get lastCinemaPlayerMode() {
         return campaign.story.lastCinemaPlayerMode;
       },
       set lastCinemaPlayerMode(value) {
         campaign.story.lastCinemaPlayerMode = value;
-      },
-      markFinaleLanded: () => {
-        campaign.story.finaleController.markLanded();
-      },
-      syncFinale: () => {
-        campaign.story.syncFinale();
       },
     },
     policy: () => BOSS_SCENE_POLICY,
@@ -302,9 +293,6 @@ export function createLiveCampaignTrainingComposition(options: LiveCampaignTrain
       weapon.shieldAbsorb();
     },
     addFloater,
-    finaleBladeCut: (...args) => {
-      campaign.runtime.tryFinaleBladeCut(...args);
-    },
     playSound(cue) {
       if (cue === "wardenLockdown") d.SFX.wardenLockdown();
       else if (cue === "sourceCross") d.SFX.sourceCross();

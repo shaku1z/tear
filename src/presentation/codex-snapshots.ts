@@ -60,13 +60,14 @@ export interface StoryStageSource {
 }
 
 /**
- * The Adventure's lore in reading order: the prologue, then each chapter's pages and its boss's outro. Play shows
- * only the chapter card (`chapterBeat`); the rest of the story is read here.
+ * The Adventure's lore in reading order: the prologue, then each chapter's pages and its boss's outro, then the
+ * ending. Play shows only the chapter cards (`chapterBeat`) and the finale's epilogue card; the rest is read here.
  */
 export function buildStoryEntries(
   prologue: readonly Readonly<{ label: string; text: string }>[],
   stages: readonly StoryStageSource[],
   prologueColor: string,
+  ending: Readonly<{ label: string; text: string }>,
 ): readonly StoryEntry[] {
   const entry = (chapter: string, color: string) => (page: Readonly<{ label: string; text: string }>) =>
     Object.freeze({ chapter, label: page.label, text: page.text, color });
@@ -76,6 +77,7 @@ export function buildStoryEntries(
       const chapter = entry(`CHAPTER ${stage.chapter.number}  ·  ${stage.chapter.title}`, stage.accent);
       return [...stage.chapter.pages.map(chapter), chapter(stage.chapter.bossOutro)];
     }),
+    entry("EPILOGUE", prologueColor)(ending),
   ]);
 }
 export const SPECIAL_ABILITY_COLOR = "#e8a32e";

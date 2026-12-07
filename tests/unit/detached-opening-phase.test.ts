@@ -59,6 +59,7 @@ function createDetachedOpeningWorld(seed: string) {
     overrunMovementMultiplier: () => 1,
     runDamageMultiplier: () => 1,
     stepCinematic: () => undefined,
+    stepFinale: () => undefined,
     flushClosingInput: note("flushClosingInput"),
     updateWeaponAbilities: () => undefined,
     updateWorldHazards: () => undefined,

@@ -64,8 +64,7 @@ interface PresentationUi extends ButtonLayerUiPort, CinematicUiPort {
   ink: string;
   /** Applies the phone density floors only to screens with a compact composition. */
   useCompactLayout(ready: boolean, phoneOnly?: boolean): void;
-  readonly t: CinematicUiPort["t"] &
-    Readonly<{ color: Readonly<{ paper: string; accent: string }>; alpha: Readonly<{ overlay: number }> }>;
+  readonly t: Readonly<{ color: Readonly<{ paper: string; accent: string }>; alpha: Readonly<{ overlay: number }> }>;
   dim(context: CanvasRenderingContext2D, width: number, height: number, alpha?: number): void;
   font(size: number, bold?: boolean): string;
   sheetRect(): Readonly<{ x: number; y: number; w: number; h: number }>;

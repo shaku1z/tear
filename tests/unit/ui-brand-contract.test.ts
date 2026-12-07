@@ -104,8 +104,6 @@ describe("Tear brand typography", () => {
 
     expect(first.t.color.accent).toBe("#c30");
     expect(second.t.color.accent).toBe("#f60");
-    expect(first._chapterLayout({})).toMatchObject({ vw: 100, vh: 80 });
-    expect(second._chapterLayout({})).toMatchObject({ vw: 240, vh: 160 });
     expect(fills.at(-1)).toEqual([-7, -11, 114, 102]);
   });
 });

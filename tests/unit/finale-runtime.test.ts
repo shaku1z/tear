@@ -3,10 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 import { FinaleController, type FinaleIntent } from "../../src/gameplay/campaign/finale-controller";
 import {
   createFinaleRuntime,
-  type FinaleCinematicChannel,
-  type FinaleCinematicScript,
   type FinaleIntentPorts,
+  type FinaleRuntimeOptions,
   type FinaleRuntimeState,
+  type FinaleStepInput,
 } from "../../src/gameplay/campaign/finale-runtime";
 
 function state(): FinaleRuntimeState {
@@ -14,15 +14,11 @@ function state(): FinaleRuntimeState {
     new FinaleController({
       anchorRadius: 20,
       worldZoom: 0.8,
-      silence: 0.1,
-      wound: 0.1,
-      relics: 0.1,
-      cutAutoAt: 0.2,
-      cutAutoStep: 0.1,
+      openingTicks: 12,
+      cutAutoTicks: 24,
+      cutAutoStepTicks: 6,
       cutSpeed: 10,
-      restorationMin: 0.1,
-      epilogueReveal: 0.1,
-      rewardHold: 0.1,
+      restorationTicks: 12,
     });
   return {
     finale: null,
@@ -79,134 +75,137 @@ function intents(calls: string[], mutateVibration = false): FinaleIntentPorts {
   };
 }
 
-class SkipToCompletionCinema implements FinaleCinematicChannel {
-  started = false;
+const IDLE: FinaleStepInput = { blades: [], standing: true, threw: false, epilogueShowing: true };
 
-  start<Context>(script: FinaleCinematicScript<Context>, context: Context): void {
-    this.started = true;
-    const director = { elapsed: 1, progress: 1, skipTo: () => true };
-    script.onStart?.(context, director);
-    script.onSkip?.(context, director);
-    script.beats.find((beat) => beat.id === "restoration")?.onEnter?.(context, director);
-    script.onComplete?.(context, director);
-  }
+function runtimeOver(
+  owner: FinaleRuntimeState,
+  calls: string[],
+  overrides: Partial<FinaleRuntimeOptions> = {},
+): ReturnType<typeof createFinaleRuntime> {
+  return createFinaleRuntime({
+    runtime: owner,
+    run: () => ({ mode: "campaign", score: 900, runTime: 60, finalBossDeath: { x: 700, y: 250 } }),
+    player: () => ({ x: 800, y: 300 }),
+    blade: () => ({ tipVX: 3, tipVY: 4 }),
+    intents: intents(calls),
+    openEpilogue: () => {
+      calls.push("epilogue");
+    },
+    prepareVictory: () => ({ isNew: true, earned: 50, coins: 10 }),
+    win: (campaign) => {
+      calls.push(`direct-win:${String(campaign)}`);
+    },
+    formatTime: () => "1:00",
+    viewport: { width: 1600, height: 900 },
+    perfectColor: () => "#fff",
+    reducedMotion: () => false,
+    lowGraphics: () => false,
+    ...overrides,
+  });
 }
 
 describe("portable finale runtime", () => {
-  it("owns campaign preparation, assisted skip, restoration, and terminal intent dispatch", () => {
+  it("plays from the Source's death to the win on the combat step's ticks, with no press", () => {
     const owner = state();
-    const cinema = new SkipToCompletionCinema();
     const calls: string[] = [];
     const prepareVictory = vi.fn(() => ({ isNew: true, earned: 50, coins: 10 }));
-    const player = { x: 800, y: 300, vx: 12, vy: -8, onGround: true };
     const observed: (readonly FinaleIntent[])[] = [];
-    const runtime = createFinaleRuntime({
-      runtime: owner,
-      cinema,
-      run: () => ({ mode: "campaign", score: 900, runTime: 60, finalBossDeath: { x: 700, y: 250 } }),
-      player: () => player,
-      blade: () => ({ tipVX: 3, tipVY: 4 }),
+    const runtime = runtimeOver(owner, calls, {
       intents: intents(calls, true),
       observeIntents: (batch) => {
         observed.push(batch);
-        calls.push(`observe:${batch[0]?.type ?? "empty"}`);
       },
       prepareVictory,
-      win: (campaign) => {
-        calls.push(`direct-win:${String(campaign)}`);
-      },
-      formatTime: () => "1:00",
-      viewport: { width: 1600, height: 900 },
-      perfectColor: () => "#fff",
-      reducedMotion: () => false,
-      lowGraphics: () => false,
     });
 
     runtime.start();
-
-    expect(cinema.started).toBe(true);
     expect(prepareVictory).toHaveBeenCalledWith(true, true);
-    expect(player).toMatchObject({ vx: 0, vy: 0, onGround: false });
-    expect(calls.slice(0, 2)).toEqual(["observe:begin-finale-lifecycle", "lifecycle"]);
-    expect(calls.filter((entry) => entry === "burst:3:4")).toHaveLength(3);
-    expect(calls).toEqual(
-      expect.arrayContaining(["lifecycle", "clear", "freeze", "stage0", "restore-player", "blade:false", "win:true"]),
-    );
-    expect(observed).toEqual([
-      [
-        { type: "begin-finale-lifecycle" },
-        { type: "clear-combat" },
-        { type: "freeze-void" },
-        { type: "world-zoom", value: 0.8 },
-        { type: "final-blade", active: true, restoredTrail: true },
-      ],
-      [{ type: "sound", cue: "final-silence" }],
-      [
-        { type: "ring", x: 632, y: 228, radius: 18, color: "#fff" },
-        { type: "burst", x: 632, y: 228, dx: 3, dy: 4, count: 14, color: "#fff" },
-        { type: "flash", amount: 0.135 },
-        { type: "shake", amount: 5 },
-        { type: "sound", cue: "final-cut", index: 0 },
-        { type: "vibrate", pattern: [18, 24, 34] },
-      ],
-      [
-        { type: "ring", x: 974, y: 334, radius: 18, color: "#fff" },
-        { type: "burst", x: 974, y: 334, dx: 3, dy: 4, count: 14, color: "#fff" },
-        { type: "flash", amount: 0.17 },
-        { type: "shake", amount: 7 },
-        { type: "sound", cue: "final-cut", index: 1 },
-        { type: "vibrate", pattern: [18, 24, 34] },
-      ],
-      [
-        { type: "ring", x: 808, y: 126, radius: 18, color: "#fff" },
-        { type: "burst", x: 808, y: 126, dx: 3, dy: 4, count: 14, color: "#fff" },
-        { type: "flash", amount: 0.20500000000000002 },
-        { type: "shake", amount: 9 },
-        { type: "sound", cue: "final-cut", index: 2 },
-        { type: "vibrate", pattern: [24, 34, 62] },
-      ],
-      [
-        { type: "restore-stage-zero" },
-        { type: "freeze-void" },
-        { type: "world-zoom", value: 1 },
-        { type: "set-player-restoration", xMin: 20, xMax: 1580, yMax: 220, vy: 35 },
-        { type: "sound", cue: "final-restore" },
-      ],
-      [
-        { type: "final-blade", active: false },
-        { type: "win-run", campaign: true },
-      ],
+    expect(observed[0]).toEqual([
+      { type: "begin-finale-lifecycle" },
+      { type: "clear-combat" },
+      { type: "freeze-void" },
+      { type: "world-zoom", value: 0.8 },
+      { type: "final-blade", active: true, restoredTrail: true },
+      { type: "sound", cue: "final-silence" },
+    ]);
+    let ticks = 0;
+    while (owner.finale !== null && ticks < 1000) {
+      // The epilogue card shows from the tick after it opens until its end, here 20 ticks.
+      const showing = calls.includes("epilogue") && calls.filter((entry) => entry === "tick").length < 20;
+      if (calls.includes("epilogue")) calls.push("tick");
+      runtime.step({ ...IDLE, epilogueShowing: showing });
+      ticks++;
+    }
+    expect(owner.finale).toBeNull();
+    expect(calls.filter((entry) => entry === "epilogue")).toHaveLength(1);
+    expect(calls.filter((entry) => entry === "sound:final-relic")).toHaveLength(4);
+    expect(calls.filter((entry) => entry === "sound:final-cut")).toHaveLength(3);
+    expect(calls).toEqual(expect.arrayContaining(["stage0", "restore-player", "blade:false", "win:true"]));
+    expect(calls.indexOf("win:true")).toBeGreaterThan(calls.indexOf("epilogue"));
+    expect(observed.at(-1)).toEqual([
+      { type: "final-blade", active: false },
+      { type: "win-run", campaign: true },
     ]);
     expect(observed.every((batch) => Object.isFrozen(batch) && batch.every(Object.isFrozen))).toBe(true);
-    const vibration = observed[2]?.find((intent) => intent.type === "vibrate");
+    const vibration = observed.flat().find((intent) => intent.type === "vibrate");
     expect(vibration?.type === "vibrate" && Object.isFrozen(vibration.pattern)).toBe(true);
-    expect(owner.finale).toBeNull();
   });
 
-  it("routes a non-campaign completion directly without launching a finale", () => {
+  it("restores a captured finale that then plays on exactly as the original", () => {
+    const original = state();
+    const originalCalls: string[] = [];
+    const runtime = runtimeOver(original, originalCalls);
+    runtime.start({ x: 700, y: 250 });
+    for (let tick = 0; tick < 20; tick++) runtime.step(IDLE);
+    const saved = runtime.capture();
+    expect(saved).toMatchObject({ version: 2, state: { phase: "cut" } });
+
+    const copy = state();
+    const copyCalls: string[] = [];
+    const restored = runtimeOver(copy, copyCalls);
+    restored.stage(saved)?.install();
+    expect(restored.capture()).toEqual(saved);
+    for (let tick = 0; tick < 40; tick++) {
+      runtime.step(IDLE);
+      restored.step(IDLE);
+      expect(copy.finale).toEqual(original.finale);
+    }
+    expect(copyCalls).toEqual(originalCalls.slice(originalCalls.length - copyCalls.length));
+  });
+
+  it("refuses a finale saved before it moved to the combat step, and one whose anchors do not match", () => {
     const owner = state();
-    const cinema = new SkipToCompletionCinema();
+    const runtime = runtimeOver(owner, []);
+    runtime.start({ x: 700, y: 250 });
+    const saved = runtime.capture();
+    if (saved === null) throw new Error("no finale");
+    expect(() => runtime.stage({ ...saved, version: 1 })).toThrow(/before cinematics PR 8/u);
+    const moved = structuredClone(saved);
+    const anchor = moved.state.anchors[0];
+    if (anchor !== undefined) anchor.x += 1;
+    expect(() => runtime.stage(moved)).toThrow(/anchors differ/u);
+  });
+
+  it("cancels a finale in progress without winning", () => {
+    const owner = state();
+    const calls: string[] = [];
+    const runtime = runtimeOver(owner, calls);
+    runtime.start();
+    runtime.cancel();
+    expect(owner.finale).toBeNull();
+    expect(runtime.capture()).toBeNull();
+    expect(calls).toContain("blade:false");
+    expect(calls.some((entry) => entry.startsWith("win"))).toBe(false);
+  });
+
+  it("routes a non-campaign completion directly without starting a finale", () => {
+    const owner = state();
     const win = vi.fn();
-    const runtime = createFinaleRuntime({
-      runtime: owner,
-      cinema,
-      run: () => ({ mode: "endless", score: 0, runTime: 0 }),
-      player: () => ({ x: 0, y: 0, vx: 0, vy: 0, onGround: true }),
-      blade: () => ({}),
-      intents: intents([]),
-      prepareVictory: vi.fn(() => ({ isNew: false, earned: 0, coins: 0 })),
-      win,
-      formatTime: () => "0:00",
-      viewport: { width: 1600, height: 900 },
-      perfectColor: () => "#fff",
-      reducedMotion: () => false,
-      lowGraphics: () => false,
-    });
+    const runtime = runtimeOver(owner, [], { run: () => ({ mode: "endless", score: 0, runTime: 0 }), win });
 
     runtime.start();
 
     expect(win).toHaveBeenCalledWith(false);
-    expect(cinema.started).toBe(false);
     expect(owner.finale).toBeNull();
   });
 });

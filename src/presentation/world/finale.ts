@@ -9,13 +9,13 @@ export function createFinaleRenderer(context: WorldRenderContext) {
     const motion = context.reducedMotion ? 0.08 : 1;
     canvas.save();
     if (layer === "rear") {
-      const woundAmount = snapshot.phase === "silence" ? 0.18 : 1;
+      const woundAmount = snapshot.phase === "opening" ? 0.18 : 1;
       canvas.globalAlpha = 0.16 + 0.18 * woundAmount;
       canvas.fillStyle = snapshot.restoredColor ? "#7257a8" : "#17111f";
       const count = context.lowGraphics ? 8 : snapshot.fragmentCap;
       for (let index = 0; index < count; index++) {
         const angle = index * 2.399;
-        const active = snapshot.phase === "wound" || snapshot.phase === "relics" || snapshot.phase === "cut";
+        const active = snapshot.phase === "cut";
         const drift = time * (active ? 9 + (index % 4) : 2) * motion;
         const radius = 34 + (index % 5) * 23 + drift;
         const x = snapshot.origin.x + Math.cos(angle) * radius;

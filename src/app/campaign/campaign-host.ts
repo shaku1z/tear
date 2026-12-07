@@ -7,12 +7,6 @@ import { createFinaleController } from "../../gameplay/campaign/campaign-control
 import { createLiveCampaignRuntime, type LiveCampaignRuntimeApi } from "../../gameplay/campaign/campaign-runtime";
 import type { RunLifecycleController } from "../../gameplay/run/lifecycle";
 import type { PreparedVictory } from "../../gameplay/run/outcome-planner";
-import type {
-  CampaignCinematicBeat,
-  CampaignCinematicDirector,
-  CampaignCinematicScript,
-} from "../../gameplay/campaign/campaign-sequences";
-import type { CinematicBeat, CinematicScript } from "../../presentation/cinematics";
 import type { ArenaPlatform } from "../../gameplay/training/arena-rules";
 import type { FinaleIntent } from "../../gameplay/campaign/finale-controller";
 import {
@@ -80,11 +74,6 @@ export function createLiveCampaignHost(services: CampaignHostServices): LiveCamp
   );
   const runtime = createLiveCampaignRuntime({
     runtime: story,
-    cinema: {
-      start: (script, context) => {
-        cinema.start(adaptCinematicScript(script, context), {});
-      },
-    },
     run: () => state.run(),
     player,
     blade,
@@ -92,6 +81,7 @@ export function createLiveCampaignHost(services: CampaignHostServices): LiveCamp
     setStageBeat: (beat) => {
       state.setStageBeat(beat);
     },
+    epilogueAccent: () => stage.current.accent,
     finaleIntents: {
       beginLifecycle: () => {
         lifecycle.beginFinale();
@@ -209,63 +199,4 @@ export function createLiveCampaignHost(services: CampaignHostServices): LiveCamp
 function required<T>(value: T | null | undefined, label: string): T {
   if (value == null) throw new Error(`campaign ${label} is unavailable`);
   return value;
-}
-
-function adaptCinematicScript<Context>(script: CampaignCinematicScript<Context>, context: Context): CinematicScript {
-  const wrapBeat = (beat: CampaignCinematicBeat<Context>): CinematicBeat => {
-    const { onEnter, onUpdate, waitUntil, ...fields } = beat;
-    return {
-      ...fields,
-      ...(onEnter
-        ? {
-            onEnter: (_ignored, value) => {
-              onEnter(context, value);
-            },
-          }
-        : {}),
-      ...(onUpdate
-        ? {
-            onUpdate: (_ignored, value) => {
-              onUpdate(context, value);
-            },
-          }
-        : {}),
-      ...(waitUntil ? { waitUntil: (_ignored, value) => waitUntil(context, value) } : {}),
-    };
-  };
-  const director = (value: CampaignCinematicDirector): CampaignCinematicDirector => value;
-  const { onStart, onSkip, onComplete, onCancel, beats: _beats, ...fields } = script;
-  void _beats;
-  return {
-    ...fields,
-    beats: script.beats.map(wrapBeat),
-    ...(onStart
-      ? {
-          onStart: (_ignored, value) => {
-            onStart(context, director(value));
-          },
-        }
-      : {}),
-    ...(onSkip
-      ? {
-          onSkip: (_ignored, value) => {
-            onSkip(context, director(value));
-          },
-        }
-      : {}),
-    ...(onComplete
-      ? {
-          onComplete: (_ignored, value) => {
-            onComplete(context, director(value));
-          },
-        }
-      : {}),
-    ...(onCancel
-      ? {
-          onCancel: () => {
-            onCancel(context);
-          },
-        }
-      : {}),
-  };
 }

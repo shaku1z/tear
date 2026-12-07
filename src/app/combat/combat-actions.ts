@@ -170,6 +170,7 @@ export function createLiveCombatActions<
       ),
     runDamageMultiplier: f.runDamageMultiplier,
     stepCinematic: f.stepCinematic,
+    stepFinale: f.stepFinale,
     flushClosingInput() {
       d.Input.discardScenePresses();
     },

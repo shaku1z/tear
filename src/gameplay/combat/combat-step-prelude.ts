@@ -115,10 +115,7 @@ export function stepCombatPrelude(options: CombatStepPreludeOptions): CombatStep
   options.eachPlayer(({ player, protection, tuning }) => {
     if (protection.active) {
       player.cinematicProtected = false;
-      player.cinematicGraceT = Math.max(
-        player.cinematicGraceT,
-        protection.lastMode === "landing" || protection.lastMode === "finalLanding" ? 0.7 : 0.45,
-      );
+      player.cinematicGraceT = Math.max(player.cinematicGraceT, 0.45);
       protection.lastMode = null;
       protection.active = false;
       options.flushClosingInput();

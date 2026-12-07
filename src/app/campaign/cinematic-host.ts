@@ -38,7 +38,6 @@ export interface LiveCinematicHostContext {
   readonly loseStyle: () => void;
   readonly shieldAbsorb: () => void;
   readonly addFloater: (x: number, y: number, text: string, emphasis: boolean, color: string) => void;
-  readonly finaleBladeCut: LiveCinematicRuntimeOptions["finaleBladeCut"];
   readonly playSound: (cue: string) => void;
 }
 
@@ -160,16 +159,10 @@ export function createLiveCinematicHost(context: LiveCinematicHostContext) {
     story: context.story,
     policy: context.policy,
     reducedMotion: () => d.A11Y.reducedMotion,
-    gravity: () => d.CONFIG.world.gravity,
-    maxFall: () => player().tuning.player.maxFall,
-    descentLiftVelocity: () => d.CONFIG.source.descentLiftV,
-    viewportWidth: context.width,
     groundY: () => d.CONFIG.world.groundY,
     bomberColor: () => d.CONFIG.colors.bomber,
     dialogueDuck: () => d.CONFIG.presentation.dialogueDuck,
     time: () => d.CLOCK.sim,
-    lerp: d.lerp,
-    clamp: d.clamp,
     clearStageBeat: context.clearStageBeat,
     setMusicDuck: (amount, duration) => {
       d.SFX.setMusicDuck(amount, duration);
@@ -178,11 +171,6 @@ export function createLiveCinematicHost(context: LiveCinematicHostContext) {
     storeSeen: (key) => {
       if (run().mode !== "tutorial" && run().mode !== "playground") d.browserStorage.setItem(key, "1");
     },
-    landing: (x, y) => {
-      d.FX.burst(x, y, 0, -1, d.GFX.low ? 5 : 10, context.stage.current.accent);
-      d.SFX.land();
-    },
-    finaleBladeCut: context.finaleBladeCut,
   });
   return Object.freeze({ sourceRuntime, runtime });
 }

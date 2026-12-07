@@ -1,8 +1,14 @@
-import type { FinaleConfig, FinaleStartInput, FinaleState } from "./finale-controller";
+import type { FinaleConfig, FinalePhase, FinaleStartInput, FinaleState } from "./finale-controller";
 import { isRecord } from "../../domain/records";
 
-export interface FinaleBindingV1 {
-  readonly version: 1;
+/**
+ * A finale in progress as world data: what it was started with and where it is. It is the world runtime's
+ * `finale` field, so a saved world, a replay checkpoint and a detached world carry it like any world state.
+ * Version 2 is the finale on the live combat step (cinematics PR 8); version 1 was a cinematic script's
+ * binding and is refused.
+ */
+export interface FinaleSnapshot {
+  readonly version: 2;
   readonly input: FinaleStartInput;
   readonly state: FinaleState;
 }
@@ -14,24 +20,21 @@ function data(value: unknown, fields: readonly string[]): Record<string, unknown
     Reflect.ownKeys(value).some((key) => typeof key !== "string" || !fields.includes(key)) ||
     Object.values(Object.getOwnPropertyDescriptors(value)).some((entry) => !("value" in entry))
   )
-    throw new TypeError("Invalid finale binding data");
+    throw new TypeError("Invalid finale data");
   return value;
 }
+const FINALE_PHASES: readonly string[] = ["opening", "cut", "restoration", "epilogue"] satisfies readonly FinalePhase[];
 const number = (value: unknown, min = -1e7, max = 1e7): boolean =>
   typeof value === "number" && Number.isFinite(value) && value >= min && value <= max;
 export function parseFinaleConfig(value: unknown): FinaleConfig {
   const names = [
     "anchorRadius",
     "worldZoom",
-    "silence",
-    "wound",
-    "relics",
-    "cutAutoAt",
-    "cutAutoStep",
+    "openingTicks",
+    "cutAutoTicks",
+    "cutAutoStepTicks",
     "cutSpeed",
-    "restorationMin",
-    "epilogueReveal",
-    "rewardHold",
+    "restorationTicks",
   ];
   const config = data(value, [...names, "fragmentCap"]);
   if (names.some((key) => !number(config[key], 0, 100000))) throw new TypeError("Invalid finale configuration");
@@ -45,9 +48,9 @@ function point(value: unknown, sourceDeath = false): void {
 }
 
 /** Strict fresh behavior data. Missing historical controller state is never inferred. */
-export function parseFinaleBinding(value: unknown): FinaleBindingV1 {
+export function parseFinaleSnapshot(value: unknown): FinaleSnapshot {
   const saved = data(value, ["version", "input", "state"]);
-  if (saved.version !== 1) throw new TypeError("Unsupported finale binding version");
+  if (saved.version !== 2) throw new TypeError("Unsupported finale version: a finale saved before cinematics PR 8");
   const input = data(saved.input, [
     "campaign",
     "recovered",
@@ -87,6 +90,8 @@ export function parseFinaleBinding(value: unknown): FinaleBindingV1 {
     "anchors",
     "severed",
     "phase",
+    "age",
+    "idle",
     "relicProgress",
     "relicSounds",
     "restore",
@@ -104,7 +109,11 @@ export function parseFinaleBinding(value: unknown): FinaleBindingV1 {
     state.anchors.length !== 3 ||
     !Number.isSafeInteger(state.severed) ||
     !number(state.severed, 0, 3) ||
-    !["silence", "wound", "relics", "cut", "restoration", "epilogue", "reward"].includes(String(state.phase)) ||
+    !FINALE_PHASES.includes(String(state.phase)) ||
+    !Number.isSafeInteger(state.age) ||
+    !number(state.age, 0, 1e7) ||
+    !Number.isSafeInteger(state.idle) ||
+    !number(state.idle, 0, 1e7) ||
     !number(state.relicProgress, 0, 1) ||
     !Number.isSafeInteger(state.relicSounds) ||
     !number(state.relicSounds, 0, 4) ||
@@ -135,5 +144,5 @@ export function parseFinaleBinding(value: unknown): FinaleBindingV1 {
     state.tearClosed !== (Number(state.severed) === 3)
   )
     throw new TypeError("Incoherent finale flags");
-  return structuredClone(value) as FinaleBindingV1;
+  return structuredClone(value) as FinaleSnapshot;
 }

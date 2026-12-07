@@ -201,17 +201,15 @@ const CONFIG = {
   bossTheater: { introDur: 1.0, deathDur: 0.9 },
   // THE FINAL CUT: a no-fail blade epilogue. These timings are presentation
   // knobs only; completion is persisted before the first beat begins.
+  // The Adventure finale, played on the live combat step (plans/active/CINEMATICS_OVERHAUL.md, "Finale").
+  // Timings are simulation ticks, 120 a second.
   finale: {
-    silence: 0.55,
-    wound: 1.45,
-    relics: 2.0,
-    cutAutoAt: 13.0,
-    cutAutoStep: 1.15,
+    openingTicks: 144, // 1.2 s: silence, wound and relics as one beat
+    cutAutoTicks: 720, // 6 s with no anchor cut, then one is cut for the player...
+    cutAutoStepTicks: 138, // ...every 1.15 s
     anchorRadius: 58,
     cutSpeed: 900,
-    restorationMin: 2.4,
-    epilogueReveal: 2.8,
-    rewardHold: 2.4,
+    restorationTicks: 180, // 1.5 s, and the player has landed
     worldZoom: 0.84,
     fragmentCap: 18,
   },
