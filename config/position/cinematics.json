@@ -1,9 +1,9 @@
 {
   "id": "cinematics",
   "name": "Cinematics",
-  "state": "PRs 1-4, the intro-clock slice, PR 6 (the stage beat) and PR 7 (the chapter card) merged: no boss event slows time or stops the fight outside the rituals PR 5 removes, and a chapter opens with a 2.4 s card over the live arena. PR 8 (the finale in the world, ruleset v29) in review: the players cut the anchors with their blades, stand through the restoration and read the epilogue card, with no scene and no press required",
+  "state": "PRs 1-4, the intro-clock slice, PR 6 (the stage beat), PR 7 (the chapter card) and PR 8 (the finale, ruleset v29) merged: no boss event slows time or stops the fight outside the rituals PR 5 removes, a chapter opens with a 2.4 s card over the live arena, and the finale plays in the world, with the players cutting the anchors with their blades and reading the epilogue card, with no scene and no press required",
   "summary": "Before this overhaul boss phase changes stopped the fight, chapter openings took 25-39 s and the finale was a scene that waited for presses. Boss phase changes now happen in the fight, every in-fight beat is a stage beat, a chapter opening is a short card, and with PR 8 the finale plays on the simulation tick. What remains: PR 5 deletes the ritual blocking path and, with it, the cinematic director (moved from PR 8, since the rituals are its last users), once Rootbound's phase change is in.",
-  "next": "Merge PR 8 (the finale). PR 5 (the ritual path and the director) waits for Rootbound's phase change.",
+  "next": "PR 5 (the ritual path and the cinematic director) waits for Rootbound's phase change in the Verdant rebuild.",
   "owner_action": "Play Aldric on the preview (ledger card: Aldric’s crownfall and revive happen in the fight) and say how the crownfall and revive feel.",
   "evidence": [
     "plans/active/CINEMATICS_OVERHAUL.md"
