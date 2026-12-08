@@ -17,7 +17,6 @@ type FeatureSurfaceId =
   // Boss Test boss picker on the setup screen.
   | "setup:boss-picker"
   // Unfinished player features.
-  | "feature:seed-race"
   | "feature:replay-editor"
   // Co-op joining on the setup screen, until each player has their own HUD and reward screens (multiplayer PR 6b).
   | "feature:coop"
@@ -40,7 +39,6 @@ const SCREEN_SURFACE_PREFIX = "screen:";
  */
 export const SURFACE_CHANNEL: Readonly<Record<FeatureSurfaceId, SurfaceChannel>> = Object.freeze({
   "setup:boss-picker": "engineering",
-  "feature:seed-race": "engineering",
   "feature:replay-editor": "engineering",
   "feature:coop": "release",
   "route:engineering-query": "engineering",
@@ -87,7 +85,6 @@ export function screenSurface(screen: string): SurfaceId | undefined {
 export function screenActionSurface(action: ScreenAction): SurfaceId | undefined {
   const type = action.type;
   if (action.type === "navigate") return screenSurface(action.to);
-  if (action.type === "setup.start") return action.race === true ? "feature:seed-race" : undefined;
   if (action.type === "setup.selectBoss") return "setup:boss-picker";
   if (action.type === "setup.coop") return "feature:coop";
   if (type.startsWith("replay.editor.")) return "feature:replay-editor";

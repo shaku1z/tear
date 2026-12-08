@@ -1,5 +1,5 @@
 export interface AchievementRunState {
-  readonly seedRace?: unknown;
+  readonly race?: unknown;
   mode: string;
   biomeState?: StageRestrictions;
   runTime: number;
@@ -52,7 +52,7 @@ export type AchievementIntent =
   Readonly<{ type: "profile-max"; stat: string; value: number }> | Readonly<{ type: "achievement-check" }>;
 
 export function tracksAchievements(run: AchievementRunState | null | undefined): boolean {
-  return Boolean(run && run.seedRace === undefined && run.mode !== "tutorial" && run.mode !== "playground");
+  return Boolean(run && run.race === undefined && run.mode !== "tutorial" && run.mode !== "playground");
 }
 
 export function resetStageRestrictions(run: AchievementRunState | null | undefined): void {

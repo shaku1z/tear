@@ -16,28 +16,26 @@ import { resolveDiscoveredVariantIds } from "../../gameplay/variants";
 import { CURRENT_RULESET_VERSION } from "../../gameplay/run/ruleset-version";
 import type { RunStartChoices } from "../../gameplay/run/run-start-choices";
 import { createRunStartWorldPort, type RunStartWorldContext } from "./run-start-world";
+import type { LiveRace } from "../replay/race-composition";
 
 interface InstalledRunStartController {
   start(mode: RunMode, difficulty: RunDifficulty): GameRun;
 }
 
-interface RunStartHostContext extends Omit<RunStartWorldContext, "dependencies" | "hooks" | "race"> {
+interface RunStartHostContext extends Omit<RunStartWorldContext, "dependencies" | "hooks"> {
   /** A run's start is resolved, before its world initializes: the live replay tap opens its record here. */
   readonly runStarted?: (start: RunStartChoices) => void;
   /** A new run replaces the run in play (a restart): its replay record ends as a quit. */
   readonly replayRunReplaced?: (run: GameRun) => void;
   readonly dependencies: GameRuntimeDependencies;
   readonly applySettings: () => void;
-  readonly race?: Readonly<{
-    active(): boolean;
-    apply(): boolean;
-    finalize(): void;
-  }>;
+  /** RACE on the replay screen: a race starts from the raced record's choices and is marked once started. */
+  readonly race?: Pick<LiveRace, "start" | "started" | "active">;
   readonly createRunSeed?: () => number;
   /** The HUD feedback a new run clears; presentation only. */
   readonly hud?: Readonly<{ restore(value: undefined): void }>;
   readonly install: (controller: InstalledRunStartController) => void;
-  readonly setScreen: (screen: "playing", detail: { runId: string }) => void;
+  readonly setScreen: (screen: "playing", detail: { runId: string; replayLaunch?: boolean }) => void;
   readonly selectedBoss: () => string;
   readonly achievementTracking: () => boolean;
   readonly achievementCheck: () => void;
@@ -54,7 +52,7 @@ export function createLiveRunStartHost(context: RunStartHostContext): LiveRunSta
   const { dependencies } = context;
   const { state, lifecycle } = context.world;
   const { PROFILE, META, SHOP, SFX, GAMEPLAY_EVENTS, Input, createRunSeed, COSMETICS } = dependencies;
-  /** Whether the run in play tracks achievements or is a seed race, as `startRecording` decides. */
+  /** Whether the run in play tracks achievements or is a race, as `startRecording` decides. */
   let trackedRun = false;
   // A tracked run still in play when a new one starts is ended as abandoned, so its events close first.
   const replacement = new RunReplacementGuard({
@@ -128,6 +126,13 @@ export function createLiveRunStartHost(context: RunStartHostContext): LiveRunSta
       }
     },
     resolveStart: (mode, difficulty): RunStartChoices => {
+      // A race starts from the raced record's own choices, so both runs begin in the same world.
+      const raced = context.race?.start();
+      if (raced !== undefined) {
+        if (raced.mode !== mode || raced.difficulty !== difficulty)
+          throw new Error("A race starts in its record's mode and difficulty");
+        return raced;
+      }
       const baseline = tutorialUsesBaselineLoadout(mode) || context.baselinePractice?.() === true;
       const discoveredBiomes = Object.keys((PROFILE.data.stats._biomes ?? {}) as Record<string, unknown>);
       const ordinary = resolveDiscoveredVariantIds(mode, discoveredBiomes);
@@ -315,7 +320,7 @@ export function createLiveRunStartHost(context: RunStartHostContext): LiveRunSta
     startRecording: () => {
       // Canonical device input is the live simulation's normal route; it starts before the first
       // live tick so that tick sees the current held movement state.
-      context.race?.finalize();
+      context.race?.started(requireRun(state));
       Input.startSemanticRecording();
       Input.syncSemanticMovement();
       trackedRun = context.achievementTracking() || context.race?.active() === true;
@@ -324,7 +329,11 @@ export function createLiveRunStartHost(context: RunStartHostContext): LiveRunSta
       world.publishRunStarted(session, runId);
     },
     enterPlayingState: (sessionId) => {
-      context.setScreen("playing", { runId: sessionId });
+      // A race is launched from the replay screen, which hands play to it.
+      context.setScreen("playing", {
+        runId: sessionId,
+        ...(context.race?.active() === true ? { replayLaunch: true } : {}),
+      });
     },
     beginMusic: (runId, seed) => {
       context.music.begin({
@@ -334,11 +343,11 @@ export function createLiveRunStartHost(context: RunStartHostContext): LiveRunSta
         gameVersion: "0.1.0",
         scoreVersion: SFX.musicScoreVersion(),
         // First-run songs and unlocks follow saved progress only where the run also records it;
-        // seed races and practice hear the same music for everyone.
+        // a race and practice are unranked, so they unlock nothing (a racer still hears their own pick).
         ...musicProgressField(
           admittedMusicProgress(musicProgress, {
             tracksProgress: context.achievementTracking(),
-            seedRace: context.race?.active() === true,
+            race: context.race?.active() === true,
             practice: context.baselinePractice?.() === true,
           }),
         ),

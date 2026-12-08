@@ -24,15 +24,17 @@ function keptScreen(overrides: Partial<KeptRunScreenServices> = {}) {
     ok: false,
     message: "no live world here",
   }));
+  const launchRace = vi.fn<KeptRunScreenServices["launchRace"]>();
   const screen = createKeptRunScreen({
     render: (view) => views.push(view),
     deltaSeconds: () => 0,
     launchPractice,
+    launchRace,
     loadoutCards: (items) => items.map((item) => ({ id: item.id, label: item.id, footer: String(item.count) })),
     ...overrides,
   });
   expect(screen.open(record, KEY, "profile", engineModule)).toBeUndefined();
-  return { screen, views, launchPractice };
+  return { screen, views, launchPractice, launchRace };
 }
 
 describe("watching a kept run", () => {
@@ -127,6 +129,38 @@ describe("watching a kept run", () => {
     expect(views.at(-1)?.notice).toBe("no live world here");
   });
 
+  it("RACE closes the replay and starts a race against its record, with the engine it played on", () => {
+    const { screen, views, launchRace } = keptScreen();
+    screen.render();
+    expect(views.at(-1)?.raceAvailable).toBe(true);
+    expect(screen.race()).toBe(true);
+    expect(launchRace).toHaveBeenCalledExactlyOnceWith(record, engineModule);
+    // The replay is closed: nothing is shown and its watch is gone.
+    expect(screen.status()).toBeNull();
+  });
+
+  it("offers no RACE on a co-op replay, and says why", () => {
+    const coop = {
+      ...record,
+      run: { ...record.run, start: { ...record.run.start, otherPlayers: [{ weapon: "sword" as const }] } },
+    };
+    const launchRace = vi.fn<KeptRunScreenServices["launchRace"]>();
+    const views: ReplayScreenView[] = [];
+    const screen = createKeptRunScreen({
+      render: (view) => views.push(view),
+      deltaSeconds: () => 0,
+      launchPractice: vi.fn(),
+      launchRace,
+    });
+    expect(screen.open(coop, KEY, "profile", engineModule)).toBeUndefined();
+    screen.render();
+    expect(views.at(-1)?.raceAvailable).toBe(false);
+    expect(screen.race()).toBe(false);
+    expect(launchRace).not.toHaveBeenCalled();
+    screen.render();
+    expect(views.at(-1)?.notice).toBe("A co-op replay cannot be raced yet.");
+  });
+
   it("keeps the editor's ranges in order with their speeds, and drops a cancelled encoding's late result", async () => {
     const signals: AbortSignal[] = [],
       sources: { id: string; lastTick: number }[] = [],
@@ -180,7 +214,12 @@ describe("watching a kept run", () => {
   });
 
   it("refuses a record of retired rules with the change it missed, and opens nothing", () => {
-    const screen = createKeptRunScreen({ render: vi.fn(), deltaSeconds: () => 0, launchPractice: vi.fn() });
+    const screen = createKeptRunScreen({
+      render: vi.fn(),
+      deltaSeconds: () => 0,
+      launchPractice: vi.fn(),
+      launchRace: vi.fn(),
+    });
     const old = { ...record, run: { ...record.run, ruleset: SIX_BIOME_PALE_PREVIEW_V5_RULESET_VERSION } };
     expect(screen.open(old, KEY, "profile", engineModule)).toBe(
       "This replay was recorded before the Gauntlet became a run of trials.",

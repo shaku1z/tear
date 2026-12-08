@@ -118,7 +118,7 @@ function crazyGamesSdkStub() {
 const engineeringQuery = "?test=1&watchagent=1&stemcue=fillet";
 // Canvas labels that only engineering builds may draw on the main menu and setup screen.
 const engineeringMenuLabels = ["TRAINING ARCHIVE", "TRAINING OPERATIONS", "REPLAY HUB", "LOCAL ROUTES"];
-const engineeringSetupLabels = ["DEV", "BOSS TEST", "ENEMY TEST", "CREATE SEED-LOCKED RACE"];
+const engineeringSetupLabels = ["DEV", "BOSS TEST", "ENEMY TEST"];
 
 /** Records canvas text so production menus can be inspected without any test hook in the bundle. */
 function recordCanvasText() {

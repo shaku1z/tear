@@ -185,7 +185,7 @@ export class BiomeStemBackend implements MusicBackend {
   }
 
   beginRun(metadata: MusicRunSessionMetadata): Promise<void> {
-    // Same run seed, same song: replays and seed-locked races hear what the run heard.
+    // Same run seed, same song: replays and races hear what the run heard.
     this.#routeSeed = routeSeedFromRunSeed(metadata.runSeed);
     this.#progress = metadata.progress ?? null;
     this.#retune();

@@ -1,7 +1,7 @@
 import { calculateCoinAward } from "./coin-awards";
 
 export interface EconomyRunState {
-  readonly seedRace?: unknown;
+  readonly race?: unknown;
   readonly wave: number;
   readonly diff: string;
   readonly coinMod: number;
@@ -35,7 +35,7 @@ export function createLiveEconomyRuntime<TShop>(options: LiveEconomyRuntimeOptio
   return Object.freeze({
     awardCoins: (score: number) => {
       const run = options.run();
-      if (run.seedRace !== undefined) return 0;
+      if (run.race !== undefined) return 0;
       const { earned } = calculateCoinAward({
         score,
         wave: run.wave || 0,

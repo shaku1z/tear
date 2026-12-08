@@ -7,9 +7,8 @@
  * - **Never fails a run:** a tap that throws is removed for the rest of that run (`tapErrors`), and every
  *   store failure is counted by reason; the run plays on.
  * - **Kept runs:** a run ends at its outcome (a defeat or a final win; a campaign stays open across its
- *   stage wins) or when the player quits it, and `keepsReplayRecord` says whether it is kept. Practice,
- *   beat-this-run, seed-race and assisted runs are recorded but not kept: their start is not the plain
- *   start a record replays.
+ *   stage wins) or when the player quits it, and `keepsReplayRecord` says whether it is kept. Practice
+ *   from a replay is recorded but not kept: it starts from a checkpoint, which a record does not replay.
  * - **Privacy:** records stay on this device. Nothing here uploads: a run's record is published only when it
  *   enters a leaderboard (live-recording-controller.ts) or the player presses SHARE (src/replay/share.ts).
  *   The statistics switch governs statistics events, not this.
@@ -75,12 +74,11 @@ export interface LiveReplayProduction {
 }
 
 /**
- * Whether a finished run's record is kept: only a plain start, which the record replays from its seed.
- * Practice children, beat-this-run attempts, seed races (their start is the race's shared draft and
- * headstart, replay PR 8) start otherwise.
+ * Whether a finished run's record is kept: every run but a practice run from a replay, which starts from a
+ * checkpoint, not from a seed. A race starts from its raced record's own seed and start, so it is kept.
  */
-export function keepsReplayRecord(run: Readonly<{ seedRace?: unknown }>, practice: boolean): boolean {
-  return !practice && run.seedRace === undefined;
+export function keepsReplayRecord(practice: boolean): boolean {
+  return !practice;
 }
 
 /** A live run's totals as its replay record ends with them. */

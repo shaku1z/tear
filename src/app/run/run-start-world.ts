@@ -47,7 +47,6 @@ export interface RunStartWorldContext {
   readonly width: number;
   /** The authoritative tick clock and entity identities of the world's combat simulation. */
   readonly combat: Readonly<{ resetClock(): void; resetIdentity(): void }>;
-  readonly race?: Readonly<{ apply(): boolean }>;
   /** Loads a stage at the start of a run, with its environment. */
   readonly loadStage: (index: number) => void;
   readonly stage: { platforms: unknown[]; resetBanner(): void };
@@ -232,14 +231,13 @@ export function createRunStartWorldPort(context: RunStartWorldContext): RunStart
     applyMetaProgression: (start) => {
       const run = requireRun(state);
       if (!tutorialUsesBaselineLoadout(run.mode) && context.baselinePractice?.() !== true) {
-        if (context.race?.apply() !== true)
-          applyMetaRanks(SHOP, start.metaRanks, {
-            config: CONFIG,
-            tuning: requireValue(state.player(), "player").tuning,
-            player: requireValue(state.player(), "player"),
-            blade: requireValue(state.blade(), "blade"),
-            mods: requireValue(state.player(), "player").mods,
-          });
+        applyMetaRanks(SHOP, start.metaRanks, {
+          config: CONFIG,
+          tuning: requireValue(state.player(), "player").tuning,
+          player: requireValue(state.player(), "player"),
+          blade: requireValue(state.blade(), "blade"),
+          mods: requireValue(state.player(), "player").mods,
+        });
       }
       context.resetRewards();
     },

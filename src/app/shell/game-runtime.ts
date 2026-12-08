@@ -124,16 +124,6 @@ export function startLiveGame(
     player: livePlayer,
     blade: liveBlade,
     state: () => hostState,
-    seedRace: {
-      baseline: () => configuration.baseSnapshot(),
-      capture: () => liveStateSetup.capture().components,
-      setup: () => ({
-        mode: session.selectedMode() as "endless",
-        difficulty: session.selectedDifficulty(),
-        weapon: session.selectedWeapon(),
-        boss: session.selectedMode() === "bossonly" ? session.selectedBoss() : "shuffle",
-      }),
-    },
     screen: () => navigation.screen(),
     setScreen: (screen) => {
       navigation.setScreen(screen);
@@ -154,7 +144,7 @@ export function startLiveGame(
       interfaceComposition.screens.settings.beginRename(firstRun);
     },
   });
-  const { settings, controllers: runControllers, seedRace } = sessionServices;
+  const { settings, controllers: runControllers, race } = sessionServices;
   const { endRun } = runControllers.api;
   // Time dilation, camera framing (the void run pulls world zoom OUT), banner
   // and rank readouts, hit stop, slow motion, shake, the blade-throw cooldown,
@@ -204,7 +194,7 @@ export function startLiveGame(
     input: Input,
     run: liveRun,
     replayRunEnded: (run) => {
-      const keep = keepsReplayRecord(run, replayPracticeSession.active() !== null);
+      const keep = keepsReplayRecord(replayPracticeSession.active() !== null);
       void replayProduction.runEnded(() => replayRunTotals(run), keep);
     },
   });
@@ -212,7 +202,7 @@ export function startLiveGame(
   const { transient } = worldContext;
   const CINEMA = worldContext.cinema;
   const replayPracticeSession = createLiveReplayPracticeSessionState();
-  const persistentEffects = () => replayPracticeSession.active() === null && !seedRace.active();
+  const persistentEffects = () => replayPracticeSession.active() === null && !race.active();
   const journals = createLiveTestBuildJournals(SFX);
   const practiceStart = createLiveTutorialPracticeStart();
   const campaignTraining = assembleLiveCampaignTraining({

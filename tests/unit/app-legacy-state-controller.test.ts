@@ -43,7 +43,7 @@ describe("AppStateController transition matrix", () => {
           to === "replay"
             ? ({ returnTo: from } as const)
             : from === "replay" && to === "playing"
-              ? ({ practiceLaunch: true } as const)
+              ? ({ replayLaunch: true } as const)
               : {};
         expect(controller.transition(to, context), `${from} -> ${to}`).toBe(to);
       }
@@ -100,12 +100,12 @@ describe("AppStateController transition matrix", () => {
     expect(controller.transition("profile")).toBe("profile");
   });
 
-  it("admits a replay-to-playing transition only for a verified practice launch", () => {
+  it("admits a replay-to-playing transition only for a run the replay screen launched (PRACTICE or RACE)", () => {
     const controller = new AppStateController(ENGINEERING);
     controller.transition("profile");
     controller.transition("replay", { returnTo: "profile" });
     expect(() => controller.transition("playing")).toThrow(IllegalLegacyAppTransitionError);
-    expect(controller.transition("playing", { practiceLaunch: true, runId: "practice-child" })).toBe("playing");
+    expect(controller.transition("playing", { replayLaunch: true, runId: "practice-child" })).toBe("playing");
   });
 
   it("tells a subscriber the new screen after each change, and not when the screen stays", () => {

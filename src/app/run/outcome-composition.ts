@@ -1,4 +1,5 @@
 import { releasePointerLock } from "../../platform/browser-pointer-lock";
+import type { LiveRace } from "../replay/race-composition";
 import {
   snapshotOutcomeRun,
   type PreparedVictory,
@@ -54,6 +55,8 @@ export interface LiveOutcomeCompositionOptions {
   readonly executeVictory: (intents: readonly VictoryProgressionIntent[]) => void;
   readonly emitMusicOutcome: (outcome: "defeat" | "victory") => void;
   readonly startRun: (mode: RunMode, difficulty: RunDifficulty) => void;
+  /** RETRY of a race races the same record again. */
+  readonly race?: Pick<LiveRace, "restart">;
   readonly cleanupBossActors: () => void;
   readonly startFinale: (death: Readonly<{ x: number; y: number }>, recovered?: boolean) => void;
   readonly cinema: Readonly<{ active: boolean; cancel(reason: string): void }>;
@@ -67,7 +70,7 @@ export interface LiveOutcomeCompositionOptions {
 export function createLiveOutcomeComposition(options: LiveOutcomeCompositionOptions): void {
   const d = options.dependencies;
   const active = options.run;
-  const practicing = () => options.practiceSession?.active() != null || active().seedRace !== undefined;
+  const practicing = () => options.practiceSession?.active() != null || active().race !== undefined;
   const publishTerminal = createTearTerminalRunFactPublisher(
     d.GAMEPLAY_EVENTS,
     () => options.lifecycle.snapshot().sessionId,
@@ -80,7 +83,7 @@ export function createLiveOutcomeComposition(options: LiveOutcomeCompositionOpti
     endRecord: (won) => {
       // The run's real end: a defeat or a final win (a campaign stage win is not an outcome).
       const run = active();
-      const keep = keepsReplayRecord(run, options.practiceSession?.active() != null);
+      const keep = keepsReplayRecord(options.practiceSession?.active() != null);
       // Read when the record closes: a death ends the record after the tick it happened in.
       const kept = options.replays.runEnded(() => replayRunTotals(run), keep);
       // A campaign stage win keeps the input recording open for the next stage.
@@ -157,7 +160,7 @@ export function createLiveOutcomeComposition(options: LiveOutcomeCompositionOpti
       // Fork-practice/challenge recordings belong to their independent owner.
       if (options.practiceSession?.active() != null) return;
       const run = active();
-      if (run.mode !== "tutorial" && run.seedRace !== undefined) options.finishRecording(won);
+      if (run.mode !== "tutorial" && run.race !== undefined) options.finishRecording(won);
     },
     executeVictoryIntents: (intents) => {
       if (!practicing()) options.executeVictory(intents);
@@ -190,7 +193,12 @@ export function createLiveOutcomeComposition(options: LiveOutcomeCompositionOpti
     restartCurrentRun: () => {
       options.cleanupBossActors();
       options.environment.clear("retry");
-      options.startRun(active().mode, active().diff);
+      const run = active();
+      const again = () => {
+        options.startRun(run.mode, run.diff);
+      };
+      if (options.race === undefined) again();
+      else options.race.restart(run, again);
     },
     ...(options.observeOutcomeChronology === undefined
       ? {}

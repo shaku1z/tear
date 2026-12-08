@@ -20,7 +20,7 @@ import { bossName } from "../../gameplay/run/content-director";
 import { waveTitle } from "../../gameplay/run/wave-rules";
 import { GAUNTLET_TICKS_PER_SECOND } from "../../domain/gauntlet-records";
 import type { RunExitScreen } from "../../domain/screen-actions";
-import type { GauntletResultSource } from "../../presentation/run-screen-snapshots";
+import type { GauntletResultSource, RaceResultSource } from "../../presentation/run-screen-snapshots";
 
 /** A Gauntlet result in the units the result screens show. */
 function gauntletResultSource(result: GauntletResult | undefined): Readonly<{ gauntlet?: GauntletResultSource }> {
@@ -212,28 +212,7 @@ export function createLiveRunScreenAdapters(state: RunScreenState, services: Run
         ...whose(),
         wave: snapshot.wave,
         rerolls: snapshot.rerolls,
-        ...(snapshot.seedLocked === undefined
-          ? {}
-          : {
-              race: {
-                ordinal: snapshot.rerollOrdinal ?? 0,
-                ...(snapshot.reservedChoice === null
-                  ? {}
-                  : {
-                      carried: {
-                        ...draftCard(snapshot.reservedChoice),
-                        enabled: reward.legal(snapshot.reservedChoice),
-                      },
-                    }),
-                pass: ![...snapshot.choices, ...(snapshot.reservedChoice ? [snapshot.reservedChoice] : [])].some(
-                  reward.legal,
-                ),
-              },
-            }),
-        cards: snapshot.choices.map((choice) => ({
-          ...draftCard(choice),
-          ...(snapshot.seedLocked === undefined ? {} : { enabled: reward.legal(choice) }),
-        })),
+        cards: snapshot.choices.map(draftCard),
         ...(onboarding === undefined ? {} : { onboarding }),
       });
     },
@@ -241,7 +220,6 @@ export function createLiveRunScreenAdapters(state: RunScreenState, services: Run
       const snapshot = reward.snapshot();
       if (snapshot)
         renderers.reserve({
-          ...(snapshot.seedLocked === undefined ? {} : { race: true, keepCarried: snapshot.reservedChoice !== null }),
           id: "reserve",
           ...whose(),
           cards: snapshot.reserveChoices.map(draftCard),
@@ -299,7 +277,7 @@ export function createLiveRunScreenAdapters(state: RunScreenState, services: Run
             String(run.score) +
             " pts   ·   " +
             services.formatTime(run.runTime) +
-            (run.seedRace ? " SEED-LOCKED RACE / UNRANKED" : ""),
+            (run.race ? "   ·   RACE / UNRANKED" : ""),
           abilities: abilityCards(),
           progress: progressRows(),
         }),
@@ -336,6 +314,7 @@ export function createLiveRunScreenAdapters(state: RunScreenState, services: Run
           log: resultLog(),
           formatTime: services.formatTime,
           ...gauntletResultSource(outcome.gauntlet),
+          ...raceResultSource(state.run()),
         }),
       );
     },
@@ -345,6 +324,7 @@ export function createLiveRunScreenAdapters(state: RunScreenState, services: Run
         buildWinSnapshot({
           campaign: outcome.campaign === true,
           score: outcome.score,
+          wave: outcome.wave,
           time: outcome.time,
           isNew: outcome.isNew,
           earned: outcome.earned,
@@ -353,6 +333,7 @@ export function createLiveRunScreenAdapters(state: RunScreenState, services: Run
           log: resultLog(),
           formatTime: services.formatTime,
           ...gauntletResultSource(outcome.gauntlet),
+          ...raceResultSource(state.run()),
         }),
       );
     },
@@ -418,4 +399,9 @@ export function createLiveRunScreenAdapters(state: RunScreenState, services: Run
     const source = d.ACH.byId(achievement.id);
     return source === undefined ? fallback : project(source);
   }
+}
+
+/** A race's raced replay, for the results line; nothing for any other run. */
+function raceResultSource(run: Readonly<{ race?: RaceResultSource }> | null): { race?: RaceResultSource } {
+  return run?.race === undefined ? {} : { race: run.race };
 }

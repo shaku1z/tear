@@ -1,5 +1,4 @@
-import type { SeedRaceRun } from "./seed-locked-draft";
-import type { RunDifficulty, RunMode, RunWaveLogEntry } from "./session";
+import type { RunDifficulty, RunMode, RunRace, RunWaveLogEntry } from "./session";
 import type { GauntletClear } from "../../domain/gauntlet-records";
 import type { LeaderboardRef } from "../../domain/leaderboards";
 
@@ -56,7 +55,7 @@ export function runLeaderboardEntries(run: OutcomeRunState): readonly RunLeaderb
 export type OutcomeWaveLogEntry = RunWaveLogEntry;
 
 export interface OutcomeRunState {
-  readonly seedRace?: SeedRaceRun;
+  readonly race?: RunRace;
   readonly mode: RunMode;
   readonly diff: RunDifficulty;
   readonly wave: number;
@@ -97,7 +96,7 @@ export function snapshotOutcomeRun(run: OutcomeRunSource): OutcomeRunState {
   const gauntlet = gauntletProgress(run);
   return Object.freeze({
     ...(gauntlet === undefined ? {} : { gauntlet }),
-    ...(run.seedRace === undefined ? {} : { seedRace: run.seedRace }),
+    ...(run.race === undefined ? {} : { race: run.race }),
     mode: run.mode,
     diff: run.diff,
     wave: run.wave,

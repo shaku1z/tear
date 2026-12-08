@@ -4,6 +4,7 @@ import {
   type ReplayNativeTransport,
 } from "../library/replay-transport-controller";
 import { replayEngine } from "../../replay/replay-engine";
+import { raceRefusal } from "../../replay/race";
 import { findKeptRecord, readKeptRecord, type KeptRecord } from "./kept-record-lookup";
 import {
   watchRecord,
@@ -55,6 +56,8 @@ export interface ReplayScreenServices {
   readonly document: Document;
   readonly browserIndexedDb: IDBFactory | undefined;
   readonly launchReplayPractice: (child: ReplayPracticeChild) => ReplayPracticeLaunchResult;
+  /** Starts a live run that races the record (replay PR 9). */
+  readonly launchRace: KeptRunScreenServices["launchRace"];
 }
 export interface ReplayScreenAdapter {
   readonly cancelPendingOpen: () => void;
@@ -80,6 +83,7 @@ export interface ReplayScreenAdapter {
   readonly restart: () => void;
   readonly toggleInfo: () => void;
   readonly practice: () => void;
+  readonly race: () => void;
   readonly toggleReplayEditor: () => void;
   readonly appendClip: () => void;
   readonly markClipIn: () => void;
@@ -98,6 +102,8 @@ export interface KeptRunScreenServices {
   readonly deltaSeconds: () => number;
   readonly nativeTransport?: () => ReplayNativeTransport;
   readonly launchPractice: (child: ReplayPracticeChild) => ReplayPracticeLaunchResult;
+  /** Starts a live run that races the record, on its own seed and start; the replay screen closes. */
+  readonly launchRace: (record: ReplayRecord, engine: RecordWorldEngine) => void;
   /** The INFO panel's cards for a run's upgrades. */
   readonly loadoutCards?: (items: ReturnType<RecordWatchWorld["loadout"]>) => readonly CardView[];
   readonly clipExport?: ReplayClipExportPort;
@@ -107,6 +113,7 @@ interface Watching {
   readonly key: string;
   readonly record: ReplayRecord;
   readonly from: AppScreen;
+  readonly engine: RecordWorldEngine;
   readonly watch: Watch<RecordCheckpoint, RecordWatchWorld>;
   readonly editor: ReplayClipEditor | undefined;
   infoVisible: boolean;
@@ -221,6 +228,7 @@ export function createKeptRunScreen(services: KeptRunScreenServices) {
       keptRun: true,
       worldVisible: frame !== undefined,
       practiceAvailable: frame === undefined || (frame.screen === "playing" && !frame.clockBlocked),
+      raceAvailable: raceRefusal(record) === null,
       ...current.editor?.view(),
     });
   };
@@ -290,7 +298,7 @@ export function createKeptRunScreen(services: KeptRunScreenServices) {
                   if (watching !== undefined) watching.message = message;
                 },
               });
-        watching = { key, record, from, watch, editor, infoVisible: false, frame: undefined };
+        watching = { key, record, from, engine, watch, editor, infoVisible: false, frame: undefined };
         watch.play();
         return undefined;
       } catch (error) {
@@ -359,6 +367,19 @@ export function createKeptRunScreen(services: KeptRunScreenServices) {
         current.message = `Practice unavailable: ${error instanceof Error ? error.message : String(error)}`;
       }
     },
+    /** Closes the replay and starts a live run racing it; true when the race started. */
+    race(): boolean {
+      const current = watching;
+      if (current === undefined) return false;
+      const refusal = raceRefusal(current.record);
+      if (refusal !== null) {
+        current.message = refusal;
+        return false;
+      }
+      close();
+      services.launchRace(current.record, current.engine);
+      return true;
+    },
     toggleInfo: () => {
       if (watching !== undefined) watching.infoVisible = !watching.infoVisible;
     },
@@ -425,6 +446,7 @@ export function createLiveReplayScreenAdapter(services: ReplayScreenServices): R
       },
     }),
     launchPractice: services.launchReplayPractice,
+    launchRace: services.launchRace,
   });
   let showing = false;
   /** Counts open requests, so a record that finishes loading after a later request or an exit is not shown. */
@@ -509,6 +531,9 @@ export function createLiveReplayScreenAdapter(services: ReplayScreenServices): R
       if (showing) kept.setSpeed(speed);
     },
     practice: shown(kept.practice),
+    race: shown(() => {
+      if (kept.race()) showing = false;
+    }),
     toggleReplayEditor: editor((value) => {
       value.toggle();
     }),

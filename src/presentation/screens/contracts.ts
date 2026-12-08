@@ -176,8 +176,6 @@ export interface SetupScreenView {
   readonly bountySummary?: string;
   readonly bossChoices?: readonly ChoiceView[];
   readonly bounties?: readonly Readonly<{ label: string; detail: string; done: boolean }>[];
-  /** Engineering builds only: the selected mode can create a Seed-Locked Race. */
-  readonly raceAvailable?: boolean;
   /** Co-op for the selected mode: how many players joined after the first, and whether joining is open. */
   readonly coop?: Readonly<{ joined: number; joining: boolean }>;
 }
@@ -213,7 +211,6 @@ export interface ShopScreenView {
   readonly tab: string;
   readonly tabs: readonly ChoiceView[];
   readonly shards?: ShardsView;
-  readonly race?: Readonly<{ ordinal: number; carried?: DraftCardView; pass: boolean }>;
   readonly onboarding?: string;
   readonly id: "shop";
   readonly coins: number;
@@ -335,6 +332,8 @@ export interface ReplayScreenView {
   readonly keptRun?: boolean;
   /** Practice starts from the shown moment while it is gameplay (not a scene or a boss's arrival). */
   readonly practiceAvailable?: boolean;
+  /** RACE plays a live run against this one on its seed; false for a run that cannot be raced (co-op). */
+  readonly raceAvailable?: boolean;
   readonly notice?: string;
   readonly worldVisible?: boolean;
   readonly clipExport?: Readonly<{
@@ -491,7 +490,6 @@ export interface DraftCardView extends CardView {
 export interface DraftScreenView {
   /** In a team, the player choosing now, counting from 1; absent for one player. */
   readonly player?: number;
-  readonly race?: Readonly<{ ordinal: number; carried?: DraftCardView; pass: boolean }>;
   readonly onboarding?: string;
   readonly id: "draft";
   readonly wave: number;
@@ -501,8 +499,6 @@ export interface DraftScreenView {
 export interface ReserveScreenView {
   /** In a team, the player choosing now, counting from 1; absent for one player. */
   readonly player?: number;
-  readonly race?: boolean;
-  readonly keepCarried?: boolean;
   readonly id: "reserve";
   readonly cards: readonly DraftCardView[];
 }
@@ -555,6 +551,8 @@ export interface GameoverScreenView {
   readonly abilities: readonly CardView[];
   readonly progress: readonly ProgressView[];
   readonly log: readonly ResultLogView[];
+  /** In a race: the racer's totals beside the raced replay's. */
+  readonly race?: string;
 }
 export interface WinScreenView {
   readonly id: "win";
@@ -569,6 +567,8 @@ export interface WinScreenView {
   readonly coins: number;
   readonly difficulty?: string;
   readonly log: readonly ResultLogView[];
+  /** In a race: the racer's totals beside the raced replay's. A race earns no reward, so it replaces that line. */
+  readonly race?: string;
 }
 export interface PlaygroundScreenView {
   readonly id: "pgmenu" | "pglab";

@@ -517,15 +517,6 @@ export function createDraftRenderers(context: ScreenRenderContext) {
         action: { type: "draft.reroll" },
       },
     ];
-    if (view.race?.carried) {
-      actions.push({
-        label: `TAKE RESERVED: ${view.race.carried.label}`,
-        enabled: view.race.carried.enabled !== false,
-        action: { type: "draft.choose", index: view.cards.length },
-      });
-    }
-    if (view.race?.pass)
-      actions.push({ label: "NO LEGAL CARDS — CONTINUE", action: { type: "draft.choose", index: -1 } });
     return actions;
   }
 
@@ -535,9 +526,7 @@ export function createDraftRenderers(context: ScreenRenderContext) {
 
   function draft(view: DraftScreenView): void {
     const t = ui.t;
-    const subtitle = view.race
-      ? `SHARED OFFERS · REROLL ${String(view.race.ordinal)} · CHOOSE ONE LEGAL UPGRADE`
-      : chooseLine(view.cards.length, "TAKE");
+    const subtitle = chooseLine(view.cards.length, "TAKE");
     const specs = view.cards.map((card, index) => draftSpec(card, { type: "draft.choose", index }));
     if (!ui.density.compact) {
       classicHeader(whose(view, `WAVE ${String(view.wave)} CLEARED`), [subtitle]);
@@ -576,17 +565,11 @@ export function createDraftRenderers(context: ScreenRenderContext) {
   }
 
   function reserve(view: ReserveScreenView): void {
-    const lines = [
-      view.race
-        ? "PERSONAL CARRIED CARD · SHARED OFFERS STAY UNCHANGED · TIER-UPS ARE PERSONAL"
-        : "THIS CARD REPLACES ONE OFFER IN YOUR NEXT DRAFT",
-      chooseLine(view.cards.length, "RESERVE"),
-    ];
+    const lines = ["THIS CARD REPLACES ONE OFFER IN YOUR NEXT DRAFT", chooseLine(view.cards.length, "RESERVE")];
     const specs = view.cards.map((card, index) => draftSpec(card, { type: "reserve.choose", index }, "RESERVE"));
     const actions: { label: string; action: ScreenAction }[] = [
-      { label: view.race ? "DISCARD RESERVE" : "SKIP RESERVE", action: { type: "reserve.choose", index: -1 } },
+      { label: "SKIP RESERVE", action: { type: "reserve.choose", index: -1 } },
     ];
-    if (view.keepCarried) actions.push({ label: "KEEP CARRIED CARD", action: { type: "reserve.choose", index: -2 } });
     if (!ui.density.compact) {
       classicHeader(whose(view, "RESERVE A CARD"), lines);
       classicDeck(specs, true);

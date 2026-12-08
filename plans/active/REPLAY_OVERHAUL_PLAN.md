@@ -878,6 +878,27 @@ driver of `replay-shows-the-moment.test.ts` goes with Ghost 2.
 - **Measured:** Live frame cost with a race ghost (p95, desktop); worker CPU time per second.
 - **Removed:** About 10 modules (reference data, worker, controller, chase, seed race contract and decisions).
 
+As built (the lead, 2026-12-07; most of the modules above went with PRs 2 and 8, so what is left is the engineering seed race):
+
+- **One pull request, not two.** The engineering seed race's unranked rules (no coins, achievements,
+  leaderboard entries, progress or first-run music unlocks) are the rules a race needs, so they move from
+  `run.seedRace` to `run.race` in the same change instead of being deleted and written again.
+- **The start is the raced record's.** RACE starts a live run from the record's seed and start choices
+  (`replayStartChoices`): mode, difficulty, weapon, boss, META ranks, variants and trail. Both runs begin in
+  the same world, so the race is fair whoever's progress the record holds. Only solo records of the current
+  ruleset offer RACE; a co-op race waits for multiplayer.
+- **The ghost is the record re-simulated.** `src/replay/race.ts` is a watch of the record with no seek
+  cache, stepped to the live run's simulated tick each frame; its figure is the raced run's player and blade,
+  drawn translucent by the game's own renderers in a "player" overlay layer. Nothing else of the raced world
+  is drawn, and it never touches the live world. It leaves when the raced run ends.
+- **Unranked, kept.** A race earns nothing and posts nothing, as the seed race did. Its record is a plain
+  start (the raced record's), so it is kept and listed like any run.
+- **Music:** the racer's own pick, as any run (owner, 2026-11-18); first-run unlocks do not advance.
+- **The results line** compares the two runs: the racer's score and wave beside the replay's.
+- **No shared draft.** The seed race's common offers (`seed-locked-draft.ts`) bound racers who started
+  together; a recorded run was drafted by ordinary rules, so the racer is too. A future live race between
+  players can bring common offers back as a rule in the race declaration.
+
 ### PR 10: Shards cosmetics in the record, names and documents
 
 **Players see:** a watched replay shows the cosmetics the runner wore.

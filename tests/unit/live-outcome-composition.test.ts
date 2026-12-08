@@ -238,10 +238,10 @@ describe("live outcome composition pending-finale persistence", () => {
   it.each([
     ["a plain Endless run", { mode: "endless" }, {}, false, true],
     ["a campaign run (its defeat or final win)", { mode: "campaign" }, {}, false, true],
-    ["a seed race", { mode: "endless" }, { seedRace: {} }, false, false],
+    ["a race (unranked, but kept)", { mode: "endless" }, { race: { score: 1, wave: 1, time: 1 } }, false, true],
     ["a Ghost practice child", { mode: "endless" }, {}, true, false],
   ] as const)(
-    "ends the replay record of %s, keeping it only for a plain start",
+    "ends the replay record of %s, keeping it for every run but practice",
     (_name, run, extra, practice, keep) => {
       const ended: unknown[] = [];
       createLiveOutcomeComposition({

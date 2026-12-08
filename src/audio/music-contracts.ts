@@ -18,7 +18,7 @@ export interface MusicRunSessionMetadata {
   readonly scoreVersion: string;
   /**
    * Saved progress as it stood when the run began, for first-run songs and unlocks.
-   * Absent (seed races, practice, replays): no first-run song and nothing unlocked, so
+   * Absent (races, practice, replays): no first-run song and nothing unlocked, so
    * everyone hears the same music.
    */
   readonly progress?: ProgressSource;

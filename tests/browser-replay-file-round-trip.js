@@ -9,6 +9,8 @@
 //    and still verifies).
 // 4. WATCH on the imported row plays it at once; the replay bar pauses it, doubles the speed and jumps
 //    between chapters, the arrow keys seek five seconds, and PRACTICE starts a live run at the shown moment.
+// 5. Back on Profile → REPLAYS, WATCH then RACE starts a live run against the kept run (replay PR 9): the kept
+//    run is drawn translucent beside the player, and the pause screen says the run is a race and unranked.
 //
 // Never reads the run's totals from the canonical state: a record whose live summary disagrees with what
 // verify derives fails step 2.
@@ -178,6 +180,44 @@ withJourney(
       await shownIs({ tick: Math.max(0, later - 5 * TICKS_PER_SECOND) }, "ArrowLeft did not seek five seconds back");
       await click("PRACTICE");
       await waitScreen("playing");
+
+      // 5. RACE: quit the practice run, open the kept run again and race it.
+      await page.keyboard.press("Escape");
+      await waitScreen("paused");
+      await page.evaluate(() => window.__TEAR_REPLAY_TAP__.quit());
+      await waitScreen("menu");
+      await page.mouse.click(260, 266);
+      await waitScreen("profile");
+      await click("REPLAYS");
+      await click("▶  WATCH");
+      await waitScreen("replay");
+      // The raced run's figure is painted into a layer the size of the game's canvas and laid over the world
+      // translucent (src/presentation/entities/race-ghost.ts): count those layers as the game draws them.
+      await page.evaluate(() => {
+        const drawImage = CanvasRenderingContext2D.prototype.drawImage;
+        window.__TEAR_RACE_LAYERS__ = 0;
+        CanvasRenderingContext2D.prototype.drawImage = function countRaceLayer(image, ...rest) {
+          if (
+            this.canvas.id === "game" &&
+            Math.abs(this.globalAlpha - 0.42) < 1e-6 &&
+            image.width === this.canvas.width &&
+            image.height === this.canvas.height
+          )
+            window.__TEAR_RACE_LAYERS__ += 1;
+          return drawImage.call(this, image, ...rest);
+        };
+      });
+      await click("RACE");
+      await waitScreen("playing");
+      await page.waitForFunction(() => window.__TEAR_RACE_LAYERS__ >= 30, undefined, { timeout: STATE_WAIT_MS });
+      await page.keyboard.press("Escape");
+      await waitScreen("paused");
+      await page.waitForFunction(
+        () => window.__TEAR_JOURNEY_FRAME__.texts.some((entry) => entry.text.includes("RACE / UNRANKED")),
+        undefined,
+        { timeout: STATE_WAIT_MS },
+      );
+      console.log("raced", JSON.stringify({ layers: await page.evaluate(() => window.__TEAR_RACE_LAYERS__) }));
       console.log("watched", JSON.stringify({ pausedAt, forward, back, chapters: chapters.length, last }));
       console.log(
         "kept, downloaded, imported and verified",

@@ -13,8 +13,6 @@ export interface MenuModeSource {
 type Surfaces = Pick<SurfaceAvailability, "allows" | "admits">;
 const modeAvailable = (entry: MenuModeSource, surfaces: Surfaces): boolean =>
   surfaces.admits(entry.debug === true ? "engineering" : "release");
-/** Modes that may create a Seed-Locked Race reference. */
-const RACE_MODE_IDS: readonly string[] = Object.freeze(["endless", "campaign", "gauntlet", "bossonly"]);
 export interface MenuDifficultySource {
   readonly id: string;
   readonly label: string;
@@ -190,9 +188,6 @@ export function buildSetupSnapshot(input: {
     ).toUpperCase(),
     ...(showDifficulty ? { bestSummary: setupBestSummary(input.best, input.formatTime) } : {}),
     ...(bossChoices === undefined ? {} : { bossChoices }),
-    ...(mode !== undefined && RACE_MODE_IDS.includes(mode.id) && input.surfaces.allows("feature:seed-race")
-      ? { raceAvailable: true }
-      : {}),
     ...(input.coop !== undefined && input.surfaces.allows("feature:coop") ? { coop: input.coop } : {}),
     // Training modes (tutorial, playground) award no bounties: they are not shown there.
     ...(input.bounties === undefined || !showDifficulty ? {} : { bounties: input.bounties }),

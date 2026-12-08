@@ -20,7 +20,6 @@ export interface ScreenActionBindingPorts {
   readonly back: () => void;
   readonly resetScroll: () => void;
   readonly setSetupSelection: (kind: "mode" | "difficulty" | "weapon" | "boss", id: string) => void;
-  readonly startSelectedRace?: () => void;
   /** Co-op on the setup screen (`setup.coop`). */
   readonly toggleCoop: () => void;
   readonly startSelectedRun: () => void;
@@ -97,9 +96,8 @@ export function createLiveScreenActionBindings(ports: ScreenActionBindingPorts) 
     "setup.coop": () => {
       ports.toggleCoop();
     },
-    "setup.start": (action) => {
-      if (action.race) ports.startSelectedRace?.();
-      else ports.startSelectedRun();
+    "setup.start": () => {
+      ports.startSelectedRun();
     },
     "draft.choose": (action) => {
       ports.chooseDraft(action.index);
@@ -287,6 +285,9 @@ export function createLiveScreenActionBindings(ports: ScreenActionBindingPorts) 
     },
     "replay.practice": () => {
       ports.replay.practice();
+    },
+    "replay.race": () => {
+      ports.replay.race();
     },
     "replay.editor.toggle": () => {
       ports.replay.toggleReplayEditor();

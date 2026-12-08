@@ -33,13 +33,13 @@ function port(overrides: Partial<LiveRecordingPort<Kept>> = {}): LiveRecordingPo
 }
 
 describe("LiveRecordingController", () => {
-  it("keeps a seed race's record without submitting or publishing it", async () => {
+  it("keeps a race's record without submitting or publishing it", async () => {
     const submitScore = vi.fn(),
       publishReplay = vi.fn(),
       recordEnded = vi.fn();
     const controller = new LiveRecordingController(
       port({
-        snapshot: () => ({ ...snapshot(), seedRace: {} as never }),
+        snapshot: () => ({ ...snapshot(), race: { score: 1, wave: 1, time: 1 } }),
         submitScore,
         publishReplay,
         recordEnded,

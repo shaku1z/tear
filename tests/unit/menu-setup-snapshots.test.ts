@@ -139,15 +139,13 @@ describe("menu/setup snapshots", () => {
     });
     expect(BOSS_ROSTER.map(({ id }) => id)).not.toContain("rootbound-rebuild");
   });
-  it("hides Boss Test, Enemy Test, the boss picker and Seed-Locked Race in the release channel", () => {
+  it("hides Boss Test, Enemy Test and the boss picker in the release channel", () => {
     const release = buildSetupSnapshot(setupInput("endless", RELEASE));
     expect(release.modes.map((mode) => mode.id)).toEqual(["campaign", "endless", "gauntlet", "playground", "tutorial"]);
     expect(release.modes.some((mode) => mode.debug === true)).toBe(false);
-    expect(release.raceAvailable).toBeUndefined();
     // A stale engineering selection renders no engineering control and no picker.
     const stale = buildSetupSnapshot(setupInput("bossonly", RELEASE));
     expect(stale.bossChoices).toBeUndefined();
-    expect(stale.raceAvailable).toBeUndefined();
     expect(stale.modes.some((mode) => mode.selected)).toBe(false);
   });
   it("keeps the engineering setup rows unchanged in the engineering channel", () => {
@@ -157,7 +155,5 @@ describe("menu/setup snapshots", () => {
       "sandbox",
     ]);
     expect(engineering.bossChoices?.[0]).toEqual({ id: "shuffle", label: "SHUFFLE", selected: true });
-    expect(engineering.raceAvailable).toBe(true);
-    expect(buildSetupSnapshot(setupInput("playground", ENGINEERING)).raceAvailable).toBeUndefined();
   });
 });

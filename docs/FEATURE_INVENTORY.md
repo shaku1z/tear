@@ -4,18 +4,12 @@ Chase Your Best (a recorded best drawn beside a fresh run) was removed in replay
 PR 8b-1 with the recorder it read; see "Removed: the old recorder and what read
 it" below.
 
-Seed-Locked Race now has a source implementation through explicit Setup creation
-and Career **RACE THIS REFERENCE**. It shares setup/build/seed and common
-wave/reroll offers while preserving personal legal picks, rerolls, carried reserve
-and tier-ups. Race-only decision capture/playback and live/detached restore have
-focused controls; both roles are unranked and exclude ordinary progression and
-publication. Race09 normal-browser acceptance on clean `8a3751fa` retained two
-native clears per role, distinct first upgrades and later common offers, 40 + 38
-verified receipts, normal download/reopen/reload and preserved source/profile.
-Reserve/reroll/expanded/headstart, full-run and device coverage remain separate.
-Race-derived local
-challenge/practice forks are explicitly unsupported; this is not full R16 closure.
-See the [current C37 contract](checkpoints/C37_COACH_PRACTICE_FOUNDATION.md#seed-locked-race-local-source-implementation-browser-acceptance-pending).
+The engineering Seed-Locked Race (Setup's CREATE SEED-LOCKED RACE, its shared draft and its
+race-only decision capture) was removed in replay PR 9. RACE on the replay screen replaces it: a kept
+solo replay is re-simulated beside a live run started on its seed and start choices, drawn as a
+translucent figure. A race is unranked (no coins, achievements, leaderboards or best scores), its
+record is kept, and the results panel compares the two runs. Coverage: `tests/unit/replay-race.test.ts`
+and the race tests in `tests/unit/replay-screen.test.ts` and `tests/unit/live-run-start-controller.test.ts`.
 
 Boss Memory was removed in the replay overhaul (PR 1 of [the replay overhaul plan](../plans/active/REPLAY_OVERHAUL_PLAN.md)); it was never released.
 
@@ -28,7 +22,7 @@ This is the migration checklist for the architectural redesign. A checked featur
   the release channel; test builds and `vite dev` use the engineering channel.
   Engineering-only (not drawn, not focusable, actions inert, screens refused):
   Boss Test and Enemy Test (still catalog modes) with the
-  boss picker, Seed-Locked Race, Replay
+  boss picker, Replay
   Editor, every engineering URL parameter (`test`, `stemcue`,
   `stems`, `foundry*`, surface routes) and the weapon/audio-preview debug
   globals.
@@ -947,8 +941,7 @@ capture, the Run DNA recording and their background workers are gone, and the
 replay record (`src/replay/record.ts`) is the only recording. With them went the
 durable capsule store, its maintenance and the files it downloaded and restored;
 the CAREER archive; Chase Your Best, with the pause menu's HIDE GHOST and STOP
-CHASE; and the test-build inspectors of the old recordings. A seed race no longer
-writes its decisions in the old format. Recordings already in a player's browser
+CHASE; and the test-build inspectors of the old recordings. Recordings already in a player's browser
 are kept until the player chooses: the REPLAYS notice counts them, DOWNLOAD ALL
 saves them to a file as they were kept, and CONTINUE deletes them
 ([RELEASE_COMPATIBILITY.md](RELEASE_COMPATIBILITY.md), promise 6). The sections

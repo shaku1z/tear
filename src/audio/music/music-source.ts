@@ -27,7 +27,7 @@ const STORY_SCENES: ReadonlySet<MusicScene> = new Set(["boss", "victory", "defea
 
 /**
  * Whether the player's pick may play at this point in a run; elsewhere the canonical cue plays. The
- * one place this rule lives. Every run hears the pick the same way, seed races included.
+ * one place this rule lives. Every run hears the pick the same way, races included.
  */
 export function pickPlaysInRun(scene: MusicScene): boolean {
   return !STORY_SCENES.has(scene);

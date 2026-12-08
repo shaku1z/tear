@@ -31,7 +31,8 @@ export interface WatchOptions<Checkpoint extends WatchCheckpoint, World extends 
   readonly chapters: readonly number[];
   /** A new world at the run's seed, or at a checkpoint an earlier world of this run took. */
   readonly start: (from?: Checkpoint) => World;
-  readonly cache?: Readonly<{ every: number; limit: number }>;
+  /** The seek cache's spacing and budget (WATCH_SEEK_CACHE by default); null for none (a race only steps forward). */
+  readonly cache?: Readonly<{ every: number; limit: number }> | null;
   /** Called once when the seek cache is turned off for this run; watch then re-simulates from the seed. */
   readonly cacheOff?: (reason: string) => void;
 }
@@ -94,7 +95,7 @@ export function createWatch<Checkpoint extends WatchCheckpoint, World extends Wa
     [...new Set(options.chapters)].filter((tick) => tick <= lastTick).sort((a, b) => a - b),
   );
   const cache = createSeekCache<Checkpoint>(options.cache ?? WATCH_SEEK_CACHE);
-  let cacheOff: string | undefined;
+  let cacheOff: string | undefined = options.cache === null ? "none asked for" : undefined;
   const turnCacheOff = (error: unknown): void => {
     cacheOff = error instanceof Error ? error.message : String(error);
     options.cacheOff?.(cacheOff);

@@ -444,7 +444,7 @@ export function createPauseResultRenderers(context: ScreenRenderContext) {
     const standing = view.isNew ? "★ NEW BEST" : view.best;
     const layout = overlayHeader(context, {
       title: "DEFEATED",
-      subtitle: [view.summary, ...(standing ? [standing] : [])],
+      subtitle: [view.summary, ...(standing ? [standing] : []), ...(view.race === undefined ? [] : [view.race])],
     });
     const actions: { label: string; action: ScreenAction }[] = [{ label: "RETRY", action: { type: "results.retry" } }];
     if (view.replayAvailable) actions.push({ label: "▶  WATCH REPLAY", action: { type: "results.watchReplay" } });
@@ -478,7 +478,9 @@ export function createPauseResultRenderers(context: ScreenRenderContext) {
         color: ui.t.color.accent,
         actions: true,
         reward: `${String(view.score)} PTS  ·  ${view.time}${view.isNew ? "  ·  NEW BEST" : ""}`,
-        detail: `RESTORED BLADE TRAIL  ·  CAMPAIGN EMBLEM  ·  +${String(view.earned)} COINS  ·  ${String(view.coins)} TOTAL`,
+        detail:
+          view.race ??
+          `RESTORED BLADE TRAIL  ·  CAMPAIGN EMBLEM  ·  +${String(view.earned)} COINS  ·  ${String(view.coins)} TOTAL`,
       });
       actionRow(context, actions, panel.actionsY, panel.w - ui.t.space.xl * 2);
       return;
@@ -488,7 +490,7 @@ export function createPauseResultRenderers(context: ScreenRenderContext) {
       subtitle: [
         view.headline ??
           `boss down   ·   ${String(view.score)} pts   ·   ${view.time}${view.isNew ? "   ·   NEW BEST" : ""}`,
-        `+${String(view.earned)} coins  (${String(view.coins)} total)`,
+        view.race ?? `+${String(view.earned)} coins  (${String(view.coins)} total)`,
       ],
     });
     const logW = Math.min(720, layout.width),

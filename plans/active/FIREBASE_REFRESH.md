@@ -69,10 +69,9 @@ The branch has the code. It is PR 2 plus:
 
 1. Remove `REMOTE` (`src/config/game-config.ts`, all four multipliers fixed at 1) and its readers. Find them with `git grep -n "REMOTE" -- src`:
    - `planRunStart(…, REMOTE)` in `src/app/run/run-start-host.ts` and `src/app/engineering/state-setup-progression.ts`;
-   - the multipliers in `src/app/replay/seed-race-composition.ts`;
    - the wiring in `src/app/shell/composition.ts` and `src/app/shell/game-runtime-dependencies.ts`;
    - the parameter in `src/gameplay/run/run-start-plan.ts`.
-   Multiplying by 1 changes nothing, so `pnpm test:determinism` must stay green; keep any replay or seed-race field that stores the multipliers readable.
+   Multiplying by 1 changes nothing, so `pnpm test:determinism` must stay green; keep any replay field that stores the multipliers readable.
 2. Delete `remoteconfig.template.json` and the `remoteconfig` entry in `firebase.json`.
 3. **OWNER** (optional): delete the Remote Config template in Firebase console (version 1, 2026-07-04, all four values at 1).
 4. `/ghosts`: once the replay overhaul's PR 8 has removed `loadGhost` and every `/ghosts` read, and after agreeing with the session that owns replay storage:

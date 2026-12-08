@@ -72,7 +72,7 @@ export class LiveRunOutcomeController {
       this.#port.recordDefeatProgress(run, prepared.earned);
       this.#record({ type: "outcome.defeat-progression-dispatched", run, earned: prepared.earned });
     }
-    if (run.mode !== "tutorial" && run.seedRace !== undefined) this.#port.finishRecording(false);
+    if (run.mode !== "tutorial" && run.race !== undefined) this.#port.finishRecording(false);
     const result = buildRunResult(run, {
       best: this.#best(run),
       prepared,
@@ -116,7 +116,7 @@ export class LiveRunOutcomeController {
     // Unranked native recordings still close at the scored boundary; progression
     // intentionally has no recording intent for these categories. The cache
     // above prevents another finish when Campaign subsequently exits FinalCut.
-    if (run.mode !== "tutorial" && run.seedRace !== undefined) this.#port.finishRecording(true);
+    if (run.mode !== "tutorial" && run.race !== undefined) this.#port.finishRecording(true);
     if (campaign && persistFinale) {
       const record = buildPendingFinale(run, this.#best(run), prepared);
       this.#port.persistPendingFinale(record);

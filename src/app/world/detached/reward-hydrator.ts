@@ -4,7 +4,9 @@ import type { UpgradeDefinition } from "../../../gameplay/upgrades";
 import { MODE_IDS } from "../../../gameplay/run/mode-catalog";
 import { decodeTearCodecValue } from "./world-hydrator";
 import type { TearCodecValue } from "../../../gameplay/snapshot/state-codec";
-import { readSeedLockedDraft, rollSeedLockedDraft } from "../../../gameplay/run/seed-locked-draft";
+
+/** The reward fields only the retired seed race wrote. */
+const SEED_RACE_FIELDS = Object.freeze(["seedLocked", "rerollOrdinal", "decisionSequence", "selectedDraftIndex"]);
 
 /** Rebinds portable upgrade data to the executable production definition. */
 export function hydrateRewardUpgrade(catalog: readonly UpgradeDefinition[], value: unknown): UpgradeDefinition | null {
@@ -54,54 +56,9 @@ export function hydrateRewardCodecPayload(
         return upgrade;
       }),
     );
-  const seedLocked = readSeedLockedDraft(decoded.seedLocked);
-  if (seedLocked !== undefined) {
-    if (!Number.isSafeInteger(decoded.decisionSequence) || Number(decoded.decisionSequence) < 0)
-      throw new TypeError("Invalid race decision frontier");
-    if (
-      !Number.isSafeInteger(decoded.rerollOrdinal) ||
-      Number(decoded.rerollOrdinal) < 0 ||
-      Number(decoded.rerollOrdinal) > 64
-    )
-      throw new TypeError("Invalid shared draft reroll ordinal");
-    if (decoded.phase === "draft" || decoded.phase === "reserve") {
-      const expected = rollSeedLockedDraft(
-        seedLocked,
-        Number(decoded.wave),
-        Number(decoded.rerollOrdinal),
-        decoded.expandedDraft ? 4 : 3,
-      );
-      if (
-        decoded.choices.length !== expected.choices.length ||
-        choices(decoded.choices).some((choice, index) => choice.id !== expected.choices[index]?.id) ||
-        decoded.specialBlock !== expected.specialBlock ||
-        decoded.specialsOffered !== expected.specialsOffered
-      )
-        throw new TypeError("Shared offers differ from their declared coordinate");
-      if (decoded.phase === "reserve") {
-        if (
-          !Number.isSafeInteger(decoded.selectedDraftIndex) ||
-          Number(decoded.selectedDraftIndex) < 0 ||
-          Number(decoded.selectedDraftIndex) > expected.choices.length
-        )
-          throw new TypeError("Invalid reserved common slot");
-        const expectedReserve = expected.choices
-          .filter((_, index) => index !== decoded.selectedDraftIndex)
-          .map((choice) => choice.id);
-        if (
-          choices(decoded.reserveChoices)
-            .map((choice) => choice.id)
-            .join() !== expectedReserve.join()
-        )
-          throw new TypeError("Reserve cards differ from the common coordinate");
-      }
-    }
-  } else {
-    if (decoded.rerollOrdinal !== undefined)
-      throw new TypeError("A reroll coordinate requires a shared draft declaration");
-    if (decoded.decisionSequence !== undefined)
-      throw new TypeError("A decision frontier requires a shared draft declaration");
-  }
+  // The engineering seed race was retired with replay PR 9; a snapshot taken in one is refused by name.
+  if (SEED_RACE_FIELDS.some((field) => field in decoded))
+    throw new TypeError("reward selection is from a seed race, which this version no longer has");
   return Object.freeze({
     ...decoded,
     choices: choices(decoded.choices),

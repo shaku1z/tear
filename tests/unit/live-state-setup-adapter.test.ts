@@ -1,6 +1,4 @@
 import { restoreSnapshotTransactionally } from "../../src/gameplay/snapshot/state-codec";
-import { declareSeedRace, seedRaceInitialBuildHash } from "../../src/gameplay/run/seed-race-contract";
-import { seedRaceCatalogHash } from "../../src/gameplay/run/seed-locked-draft";
 import { describe, expect, it, vi } from "vitest";
 import { createLiveStateSetupAdapter } from "../../src/app/engineering/state-setup-adapter";
 import { createProductionReplayComposition } from "../../src/app/world/detached/replay-composition";
@@ -541,28 +539,10 @@ describe("live State Setup adapter ownership boundary", () => {
   });
 });
 
-describe("live Race state ownership", () => {
-  it("restores the declaration, owned build, next common offer and RNG, with exact late-failure rollback", () => {
-    const f = fixture(),
-      run = requireRaceValue(f.state.run());
+describe("live draft state ownership", () => {
+  it("restores the owned build, the next offer and RNG, with exact late-failure rollback", () => {
+    const f = fixture();
     Object.assign(requireRaceValue(f.state.player()).mods, { expandedDraft: true, reservePick: true, draftRerolls: 2 });
-    const initial = f.capture();
-    run.seedRace = declareSeedRace({
-      format: "tear-seed-race",
-      version: 1,
-      mode: "endless",
-      difficulty: run.diff,
-      weapon: run.weaponId,
-      boss: "shuffle",
-      seed: run.runSeed,
-      metaRanks: { expanded: 1, reserve: 1, reroll: 2 },
-      variantDiscovery: run.variantDiscovery ?? [],
-      headstartId: null,
-      initialBuildHash: seedRaceInitialBuildHash(initial.state),
-      baselineHash: "1".repeat(16),
-      build: initial.provenance.build,
-      draft: { policy: "seed-locked-common-offers.v1", seed: run.runSeed, catalogHash: seedRaceCatalogHash() },
-    });
     f.state.setEnemies([]); // The ownership fixture installs Rootbound in A0 only for reference tests; it is not a combat encounter.
     f.host.waveReward.reward.reset();
     f.host.simulation.advanceOne([]);
@@ -581,7 +561,6 @@ describe("live Race state ownership", () => {
     });
     const restoredRace = f.restore(saved);
     expect(restoredRace.ok, JSON.stringify(restoredRace)).toBe(true);
-    expect(f.state.run()?.seedRace).toEqual(run.seedRace);
     expect(f.replay.world.context.services.random.snapshot()).toEqual(rng);
     f.host.waveReward.reward.openDraft();
     expect(f.host.waveReward.reward.snapshot()?.choices.map((c) => c.id)).toEqual(offers);
@@ -589,13 +568,11 @@ describe("live Race state ownership", () => {
     f.failNext("runtime");
     expect(f.restore(saved)).toMatchObject({ ok: false, rolledBack: true });
     expect(f.capture().state).toEqual(outgoing.state);
-    const malformed = structuredClone(saved);
-    const declaration = (
-      malformed.state["tear.run.v1"] as { seedRace: { shared: { metaRanks: Record<string, number> } } }
-    ).seedRace;
-    declaration.shared.metaRanks.tough = 100;
+    // A snapshot taken in the retired engineering seed race (replay PR 9) is refused, and nothing changes.
+    const retired = structuredClone(saved);
+    (retired.state["tear.run.v1"] as Record<string, unknown>).seedRace = { role: "reference" };
     f.observations.length = 0;
-    expect(f.restore(malformed).ok).toBe(false);
+    expect(f.restore(retired).ok).toBe(false);
     expect(f.observations).toEqual([]);
     expect(f.capture().state).toEqual(outgoing.state);
   });

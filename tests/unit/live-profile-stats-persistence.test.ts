@@ -77,9 +77,9 @@ function encounterBacking() {
 }
 
 describe("live profile stats persistence adapter", () => {
-  it.each(["reference", "challenger"])("does not persist natural encounter exposure for Race %s", (role) => {
+  it("does not persist natural encounter exposure for a race", () => {
     const fixture = encounterBacking();
-    Object.assign(fixture.run, { seedRace: { role } });
+    Object.assign(fixture.run, { race: { score: 1, wave: 1, time: 1 } });
     fixture.authority.trackSpawn(fixture.actor, fixture.run);
     const before = [...fixture.values],
       writes = fixture.writes();

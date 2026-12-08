@@ -1,5 +1,4 @@
 import type { DifficultyId } from "./difficulty-catalog";
-import type { SeedRaceRun } from "./seed-locked-draft";
 
 export type RunMode = "campaign" | "endless" | "gauntlet" | "playground" | "tutorial" | "bossonly" | "sandbox";
 
@@ -55,8 +54,18 @@ export interface RunWaveLogEntry {
   readonly died?: boolean;
 }
 
+/**
+ * The replay a race runs against (replay PR 9): its totals, for the results line. A race starts from that
+ * replay's own start and is unranked: it earns no coins, achievements, leaderboard entries or progress.
+ */
+export interface RunRace {
+  readonly score: number;
+  readonly wave: number;
+  readonly time: number;
+}
+
 export interface RunSession {
-  seedRace?: SeedRaceRun;
+  race?: RunRace;
   mode: RunMode;
   diff: RunDifficulty;
   wave: number;

@@ -21,7 +21,8 @@ export type OverlayLayer =
   | "controllerToast"
   | "screenWipe"
   | "rotationGate"
-  | "cursor";
+  | "cursor"
+  | "raceGhost";
 
 /**
  * Who a layer is for. "everyone": what happened in the run, which a replay shows as play showed it.
@@ -78,6 +79,9 @@ export const OVERLAY_LAYERS = Object.freeze({
   controllerToast: players("screen"),
   // The pause, draft and results screens over a run, with their dimmed backdrop.
   runOverlay: players("screen"),
+  // In a race, the raced run's figure beside the player (replay PR 9): the race's, not the run's, so a replay
+  // of the race shows the run alone.
+  raceGhost: players("world"),
   screenWipe: players("screen"),
   rotationGate: players("screen"),
   cursor: players("screen"),
