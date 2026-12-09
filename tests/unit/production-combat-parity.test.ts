@@ -438,6 +438,28 @@ describe("production TearBench combat parity", () => {
     expect(player.hazardT).toBeGreaterThan(0);
   });
 
+  it("adds temporary walls to detached collision geometry and removes them when they expire", () => {
+    const replay = createProductionReplayWorld({
+      runSeed: scenarioRunSeed("parity-wall"),
+      enemies: [{ id: "bomber", x: 400, y: CONFIG.world.groundY - CONFIG.enemy.h / 2 }],
+    });
+    const phases = createProductionCombatPhases(replay);
+    const { state } = replay.world;
+    const bomber = state.enemies()[0];
+    if (bomber === undefined) throw new Error("missing wall caster");
+    Object.assign(bomber, { wallRequest: { x: 500 } });
+
+    phases.opening.updateWorldHazards(0);
+
+    const [wall] = state.temporaryWalls();
+    expect(wall).toBeDefined();
+    expect(phases.opening.platforms).toContain(wall);
+
+    phases.opening.updateWorldHazards(replay.configuration.value.exotic.geoWallLife);
+    expect(state.temporaryWalls()).toEqual([]);
+    expect(phases.opening.platforms).not.toContain(wall);
+  });
+
   it("binds the source-owned Hammer Meteor effect to detached world state", () => {
     const replay = createProductionReplayWorld({
       runSeed: scenarioRunSeed("parity-meteor"),

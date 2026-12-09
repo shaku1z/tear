@@ -274,7 +274,7 @@ export function createProductionCombatPhases(
     setWalls: (walls: never[]) => {
       state.setTemporaryWalls(walls);
     },
-    platforms: () => [...stage.platforms],
+    platforms: () => stage.platforms,
     ring: (x: number, y: number, radius: number, color: string) => {
       effects.ring(x, y, radius, color);
     },

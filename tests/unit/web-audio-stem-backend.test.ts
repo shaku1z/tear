@@ -8,17 +8,27 @@ class FakeParam {
     readonly at: number;
     readonly duration: number;
   }[] = [];
+  constructor(private readonly now: () => number = () => 0) {}
+
   cancelScheduledValues(time: number): void {
     void time;
   }
-  setValueAtTime(value: number): void {
+  setValueAtTime(value: number, at: number): void {
+    const time = Math.max(at, this.now());
+    if (this.curves.some((curve) => time >= curve.at && time < curve.at + curve.duration)) {
+      throw new DOMException("A gain event overlaps a value curve", "NotSupportedError");
+    }
     this.value = value;
   }
   linearRampToValueAtTime(value: number): void {
     this.value = value;
   }
   setValueCurveAtTime(values: Float32Array, at: number, duration: number): void {
-    this.curves.push({ values, at, duration });
+    const time = Math.max(at, this.now());
+    if (this.curves.some((curve) => time < curve.at + curve.duration && curve.at < time + duration)) {
+      throw new DOMException("Gain curves overlap", "NotSupportedError");
+    }
+    this.curves.push({ values, at: time, duration });
     this.value = values[values.length - 1] ?? this.value;
   }
 }
@@ -36,7 +46,9 @@ class FakeNode {
 }
 
 class FakeGain extends FakeNode {
-  readonly gain = new FakeParam();
+  constructor(readonly gain: FakeParam) {
+    super();
+  }
 }
 
 class FakePanner extends FakeNode {
@@ -70,7 +82,7 @@ class FakeAudioContext {
   readonly panners: FakePanner[] = [];
   readonly sources: FakeSource[] = [];
   createGain(): GainNode {
-    const node = new FakeGain();
+    const node = new FakeGain(new FakeParam(() => this.currentTime));
     this.gains.push(node);
     return node as unknown as GainNode;
   }
@@ -134,6 +146,41 @@ describe("WebAudioStemBackend", () => {
       loopEnd: 9,
     });
     voice.dispose();
+  });
+
+  it("skips expired loop segments and starts a late segment at its current phase", async () => {
+    vi.useFakeTimers();
+    stubAudioRequest();
+    const context = new FakeAudioContext();
+    const backend = new WebAudioStemBackend(
+      context as unknown as AudioContext,
+      new FakeNode() as unknown as AudioNode,
+      "/audio/cues/example",
+      () => true,
+    );
+    const voice = await backend.createVoice(asset);
+    try {
+      voice.configureLoop(1, 9, { mode: "crossfade", crossfadeSeconds: 0.25 });
+      voice.start(10, 1);
+      const before = context.sources.length;
+
+      // Miss one complete segment and enter the following segment during its outgoing crossfade.
+      context.currentTime = 41.05;
+      vi.advanceTimersByTime(2_000);
+
+      const recovered = context.sources[before]?.starts[0];
+      expect(recovered?.at).toBe(41.05);
+      expect(recovered?.offset).toBeCloseTo(8.8);
+      expect(recovered?.duration).toBeCloseTo(0.2);
+      expect(context.sources[before + 1]?.starts[0]?.at).toBe(41.05);
+      expect(context.sources[before + 1]?.starts[0]?.offset).toBeCloseTo(1.05);
+      const recoveredFade = context.gains[before + 1]?.gain.curves[0];
+      expect(recoveredFade?.values[0]).toBeCloseTo(Math.cos((Math.PI / 2) * 0.2), 5);
+      expect(recoveredFade?.duration).toBeCloseTo(0.2);
+    } finally {
+      voice.dispose();
+      vi.useRealTimers();
+    }
   });
 
   it("schedules an equal-power seam bank for vocal and tail material", async () => {

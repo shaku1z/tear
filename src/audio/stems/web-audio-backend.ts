@@ -18,11 +18,11 @@ function browserCanPlay(mime: string): boolean {
   return document.createElement("audio").canPlayType(mime) !== "";
 }
 
-function equalPowerCurve(direction: "in" | "out"): Float32Array {
+function equalPowerCurve(direction: "in" | "out", from: number): Float32Array {
   const points = 33;
   const curve = new Float32Array(points);
   for (let index = 0; index < points; index += 1) {
-    const progress = index / (points - 1);
+    const progress = from + (1 - from) * (index / (points - 1));
     curve[index] = direction === "in" ? Math.sin((Math.PI / 2) * progress) : Math.cos((Math.PI / 2) * progress);
   }
   return curve;
@@ -88,17 +88,27 @@ class WebAudioStemVoice implements StemVoice {
   }
 
   #scheduleSegment(atTime: number, offsetSeconds: number, durationSeconds: number, fadeIn: boolean): void {
+    const start = Math.max(atTime, this.context.currentTime);
+    const end = atTime + durationSeconds;
+    if (start >= end) return;
+
     const source = this.context.createBufferSource();
     const segmentGain = this.context.createGain();
-    const fade = Math.min(this.#crossfadeSeconds, Math.max(0, durationSeconds / 2));
+    const fade = Math.min(this.#crossfadeSeconds, durationSeconds / 2);
+    const fadeInEnd = atTime + fade;
+    const fadeOutStart = Math.max(fadeInEnd, end - fade);
     source.buffer = this.buffer;
     source.connect(segmentGain);
     segmentGain.connect(this.#gain);
-    segmentGain.gain.setValueAtTime(fadeIn ? 0 : 1, atTime);
-    if (fadeIn && fade > 0) segmentGain.gain.setValueCurveAtTime(equalPowerCurve("in"), atTime, fade);
-    if (fade > 0) {
-      segmentGain.gain.setValueAtTime(1, atTime + durationSeconds - fade);
-      segmentGain.gain.setValueCurveAtTime(equalPowerCurve("out"), atTime + durationSeconds - fade, fade);
+    segmentGain.gain.value = 1;
+    if (fadeIn && start < fadeInEnd) {
+      const remaining = fadeInEnd - start;
+      segmentGain.gain.setValueCurveAtTime(equalPowerCurve("in", (start - atTime) / fade), start, remaining);
+    }
+    const fadeOutAt = Math.max(start, fadeOutStart);
+    if (fadeOutAt < end) {
+      const from = (fadeOutAt - fadeOutStart) / (end - fadeOutStart);
+      segmentGain.gain.setValueCurveAtTime(equalPowerCurve("out", from), fadeOutAt, end - fadeOutAt);
     }
     const segment = { source, gain: segmentGain };
     this.#segments.add(segment);
@@ -111,7 +121,7 @@ class WebAudioStemVoice implements StemVoice {
         /* nodes may already be disconnected during disposal */
       }
     };
-    source.start(atTime, offsetSeconds, durationSeconds);
+    source.start(start, offsetSeconds + (start - atTime), end - start);
   }
 
   #scheduleAhead(): void {
@@ -119,7 +129,11 @@ class WebAudioStemVoice implements StemVoice {
     const loopDuration = this.#loopEnd - this.#loopStart;
     const interval = loopDuration - this.#crossfadeSeconds;
     if (loopDuration <= 0 || interval <= 0) return;
-    const horizon = this.context.currentTime + 12;
+    const now = this.context.currentTime;
+    // If the timer fell behind, keep the original loop grid and skip segments whose audio has already ended.
+    const expired = Math.max(0, Math.floor((now - loopDuration - this.#nextSegmentAt) / interval) + 1);
+    this.#nextSegmentAt += expired * interval;
+    const horizon = now + 12;
     while (this.#nextSegmentAt < horizon) {
       this.#scheduleSegment(this.#nextSegmentAt, this.#loopStart, loopDuration, true);
       this.#nextSegmentAt += interval;
