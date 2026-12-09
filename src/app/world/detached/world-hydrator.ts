@@ -328,6 +328,18 @@ export function hydrateTearCodecWorld<
   if (tutorialSession?.active === true && (!isRecord(run) || run.mode !== "tutorial"))
     throw new RangeError("active tutorial behavior requires tutorial mode");
   const platforms = decodeTearCodecValue(component(world, "tear.platform.v1"), identities) as Platform[];
+  const walls =
+    isRecord(hazards) && Array.isArray(hazards.walls)
+      ? (decodeTearCodecValue(hazards.walls, identities) as (Wall & Platform)[])
+      : [];
+  // Snapshots encode walls in both collections. Their lifetime owner and collision shape must share one object.
+  for (const wall of walls) {
+    if (!isRecord(wall) || wall.wall !== true || typeof wall.id !== "string") continue;
+    const index = platforms.findIndex(
+      (platform) => isRecord(platform) && platform.wall === true && platform.id === wall.id,
+    );
+    if (index >= 0) platforms[index] = wall;
+  }
   if (
     tutorialSession?.version === 6 &&
     tutorialSession.bossPractice.bossId === "source" &&
@@ -358,10 +370,7 @@ export function hydrateTearCodecWorld<
       isRecord(hazards) && Array.isArray(hazards.slowZones)
         ? (decodeTearCodecValue(hazards.slowZones, identities) as SlowZone[])
         : [],
-    walls:
-      isRecord(hazards) && Array.isArray(hazards.walls)
-        ? (decodeTearCodecValue(hazards.walls, identities) as Wall[])
-        : [],
+    walls,
     platforms,
     screen: stringField(ui, "screen"),
     focus: Number.parseInt(stringField(ui, "focusId"), 10),

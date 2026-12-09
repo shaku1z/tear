@@ -307,6 +307,18 @@ describe("detached Tear codec world hydrator", () => {
     ]);
   });
 
+  it("restores a temporary wall as the same object used by collision geometry", () => {
+    const source = completeCodecWorld();
+    const wall = { id: "geomancer-wall:1", wall: true, x: 480, y: 700, w: 26, h: 100, life: 1 };
+    source.components.set("tear.platform.v1", [{ x: 0, y: 800, floor: true }, { ...wall }]);
+    source.components.set("tear.hazard.v1", { slowZones: [], walls: [wall] });
+
+    const restored = hydrateTearCodecWorld(constructionPort([]), source, hydrationContext().context);
+
+    expect(restored.platforms[1]).toBe(restored.walls[0]);
+    expect(restored.platforms[0]).toEqual({ x: 0, y: 800, floor: true });
+  });
+
   it("hydrates fresh data graphs without mutating or sharing source codec values", () => {
     const source = completeCodecWorld();
     const before = structuredClone([...source.components.entries()]);
