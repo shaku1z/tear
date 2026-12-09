@@ -19,8 +19,11 @@ export interface AppTransitionContext {
   readonly returnTo?: AppScreen;
   /** Where the player was on the screen being left, so a return lands there. */
   readonly leaving?: ScreenPlace;
-  /** A verified replay checkpoint may enter its explicitly unranked practice run. */
-  readonly practiceLaunch?: boolean;
+  /**
+   * The replay screen hands play to a run it launched: PRACTICE from the shown moment or RACE against the
+   * record. Leaving the replay screen goes back where it was opened from otherwise.
+   */
+  readonly replayLaunch?: boolean;
 }
 
 export class IllegalLegacyAppTransitionError extends Error {
@@ -95,8 +98,8 @@ export class AppStateController {
     let replayReturn = current.replayReturn;
     if (to === "replay") replayReturn = ensureScreen(context.returnTo ?? current.screen, "replay return");
     else if (current.screen === "replay" && to !== "rename") {
-      const practiceLaunch = to === "playing" && context.practiceLaunch === true;
-      if (!practiceLaunch && to !== replayReturn) throw new IllegalLegacyAppTransitionError(current.screen, to);
+      const replayLaunch = to === "playing" && context.replayLaunch === true;
+      if (!replayLaunch && to !== replayReturn) throw new IllegalLegacyAppTransitionError(current.screen, to);
       replayReturn = "menu";
     }
     const runId = context.runId ?? current.runId;

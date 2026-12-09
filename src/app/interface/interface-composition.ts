@@ -155,7 +155,7 @@ export function createLiveInterfaceComposition(
     chooseTier: screens.chooseTier,
     rerollDraft: screens.rerollDraft,
   });
-  const { debug, tutorial, trainingCallouts, ...worldServices } = options.worldServices;
+  const { debug, tutorial, trainingCallouts, raceFigure, ...worldServices } = options.worldServices;
   const worldAdapters = createLiveWorldPresentationAdapters(options.worldState, {
     ...worldServices,
     capturePolicy: capture.policy,
@@ -170,6 +170,7 @@ export function createLiveInterfaceComposition(
       achievementToast: new AchievementToastController(worldServices.ease),
       // Mobile is paused: production builds leave the touch coaching out (plans/MOBILE_LATER.md).
       touchOnboarding: __TEAR_MOBILE__ ? new TouchOnboardingController() : null,
+      ...(raceFigure === undefined ? {} : { raceFigure }),
     },
   });
   return Object.freeze({

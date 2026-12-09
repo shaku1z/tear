@@ -56,7 +56,7 @@ export function assembleLiveRunOrchestration(options: LiveRunOrchestrationAssemb
   const { feel } = transient;
   const { campaign: campaignHost, training: trainingHost, weapon: weaponRuntime } = campaignTraining;
   const { achievements: AT, tracks: achTracks, check: achCheck } = campaignTraining.style;
-  const { controllers: runControllers, applySettings, seedRace } = services;
+  const { controllers: runControllers, applySettings, race } = services;
   const { awardCoins, telemetry: economyTelemetry } = services.economy;
   const { openDraft: openRewardDraft, openTier: openRewardTier, tierUpCount } = services.reward;
   const { read: getBest, record: saveBest } = services.bestScores.api;
@@ -104,8 +104,8 @@ export function assembleLiveRunOrchestration(options: LiveRunOrchestrationAssemb
       },
     },
     hud: options.hudFeedback,
-    race: seedRace,
-    createRunSeed: () => seedRace.seed() ?? session.takeRunSeed() ?? dependencies.createRunSeed(),
+    race,
+    createRunSeed: () => session.takeRunSeed() ?? dependencies.createRunSeed(),
     authoritativeResult: () => options.combat().authoritativeStep.lastResult,
     setScreen: (screen, detail) => {
       navigation.setScreen(screen, detail);

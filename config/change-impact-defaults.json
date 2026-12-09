@@ -84,6 +84,7 @@
         "src/gameplay/weapon-tuning.ts",
         "src/replay/encoding.ts",
         "src/replay/practice-child.ts",
+        "src/replay/race.ts",
         "src/replay/record.ts",
         "src/replay/record-store.ts",
         "src/replay/recorder.ts",

@@ -1369,22 +1369,16 @@ describe("release and engineering surface rendering", () => {
     };
     createScreenRenderers({ ...context, ui }).setup(base);
     expect(sectionLabels).toEqual(["MODE", "DIFFICULTY", "WEAPON"]);
-    expect(controls.some((control) => control.action.type === "setup.start" && control.action.race === true)).toBe(
-      false,
-    );
     const start = controls.find((control) => control.action.type === "setup.start");
     expect((start?.x ?? 0) + (start?.w ?? 0) / 2).toBe(800);
     controls.length = 0;
     sectionLabels.length = 0;
     createScreenRenderers({ ...context, ui }).setup({
       ...base,
-      raceAvailable: true,
       modes: [...base.modes, { id: "bossonly", label: "Boss Test", debug: true }],
     });
     expect(sectionLabels).toContain("DEV");
-    expect(
-      controls.find((control) => control.action.type === "setup.start" && control.action.race === true),
-    ).toMatchObject({ label: "CREATE SEED-LOCKED RACE" });
+    expect(controls.filter((control) => control.action.type === "setup.start")).toHaveLength(1);
   });
 });
 

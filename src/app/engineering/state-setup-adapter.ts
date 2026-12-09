@@ -1,5 +1,3 @@
-import { seedRaceLegality } from "../../gameplay/run/seed-locked-draft";
-import { readSeedRaceRun, validateSeedRaceState } from "../../gameplay/run/seed-race-contract";
 import { hydrateRewardCodecPayload } from "../world/detached/reward-hydrator";
 import { restoreUpgradeHooks, upgradeHookIdentity } from "../../gameplay/upgrade-hooks";
 import type { UpgradeEventHandler } from "../../gameplay/upgrades";
@@ -236,8 +234,6 @@ function captureWorld(options: LiveStateSetupAdapterOptions): TearCodecWorld {
     "tear.run.v1",
     Object.freeze({
       ...(encode(run, identities) as Readonly<Record<string, TearCodecValue>>),
-      // The canonical declaration contains a weapon ID, unlike excluded executable actor weapon ports.
-      ...(run.seedRace === undefined ? {} : { seedRace: readSeedRaceRun(run.seedRace) as unknown as TearCodecValue }),
       mode: run.mode,
       difficulty: run.diff,
       stage: options.stageIndex(),
@@ -302,15 +298,6 @@ function captureWorld(options: LiveStateSetupAdapterOptions): TearCodecWorld {
     "tear.reward.v1",
     Object.freeze({
       selection: captureLiveRewardSelection(selection, identities),
-      ...(run.seedRace === undefined
-        ? {}
-        : {
-            raceLegality: seedRaceLegality(
-              player.mods.owned,
-              selection?.choices ?? [],
-              selection?.reservedChoice ?? null,
-            ),
-          }),
     }),
   );
   components.set(
@@ -366,7 +353,6 @@ function stageWorld(
     applyTearCodecConfiguration(configuration, world.components.get("tear.configuration.v1") ?? null, new Map());
     validateParticlePresentationBinding(particles, configuration.effects);
   }
-  validateSeedRaceState(Object.fromEntries(world.components));
   const candidate = hydrateTearCodecWorld<
     GameRun,
     GamePlayer,

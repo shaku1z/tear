@@ -33,7 +33,7 @@ export function createLiveReplayPractice(options: LiveReplayPracticeOptions) {
         options.input.stopSemanticRecording();
       },
       setPlaying: () => {
-        navigation.setScreen("playing", { practiceLaunch: true });
+        navigation.setScreen("playing", { replayLaunch: true });
       },
       requestPointer: options.requestPointerLock,
     });

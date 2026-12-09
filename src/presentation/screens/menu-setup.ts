@@ -391,19 +391,6 @@ export function createMenuSetupRenderers(context: ScreenRenderContext) {
         action: { type: "setup.coop" },
       });
     }
-    if (view.raceAvailable === true) {
-      // Beside START, unless CO-OP holds that place: then in the footer row, right of BACK.
-      const metric = ui.t.metric;
-      const footer = { x: width / 2 + metric.backW / 2 + metric.btnGap, y: pageLayout(context).footerY };
-      context.enqueue({
-        ...(view.coop === undefined ? { x: width / 2 + startWidth / 2 + 20, y: startY } : footer),
-        w: 330,
-        h: view.coop === undefined ? 58 : metric.btnH,
-        label: "CREATE SEED-LOCKED RACE",
-        sub: "SHARED SEED · UNRANKED",
-        action: { type: "setup.start", race: true },
-      });
-    }
     backControl(context);
   }
 

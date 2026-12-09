@@ -64,7 +64,7 @@ describe("the Verdant Sanctum's music follows saved progress", () => {
     expect(cueRequested("spring")).toBe(false);
   });
 
-  it("plays Once At A Time without saved progress: seed races, practice and replays", async () => {
+  it("plays Once At A Time without saved progress: races, practice and replays", async () => {
     await enterVerdant(undefined);
     expect(cueRequested("once-at-a-time")).toBe(true);
     expect(cueRequested("spring")).toBe(false);

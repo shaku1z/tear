@@ -16,7 +16,7 @@ import type { LiveScreenNavigation } from "./live-screen-navigation";
 export interface LiveScreenActionsOptions {
   readonly dependencies: GameRuntimeDependencies;
   readonly session: LiveWorldSessionState;
-  readonly services: Pick<LiveSessionServices, "controllers" | "seedRace" | "settingsController">;
+  readonly services: Pick<LiveSessionServices, "controllers" | "settingsController">;
   readonly campaignTraining: Pick<
     LiveCampaignTrainingAssembly,
     "training" | "startRunWithPreflight" | "dispatchPlaygroundAction" | "tutorialSessionActions"
@@ -35,7 +35,7 @@ export function createLiveScreenActions(
   const { dependencies, session, navigation, run: liveRun, requestPointerLock: requestLock } = options;
   const { Cloud } = dependencies;
   const { setScreen } = navigation;
-  const { seedRace, settingsController } = options.services;
+  const { settingsController } = options.services;
   const { resumeSavedFinale, claimSavedFinale, endRun, retryRun } = options.services.controllers.api;
   const {
     training: trainingHost,
@@ -68,11 +68,6 @@ export function createLiveScreenActions(
       if (seats.joining()) seats.setJoining(false);
       else if (seats.joined().length > 0) seats.leave();
       else seats.setJoining(true);
-    },
-    startSelectedRace: () => {
-      seedRace.reference(() => {
-        startRunWithPreflight(session.selectedMode(), session.selectedDifficulty());
-      });
     },
     skipTutorial: () => {
       dependencies.PROFILE.skipTutorial();

@@ -1,4 +1,5 @@
 import type { RunStartChoices } from "../../gameplay/run/run-start-choices";
+import type { LiveRace } from "../replay/race-composition";
 import { bindLiveHammerMeteor } from "../../gameplay/combat/live-hammer-meteor";
 import type { PreparedVictory, RunResultInfo } from "../../gameplay/run/outcome-planner";
 import type { RunDifficulty, RunMode } from "../../gameplay/run/session";
@@ -84,11 +85,8 @@ export interface LiveRunOrchestrationOptions {
   readonly world: RunStartWorld;
   readonly combat: Readonly<{ resetClock(): void; resetIdentity(): void }>;
   readonly hud: Readonly<{ restore(value: undefined): void }>;
-  readonly race?: Readonly<{
-    active(): boolean;
-    apply(): boolean;
-    finalize(): void;
-  }>;
+  /** RACE on the replay screen: the run start reads and marks a race, and RETRY races again. */
+  readonly race?: Pick<LiveRace, "start" | "started" | "active" | "restart">;
   readonly createRunSeed?: () => number;
   readonly authoritativeResult: () => Readonly<{ tick: number; stateHash: string }> | null;
   readonly setScreen: (screen: AppScreen, context?: AppTransitionContext) => void;
@@ -169,7 +167,7 @@ export function createLiveRunOrchestration(options: LiveRunOrchestrationOptions)
     ...(options.runStarted === undefined ? {} : { runStarted: options.runStarted }),
     replayRunReplaced: (run: GameRun) => {
       const practice = options.practiceSession?.active() != null;
-      void options.replays.runEnded(() => replayRunTotals(run), keepsReplayRecord(run, practice));
+      void options.replays.runEnded(() => replayRunTotals(run), keepsReplayRecord(practice));
     },
     ...(options.race === undefined ? {} : { race: options.race }),
     dependencies: d,
@@ -317,6 +315,7 @@ export function createLiveRunOrchestration(options: LiveRunOrchestrationOptions)
     executeVictory,
     emitMusicOutcome: options.emitMusicOutcome,
     startRun: options.startRun,
+    ...(options.race === undefined ? {} : { race: options.race }),
     cleanupBossActors: () => {
       cleanupBossEncounterActors(options.enemies(), "retry");
     },

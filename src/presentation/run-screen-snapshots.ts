@@ -251,6 +251,19 @@ export function buildPausedSnapshot(input: {
   });
 }
 
+/** The raced run's totals beside the racer's (replay PR 9). */
+export interface RaceResultSource {
+  readonly score: number;
+  readonly wave: number;
+}
+
+/** The results line of a race: the racer's score and wave beside the raced replay's. */
+export function raceResultLine(you: RaceResultSource, replay: RaceResultSource): string {
+  const side = (who: string, run: RaceResultSource) =>
+    `${who} ${run.score.toLocaleString("en-US")} PTS · WAVE ${String(run.wave)}`;
+  return `RACE   ·   ${side("YOU", you)}   ·   ${side("REPLAY", replay)}`;
+}
+
 export function buildGameoverSnapshot(input: {
   readonly wave: number;
   readonly score: number;
@@ -265,8 +278,11 @@ export function buildGameoverSnapshot(input: {
   readonly log: readonly ResultLogView[];
   readonly formatTime: (seconds: number) => string;
   readonly gauntlet?: GauntletResultSource;
+  /** In a race, the raced replay's totals. */
+  readonly race?: RaceResultSource;
 }): GameoverScreenView {
   const gauntlet = input.gauntlet;
+  const race = input.race === undefined ? {} : { race: raceResultLine(input, input.race) };
   if (gauntlet !== undefined) {
     const reached = `trial ${String(Math.min(gauntlet.trialCount, gauntlet.trialsCleared + 1))}/${String(gauntlet.trialCount)}`;
     const best = gauntletBestLine({ ...gauntlet, newBest: false }, input.formatTime);
@@ -282,6 +298,7 @@ export function buildGameoverSnapshot(input: {
       abilities: input.abilities,
       progress: input.progress,
       log: input.log,
+      ...race,
     });
   }
   return Object.freeze({
@@ -299,12 +316,17 @@ export function buildGameoverSnapshot(input: {
     abilities: input.abilities,
     progress: input.progress,
     log: input.log,
+    ...race,
   });
 }
 
 export function buildWinSnapshot(input: {
   readonly campaign: boolean;
   readonly score: number;
+  /** The run's last wave, for the race line. */
+  readonly wave: number;
+  /** In a race, the raced replay's totals. */
+  readonly race?: RaceResultSource;
   readonly time: number;
   readonly isNew: boolean;
   readonly earned: number;
@@ -337,5 +359,6 @@ export function buildWinSnapshot(input: {
     coins: input.coins,
     difficulty: input.difficulty,
     log: input.log,
+    ...(input.race === undefined ? {} : { race: raceResultLine(input, input.race) }),
   });
 }

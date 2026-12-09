@@ -1,5 +1,4 @@
 import type { RunMode } from "./session";
-import { rollSeedLockedDraft, type SeedLockedDraft } from "./seed-locked-draft";
 
 export interface RewardChoice {
   readonly id: string;
@@ -10,7 +9,6 @@ export interface RewardChoice {
 export type RewardSelectionPhase = "idle" | "draft" | "reserve" | "tierup" | "complete";
 
 export interface RewardSelectionOptions<TChoice extends RewardChoice> {
-  readonly seedLocked?: SeedLockedDraft;
   readonly mode: RunMode;
   readonly expandedDraft?: boolean;
   readonly reservePick?: boolean;
@@ -21,10 +19,6 @@ export interface RewardSelectionOptions<TChoice extends RewardChoice> {
 }
 
 export interface RewardSelectionSnapshot<TChoice extends RewardChoice> {
-  readonly decisionSequence?: number;
-  readonly selectedDraftIndex?: number;
-  readonly seedLocked?: SeedLockedDraft;
-  readonly rerollOrdinal?: number;
   readonly phase: RewardSelectionPhase;
   readonly mode: RunMode;
   readonly wave: number;
@@ -61,7 +55,7 @@ export type RewardSelectionIntent<TChoice extends RewardChoice> =
 export type RewardSelectionEvent<TChoice extends RewardChoice> =
   | Readonly<{ type: "open-draft"; wave: number; roll: DraftRoller<TChoice> }>
   | Readonly<{ type: "reroll"; roll: DraftRoller<TChoice> }>
-  | Readonly<{ type: "select-draft"; index: number; legal?: (choice: TChoice) => boolean }>
+  | Readonly<{ type: "select-draft"; index: number }>
   | Readonly<{ type: "select-reserve"; index: number }>
   | Readonly<{ type: "open-tier-up"; choices: readonly TChoice[] }>
   | Readonly<{ type: "select-tier-up"; index: number }>;
@@ -137,21 +131,6 @@ function rollDraft<TChoice extends RewardChoice>(
   roller: DraftRoller<TChoice>,
   excludeIds: readonly string[],
 ): Pick<RewardSelectionSnapshot<TChoice>, "wave" | "choices" | "reservedChoice" | "specialBlock" | "specialsOffered"> {
-  if (snapshot.seedLocked !== undefined) {
-    const result = rollSeedLockedDraft(
-      snapshot.seedLocked,
-      wave,
-      snapshot.rerollOrdinal ?? 0,
-      snapshot.expandedDraft ? 4 : 3,
-    );
-    return {
-      wave,
-      choices: result.choices as unknown as readonly TChoice[],
-      reservedChoice: snapshot.reservedChoice,
-      specialBlock: result.specialBlock,
-      specialsOffered: result.specialsOffered,
-    };
-  }
   const block = Math.floor((wave - 1) / 10);
   const specialBlock = snapshot.specialBlock === block ? snapshot.specialBlock : block;
   const offeredBefore = snapshot.specialBlock === block ? snapshot.specialsOffered : 0;
@@ -186,7 +165,6 @@ export function initialRewardSelectionSnapshot<TChoice extends RewardChoice>(
   options: RewardSelectionOptions<TChoice>,
 ): RewardSelectionSnapshot<TChoice> {
   return immutableSnapshot({
-    ...(options.seedLocked === undefined ? {} : { seedLocked: options.seedLocked, rerollOrdinal: 0 }),
     phase: "idle",
     mode: options.mode,
     wave: 0,
@@ -213,13 +191,7 @@ export function transitionRewardSelection<TChoice extends RewardChoice>(
       {
         phase: "draft",
         reserveChoices: [],
-        ...(snapshot.seedLocked === undefined ? {} : { rerollOrdinal: 0 }),
-        ...rollDraft(
-          snapshot.seedLocked === undefined ? snapshot : immutableSnapshot({ ...snapshot, rerollOrdinal: 0 }),
-          wave,
-          event.roll,
-          [],
-        ),
+        ...rollDraft(snapshot, wave, event.roll, []),
       },
       [{ type: "set-screen", screen: "draft" }],
     );
@@ -228,14 +200,12 @@ export function transitionRewardSelection<TChoice extends RewardChoice>(
     if (snapshot.phase !== "draft" || snapshot.rerolls === 0) return noChange(snapshot);
     const adjusted = immutableSnapshot({
       ...snapshot,
-      ...(snapshot.seedLocked === undefined ? {} : { rerollOrdinal: (snapshot.rerollOrdinal ?? 0) + 1 }),
       specialsOffered: Math.max(0, snapshot.specialsOffered - specialCount(snapshot.choices)),
     });
     return transition(
       snapshot,
       {
         rerolls: snapshot.rerolls - 1,
-        ...(snapshot.seedLocked === undefined ? {} : { rerollOrdinal: adjusted.rerollOrdinal ?? 0 }),
         ...rollDraft(
           adjusted,
           positiveWave(snapshot.wave),
@@ -248,23 +218,7 @@ export function transitionRewardSelection<TChoice extends RewardChoice>(
   }
   if (event.type === "select-draft") {
     if (snapshot.phase !== "draft") return noChange(snapshot);
-    const race = snapshot.seedLocked !== undefined;
-    const choice =
-      race && event.index === snapshot.choices.length
-        ? (snapshot.reservedChoice ?? undefined)
-        : snapshot.choices[event.index];
-    if (race) {
-      if (event.legal === undefined) throw new TypeError("Race selection requires current owned-upgrade legality");
-      if (choice !== undefined && !event.legal(choice)) return noChange(snapshot);
-      if (
-        choice === undefined &&
-        (event.index !== -1 ||
-          [...snapshot.choices, ...(snapshot.reservedChoice === null ? [] : [snapshot.reservedChoice])].some(
-            event.legal,
-          ))
-      )
-        return noChange(snapshot);
-    }
+    const choice = snapshot.choices[event.index];
     const intents: RewardSelectionIntent<TChoice>[] = [];
     if (choice)
       intents.push(
@@ -273,22 +227,17 @@ export function transitionRewardSelection<TChoice extends RewardChoice>(
         { type: "reward-effect", event: "pickup" },
       );
     intents.push({ type: "consume-input" });
-    const reservedChoice = race && event.index === snapshot.choices.length ? null : snapshot.reservedChoice;
     const reserveChoices =
       choice && snapshot.reservePick && !isTraining(snapshot.mode)
         ? snapshot.choices.filter((_, index) => index !== event.index)
         : [];
     if (reserveChoices.length > 0)
-      return transition(
-        snapshot,
-        { phase: "reserve", reserveChoices, ...(race ? { reservedChoice, selectedDraftIndex: event.index } : {}) },
-        [
-          ...intents,
-          { type: "set-screen", screen: "reserve" },
-          { type: "reset-ui", enter: false, focus: true, scroll: false },
-        ],
-      );
-    return transition(snapshot, { phase: "complete", reserveChoices: [], ...(race ? { reservedChoice } : {}) }, [
+      return transition(snapshot, { phase: "reserve", reserveChoices }, [
+        ...intents,
+        { type: "set-screen", screen: "reserve" },
+        { type: "reset-ui", enter: false, focus: true, scroll: false },
+      ]);
+    return transition(snapshot, { phase: "complete", reserveChoices: [] }, [
       ...intents,
       ...completionIntents<TChoice>(snapshot.mode),
     ]);
@@ -299,12 +248,7 @@ export function transitionRewardSelection<TChoice extends RewardChoice>(
       snapshot,
       {
         phase: "complete",
-        reservedChoice:
-          snapshot.seedLocked !== undefined && event.index === -2
-            ? snapshot.reservedChoice
-            : event.index >= 0
-              ? (snapshot.reserveChoices[event.index] ?? null)
-              : null,
+        reservedChoice: event.index >= 0 ? (snapshot.reserveChoices[event.index] ?? null) : null,
         reserveChoices: [],
       },
       [{ type: "consume-input" }, ...completionIntents<TChoice>(snapshot.mode)],
@@ -380,8 +324,8 @@ export class RewardSelectionController<TChoice extends RewardChoice> {
   reroll(roll: DraftRoller<TChoice>): RewardSelectionTransition<TChoice> {
     return this.dispatch({ type: "reroll", roll });
   }
-  selectDraft(index: number, legal?: (choice: TChoice) => boolean): RewardSelectionTransition<TChoice> {
-    return this.dispatch({ type: "select-draft", index, ...(legal === undefined ? {} : { legal }) });
+  selectDraft(index: number): RewardSelectionTransition<TChoice> {
+    return this.dispatch({ type: "select-draft", index });
   }
   selectReserve(index: number): RewardSelectionTransition<TChoice> {
     return this.dispatch({ type: "select-reserve", index });

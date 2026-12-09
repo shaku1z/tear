@@ -38,6 +38,7 @@ import { isObject } from "../../domain/records";
 import type { EnvironmentSnapshot } from "../../gameplay/environment/environment-contracts";
 import { isEnvironmentDrawnEnemy, renderEnvironmentLayer } from "./environment-layer";
 import { shownTo, type OverlayLayer, type OverlayViewer } from "./overlay-audience";
+import { createRaceGhostLayer } from "../../presentation/entities/race-ghost";
 
 /** What every viewer's frame is drawn from: the world's look, clock and effects. */
 export type WorldDependencies = Pick<
@@ -122,6 +123,8 @@ export interface PlayerPresentationServices {
   readonly achievementToast: AchievementToastController;
   /** The first-touch coaching; null in a build without touch. */
   readonly touchOnboarding: TouchOnboardingController | null;
+  /** In a race, the raced run's figure at this tick (replay PR 9); undefined in any other run. */
+  readonly raceFigure?: () => Readonly<{ player: GamePlayer; blade: GameBlade }> | undefined;
 }
 
 export interface WorldPresentationServices {
@@ -300,6 +303,15 @@ export function createLiveWorldPresentationAdapters(
       drawStatus: drawEnemyStatus,
     });
   };
+  const raceGhost = createRaceGhostLayer();
+  const drawRaceGhost = (): void => {
+    const figure = own("raceGhost")?.raceFigure?.();
+    if (figure === undefined) return;
+    raceGhost.draw(canvas, (layer) => {
+      figure.player.draw(layer);
+      figure.blade.draw(layer, figure.player);
+    });
+  };
   const drawEnvironment = (): void => {
     const snapshot = state.environment?.();
     if (snapshot === undefined || !shows("environment")) return;
@@ -404,8 +416,9 @@ export function createLiveWorldPresentationAdapters(
       drawTutorialGhost: () => {
         own("tutorialCard")?.tutorial.drawGhost();
       },
-      // Every player and blade, in slot order: the first player's are the ones above.
+      // Every player and blade, in slot order: the first player's are the ones above. A race's figure goes behind.
       drawPlayer: () => {
+        if (actorsIncluded) drawRaceGhost();
         if (player === undefined) return;
         for (const each of state.players()) each.draw(canvas);
       },

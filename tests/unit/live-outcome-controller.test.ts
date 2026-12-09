@@ -154,7 +154,7 @@ describe("LiveRunOutcomeController", () => {
     }).create(undefined);
     host.simulation.advanceOne([]);
     const run = snapshotOutcomeRun(host.replay.world.state.run() as Parameters<typeof snapshotOutcomeRun>[0]);
-    const sourceRun: OutcomeRunState = { ...run, seedRace: {} as NonNullable<OutcomeRunState["seedRace"]> };
+    const sourceRun: OutcomeRunState = { ...run, race: { score: 1, wave: 1, time: 1 } };
     const bus = new TearGameplayEventBus();
     bus.setTickSource(() => 1);
     const order: string[] = [];
@@ -193,7 +193,7 @@ describe("LiveRunOutcomeController", () => {
           waveLog: [],
           weaponId: "sword",
           damagedThisRun: false,
-          seedRace: {} as never,
+          race: { score: 1, wave: 1, time: 1 },
         },
         finishRecording: (won) => {
           expect(h.events).toContain("event:victory");

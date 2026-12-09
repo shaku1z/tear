@@ -145,6 +145,17 @@ export function createLeaderboardReplayRenderers(context: ScreenRenderContext) {
         enabled: view.practiceAvailable === true,
         action: { type: "replay.practice" },
       });
+    if (view.keptRun)
+      context.enqueue({
+        x: 832 + safe.l,
+        y: controlY,
+        w: 140,
+        h: 44,
+        label: "RACE",
+        ghost: true,
+        enabled: view.raceAvailable === true,
+        action: { type: "replay.race" },
+      });
     context.enqueue({
       x: width - 420 - safe.r,
       y: controlY,

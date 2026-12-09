@@ -1,6 +1,7 @@
 import type { KeptReplay } from "../replay/live-replay-production";
 import type { LiveReplayTapSeams } from "../replay/live-replay-tap-slot";
-import { createLiveSeedRace } from "../replay/seed-race-composition";
+import { createLiveRace } from "../replay/race-composition";
+import { createFigurePresentation } from "../replay/replay-frame";
 import type { PreparedVictory } from "../../gameplay/run/outcome-planner";
 import { BestScoreRepository } from "../../gameplay/scoring/best-scores";
 import { createLiveEconomyRuntime } from "../../gameplay/scoring/live-economy-runtime";
@@ -16,17 +17,13 @@ import { LiveRunControllerRegistry } from "../run/run-controller-api";
 import { SettingsController } from "../screens/settings-controller";
 
 export interface LiveSessionServicesOptions {
-  readonly seedRace?: Omit<
-    Parameters<typeof createLiveSeedRace>[0],
-    "dependencies" | "run" | "player" | "blade" | "resetRewards"
-  >;
   readonly dependencies: GameRuntimeDependencies;
   readonly replayTap: Pick<LiveReplayTapSeams, "decision">;
   readonly run: () => GameRun;
   readonly player: () => GamePlayer;
   readonly blade: () => GameBlade;
   /** The world's players; `player()` and `blade()` are the acting player's. */
-  readonly state: () => Pick<LiveGameHostState, "players" | "actingPlayer" | "setActingPlayer" | "enemies">;
+  readonly state: () => Pick<LiveGameHostState, "run" | "players" | "actingPlayer" | "setActingPlayer" | "enemies">;
   readonly screen: () => AppScreen;
   readonly setScreen: (screen: AppScreen) => void;
   readonly achievementTracking: () => boolean;
@@ -134,21 +131,7 @@ export function createLiveSessionServices(options: LiveSessionServicesOptions) {
       requestPointer: options.requestPointerLock,
     },
   });
-  const unavailable = (): never => {
-    throw new Error("Seed-Locked Race start ports unavailable");
-  };
-  const seedRace = createLiveSeedRace({
-    ...(options.seedRace ?? {
-      baseline: unavailable,
-      capture: unavailable,
-      setup: unavailable,
-    }),
-    dependencies: d,
-    run: options.run,
-    player: options.player,
-    blade: options.blade,
-    resetRewards: reward.reset,
-  });
+  const race = createLiveRace(() => options.state().run(), createFigurePresentation(d.UI, d.COSMETICS));
   const bestScores = new BestScoreRepository(d.CG.store);
   return Object.freeze({
     settingsController,
@@ -158,7 +141,7 @@ export function createLiveSessionServices(options: LiveSessionServicesOptions) {
     economy,
     reward,
     bestScores,
-    seedRace,
+    race,
   });
 }
 

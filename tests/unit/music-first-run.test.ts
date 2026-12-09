@@ -176,7 +176,7 @@ describe("saved progress at run start decides first runs and unlocks", () => {
     );
   });
 
-  it("gives no first run and no unlocks without progress (seed races, practice, menus)", () => {
+  it("gives no first run and no unlocks without progress (races, practice, menus)", () => {
     const none = musicProgressRouting(null, catalog, VERDANT);
     expect(none.firstRun).toBe(false);
     expect(none.isUnlocked("spring")).toBe(false);
@@ -209,12 +209,12 @@ describe("a route this build cannot read never wins", () => {
 
 describe("saved progress reaches the music only in runs that record it", () => {
   const progress = saved(["The Grounds"]);
-  const run = { tracksProgress: true, seedRace: false, practice: false };
+  const run = { tracksProgress: true, race: false, practice: false };
   it("passes progress in an ordinary run", () => {
     expect(admittedMusicProgress(progress, run)).toBe(progress);
   });
-  it("withholds it in seed races, practice and untracked runs, so everyone hears Once At A Time", () => {
-    expect(admittedMusicProgress(progress, { ...run, seedRace: true })).toBeNull();
+  it("withholds it in races, practice and untracked runs, which unlock nothing", () => {
+    expect(admittedMusicProgress(progress, { ...run, race: true })).toBeNull();
     expect(admittedMusicProgress(progress, { ...run, practice: true })).toBeNull();
     expect(admittedMusicProgress(progress, { ...run, tracksProgress: false })).toBeNull();
   });

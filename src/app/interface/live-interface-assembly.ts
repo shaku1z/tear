@@ -207,6 +207,12 @@ export function assembleLiveInterface(options: LiveInterfaceAssemblyOptions) {
           document: browserDocument,
           browserIndexedDb,
           launchReplayPractice: options.launchReplayPractice,
+          // RACE: a live run from the record's own mode, difficulty, seed and start.
+          launchRace: (record, engine) => {
+            options.services.race.begin(record, engine, () => {
+              options.campaignTraining.startRunWithPreflight(record.run.start.mode, record.run.start.difficulty);
+            });
+          },
         },
         library: {
           dependencies,
@@ -411,6 +417,8 @@ export function assembleLiveInterface(options: LiveInterfaceAssemblyOptions) {
         stage: stageRuntime,
         tutorial: TUT,
         trainingCallouts: campaignTraining.training.callouts,
+        // A race's raced run, at the tick the live run has simulated.
+        raceFigure: () => options.services.race.figure(simulation.tick),
         finale: () => story.finale,
         formatTime: fmtTime,
         trickColor,

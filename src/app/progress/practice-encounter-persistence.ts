@@ -29,7 +29,7 @@ export interface PracticeExposureActor {
   practicePhaseEntry?(): BossPracticeActorEntry;
 }
 export interface PracticeExposureContext {
-  readonly run: Readonly<{ mode: string; seedRace?: unknown }>;
+  readonly run: Readonly<{ mode: string; race?: unknown }>;
   readonly actors: readonly PracticeExposureActor[];
   readonly tick: number;
   readonly playing: boolean;
@@ -77,7 +77,7 @@ export function createLivePracticeEncounterPersistence(
   return Object.freeze<PracticeEncounterPersistence>({
     trackSpawn(actor, run) {
       if (
-        run.seedRace === undefined &&
+        run.race === undefined &&
         ordinary(run.mode) &&
         (practiceEnemyIdentity(actor) !== undefined || practiceBossIdentity(actor) !== undefined) &&
         !actor.tutDummy
@@ -86,7 +86,7 @@ export function createLivePracticeEncounterPersistence(
     },
     observe(context) {
       if (
-        context.run.seedRace !== undefined ||
+        context.run.race !== undefined ||
         !ordinary(context.run.mode) ||
         !context.playing ||
         !context.waveActive ||

@@ -1,5 +1,4 @@
 import type { ProductionReplayBootstrap } from "../../../gameplay/snapshot/snapshot-contract";
-import { validateSeedRaceState } from "../../../gameplay/run/seed-race-contract";
 import { FinaleController } from "../../../gameplay/campaign/finale-controller";
 import type { ProductionCombatPhaseOptions } from "./combat-phases";
 import type { ReplayRenderView } from "../../../replay/render-view";
@@ -395,7 +394,6 @@ export function restoreProductionReplaySnapshot(replay: ProductionReplayWorld, s
       : (decodedResult.issues[0]?.message ?? "snapshot is invalid");
     throw new TypeError(`production replay snapshot is invalid: ${issue}`);
   }
-  validateSeedRaceState(snapshot.state);
   // Entity constructors may consume destination RNG even when hydration fails.
   const randomBeforeStaging = replay.world.context.services.random.snapshot();
   const staged = (() => {
@@ -520,8 +518,6 @@ export function restoreProductionReplaySnapshot(replay: ProductionReplayWorld, s
     if (
       choices.length === 0 ||
       new Set(choices.map((choice) => choice.id)).size !== choices.length ||
-      stableVerificationHash(selection.seedLocked ?? null) !==
-        stableVerificationHash(staged.run.seedRace?.shared.draft ?? null) ||
       (selection.phase !== "tierup" && selection.wave !== staged.run.wave) ||
       selection.rerolls !== mods.draftRerolls ||
       selection.specialBlock !== staged.run.specialBlock ||

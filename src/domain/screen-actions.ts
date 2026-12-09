@@ -20,7 +20,7 @@ export type ScreenAction =
   | { readonly type: "setup.selectDifficulty"; readonly id: string }
   | { readonly type: "setup.selectWeapon"; readonly id: string }
   | { readonly type: "setup.selectBoss"; readonly id: string }
-  | { readonly type: "setup.start"; readonly race?: true }
+  | { readonly type: "setup.start" }
   /** Co-op on the setup screen: open joining, close it keeping who joined, or let every joined player leave. */
   | { readonly type: "setup.coop" }
   | { readonly type: "codex.selectTab"; readonly id: string }
@@ -66,6 +66,7 @@ export type ScreenAction =
   | { readonly type: "replay.jumpChapter"; readonly direction: -1 | 1 }
   | { readonly type: "replay.restart" }
   | { readonly type: "replay.practice" }
+  | { readonly type: "replay.race" }
   | { readonly type: "replay.editor.toggle" }
   | { readonly type: "replay.editor.appendClip" }
   | { readonly type: "replay.editor.media"; readonly command: "markIn" | "clear" | "export" | "cancel" | "download" }

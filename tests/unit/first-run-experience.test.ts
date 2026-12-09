@@ -169,6 +169,7 @@ describe("results correctness", () => {
     expect(buildGameoverSnapshot({ ...base, score: 40, isNew: true }).isNew).toBe(true);
     const win = {
       campaign: false,
+      wave: 1,
       time: 1,
       earned: 0,
       coins: 0,

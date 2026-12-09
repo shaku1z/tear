@@ -6,18 +6,18 @@ import {
 } from "../../src/app/interface/screen-action-bindings";
 
 describe("live screen action bindings", () => {
-  it("starts a declared Race only through its explicit setup action", () => {
+  it("starts the selected run from setup, and a race only from the replay screen's RACE", () => {
     const startSelectedRun = vi.fn(),
-      startSelectedRace = vi.fn();
+      race = vi.fn();
     const dispatch = createLiveScreenActionBindings({
       startSelectedRun,
-      startSelectedRace,
+      replay: { race },
     } as unknown as ScreenActionBindingPorts);
     dispatch({ type: "setup.start" });
     expect(startSelectedRun).toHaveBeenCalledExactlyOnceWith();
-    expect(startSelectedRace).not.toHaveBeenCalled();
-    dispatch({ type: "setup.start", race: true });
-    expect(startSelectedRace).toHaveBeenCalledExactlyOnceWith();
+    expect(race).not.toHaveBeenCalled();
+    dispatch({ type: "replay.race" });
+    expect(race).toHaveBeenCalledExactlyOnceWith();
     expect(startSelectedRun).toHaveBeenCalledOnce();
   });
   it("sends every REPLAYS list action to the one list, the import in the same click", () => {

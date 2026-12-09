@@ -11,6 +11,8 @@ import {
   type ReplayRun,
 } from "../../replay/record";
 import { createWatch, type Watch, type WatchOptions, type WatchWorld } from "../../replay/watch";
+import { createRace, type Race } from "../../replay/race";
+import type { GameBlade, GamePlayer } from "../../gameplay/runtime/game-runtime-state";
 import type { ReplayWorld, ReplayWorldRun } from "../../replay/verify";
 import type {
   ProductionReplayCompositionOptions,
@@ -54,6 +56,8 @@ export interface RecordWorld {
   readonly renderView: () => ReplayRenderView | undefined;
   /** The world as it is now, for a later world to start from (watch's seek cache). */
   readonly checkpoint: () => RecordCheckpoint;
+  /** The first player and their blade as they are now, or undefined before the world holds them. */
+  readonly figure: () => RaceFigure | undefined;
   /** Dresses the world's player blade in a recorded look; presentation only, so the run and its hashes are unchanged. */
   readonly dress: (loadout: Loadout) => void;
   readonly dispose: () => void;
@@ -108,6 +112,12 @@ export function startRecordWorld(
         `record-${String(run.seed)}-${String(tick)}`,
       );
       return Object.freeze({ ...capture, tick });
+    },
+    figure: () => {
+      const { state } = session.replay.world;
+      const player = state.player(),
+        blade = state.blade();
+      return player === undefined || blade === undefined ? undefined : Object.freeze({ player, blade });
     },
     dress: (loadout) => {
       const blade = session.replay.world.state.blade();
@@ -174,4 +184,33 @@ export function watchRecord(
       });
     },
   });
+}
+
+/** A raced run's player and blade at one tick: what a race draws of it, read the frame it is drawn. */
+export type RaceFigure = Readonly<{ player: GamePlayer; blade: GameBlade }>;
+
+/**
+ * Races a kept record (replay PR 9): its run re-simulated in the detached production world with the game's
+ * entity renderers and no frame of its own, so the live world draws only its figure, in the record's look.
+ */
+export function raceRecord(
+  record: Pick<ReplayRecord, "run" | "summary" | "look">,
+  engine: RecordWorldEngine,
+  presentation: Omit<RecordWorldPresentation, "renderView">,
+  failed?: (error: unknown) => void,
+): Race<RaceFigure> {
+  return createRace<RaceFigure>(
+    record,
+    () => {
+      const world = startRecordWorld(engine, record.run, () => undefined, presentation);
+      world.dress(record.look.cosmetics);
+      return Object.freeze<WatchWorld<RecordCheckpoint, RaceFigure>>({
+        step: ({ actions, frames }) => world.step(actions, frames).stateHash,
+        checkpoint: world.checkpoint,
+        frame: world.figure,
+        dispose: world.dispose,
+      });
+    },
+    failed,
+  );
 }

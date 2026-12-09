@@ -68,6 +68,27 @@ interface WorldLook {
 }
 
 /**
+ * The game's entity renderers for a recorded world whose figure is drawn inside another frame: a race's raced
+ * run, drawn in the live world (replay PR 9). Only the player, blade and other entities draw; the world has no
+ * frame of its own. The figure takes the live theme, so its ink is the world's around it.
+ */
+export function createFigurePresentation(ui: Ui, wardrobe?: CosmeticWardrobe): RecordWorldPresentation {
+  return {
+    ...(wardrobe === undefined ? {} : { wardrobe }),
+    presentation: (context: ProductionReplayPresentationContext) =>
+      createLiveWorldSimulationPresentationAdapter({
+        clock: context.clock,
+        effects: context.effects,
+        ui,
+        configuration: { config: context.config, theme: THEME, graphics: GFX, accessibility: A11Y },
+        geometry: { clamp, len, lerp },
+        cosmeticRandom: context.cosmeticRandom,
+        looks: wardrobe ?? DEFAULT_COSMETIC_LOOKS,
+      }),
+  };
+}
+
+/**
  * Draws a replay as play draws the run: the live world builder (`createLiveWorldPresentationAdapters`) and the
  * run's overlay (`createRunOverlay`), drawn for a watcher, so OVERLAY_LAYERS leaves the player's own layers out.
  * The replay adds only the fit: the whole arena inside the rectangle it is given, the backdrop around it, and

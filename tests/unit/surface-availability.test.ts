@@ -37,7 +37,6 @@ describe("surface availability policy", () => {
     for (const screen of ["menu", "setup", "profile", "replay", "leaderboards", "playing"])
       expect(screenSurface(screen), screen).toBeUndefined();
     const engineering: readonly ScreenAction[] = [
-      { type: "setup.start", race: true },
       { type: "setup.selectBoss", id: "warden" },
       { type: "replay.editor.toggle" },
     ];
@@ -52,6 +51,7 @@ describe("surface availability policy", () => {
       { type: "setup.selectMode", id: "endless" },
       { type: "navigate", to: "profile", tab: "replays" },
       { type: "replay.practice" },
+      { type: "replay.race" },
       { type: "profile.filterReplays", id: "pinned" },
       { type: "profile.watchReplay", id: "r" },
       { type: "profile.downloadReplay", id: "r" },
@@ -68,7 +68,6 @@ describe("surface availability policy", () => {
     const release = gateScreenActions(RELEASE, routed),
       engineering = gateScreenActions(ENGINEERING, routed);
     release({ type: "replay.editor.toggle" });
-    release({ type: "setup.start", race: true });
     expect(routed).not.toHaveBeenCalled();
     release({ type: "setup.start" });
     expect(routed).toHaveBeenCalledExactlyOnceWith({ type: "setup.start" });
