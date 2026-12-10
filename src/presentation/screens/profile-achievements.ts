@@ -10,16 +10,7 @@ import {
   replayRowActions,
   type ReplayRowActionId,
 } from "./profile-replay-list";
-import { drawBannerBand } from "../cosmetic-banner";
-
-const PROFILE_HUE = "#b06cff";
-/** Baselines in the passport, from its top: today's, and with a worn title on its own line under the name. */
-const PASSPORT_LINES = Object.freeze({
-  plain: Object.freeze({ name: 42, cloud: 66, badges: 90 }),
-  titled: Object.freeze({ name: 40, title: 58, cloud: 72, badges: 94 }),
-});
-/** A worn banner runs along the passport's top edge, above the name. */
-const PASSPORT_BANNER_HEIGHT = 8;
+import { drawProfileFrame, drawProfileName, IDENTITY_LINES, PROFILE_HUE } from "../cosmetic-banner";
 /** First y under the profile tab strip; the snapshot's scroll bounds use the same value. */
 export const PROFILE_CONTENT_TOP = 306;
 
@@ -293,22 +284,9 @@ export function createProfileAchievementRenderers(context: ScreenRenderContext) 
       right = context.width / 2 + 560,
       y = 130,
       height = 100;
-    canvas.globalAlpha = 0.05;
-    canvas.fillStyle = ui.ink;
-    canvas.fillRect(x, y, right - x, height);
-    canvas.globalAlpha = 1;
     const look = view.passport?.look,
-      lines = look?.title === undefined ? PASSPORT_LINES.plain : PASSPORT_LINES.titled;
-    if (look?.banner) drawBannerBand(canvas, look.banner, x, y, right - x, PASSPORT_BANNER_HEIGHT);
-    ui.spine(canvas, x, y, height, look?.banner?.colors[1] ?? (view.signedIn ? PROFILE_HUE : ui.t.color.muted));
-    ui.avatar(canvas, x + 16, y + 14, 72);
-    canvas.beginPath();
-    canvas.arc(x + 84, y + 22, 6, 0, Math.PI * 2);
-    canvas.fillStyle = view.signedIn ? PROFILE_HUE : "#8a93a6";
-    canvas.fill();
-    canvas.strokeStyle = ui.ink;
-    canvas.lineWidth = 1.5;
-    canvas.stroke();
+      lines = look?.title === undefined ? IDENTITY_LINES.plain : IDENTITY_LINES.titled;
+    drawProfileFrame(context, { x, y, w: right - x, h: height }, view.signedIn, look?.banner);
     // Right zone, from the edge inwards: account actions, achievements, showcase seals.
     const actionX = right - 256,
       achievementsX = actionX - 150,
@@ -317,19 +295,7 @@ export function createProfileAchievementRenderers(context: ScreenRenderContext) 
       seals = passportData?.showcases.length ?? 0;
     const textRight = (seals > 0 ? sealsRight - seals * 46 : achievementsX) - 20,
       textWidth = textRight - (x + 106);
-    const name = ui.fitText(canvas, view.name.toUpperCase(), textWidth, {
-      size: ui.t.type.h2,
-      floor: ui.t.type.lead,
-      bold: true,
-    });
-    ui.displayText(canvas, name.lines[0] ?? view.name, x + 106, y + lines.name, name.size);
-    if (look?.title !== undefined)
-      ui.textBox(canvas, look.title, x + 106, y + PASSPORT_LINES.titled.title, textWidth, {
-        size: ui.t.type.micro,
-        color: ui.readable(PROFILE_HUE),
-        bold: true,
-        maxLines: 1,
-      });
+    drawProfileName(context, x + 106, y, textWidth, view.name, look?.title);
     if (view.cloudStatus)
       ui.textBox(canvas, view.cloudStatus, x + 106, y + lines.cloud, textWidth, {
         size: ui.t.type.caption,

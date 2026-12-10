@@ -1,3 +1,7 @@
+import type { CosmeticCatalog, Loadout } from "../../domain/cosmetic-types";
+import type { BladeRendererPolicy } from "../entities/blade-renderer";
+import type { ParticleSystemPolicy } from "../particles";
+
 /**
  * The view contracts of the Shop's SHARDS tab: loadouts, collections and the shelves of cosmetic cards.
  * Kept apart from the other screen contracts so the tab's shape has one home.
@@ -22,11 +26,21 @@ export interface ShardCardView {
   readonly note: string;
   readonly isNew: boolean;
   readonly swatch: ShardSwatchView;
-  /** Catalogue-owned drawing data for previews; the compact shelf still reads the swatch. */
-  readonly family?: string;
-  readonly look?: Readonly<Record<string, unknown>>;
   /** The name of the collection the item belongs to, if any. */
   readonly collection?: string;
+}
+
+/** Read-only presentation inputs. Inspecting an item never writes to the loadout. */
+export interface ShardPreviewView {
+  readonly catalog: CosmeticCatalog;
+  readonly equipped: Loadout;
+  readonly name: string;
+  readonly signedIn: boolean;
+  readonly blade: BladeRendererPolicy;
+  readonly effects: ParticleSystemPolicy["effects"];
+  readonly sparkCount: number;
+  readonly lowGraphics: boolean;
+  readonly elapsed: number;
 }
 /** One saved loadout on the SHARDS tab's loadout row. */
 export interface ShardLoadoutView {
@@ -65,4 +79,5 @@ export interface ShardsView {
   /** The active loadout's DELETE is waiting for its confirming press. */
   readonly deleteArmed: boolean;
   readonly collections: readonly ShardCollectionView[];
+  readonly preview?: ShardPreviewView;
 }

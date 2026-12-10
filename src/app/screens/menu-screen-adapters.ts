@@ -14,6 +14,7 @@ type Dependencies = Pick<
   | "CONFIG"
   | "COOP_SEATS"
   | "DAILY"
+  | "GFX"
   | "Input"
   | "META"
   | "PROFILE"

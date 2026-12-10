@@ -33,6 +33,9 @@ import {
 import { backControl, tabs, verticalMenu } from "../../src/presentation/screens/screen-primitives";
 import { keyboardLabel } from "../../src/domain/keyboard-bindings";
 import { REPLAY_ROW_ACTIONS } from "../../src/presentation/screens/profile-achievements";
+import { COSMETIC_CATALOG } from "../../src/gameplay/progression/cosmetic-catalog";
+import { drawCosmeticPreview } from "../../src/presentation/screens/cosmetic-preview";
+import type { ShardCardView } from "../../src/presentation/screens/shard-contracts";
 
 /** Where the REPLAYS row actions start at 1600 wide: the list's right edge less the actions' width. */
 const REPLAYS_ACTIONS_X = 878;
@@ -890,6 +893,7 @@ describe("legacy screen renderer registry", () => {
         readFileSync(fileURLToPath(new URL(`../../src/presentation/screens/${file}`, import.meta.url)), "utf8"),
       ),
       readFileSync(fileURLToPath(new URL("../../src/presentation/ui-menu.ts", import.meta.url)), "utf8"),
+      readFileSync(fileURLToPath(new URL("../../src/presentation/cosmetic-banner.ts", import.meta.url)), "utf8"),
     ].join("\n");
     for (const label of [
       "T E A R",
@@ -919,6 +923,47 @@ describe("legacy screen renderer registry", () => {
     expect(source).toContain("ui.seal");
     expect(source).toContain("ui.pips");
     expect(source).not.toMatch(/localStorage|Cloud\.|CG\.|PROFILE\.|META\.|saveSettings|startRun\(/);
+  });
+
+  it("draws the real selected Shards look without equipping it", () => {
+    const context = createRenderContext([]);
+    for (const method of ["save", "restore", "beginPath"] as const)
+      Object.defineProperty(context.canvas, method, { configurable: true, value: context.canvas[method] });
+    const fills: unknown[] = [];
+    const strokes: unknown[] = [];
+    context.canvas.fill = () => {
+      fills.push(context.canvas.fillStyle);
+    };
+    context.canvas.stroke = () => {
+      strokes.push(context.canvas.strokeStyle);
+    };
+    const base = {
+      label: "",
+      tier: "",
+      state: "available",
+      affordable: false,
+      note: "",
+      isNew: false,
+      swatch: { colors: [] },
+    } satisfies Omit<ShardCardView, "slot" | "id">;
+    const preview = {
+      catalog: COSMETIC_CATALOG,
+      equipped: Object.freeze({}),
+      name: "Guest",
+      signedIn: false,
+      lowGraphics: false,
+      elapsed: 0,
+      blade: { colors: CONFIG.colors, juice: CONFIG.juice },
+      effects: CONFIG.effects,
+      sparkCount: CONFIG.juice.sparkCount,
+    };
+    const bounds = { x: 0, y: 0, w: 320, h: 160 };
+    drawCosmeticPreview(context, { ...base, slot: "trail", id: "trail_dusk" }, bounds, preview);
+    drawCosmeticPreview(context, { ...base, slot: "spark", id: "spark_orchid" }, bounds, preview);
+    const color = (id: string) => COSMETIC_CATALOG.items.find((item) => item.id === id)?.look.colors;
+    expect(fills).toEqual(expect.arrayContaining(color("trail_dusk") as string[]));
+    expect(strokes).toEqual(expect.arrayContaining(color("spark_orchid") as string[]));
+    expect(preview.equipped).toEqual({});
   });
 
   it("preserves setup hit geometry, Boss Test selection, bounties, and the legacy start target", () => {

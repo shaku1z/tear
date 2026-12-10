@@ -7,7 +7,7 @@ export const SHOP_BROWSER = Object.freeze({
   slotGap: 8,
   slotMinWidth: 174,
   slotMaxColumns: 4,
-  cardPitch: 132,
+  cardPitch: 152,
   cardColumns: 2,
   gap: 20,
   filterHeight: 40,

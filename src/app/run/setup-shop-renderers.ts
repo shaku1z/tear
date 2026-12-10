@@ -30,6 +30,7 @@ const collectionName = (id: string): string =>
 
 export function createLiveSetupShopRenderers(state: MenuScreenState, services: MenuScreenServices) {
   const { dependencies: d, renderers } = services;
+  let previewStartedAt = 0;
   const upgradeFilters = new Map<string, { item: string | null; scroll: number }>();
   let recallUpgradeFilter = false;
   /** Items that were new when the SHARDS tab opened: they keep their NEW badge for this visit only. */
@@ -57,8 +58,10 @@ export function createLiveSetupShopRenderers(state: MenuScreenState, services: M
       if (result === "committed") d.SFX.ui();
     });
   };
-  const shards = () =>
-    buildShardShelves({
+  const shards = () => {
+    const signedIn = d.Cloud.loggedIn();
+    const config = d.CONFIG;
+    return buildShardShelves({
       catalog: COSMETIC_CATALOG,
       state: d.PROFILE.cosmetics(),
       earned: d.PROFILE.shards(),
@@ -66,10 +69,24 @@ export function createLiveSetupShopRenderers(state: MenuScreenState, services: M
       names: CONDITION_NAMES,
       collectionName,
       newItems: freshItems,
+      ...(!d.UI.density.touch
+        ? {
+            preview: {
+              name: d.PROFILE.username() || (signedIn ? d.Cloud.displayName() : "GUEST"),
+              signedIn,
+              blade: { colors: config.colors, juice: config.juice },
+              effects: config.effects,
+              sparkCount: config.juice.sparkCount,
+              lowGraphics: d.GFX.low,
+              elapsed: state.time() - previewStartedAt,
+            },
+          }
+        : {}),
       deleteArmed:
         loadoutSummaries(d.PROFILE.cosmetics()).find((loadout) => deleteConfirm.view(loadoutAt(loadout.id)).armed)
           ?.id ?? null,
     });
+  };
   /** Grants anything already earned, then badges and marks as seen what the player holds but has not seen. */
   const openShards = async (): Promise<void> => {
     await d.PROFILE.claimCosmeticGrants();
@@ -180,6 +197,7 @@ export function createLiveSetupShopRenderers(state: MenuScreenState, services: M
       if (tab === undefined || tab === state.shop().tab) return;
       d.SFX.ui();
       deleteConfirm.cancel();
+      previewStartedAt = state.time();
       const current = state.shop();
       if (current.tab === "upgrades" && current.browse)
         upgradeFilters.set(current.browse.category, { item: current.browse.item, scroll: state.scroll() });
@@ -192,6 +210,7 @@ export function createLiveSetupShopRenderers(state: MenuScreenState, services: M
       const current = state.shop();
       if (current.browse?.category === id) return;
       deleteConfirm.cancel();
+      previewStartedAt = state.time();
       const upgrading = current.tab === "upgrades";
       if (upgrading && current.browse)
         upgradeFilters.set(current.browse.category, { item: current.browse.item, scroll: state.scroll() });
@@ -204,6 +223,7 @@ export function createLiveSetupShopRenderers(state: MenuScreenState, services: M
       const current = state.shop();
       if (!current.browse || current.browse.item === id) return;
       deleteConfirm.cancel();
+      previewStartedAt = state.time();
       state.setShop({ ...current, browse: { ...current.browse, item: id } });
       d.SFX.ui();
     },
