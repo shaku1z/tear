@@ -97,10 +97,10 @@ function previewBlade(slot: string, time: number): BladeRenderSnapshot {
   };
 }
 
-function paintActors(canvas: CanvasRenderingContext2D, bounds: Rect, slot: string, scale: number) {
+function paintActors(canvas: CanvasRenderingContext2D, bounds: Rect, slot: string, scale: number, centerX: number) {
   if (slot === "blade") return;
   const width = bounds.w / scale;
-  const left = (SCENE_WIDTH - width) / 2 + (slot === "spark" ? 19 : 0);
+  const left = centerX - width / 2;
   canvas.fillStyle = "#e1e1d4";
   canvas.fillRect(left, 131, width, 32);
   canvas.fillStyle = "#a8aa9a";
@@ -160,14 +160,17 @@ function paintCombat(
       : slot === "spark"
         ? SAMPLE_HIT + (context.reducedMotion ? 0.12 : 0.075)
         : 0.35;
-  const viewportHeight = slot === "blade" ? 88 : slot === "spark" ? 104 : SCENE_HEIGHT;
-  const viewportWidth = slot === "spark" ? 231 : SCENE_WIDTH;
+  const inspectImpact = slot === "spark" && animated;
+  const impactThumbnail = slot === "spark" && !animated;
+  const viewportHeight = slot === "blade" ? 88 : impactThumbnail ? 88 : inspectImpact ? 104 : 152;
+  const viewportWidth = impactThumbnail ? 135 : inspectImpact ? 231 : SCENE_WIDTH;
   const scale = Math.min(bounds.w / viewportWidth, bounds.h / viewportHeight);
-  const centerX = slot === "spark" ? 171 : SCENE_WIDTH / 2;
+  const centerX = impactThumbnail ? 198 : inspectImpact ? 171 : SCENE_WIDTH / 2;
+  const centerY = slot === "spark" ? 84 : slot === "trail" ? 65 : SCENE_HEIGHT / 2;
   canvas.translate(bounds.x + bounds.w / 2, bounds.y + bounds.h / 2);
   canvas.scale(scale, scale);
-  canvas.translate(-centerX, slot === "spark" ? -84 : -SCENE_HEIGHT / 2);
-  paintActors(canvas, bounds, slot, scale);
+  canvas.translate(-centerX, -centerY);
+  paintActors(canvas, bounds, slot, scale, centerX);
   const blade = previewBlade(slot, time);
   createBladeRenderer({
     clock: { sim: time },
