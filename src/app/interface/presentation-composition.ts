@@ -13,6 +13,7 @@ import { createLivePresentationHost, type LivePresentationHost } from "./present
 import { isSheetScreen, screenDensity } from "../../domain/screen-catalog";
 import { achievementToastHeld } from "./achievement-toast-controller";
 import { controlsKeepOut, type KeepOutArea } from "../../presentation/demo-keep-out";
+import { shopSheetRect } from "../../presentation/shop-layout";
 import { drawRotateGate } from "../../presentation/rotate-gate";
 import type { StageBeat } from "../../gameplay/stage-beat";
 import { createRunOverlay, type RunOverlayFrame, type RunOverlayPainters } from "../world/run-overlay";
@@ -62,6 +63,7 @@ interface CinematicPresentationState {
 }
 interface PresentationUi extends ButtonLayerUiPort, CinematicUiPort {
   ink: string;
+  readonly density?: Readonly<{ touch: boolean }>;
   /** Applies the phone density floors only to screens with a compact composition. */
   useCompactLayout(ready: boolean, phoneOnly?: boolean): void;
   readonly t: Readonly<{ color: Readonly<{ paper: string; accent: string }>; alpha: Readonly<{ overlay: number }> }>;
@@ -302,8 +304,9 @@ export function createLivePresentationFrameHost<
         const open = !isSheetScreen(screen) && controlsArea?.screen === screen;
         services.drawMenuAttract(context, open ? controlsArea?.area : undefined);
         if (screen === "menu") return;
+        const desktopShop = screen === "shop" && ui.density?.touch === false;
         context.fillStyle = ui.t.color.paper;
-        context.globalAlpha = 0.58;
+        context.globalAlpha = desktopShop ? 0.22 : 0.58;
         context.fillRect(rectangle.x, rectangle.y, rectangle.w, rectangle.h);
         context.globalAlpha = 1;
         const vignette = context.createRadialGradient(
@@ -319,7 +322,7 @@ export function createLivePresentationFrameHost<
         context.fillStyle = vignette;
         context.fillRect(rectangle.x, rectangle.y, rectangle.w, rectangle.h);
         if (screen !== "rename") {
-          const sheet = ui.sheetRect();
+          const sheet = desktopShop ? shopSheetRect(services.width, services.height) : ui.sheetRect();
           ui.sheet(context, sheet.x, sheet.y, sheet.w, sheet.h, services.screenHue(screen));
         }
       },

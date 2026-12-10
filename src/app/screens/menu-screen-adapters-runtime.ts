@@ -60,6 +60,14 @@ export function createLiveMenuScreenAdaptersRuntime(
       if (cold) cold.selectShopTab(id);
       else ensureCold();
     },
+    selectShopCategory(id: string): void {
+      if (cold) cold.selectShopCategory(id);
+      else ensureCold();
+    },
+    inspectShopItem(id: string | null): void {
+      if (cold) cold.inspectShopItem(id);
+      else ensureCold();
+    },
     buyCosmetic(id: string): void {
       if (cold) cold.buyCosmetic(id);
       else ensureCold();

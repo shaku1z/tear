@@ -72,12 +72,12 @@ The authored safe composition remains 1600×900. `screenRectangle` is the true p
 
 ### Shop
 
-- Permanent upgrades are an armory ledger, not one undifferentiated list.
-- VITALITY and BLADE flow independently in the left column; TEMPO and FORTUNE flow independently in the right.
-- Category positions derive from actual item counts. Counts appear on category rules.
-- Every row separates glyph, name/level, current effect, tier pips, and purchase state.
-- Descriptions ellipsize before the pips/price zone and never collide with them.
-- Purchase affordability, maximum level, owned state, and the balance tween remain visually distinct.
+- The desktop Shop uses a shorter centered sheet so more of the moving attract scene remains visible. Text sits on the solid sheet.
+- Upgrades group items under Vitality, Blade, Tempo and Fortune. Shards groups looks by the slot they equip into, with collections and loadouts accessible from the same tab.
+- Selecting a row or card opens its details. A separate action buys the next rank, unlocks a cosmetic, or equips an owned look.
+- Upgrade details show current and next effects and use the actual balance for affordability. Earned, locked, equipped, and maximum-rank states are labeled.
+- Cosmetic previews use catalogue appearance data. The selected preview respects reduced motion.
+- Touch keeps the shelf and upgrade row layouts and their existing actions.
 
 ### Codex and ability library
 

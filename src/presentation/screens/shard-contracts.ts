@@ -22,6 +22,9 @@ export interface ShardCardView {
   readonly note: string;
   readonly isNew: boolean;
   readonly swatch: ShardSwatchView;
+  /** Catalogue-owned drawing data for previews; the compact shelf still reads the swatch. */
+  readonly family?: string;
+  readonly look?: Readonly<Record<string, unknown>>;
   /** The name of the collection the item belongs to, if any. */
   readonly collection?: string;
 }

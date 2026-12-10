@@ -8,6 +8,7 @@ import type {
 import { waveTitle } from "../../gameplay/run/wave-rules";
 import { clamp } from "./primitives";
 import { bossHudTop, hudFrame, hudType } from "./hud";
+import { shopBrowserLayout } from "../shop-layout";
 
 /** Widest an achievement toast may grow; it never spans a title or a control column. */
 const TOAST_MAX_WIDTH = 360;
@@ -37,10 +38,14 @@ export function createOverlayRenderers(context: WorldRenderContext) {
       frame = hudFrame(context),
       pad = t.space.sm;
     if (snapshot.placement === "sheet-footer") {
-      const footer = ui.sheetFooter(),
-        sheet = ui.sheetRect();
+      const footer = ui.sheetFooter();
+      const shop =
+        snapshot.shopSheet && !ui.density.touch
+          ? shopBrowserLayout(context.width, context.height, footer.h)
+          : undefined;
+      const sheet = shop?.sheet ?? ui.sheetRect();
       const w = Math.min(TOAST_MAX_WIDTH, footer.backX - sheet.x - t.space.xl - t.space.md);
-      return { x: sheet.x + t.space.xl, y: footer.y, w, h: footer.h, slim: true };
+      return { x: sheet.x + t.space.xl, y: shop?.footerY ?? footer.y, w, h: footer.h, slim: true };
     }
     const w = Math.min(TOAST_MAX_WIDTH, frame.right - frame.left);
     const h = pad * 2 + t.type.micro + t.type.body + t.type.micro + t.space.xs * 2 + pad;

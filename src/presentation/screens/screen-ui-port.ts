@@ -132,6 +132,7 @@ export interface ScreenUiPort {
     width: number,
     hue?: string,
   ): number;
+  pointIn(rect: Readonly<{ x: number; y: number; w: number; h: number }>, x: number, y: number): boolean;
   card(
     context: CanvasRenderingContext2D,
     x: number,

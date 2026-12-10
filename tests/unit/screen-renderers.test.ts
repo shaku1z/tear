@@ -89,6 +89,9 @@ class TestUi implements ScreenUiPort {
     },
     space: { xs: 6, sm: 10, md: 16, lg: 24, xl: 40 },
   };
+  pointIn(rect: Readonly<{ x: number; y: number; w: number; h: number }>, x: number, y: number): boolean {
+    return x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h;
+  }
   sheetRect(): Readonly<{ x: number; y: number; w: number; h: number }> {
     return { x: 180, y: 44, w: 1240, h: 820 };
   }
@@ -920,19 +923,22 @@ describe("legacy screen renderer registry", () => {
   it("preserves setup hit geometry, Boss Test selection, bounties, and the legacy start target", () => {
     const controls: ScreenControl[] = [];
     const renderer = createScreenRenderers(createRenderContext(controls));
-    renderer.setup({
-      id: "setup",
+    const view = {
+      id: "setup" as const,
       modes: ["endless", "rush", "daily", "boss"].map((id) => ({ id, label: id })),
       difficulties: ["easy", "normal", "hard", "tear"].map((id) => ({ id, label: id })),
       weapons: ["sword", "chainblade", "riftlock", "scythe"].map((id) => ({ id, label: id })),
       showDifficulty: true,
       startGlyph: "▢",
       startSummary: "ENDLESS · NORMAL · SWORD",
+      practiceAvailable: true,
+      coop: { joined: 0, joining: false },
       bossChoices: [
         { id: "shuffle", label: "SHUFFLE" },
         { id: "warden", label: "WARDEN" },
       ],
-    });
+    };
+    renderer.setup(view);
     const sharedGrid = [
       { y: 168, h: 56 },
       { y: 228, h: 56 },
@@ -951,9 +957,18 @@ describe("legacy screen renderer registry", () => {
       glyph: "▢",
     });
     expect(controls.filter((control) => control.action.type === "setup.selectBoss")).toHaveLength(2);
+    const geometry = () =>
+      controls
+        .filter(({ label }) => ["START", "DRILLS", "CO-OP"].includes(label))
+        .map(({ x, y, w, h }) => ({ x, y, w, h }));
+    const initial = geometry();
+    expect(initial).toHaveLength(3);
+    controls.length = 0;
+    renderer.setup({ ...view, startSummary: "ENDLESS · ONE-HIT · GREATSWORD" });
+    expect(geometry()).toEqual(initial);
   });
 
-  it("flows shop categories by their real contents instead of fixed-height slots", () => {
+  it("flows legacy shop categories by their real contents instead of fixed-height slots", () => {
     const controls: ScreenControl[] = [];
     const renderer = createScreenRenderers(createRenderContext(controls));
     const item = (id: string) => ({ id, label: id.toUpperCase(), level: 0, maxLevel: 3, cost: "10c", enabled: true });

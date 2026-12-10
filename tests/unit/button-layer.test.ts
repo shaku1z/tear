@@ -44,7 +44,7 @@ describe("canvas button presentation layer", () => {
     expect(hoverAnimation["BUTTON@0,0"]).toBe(buttons[0]?._a);
   });
 
-  it("hovers from pointer geometry in every input modality (source drawButtons contract)", () => {
+  it("uses pointer geometry without keeping the last pointer focus lit", () => {
     const context = {
       globalAlpha: 1,
       save: vi.fn(),
@@ -57,7 +57,8 @@ describe("canvas button presentation layer", () => {
     renderButtonLayer({
       context,
       buttons: [button],
-      focus: -1,
+      focus: 0,
+      focusVisible: false,
       pointerX: 20,
       pointerY: 20,
       deltaSeconds: 1 / 60,
@@ -67,5 +68,19 @@ describe("canvas button presentation layer", () => {
       entranceEase: () => 1,
     });
     expect(draw).toHaveBeenCalledWith(context, button, true);
+    renderButtonLayer({
+      context,
+      buttons: [button],
+      focus: 0,
+      focusVisible: false,
+      pointerX: 110,
+      pointerY: 20,
+      deltaSeconds: 1 / 60,
+      enterSeconds: 1,
+      hoverAnimation: {},
+      ui: { pointIn: () => false, chip: vi.fn(), button: draw },
+      entranceEase: () => 1,
+    });
+    expect(draw).toHaveBeenLastCalledWith(context, button, false);
   });
 });

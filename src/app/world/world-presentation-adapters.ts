@@ -547,7 +547,12 @@ export function createLiveWorldPresentationAdapters(
         const screen = state.screen();
         const placement = screen === "playing" ? "hud" : isSheetScreen(screen) ? "sheet-footer" : "corner";
         const clearTop = touchClearTop(player);
-        world.achievementToast({ ...snapshot, placement, ...(clearTop === undefined ? {} : { clearTop }) });
+        world.achievementToast({
+          ...snapshot,
+          placement,
+          ...(screen === "shop" ? { shopSheet: true } : {}),
+          ...(clearTop === undefined ? {} : { clearTop }),
+        });
       }
     },
     drawTouchControls(): void {

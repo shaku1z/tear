@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
 const { withJourney } = require("./browser-journey-harness");
-const { STATE_WAIT_MS, pollEvery } = require("./browser-waits");
+const { STATE_WAIT_MS, clickTarget, pollEvery } = require("./browser-waits");
 
 withJourney(
   { name: "navigation journeys", tutorialSkipped: true },
@@ -47,7 +47,8 @@ withJourney(
     for (const route of hubRoutes) {
       await boot();
       await clickAndWait(route.point[0], route.point[1], route.screen);
-      await clickAndWait(800, 850, "menu");
+      await clickTarget(page, route.screen, "BACK");
+      await waitScreen("menu");
     }
 
     await boot();

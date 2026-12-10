@@ -192,6 +192,8 @@ function itemCard(
     note: noteFor(item, status, input),
     isNew: isHeld(status) && input.newItems.has(item.id),
     swatch: lookSwatch(item.look, params),
+    family: slot.family,
+    look: { ...slot.default, ...item.look },
     ...(item.collection === undefined ? {} : { collection: input.collectionName(item.collection) }),
   };
 }
@@ -234,6 +236,8 @@ export function buildShardShelves(input: ShardShelvesInput): ShardsView {
       note: "",
       isNew: false,
       swatch: lookSwatch(slot.default, params),
+      family: slot.family,
+      look: slot.default,
     };
     shelves.push({
       slot: slot.id,

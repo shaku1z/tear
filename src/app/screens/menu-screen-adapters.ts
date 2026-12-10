@@ -50,6 +50,8 @@ export interface MenuScreenServices {
 /** What the Shop's SHARDS tab and its tab row can ask for. */
 export interface ShopShardsPort {
   readonly selectShopTab: (id: string) => void;
+  readonly selectShopCategory: (id: string) => void;
+  readonly inspectShopItem: (id: string | null) => void;
   readonly buyCosmetic: (id: string) => void;
   /** Commits a pure change to the cosmetic record: equip, or a loadout operation. */
   readonly changeCosmetics: (change: CosmeticChange) => void;

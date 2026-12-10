@@ -43,6 +43,7 @@ current paths and hashes until a separately authorized atomic migration.
 | [ARCHITECTURE_REDESIGN.md](history/ARCHITECTURE_REDESIGN.md) | Historical redesign plan; current typed architecture authority is [ARCHITECTURE.md](ARCHITECTURE.md). |
 | [AUDIT_PLAN.md](history/AUDIT_PLAN.md) | Historical JS-era audit; its legacy source paths are comparison-only. |
 | [ENEMY_BOSS_PLAN.md](history/ENEMY_BOSS_PLAN.md) | Legacy-JS enemy/boss evidence only; future work requires a new typed audit and plan. |
+| [Menu redesign notes](product/TEAR_UNIFIED_UI_REDESIGN_AND_GOVERNANCE.md) and [visual concepts](product/TEAR_UI_VISUAL_REFERENCE.html) | Original December 2026 discussion references for Play and Shop. Illustrative art and proposed layouts. Current screen guidance lives in [VISUAL_DESIGN_DIRECTION.md](VISUAL_DESIGN_DIRECTION.md). |
 
 ## Plan destinations
 

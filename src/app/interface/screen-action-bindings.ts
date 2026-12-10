@@ -188,6 +188,12 @@ export function createLiveScreenActionBindings(ports: ScreenActionBindingPorts) 
     "shop.selectTab": (action) => {
       ports.shop.selectShopTab(action.id);
     },
+    "shop.selectCategory": (action) => {
+      ports.shop.selectShopCategory(action.id);
+    },
+    "shop.inspect": (action) => {
+      ports.shop.inspectShopItem(action.id);
+    },
     "shards.buy": (action) => {
       ports.shop.buyCosmetic(action.id);
     },

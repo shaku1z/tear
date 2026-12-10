@@ -122,6 +122,11 @@ export function createLiveSetupShopRenderers(state: MenuScreenState, services: M
         realCoins = d.META.coins();
       const result = buildShopSnapshot({
         tab: current.tab,
+        ...(!d.UI.density.touch
+          ? {
+              desktopBrowser: { selection: current.browse, buttonHeight: d.UI.t.metric.btnH },
+            }
+          : {}),
         ...(current.tab === "shards" ? { shards: shards() } : {}),
         items: d.SHOP,
         realCoins,
@@ -143,7 +148,11 @@ export function createLiveSetupShopRenderers(state: MenuScreenState, services: M
           return !!source && d.META.canBuy(source);
         },
       });
-      state.setShop({ ...current, displayedCoins: result.displayedCoins });
+      state.setShop({
+        ...current,
+        displayedCoins: result.displayedCoins,
+        ...(result.view.browser ? { browse: result.view.browser.selection } : {}),
+      });
       // A phone composition (compact density) measures and clamps its own scroll extent.
       if (!d.UI.density.compact) state.setScroll(services.clamp(state.scroll(), 0, result.maximumScroll));
       renderers.shop(result.view);
@@ -161,9 +170,24 @@ export function createLiveSetupShopRenderers(state: MenuScreenState, services: M
       if (tab === undefined || tab === state.shop().tab) return;
       d.SFX.ui();
       deleteConfirm.cancel();
-      state.setShop({ ...state.shop(), tab });
+      state.setShop({ ...state.shop(), tab, browse: undefined });
       state.setScroll(0);
       if (tab === "shards") void openShards();
+    },
+    selectShopCategory(id: string): void {
+      const current = state.shop();
+      if (current.browse?.category === id) return;
+      deleteConfirm.cancel();
+      state.setShop({ ...current, browse: { category: id, item: null } });
+      state.setScroll(0);
+      d.SFX.ui();
+    },
+    inspectShopItem(id: string | null): void {
+      const current = state.shop();
+      if (!current.browse || current.browse.item === id) return;
+      deleteConfirm.cancel();
+      state.setShop({ ...current, browse: { ...current.browse, item: id } });
+      d.SFX.ui();
     },
     buyCosmetic(id: string): void {
       void d.PROFILE.buyCosmetic(id).then(async (result) => {

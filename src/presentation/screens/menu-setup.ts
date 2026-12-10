@@ -2,8 +2,8 @@ import type { MenuScreenView, ScreenRenderContext, SetupScreenView } from "./con
 import { backControl, page, pageLayout } from "./screen-primitives";
 import { withAlpha } from "../ui-color";
 
-/** Run-select column grid (logical px), shared by the desktop and compact compositions. */
-const SETUP_COLUMNS = Object.freeze({
+/** Keep the existing touch layout intact; desktop columns divide the page's content span equally. */
+const TOUCH_SETUP_COLUMNS = Object.freeze({
   modeX: 240,
   modeWidth: 380,
   difficultyX: 640,
@@ -11,6 +11,21 @@ const SETUP_COLUMNS = Object.freeze({
   weaponX: 1020,
   weaponWidth: 340,
 });
+
+function setupColumns(context: ScreenRenderContext) {
+  if (context.ui.density.touch) return TOUCH_SETUP_COLUMNS;
+  const { left, contentWidth } = pageLayout(context);
+  const gap = 20;
+  const column = (contentWidth - gap * 2) / 3;
+  return {
+    modeX: left,
+    modeWidth: column,
+    difficultyX: left + column + gap,
+    difficultyWidth: column,
+    weaponX: left + (column + gap) * 2,
+    weaponWidth: column,
+  };
+}
 
 export function createMenuSetupRenderers(context: ScreenRenderContext) {
   const { ui, width, height } = context;
@@ -192,7 +207,7 @@ export function createMenuSetupRenderers(context: ScreenRenderContext) {
     page(context, { title: "SELECT RUN" });
     const top = 150,
       rowTop = 168;
-    const { modeX, modeWidth, difficultyX, difficultyWidth, weaponX, weaponWidth } = SETUP_COLUMNS;
+    const { modeX, modeWidth, difficultyX, difficultyWidth, weaponX, weaponWidth } = setupColumns(context);
     // Keep the oracle's rich row content on a shared grid so each choice scans
     // cleanly across mode, difficulty, and weapon. Touch keeps the three columns at
     // touch-sized rows and moves START into the footer row.
@@ -244,43 +259,43 @@ export function createMenuSetupRenderers(context: ScreenRenderContext) {
 
     choiceColumns(view, { top, rowTop, rowHeight, rowPitch, rowSize });
 
-    // Description slots: each column measures its own copy, so wrapped text never
-    // runs into the stakes band below.
+    // Fixed description and detail slots: content never moves the next block.
     const stakesY = 652;
     const selectedMode = view.modes.find((choice) => choice.selected);
     const modeOnly = !view.showDifficulty;
-    const foot = (x: number, y: number, w: number, text: string | undefined, maxLines: number): number => {
-      if (!text) return y;
+    const foot = (x: number, y: number, w: number, text: string | undefined, maxLines: number): void => {
       ui.divider(canvas, x, y - 20, w, 0.14);
-      return (
-        y +
+      if (text)
         ui.textBox(canvas, text, x, y, w - 8, {
           size: ui.t.type.caption,
           lineHeight: 20,
           alpha: ui.t.alpha.soft,
           maxLines,
-        }).height
-      );
+        });
     };
-    if (!modeOnly)
-      foot(
-        modeX,
-        modeFootY,
-        modeWidth,
-        selectedMode?.description,
-        Math.max(1, Math.floor((stakesY - 24 - modeFootY) / 20)),
-      );
+    foot(
+      modeX,
+      modeFootY,
+      modeWidth,
+      selectedMode?.description,
+      Math.max(1, Math.floor((stakesY - 24 - modeFootY) / 20)),
+    );
     const footY = rowTop + 5 * rowPitch + 32;
-    if (view.showDifficulty)
-      foot(difficultyX, footY, difficultyWidth, view.difficulties.find((choice) => choice.selected)?.description, 4);
+    foot(
+      difficultyX,
+      footY,
+      difficultyWidth,
+      view.showDifficulty ? view.difficulties.find((choice) => choice.selected)?.description : undefined,
+      4,
+    );
     const selectedWeapon = view.weapons.find((choice) => choice.selected);
-    const weaponBottom = foot(weaponX, footY, weaponWidth, selectedWeapon?.description, 3);
+    foot(weaponX, footY, weaponWidth, selectedWeapon?.description, 3);
     if (selectedWeapon?.detail) {
-      ui.textBox(canvas, selectedWeapon.detail, weaponX, weaponBottom + 6, weaponWidth - 8, {
+      ui.textBox(canvas, selectedWeapon.detail, weaponX, footY + 66, weaponWidth - 8, {
         size: ui.t.type.micro,
         lineHeight: 18,
         alpha: ui.t.alpha.muted,
-        maxLines: 6,
+        maxLines: 4,
       });
     }
 
@@ -305,16 +320,21 @@ export function createMenuSetupRenderers(context: ScreenRenderContext) {
       });
     }
     if (modeOnly) {
-      // Training modes have no score board or bounties: the band explains the mode instead.
+      // Training has no records or bounty rewards. Keep the same stakes band.
       ui.tag(canvas, "ABOUT THIS MODE", modeX, stakesY + 4, ui.t.color.accent, "left", ui.t.type.micro);
-      const about = ui.textBox(canvas, selectedMode?.description ?? "", modeX, stakesY + 28, 1120, {
-        size: ui.t.type.body,
-        lineHeight: 22,
-        alpha: ui.t.alpha.soft,
-        maxLines: 2,
-      });
-      if (view.guidance)
-        ui.text(canvas, view.guidance, modeX, stakesY + 30 + about.height, ui.t.type.caption, "left", ui.t.alpha.muted);
+      ui.textBox(
+        canvas,
+        view.guidance ?? "Training runs have their own rules and no bounty rewards.",
+        modeX,
+        stakesY + 28,
+        1120,
+        {
+          size: ui.t.type.caption,
+          lineHeight: 18,
+          alpha: ui.t.alpha.soft,
+          maxLines: 2,
+        },
+      );
     } else {
       if (view.bestSummary) {
         ui.tag(canvas, "YOUR BEST", modeX, stakesY + 4, ui.t.color.accent, "left", ui.t.type.micro);
@@ -331,7 +351,7 @@ export function createMenuSetupRenderers(context: ScreenRenderContext) {
         ui.tag(canvas, "TODAY'S BOUNTIES", bountyX, stakesY + 4, ui.readable("#e0a326"), "left", ui.t.type.micro);
         view.bounties.slice(0, 3).forEach((bounty, index) => {
           const x = bountyX + index * (bountyWidth + 12);
-          const label = ui.textBox(canvas, bounty.label, x, stakesY + 26, bountyWidth, {
+          ui.textBox(canvas, bounty.label, x, stakesY + 26, bountyWidth, {
             size: ui.t.type.micro,
             lineHeight: 16,
             alpha: bounty.done ? ui.t.alpha.muted : ui.t.alpha.soft,
@@ -341,7 +361,7 @@ export function createMenuSetupRenderers(context: ScreenRenderContext) {
             canvas,
             bounty.detail,
             x,
-            stakesY + 30 + label.height,
+            stakesY + 62,
             bounty.done ? ui.readable("#2f9e6b") : ui.t.color.muted,
             "left",
             ui.t.type.micro,
@@ -350,8 +370,8 @@ export function createMenuSetupRenderers(context: ScreenRenderContext) {
       } else if (!view.bossChoices && view.bountySummary)
         ui.tag(canvas, view.bountySummary, modeX + 1120, stakesY + 30, ui.t.color.muted, "right", ui.t.type.micro);
     }
-    canvas.font = ui.font(ui.t.type.caption, true);
-    const startWidth = Math.max(300, Math.round(canvas.measureText(view.startSummary).width) + 110);
+    // Reserve START and its neighbours independently of summary length or eligibility.
+    const startWidth = 460;
     const startY = 722;
     context.enqueue({
       x: width / 2 - startWidth / 2,
@@ -400,7 +420,7 @@ export function createMenuSetupRenderers(context: ScreenRenderContext) {
     grid: Readonly<{ top: number; rowTop: number; rowHeight: number; rowPitch: number; rowSize: number }>,
   ): void {
     const { canvas } = context,
-      { difficultyX, difficultyWidth, weaponX, weaponWidth } = SETUP_COLUMNS;
+      { difficultyX, difficultyWidth, weaponX, weaponWidth } = setupColumns(context);
     ui.sectionLabel(canvas, "DIFFICULTY", difficultyX, grid.top, difficultyWidth);
     if (view.showDifficulty)
       view.difficulties.forEach((choice, index) => {
