@@ -73,6 +73,7 @@ withJourney(
         await page.evaluate(() => (window.__TEAR_ONBOARDING_TEXT__ ?? []).join(" ").includes("face the chapter boss.")),
       );
       if (directory) await page.screenshot({ path: path.join(path.resolve(directory), "campaign-first-draft.png") });
+      await waitArmed("draft");
       await page.keyboard.press("1");
       await waitScreen("playing");
       await boot();
