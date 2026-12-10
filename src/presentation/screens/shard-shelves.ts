@@ -269,5 +269,11 @@ export function createShardShelves(context: ScreenRenderContext, pf: Frame) {
     return [...header(view, span), ...shelves];
   }
 
-  return { shelves };
+  /** Secondary desktop views reuse exactly the existing management blocks and actions. */
+  function management(view: ShardsView, span: Span, category: "loadouts" | "collections"): ScrollBlock[] {
+    if (category === "loadouts") return [head("LOADOUTS", span), loadoutRow(view, span)];
+    return [head("COLLECTIONS", span), ...view.collections.map((entry) => collectionStrip(entry, span))];
+  }
+
+  return { shelves, management, cardAction, buttonLabel };
 }

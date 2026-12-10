@@ -207,17 +207,39 @@ export interface CodexScreenView {
     readonly variety: string;
   };
 }
+export interface ShopBrowseSelection {
+  readonly category: string;
+  readonly item: string | null;
+}
+export interface ShopBrowserView {
+  readonly selection: ShopBrowseSelection;
+  readonly categories: readonly ChoiceView[];
+  /** The actual balance, never the animated display number. */
+  readonly realCoins: number;
+  readonly listHeight: number;
+}
+export interface ShopUpgradeView extends CardView {
+  readonly effectDescription?: string;
+  readonly currentEffect?: string;
+  readonly nextEffect?: string;
+  readonly costCoins?: number;
+}
 export interface ShopScreenView {
   readonly tab: string;
   readonly tabs: readonly ChoiceView[];
   readonly shards?: ShardsView;
+  readonly browser?: ShopBrowserView;
   readonly onboarding?: string;
   readonly id: "shop";
   readonly coins: number;
   readonly ownedLevels: number;
   readonly totalLevels: number;
   readonly lifetimeEarned: number;
-  readonly sections: readonly { readonly label: string; readonly items: readonly CardView[] }[];
+  readonly sections: readonly {
+    readonly id?: string;
+    readonly label: string;
+    readonly items: readonly ShopUpgradeView[];
+  }[];
   readonly canScrollUp?: boolean;
   readonly canScrollDown?: boolean;
 }

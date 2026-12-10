@@ -231,7 +231,20 @@ function immutableSnapshot(context: LiveTearRuntimeEnvironmentContext, state: Mu
 }
 
 function activateRequired(context: LiveTearRuntimeEnvironmentContext, action: ScreenAction, label: string): void {
-  if (!context.activateControl(action)) throw new Error(`Watch Agent could not activate ${label}`);
+  if (context.activateControl(action)) return;
+  // The diagnostic player follows the same category -> inspect -> buy path as a player.
+  if (action.type === "shop.buy") {
+    const category = context.progression().shop.find((item) => item.id === action.id)?.category;
+    if (
+      category &&
+      context.activateControl({ type: "shop.selectTab", id: "upgrades" }) &&
+      context.activateControl({ type: "shop.selectCategory", id: category }) &&
+      context.activateControl({ type: "shop.inspect", id: action.id }) &&
+      context.activateControl(action)
+    )
+      return;
+  }
+  throw new Error(`Watch Agent could not activate ${label}`);
 }
 
 export function createLiveWatchAgentHost(context: LiveTearRuntimeEnvironmentContext): TearWatchAgentApi {

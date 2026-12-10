@@ -185,6 +185,7 @@ function installTearBenchBridge(sources: LiveTestBuildHookSources, bridge: typeo
         levels: Object.fromEntries(dependencies.SHOP.map((item) => [item.id, dependencies.META.level(item.id)])),
         shop: dependencies.SHOP.map((item) => ({
           id: item.id,
+          category: item.cat,
           level: dependencies.META.level(item.id),
           maxLevel: item.maxLevel,
           cost: dependencies.META.cost(item),

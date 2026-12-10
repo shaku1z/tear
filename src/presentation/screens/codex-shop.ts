@@ -12,6 +12,7 @@ import {
 } from "./codex-shop-metrics";
 import { createPageFrame, type PageFrame, type ScrollBlock, type ScrollView } from "./page-frame";
 import { createShardShelves } from "./shard-shelves";
+import { renderShopBrowser } from "./shop-browser";
 import { STORY_ROWS } from "../codex-snapshots";
 
 const GOLD = "#e0a326",
@@ -63,6 +64,10 @@ export function createCodexShopRenderers(context: ScreenRenderContext) {
   const metrics = (frame: PageFrame): Metrics => codexShopMetrics(ui.t, frame, measure, context.width);
 
   function shop(view: ShopScreenView): void {
+    if (!ui.density.touch && view.browser) {
+      renderShopBrowser(context, view, shardShelves);
+      return;
+    }
     const t = ui.t,
       goldInk = ui.readable(GOLD),
       shards = view.tab === "shards" ? view.shards : undefined;

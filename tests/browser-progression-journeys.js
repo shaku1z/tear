@@ -138,7 +138,8 @@ withJourney(
     await settleInput();
     await page.mouse.wheel(0, -300);
     await settleInput();
-    await clickAndWait(800, 850, "menu");
+    await clickTarget(page, "shop", "BACK");
+    await waitScreen("menu");
 
     await clickAndWait(260, 635, "codex");
     for (const x of [612, 800, 988, 612]) {
@@ -246,7 +247,7 @@ withJourney(
     await clickTarget(page, "menu", "SHOP");
     await waitScreen("shop");
     await waitDrawn("1,000");
-    await clickTarget(page, "shop", "325c"); // Toughness, level 0 to 1
+    await clickTarget(page, "shop", "UPGRADE  ·  ◆ 325"); // Toughness, level 0 to 1
     await page.waitForFunction(() => window.__TEAR_CATALOG_DEBUG__.storage.snapshot().tear_meta.includes('"tough":1'));
     const bought = JSON.parse((await storageSnapshot()).tear_meta);
     assert.equal(bought.buy.tough, 1, "the click bought one level of Toughness");
@@ -255,7 +256,7 @@ withJourney(
     await waitDrawn("Invested");
     assert.ok(await drawn("UNLOCKED · COMMON"), "the achievement toast drew");
     await waitDrawn("750"); // 1,000 - 325 + 75 for Invested
-    assert.ok(await drawn("LV 1/8"), "the shop shows Toughness at level 1");
+    assert.ok(await drawn("RANK 1 / 8"), "the shop shows Toughness at level 1");
 
     // Two settings: one audio (master volume down two steps) and one input (double-tap dash on).
     await clickTarget(page, "shop", "BACK");
@@ -292,7 +293,7 @@ withJourney(
     await clickTarget(page, "menu", "SHOP");
     await waitScreen("shop");
     await waitDrawn("750");
-    assert.ok(await drawn("LV 1/8"), "Toughness is still owned after the reload");
+    assert.ok(await drawn("RANK 1 / 8"), "Toughness is still owned after the reload");
     await clickTarget(page, "shop", "BACK");
     await waitScreen("menu");
     await clickTarget(page, "menu", "ACHIEVEMENTS");
@@ -365,21 +366,34 @@ withJourney(
       ["title", "title_wanderer"],
       ["banner", "banner_nightfall"],
     ]) {
+      await clickAction("shop", { type: "shop.selectCategory", id: slot });
+      const beforeInspect = await cosmetics();
+      await clickAction("shop", { type: "shop.inspect", id });
+      await settleInput();
+      assert.deepEqual(
+        (await cosmetics()).owned?.[id],
+        beforeInspect.owned?.[id],
+        "inspection does not buy the cosmetic",
+      );
       await clickAction("shop", { type: "shards.buy", id });
       await waitCosmetics((state) => state.owned?.[id] !== undefined, `bought ${id}`);
       await clickAction("shop", { type: "shards.equip", slot, id });
       await waitCosmetics((state) => state.loadouts?.main?.slots?.[slot]?.id === id, `wore ${id} in MAIN`);
     }
+    await clickAction("shop", { type: "shop.selectCategory", id: "loadouts" });
     await clickAction("shop", { type: "shards.newLoadout" });
     await waitCosmetics(
       (state) => state.active?.id?.startsWith("loadout_2_") === true,
       "made and used a second loadout",
     );
+    await clickAction("shop", { type: "shop.selectCategory", id: "title" });
+    await clickAction("shop", { type: "shop.inspect", id: null });
     await clickAction("shop", { type: "shards.equip", slot: "title", id: null });
     await waitCosmetics(
       (state) => state.loadouts?.loadout_2?.slots?.title?.id === null,
       "took the title off in LOADOUT 2",
     );
+    await clickAction("shop", { type: "shop.selectCategory", id: "loadouts" });
     await clickAction("shop", { type: "shards.useLoadout", id: "main" });
     await waitCosmetics((state) => state.active?.id === "main", "switched back to MAIN");
     const kept = await cosmetics();
@@ -393,8 +407,9 @@ withJourney(
     await waitScreen("shop");
     await clickDrawn("SHARDS");
     await waitDrawn("LOADOUTS");
-    assert.ok(await drawn("MAIN"), "MAIN is still listed after the reload");
-    assert.ok(await drawn("LOADOUT 2"), "the second loadout is still listed after the reload");
+    await clickAction("shop", { type: "shop.selectCategory", id: "loadouts" });
+    await waitDrawn("MAIN");
+    await waitDrawn("LOADOUT 2");
     await clickTarget(page, "shop", "BACK");
     await waitScreen("menu");
     await clickAction("menu", { type: "navigate", to: "profile", resetScroll: true, tab: "bests" });
@@ -406,6 +421,7 @@ withJourney(
     await waitScreen("shop");
     await clickDrawn("SHARDS");
     await waitDrawn("LOADOUTS");
+    await clickAction("shop", { type: "shop.selectCategory", id: "loadouts" });
     await clickAction("shop", { type: "shards.useLoadout", id: "loadout_2" });
     await waitCosmetics(
       (state) => state.active?.id?.startsWith("loadout_2_") === true,

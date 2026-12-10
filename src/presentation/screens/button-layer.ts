@@ -10,6 +10,7 @@ export interface CanvasUiButton {
   glyph?: string;
   sub?: string;
   pips?: Readonly<{ n: number; filled: number; color: string }>;
+  hero?: boolean;
   _hideBox?: boolean;
   _k?: string;
   _a?: number;
@@ -53,7 +54,8 @@ export function renderButtonLayer(options: ButtonLayerOptions): void {
       continue;
     }
     const hovered = ui.pointIn(button, options.pointerX, options.pointerY) && button.enabled !== false;
-    const active = hovered || Boolean(button.sel) || index === options.focus;
+    const focused = options.focusVisible !== false && index === options.focus;
+    const active = hovered || Boolean(button.sel) || focused;
     const key = button._k ?? `${button.label}@${String(Math.round(button.x))},${String(Math.round(button.y))}`;
     button._k = key;
     const progress = (hoverAnimation[key] = lerp(hoverAnimation[key] ?? 0, active ? 1 : 0, smoothing));
@@ -64,7 +66,8 @@ export function renderButtonLayer(options: ButtonLayerOptions): void {
     const centerX = button.x + button.w / 2;
     const centerY = button.y + button.h / 2;
     // Selected and chip controls never grow: a state must not change a control's footprint.
-    const scale = button.glyph || button.sub || button.pips || button.sel || button.chip ? 1 : 1 + progress * 0.03;
+    const scale =
+      button.glyph || button.sub || button.pips || button.hero || button.sel || button.chip ? 1 : 1 + progress * 0.03;
     context.translate(centerX, centerY + (1 - entrance) * 14);
     context.scale(scale, scale);
     context.translate(-centerX, -centerY);

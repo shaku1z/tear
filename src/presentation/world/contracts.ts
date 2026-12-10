@@ -352,6 +352,8 @@ export interface AchievementToastSnapshot {
    * and run overlays (bottom-right), "sheet-footer" on sheet screens (left of BACK).
    */
   readonly placement?: "hud" | "corner" | "sheet-footer";
+  /** The desktop Shop uses the same geometry for its backdrop, browser and toast. */
+  readonly shopSheet?: boolean;
   /** In a run, the lowest on-screen control the toast must stay below (the touch pause button). */
   readonly clearTop?: number;
 }

@@ -27,9 +27,17 @@ describe("shop snapshot", () => {
     expect(buildShopSnapshot({ ...input, lifetimeSpent: 325 }).view.onboarding).toBeUndefined();
   });
   it("eases the visible ledger and projects affordability", () => {
-    const item = { id: "hp", cat: "vit", name: "HP", maxLevel: 2, desc: "health" };
+    const item = {
+      id: "hp",
+      cat: "vit",
+      name: "HP",
+      maxLevel: 2,
+      desc: "health",
+      now: (rank: number) => `+${String(rank * 12)} HP`,
+    };
     const result = buildShopSnapshot({
       tab: "upgrades",
+      desktopBrowser: { buttonHeight: 48, selection: { category: "vit", item: "hp" } },
       items: [item],
       realCoins: 100,
       displayedCoins: 0,
@@ -38,10 +46,18 @@ describe("shop snapshot", () => {
       scroll: 0,
       now: 1,
       level: () => 1,
-      cost: () => 10,
+      cost: () => 75,
       canBuy: () => true,
     });
     expect(result.displayedCoins).toBe(18);
-    expect(result.view.sections[0]?.items[0]).toMatchObject({ id: "hp", enabled: true, cost: "10c" });
+    expect(result.view.browser?.realCoins).toBe(100);
+    expect(result.view.sections[0]?.items[0]).toMatchObject({
+      id: "hp",
+      enabled: true,
+      cost: "75c",
+      costCoins: 75,
+      currentEffect: "+12 HP",
+      nextEffect: "+24 HP",
+    });
   });
 });

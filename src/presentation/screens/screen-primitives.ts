@@ -180,10 +180,10 @@ export interface PageHeader {
 }
 
 /** Draws the page header and returns the layout; `bodyTop` sits under the header's last line. */
-export function page(context: ScreenRenderContext, header: PageHeader): PageLayout {
+export function page(context: ScreenRenderContext, header: PageHeader, suppliedLayout?: PageLayout): PageLayout {
   const { canvas, ui, width } = context;
-  const layout = pageLayout(context),
-    titleY = ui.t.metric.pageTitleY;
+  const layout = suppliedLayout ?? pageLayout(context),
+    titleY = suppliedLayout ? ui.t.metric.pageTitleY + layout.sheet.y - ui.sheetRect().y : ui.t.metric.pageTitleY;
   ui.title(canvas, header.title, width / 2, titleY, ui.t.type.h1);
   const sweep = 130 * context.enterAmount;
   canvas.save();
@@ -245,17 +245,21 @@ export function pageFooter(
     canScrollUp?: boolean | undefined;
     canScrollDown?: boolean | undefined;
   }> = {},
+  suppliedLayout?: PageLayout,
 ): PageLayout {
-  const layout = pageLayout(context);
-  backControl(context, options.back);
-  scrollHint(context, options.canScrollUp, options.canScrollDown);
+  const layout = suppliedLayout ?? pageLayout(context);
+  backControl(context, options.back, suppliedLayout);
+  scrollHint(context, options.canScrollUp, options.canScrollDown, undefined, suppliedLayout);
   return layout;
 }
 
 /** The page's BACK control. By default it returns to the screen the page was opened from. */
-export function backControl(context: ScreenRenderContext, to: ScreenAction = { type: "navigate.back" }): void {
-  const metric = context.ui.t.metric,
-    layout = pageLayout(context);
+export function backControl(
+  context: ScreenRenderContext,
+  to: ScreenAction = { type: "navigate.back" },
+  layout = pageLayout(context),
+): void {
+  const metric = context.ui.t.metric;
   context.enqueue({
     x: context.width / 2 - metric.backW / 2,
     y: layout.footerY,
@@ -401,14 +405,20 @@ export function replayRow(
 }
 
 /** Scroll affordance in the page footer row (right of BACK), so it can never overlap the last row. */
-export function scrollHint(context: ScreenRenderContext, canUp = false, canDown = false, legacyCentreY?: number): void {
+export function scrollHint(
+  context: ScreenRenderContext,
+  canUp = false,
+  canDown = false,
+  legacyCentreY?: number,
+  suppliedLayout?: PageLayout,
+): void {
   if (!canUp && !canDown) return;
   // Overlay screens without a sheet (draft, playground) keep their centred hint.
   if (legacyCentreY !== undefined) {
     context.ui.scrollHint(context.canvas, context.width / 2, legacyCentreY, canUp, canDown);
     return;
   }
-  const layout = pageLayout(context);
+  const layout = suppliedLayout ?? pageLayout(context);
   context.ui.scrollHint(
     context.canvas,
     layout.sheet.x + layout.sheet.w - 48,

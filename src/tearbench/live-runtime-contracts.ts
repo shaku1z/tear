@@ -214,6 +214,7 @@ export interface LiveTearRuntimeEnvironmentContext {
     levels: Readonly<Record<string, number>>;
     shop: readonly Readonly<{
       id: string;
+      category?: string;
       level: number;
       maxLevel: number;
       cost: number;

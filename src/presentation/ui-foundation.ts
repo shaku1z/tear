@@ -396,6 +396,10 @@ export function createUiFoundation(dependencies: UiDependencies) {
     },
     button(this: UiRuntime, ctx: CanvasRenderingContext2D, b: ButtonSpec, active?: boolean) {
       const t = this.t;
+      if (b.hero && (b.ghost || b.enabled !== false)) {
+        drawHeroButton(this, ctx, b, b._a ?? (active ? 1 : 0), b.enabled !== false, b.y + b.h / 2);
+        return;
+      }
       if (b.ghost) {
         drawRailButton(this, ctx, b, active);
         return;
@@ -653,18 +657,13 @@ export function createUiFoundation(dependencies: UiDependencies) {
 /**
  * Main-menu rail button: drawn over the rail's solid dark backing, a soft light
  * edge, and a hot accent bar + label slide driven by the hover progress (b._a).
- * Optional trimmings: b.glyph (left icon), b.dot (status pip), b.sub (subline),
- * b.hero (accent-filled call-to-action).
+ * Optional trimmings: b.glyph (left icon), b.dot (status pip) and b.sub (subline).
  */
 function drawRailButton(ui: UiRuntime, ctx: CanvasRenderingContext2D, b: ButtonSpec, active?: boolean): void {
   const t = ui.t;
   const a = b._a ?? (active ? 1 : 0);
   const on = b.enabled !== false,
     cy = b.y + b.h / 2;
-  if (b.hero) {
-    drawHeroButton(ui, ctx, b, a, on, cy);
-    return;
-  }
   // Its own dark fill (the rail colour at `alpha.railControl`) keeps the label's contrast
   // over the open scene the rail fade lets through; then the light glass wash and edge.
   ctx.globalAlpha = t.alpha.railControl;
@@ -722,7 +721,7 @@ function drawRailButton(ui: UiRuntime, ctx: CanvasRenderingContext2D, b: ButtonS
   ctx.textBaseline = "alphabetic";
 }
 
-/** The accent-filled call-to-action variant of the rail button (PLAY). */
+/** The accent-filled primary action used on the rail and on menu sheets. */
 function drawHeroButton(
   ui: UiRuntime,
   ctx: CanvasRenderingContext2D,
@@ -732,7 +731,7 @@ function drawHeroButton(
   cy: number,
 ): void {
   const t = ui.t;
-  ctx.fillStyle = t.color.accent;
+  ctx.fillStyle = b.accent ?? t.color.accent;
   ctx.globalAlpha = on ? 0.9 + 0.1 * a : 0.5;
   ctx.fillRect(b.x, b.y, b.w, b.h);
   ctx.globalAlpha = 0.22 + 0.35 * a;
@@ -746,8 +745,9 @@ function drawHeroButton(
     ctx.font = ui.font(30, true);
     ctx.fillText(b.glyph, b.x + 22, cy + 1);
   }
-  const hx = b.x + (b.glyph ? 70 : 24) + a * 6,
-    room = b.x + b.w - hx - 18;
+  const hx = b.x + (b.ghost ? (b.glyph ? 70 : 24) + a * 6 : b.w / 2),
+    room = b.ghost ? b.x + b.w - hx - 18 : b.w - 32;
+  if (!b.ghost) ctx.textAlign = "center";
   const fit = ui.fitText(ctx, b.label, room, {
     size: truthyOr(b.size, () => 34),
     floor: t.type.lead,

@@ -344,7 +344,7 @@ withJourney(
           const before = await settledStorage();
           await clickText("SHOP");
           await page.waitForFunction(() => window.__PANTHEON_TEST.state().game === "shop");
-          await clickText("325c");
+          await clickText("UPGRADE  ·  ◆ 325");
           await page.waitForFunction(() => JSON.parse(localStorage.getItem("tear_meta")).buy.tough === 1);
           const after = await settledStorage();
           assert.equal(after.spent - before.spent, 325);

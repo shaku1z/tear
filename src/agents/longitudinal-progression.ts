@@ -219,7 +219,7 @@ export class C24LongitudinalJourneyDirector {
         return { type: "activate", action: { type: "shop.buy", id: purchase.id } };
       }
       this.#phase = "start-next";
-      return { type: "activate", action: { type: "navigate", to: "menu" } };
+      return { type: "activate", action: { type: "navigate.back" } };
     }
     if (screen === "menu" && this.#phase === "start-next") {
       this.#currentEpisode += 1;

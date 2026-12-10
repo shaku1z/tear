@@ -1223,20 +1223,12 @@ describe("leaderboards: one screen definition at both densities", () => {
   });
 });
 
-describe("codex and shop: one screen definition at both densities", () => {
-  it("offers the same actions on the desktop page and the phone page for the shop and every codex tab", () => {
+describe("codex: one screen definition at both densities", () => {
+  it("offers the same actions on the desktop page and the phone page for every codex tab", () => {
     const phone = PHONES[0];
     type Draw = (renderers: ReturnType<typeof createScreenRenderers>) => void;
     // Desktop card grids move by whole rows (170 and 184 px), so the sweep steps a row at a time.
     const cases: readonly Readonly<{ label: string; draw: Draw; extent: number; step: number }>[] = [
-      {
-        label: "shop",
-        draw: (r) => {
-          r.shop(shopView);
-        },
-        extent: 0,
-        step: 1,
-      },
       {
         label: "abilities",
         draw: (r) => {
@@ -1301,7 +1293,32 @@ describe("shop BUY state at both densities", () => {
       }
       return buys.length;
     };
-    expect(check(renderDesktop({ width: 1600, height: 900 }, draw).controls, "desktop")).toBeGreaterThan(0);
+    const sections = shopView.sections.map((section) => ({
+      ...section,
+      id: section.label,
+      items: section.items.map((item) => ({ ...item, costCoins: 6000 })),
+    }));
+    for (const section of sections) {
+      for (const item of section.items) {
+        const { controls } = renderDesktop({ width: 1600, height: 900 }, (r) => {
+          r.shop({
+            ...shopView,
+            sections,
+            browser: {
+              selection: { category: section.id, item: item.id },
+              categories: sections.map(({ id, label }) => ({ id, label, selected: id === section.id })),
+              realCoins: shopView.coins,
+              listHeight: section.items.length * 54,
+            },
+          });
+        });
+        expect(controls.filter((control) => control.action.type === "shop.inspect")).toHaveLength(section.items.length);
+        expect(
+          controls.filter((control) => control.action.type === "shop.buy").map((control) => control.action),
+        ).toEqual([{ type: "shop.buy", id: item.id }]);
+        expect(check(controls, "desktop")).toBe(1);
+      }
+    }
     const phone = PHONES[0],
       end = render(phone, draw, 1e6).scroll;
     let seen = 0;
