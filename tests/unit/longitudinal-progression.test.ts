@@ -79,7 +79,7 @@ describe("C24 longitudinal earned-profile policy", () => {
     });
     expect(director.step("shop", outcome(), progression(75, 1, false))).toEqual({
       type: "activate",
-      action: { type: "navigate", to: "menu" },
+      action: { type: "navigate.back" },
     });
     expect(director.step("menu", outcome(), progression(75, 1, false))).toEqual({
       type: "begin-episode",
