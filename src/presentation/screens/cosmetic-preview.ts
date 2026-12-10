@@ -1,122 +1,65 @@
-import { drawBannerBand } from "../cosmetic-banner";
+import type { CosmeticCatalog } from "../../domain/cosmetic-types";
+import { drawProfileFrame, drawProfileName } from "../cosmetic-banner";
+import { resolveCosmeticStyles, type CosmeticStyles } from "../cosmetic-styles";
+import type { Rect } from "../ui-contracts";
 import type { ScreenRenderContext } from "./contracts";
-import type { ShardCardView } from "./shard-contracts";
+import type { ShardCardView, ShardPreviewView } from "./shard-contracts";
 
-/** Isolated catalogue illustrations, never a live simulation or gameplay particle emitter. */
-function blade(canvas: CanvasRenderingContext2D, glow: string, angle: number): void {
-  canvas.save();
-  canvas.rotate(angle);
-  canvas.fillStyle = "#25323d";
-  canvas.strokeStyle = glow;
-  canvas.lineWidth = 2;
-  canvas.beginPath();
-  canvas.moveTo(-5, 14);
-  canvas.lineTo(-5, -29);
-  canvas.lineTo(0, -41);
-  canvas.lineTo(5, -29);
-  canvas.lineTo(5, 14);
-  canvas.closePath();
-  canvas.fill();
-  canvas.stroke();
-  canvas.fillStyle = "#c5cbd2";
-  canvas.fillRect(-11, 14, 22, 4);
-  canvas.fillRect(-3, 18, 6, 12);
-  canvas.restore();
-}
+const PLATE = "#f0eee6";
+const stylesByCatalog = new WeakMap<CosmeticCatalog, Map<string, CosmeticStyles>>();
 
-function ribbon(
-  canvas: CanvasRenderingContext2D,
-  colors: readonly string[],
-  scale: number,
-  hold: boolean,
-  angle: number,
-) {
-  const radius = 41;
-  const segments = 16;
-  for (let i = 0; i < segments; i++) {
-    const fraction = i / segments;
-    const start = angle - Math.PI * 0.95 + fraction * Math.PI * 0.95;
-    const end = start + (Math.PI * 0.95) / segments + 0.01;
-    canvas.globalAlpha = hold ? 0.72 : 0.12 + fraction * 0.75;
-    canvas.strokeStyle = colors[i % colors.length] ?? "#13c4d6";
-    canvas.lineWidth = (5 + fraction * 8) * scale;
-    canvas.beginPath();
-    canvas.arc(0, 0, radius, start, end);
-    canvas.stroke();
+function identityStyles(card: ShardCardView, preview: ShardPreviewView): CosmeticStyles {
+  const loadout: Record<string, string> = card.id === null ? {} : { [card.slot]: card.id };
+  if (card.slot === "title" && preview.equipped.banner) loadout.banner = preview.equipped.banner;
+  if (card.slot === "banner" && preview.equipped.title) loadout.title = preview.equipped.title;
+  const key = JSON.stringify(loadout);
+  let styles = stylesByCatalog.get(preview.catalog);
+  if (!styles) {
+    styles = new Map();
+    stylesByCatalog.set(preview.catalog, styles);
   }
-  canvas.globalAlpha = 1;
-  blade(canvas, colors[0] ?? "#13c4d6", angle + Math.PI / 2);
+  const cached = styles.get(key);
+  if (cached) return cached;
+  const resolved = resolveCosmeticStyles(preview.catalog, loadout, false);
+  styles.set(key, resolved);
+  return resolved;
 }
 
-function burst(canvas: CanvasRenderingContext2D, colors: readonly string[], countScale: number, phase: number): void {
-  const count = Math.round(12 * countScale);
-  for (let i = 0; i < count; i++) {
-    const a = (i * 2 * Math.PI) / count;
-    const inner = 7 + 13 * phase;
-    const outer = inner + 10 + (i % 4) * 3;
-    canvas.strokeStyle = colors[i % colors.length] ?? "#13c4d6";
-    canvas.globalAlpha = 0.95 - phase * 0.4;
-    canvas.lineWidth = i % 3 === 0 ? 2.2 : 1.2;
-    canvas.beginPath();
-    canvas.moveTo(Math.cos(a) * inner, Math.sin(a) * inner);
-    canvas.lineTo(Math.cos(a) * outer, Math.sin(a) * outer);
-    canvas.stroke();
-  }
-  canvas.globalAlpha = 1;
+function paintIdentity(context: ScreenRenderContext, bounds: Rect, preview: ShardPreviewView, style: CosmeticStyles) {
+  const { canvas } = context;
+  const scale = Math.min((bounds.w - 20) / 290, (bounds.h - 10) / 100, 1.55);
+  const width = Math.min(430, (bounds.w - 20) / scale);
+  const banner = style.banner.worn ? style.banner : undefined;
+  const title = style.title.worn ? style.title.text : undefined;
+  canvas.translate(bounds.x + (bounds.w - width * scale) / 2, bounds.y + (bounds.h - 100 * scale) / 2);
+  canvas.scale(scale, scale);
+  drawProfileFrame(context, { x: 0, y: 0, w: width, h: 100 }, preview.signedIn, banner);
+  drawProfileName(context, 106, 0, width - 122, preview.name, title);
 }
 
-/** Draw only catalogue-owned parameters. Animation is opt-in for the selected preview and calm when requested. */
+/** The app prepares its isolated fight. The Shop draws its current frame or the shared profile header. */
 export function drawCosmeticPreview(
   context: ScreenRenderContext,
   card: ShardCardView,
-  bounds: Readonly<{ x: number; y: number; w: number; h: number }>,
+  bounds: Rect,
+  preview: ShardPreviewView | undefined,
   animated = false,
 ): void {
-  const { canvas, ui } = context;
+  const { canvas } = context;
   const { x, y, w, h } = bounds;
-  const colors = card.swatch.colors;
-  const look = card.look ?? {};
-  const number = (key: string, fallback: number): number => {
-    const value = look[key];
-    return typeof value === "number" && Number.isFinite(value) ? value : fallback;
-  };
-  const phase = animated && !context.reducedMotion ? (context.time % 1.4) / 1.4 : 0.5;
-  const angle = -0.5 + phase * 1.9;
   canvas.save();
   canvas.beginPath();
   canvas.rect(x, y, w, h);
   canvas.clip();
-  canvas.fillStyle = ui.t.color.rail;
+  canvas.fillStyle = PLATE;
   canvas.fillRect(x, y, w, h);
-  if (card.family === "text") {
-    ui.textBox(canvas, card.swatch.text ?? card.label, x + w / 2, y + h / 2 + 5, w - 16, {
-      size: ui.t.type.lead,
-      floor: ui.t.type.micro,
-      align: "center",
-      color: ui.t.color.railInk,
-      bold: true,
-      maxLines: 1,
-    });
-  } else if (card.family === "banner") {
-    const pattern = look.pattern === "split" || look.pattern === "stripe" ? look.pattern : "flat";
-    drawBannerBand(canvas, { colors, pattern }, x + 12, y + h * 0.24, w - 24, Math.max(4, h * 0.13));
-    ui.tag(canvas, "PLAYER", x + w / 2, y + h * 0.73, ui.t.color.railInk, "center", ui.t.type.caption);
-  } else {
-    const scale = Math.min(w / 125, h / 105);
-    canvas.translate(x + w / 2, y + h / 2);
-    canvas.scale(scale, scale);
-    if (card.family === "tint") {
-      blade(canvas, typeof look.glow === "string" ? look.glow : (colors[0] ?? ui.t.color.accent), 0.65);
-    } else if (card.family === "ribbon") {
-      ribbon(canvas, colors, number("widthScale", 1), look.fade === "hold", angle);
-    } else if (card.family === "burst") {
-      burst(canvas, colors, number("countScale", 1), phase);
-    } else {
-      colors.forEach((color, i) => {
-        canvas.fillStyle = color;
-        canvas.fillRect(-48 + (i * 96) / colors.length, -12, 96 / colors.length, 24);
-      });
-    }
+  canvas.strokeStyle = "#d5d5c9";
+  canvas.lineWidth = 1;
+  canvas.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+  if (preview) {
+    if (card.slot === "title" || card.slot === "banner")
+      paintIdentity(context, bounds, preview, identityStyles(card, preview));
+    else preview.combat?.(canvas, card, bounds, animated);
   }
   canvas.restore();
 }

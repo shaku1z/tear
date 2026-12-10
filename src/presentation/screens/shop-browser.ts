@@ -198,7 +198,7 @@ function cosmeticRows(
   layout: Layout,
   cards: readonly ShardCardView[],
   selected: string | null,
-  shelves: Shelves,
+  preview: ShardsView["preview"],
 ) {
   const { ui, canvas } = context;
   const gap = 12;
@@ -210,12 +210,47 @@ function cosmeticRows(
     if (y + h < layout.listTop || y > layout.listBottom) return;
     const active = card.id === selected;
     browseCard(context, layout, { x, y, w, h }, card.label, card.id, active, ui.t.color.accent);
-    drawCosmeticPreview(context, card, { x: x + 8, y: y + 8, w: w - 16, h: 66 });
-    ui.textBox(canvas, card.label, x + 10, y + 94, w - 20, { size: ui.t.type.body, bold: true, maxLines: 1 });
-    ui.tag(canvas, shelves.buttonLabel(card), x + 10, y + 113, ui.t.color.muted, "left", ui.t.type.micro);
-    if (card.isNew)
-      ui.tag(canvas, "NEW", x + w - 10, y + 113, ui.readable(ui.t.color.accent), "right", ui.t.type.micro);
+    const left = x + 10;
+    const right = x + w - 10;
+    drawCosmeticPreview(context, card, { x: x + 8, y: y + 8, w: w - 16, h: 76 }, preview);
+    ui.textBox(canvas, card.label, left, y + 103, w - (card.isNew ? 58 : 20), {
+      size: ui.t.type.body,
+      bold: true,
+      maxLines: 1,
+    });
+    const category = [card.tier, card.collection].filter(Boolean).join(" · ");
+    ui.textBox(canvas, category, left, y + 120, w - 20, {
+      size: ui.t.type.micro,
+      color: ui.t.color.muted,
+      maxLines: 1,
+    });
+    const state =
+      card.state === "available"
+        ? "AVAILABLE"
+        : card.state === "elsewhere"
+          ? "EARNED IN PLAY"
+          : card.state.toUpperCase();
+    ui.tag(canvas, state, left, y + 137, ui.t.color.muted, "left", ui.t.type.micro);
+    if (card.price !== undefined)
+      ui.tag(
+        canvas,
+        `⬡ ${coins(card.price)}`,
+        right,
+        y + 137,
+        ui.readable(ui.t.color.accent),
+        "right",
+        ui.t.type.caption,
+      );
+    if (card.isNew) ui.tag(canvas, "NEW", right, y + 103, ui.readable(ui.t.color.accent), "right", ui.t.type.micro);
   });
+}
+
+function cosmeticContext(card: ShardCardView, preview: ShardsView["preview"]): string {
+  if (card.note) return card.note;
+  if (card.slot === "blade" && card.id !== null) return "Changes the Sword’s tip glow.";
+  if (card.slot === "trail" && preview?.lowGraphics) return "Swing trails are hidden on Low graphics.";
+  if (card.slot === "title" || card.slot === "banner") return "Shown on your profile.";
+  return "";
 }
 
 function cosmeticInspector(
@@ -223,7 +258,7 @@ function cosmeticInspector(
   layout: Layout,
   card: ShardCardView,
   shelves: Shelves,
-  balance: number,
+  view: ShardsView,
 ) {
   const { ui, canvas } = context;
   const { type, space, metric } = ui.t;
@@ -245,7 +280,7 @@ function cosmeticInspector(
     false,
     0.035,
   );
-  drawCosmeticPreview(context, card, { x, y, w, h: previewHeight }, true);
+  drawCosmeticPreview(context, card, { x, y, w, h: previewHeight }, view.preview, true);
   ui.tag(
     canvas,
     [card.tier || "GAME LOOK", card.collection].filter(Boolean).join(" · "),
@@ -256,8 +291,9 @@ function cosmeticInspector(
     ui.t.type.micro,
   );
   ui.textBox(canvas, card.label.toUpperCase(), x, previewBottom + 52, w, { size: type.title, bold: true, maxLines: 1 });
-  if (card.note)
-    ui.textBox(canvas, card.note, x, previewBottom + 74, w, {
+  const note = cosmeticContext(card, view.preview);
+  if (note)
+    ui.textBox(canvas, note, x, previewBottom + 74, w, {
       size: type.caption,
       lineHeight: 18,
       maxLines: 3,
@@ -266,9 +302,9 @@ function cosmeticInspector(
   const { action, enabled } = shelves.cardAction(card);
   if (card.state === "available" && card.price !== undefined) {
     const cost = card.price;
-    const affordable = balance >= cost;
+    const affordable = view.balance >= cost;
     ui.tag(canvas, affordable ? "AFTER PURCHASE" : "NEED", x, buyY - space.sm, ui.t.color.muted, "left", type.caption);
-    const amount = affordable ? `⬡ ${coins(balance - cost)}` : `⬡ ${coins(cost - balance)} MORE`;
+    const amount = affordable ? `⬡ ${coins(view.balance - cost)}` : `⬡ ${coins(cost - view.balance)} MORE`;
     ui.tag(canvas, amount, x + w, buyY - space.sm, ui.ink, "right", type.caption);
   }
   const label = card.state === "available" ? `UNLOCK  ·  ${shelves.buttonLabel(card)}` : shelves.buttonLabel(card);
@@ -298,7 +334,7 @@ function equippedLooks(context: ScreenRenderContext, layout: Layout, view: Shard
     const x = layout.left + index * (w + gap);
     ui.sectionLabel(canvas, shelf.label, x, y, w);
     ui.card(canvas, x, y + 12, w, 138, false);
-    drawCosmeticPreview(context, card, { x: x + 8, y: y + 20, w: w - 16, h: 86 });
+    drawCosmeticPreview(context, card, { x: x + 8, y: y + 20, w: w - 16, h: 86 }, view.preview);
     ui.textBox(canvas, card.label, x + 10, y + 132, w - 20, {
       size: ui.t.type.body,
       bold: true,
@@ -443,10 +479,10 @@ export function renderShopBrowser(context: ScreenRenderContext, view: ShopScreen
   } else if (shards) {
     const cards = shelf?.cards ?? [];
     clipList(context, layout, () => {
-      cosmeticRows(context, layout, cards, selection.item, shelves);
+      cosmeticRows(context, layout, cards, selection.item, shards.preview);
     });
     const card = cards.find((entry) => entry.id === selection.item);
-    if (card) cosmeticInspector(context, layout, card, shelves, shards.balance);
+    if (card) cosmeticInspector(context, layout, card, shelves, shards);
   } else {
     clipList(context, layout, () => {
       upgradeGrid(context, layout, upgrades, selection.item);

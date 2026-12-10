@@ -8,6 +8,7 @@ import { activeLoadout, LOADOUT_IDS, loadoutSummaries } from "../domain/cosmetic
 import {
   collectionProgress,
   itemStatus,
+  loadoutOf,
   priceOf,
   shardBalance,
   shardsEarned,
@@ -129,6 +130,7 @@ export interface ShardShelvesInput {
   readonly newItems: ReadonlySet<string>;
   /** The loadout whose DELETE waits for its confirming press, if any. */
   readonly deleteArmed: string | null;
+  readonly preview?: Omit<NonNullable<ShardsView["preview"]>, "catalog" | "equipped">;
 }
 
 /** The colours and text a look is made of, read from the family's own parameter list: no per-family code. */
@@ -192,8 +194,6 @@ function itemCard(
     note: noteFor(item, status, input),
     isNew: isHeld(status) && input.newItems.has(item.id),
     swatch: lookSwatch(item.look, params),
-    family: slot.family,
-    look: { ...slot.default, ...item.look },
     ...(item.collection === undefined ? {} : { collection: input.collectionName(item.collection) }),
   };
 }
@@ -236,8 +236,6 @@ export function buildShardShelves(input: ShardShelvesInput): ShardsView {
       note: "",
       isNew: false,
       swatch: lookSwatch(slot.default, params),
-      family: slot.family,
-      look: slot.default,
     };
     shelves.push({
       slot: slot.id,
@@ -252,6 +250,9 @@ export function buildShardShelves(input: ShardShelvesInput): ShardsView {
     balance,
     earned: shardsEarned(input.earned),
     shelves,
+    ...(input.preview
+      ? { preview: { ...input.preview, catalog: input.catalog, equipped: loadoutOf(input.catalog, input.state) } }
+      : {}),
     loadouts,
     canAddLoadout: loadouts.length < LOADOUT_IDS.length,
     deleteArmed: active !== undefined && input.deleteArmed === active,
