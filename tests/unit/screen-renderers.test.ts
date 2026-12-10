@@ -13,6 +13,7 @@ import { setMusicProgressFacts } from "../../src/audio/music/music-source";
 import { progressFacts } from "../../src/domain/progress-facts";
 import { TEST_CHANNELS, index as musicIndex } from "./music-backend-harness";
 import { buildShopSnapshot, SHOP_LIST_TOP } from "../../src/presentation/shop-snapshot";
+import { shopBrowserLayout } from "../../src/presentation/shop-layout";
 import { DESKTOP } from "../../src/presentation/screens/codex-shop-metrics";
 import { CONFIG } from "../../src/config/game-config";
 import { TutorialController } from "../../src/gameplay/training/tutorial-controller";
@@ -966,6 +967,53 @@ describe("legacy screen renderer registry", () => {
     controls.length = 0;
     renderer.setup({ ...view, startSummary: "ENDLESS · ONE-HIT · GREATSWORD" });
     expect(geometry()).toEqual(initial);
+  });
+
+  it("draws one meter segment per rank and keeps the purchase beside the upgrade details", () => {
+    const controls: ScreenControl[] = [];
+    const context = createRenderContext(controls);
+    const pips = vi.spyOn(context.ui, "pips");
+    const copy = vi.spyOn(context.ui, "textBox");
+    const view = buildShopSnapshot({
+      tab: "upgrades",
+      desktopBrowser: { buttonHeight: 48 },
+      items: [
+        {
+          id: "tough",
+          cat: "vit",
+          name: "Toughness",
+          maxLevel: 8,
+          desc: "+12 HP per level.",
+          now: (rank) => `+${String(rank * 12)} HP`,
+        },
+      ],
+      realCoins: 4_200,
+      displayedCoins: null,
+      lifetimeEarned: 4_200,
+      height: 900,
+      scroll: 0,
+      now: 0,
+      level: () => 2,
+      cost: () => 625,
+      canBuy: () => true,
+    }).view;
+    createScreenRenderers(context).shop(view);
+
+    const layout = shopBrowserLayout(1600, 900, 48);
+    expect(pips.mock.calls.map(([, right, , count, filled, , width]) => ({ right, count, filled, width }))).toEqual([
+      {
+        right: layout.right - context.ui.t.space.md,
+        count: 8,
+        filled: 2,
+        width: layout.inspectorWidth - 2 * context.ui.t.space.md,
+      },
+    ]);
+    const effect = copy.mock.calls.find(([, value]) => value === "+36 HP");
+    const purchase = controls.find((control) => control.action.type === "shop.buy");
+    expect(effect).toBeDefined();
+    expect(purchase).toBeDefined();
+    expect((purchase?.y ?? 0) - (effect?.[3] ?? 0)).toBeLessThan(60);
+    expect((purchase?.y ?? 0) + (purchase?.h ?? 0)).toBeLessThan(layout.listBottom);
   });
 
   it("flows legacy shop categories by their real contents instead of fixed-height slots", () => {

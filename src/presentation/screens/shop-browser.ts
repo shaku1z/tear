@@ -79,46 +79,58 @@ function upgradeRows(
 
 function upgradeInspector(context: ScreenRenderContext, layout: Layout, item: ShopUpgradeView, balance: number) {
   const { ui, canvas } = context;
-  const x = layout.inspectorX + 16;
-  const w = layout.inspectorWidth - 32;
-  const y = layout.listTop;
+  const { type, space } = ui.t;
+  const x = layout.inspectorX + space.md;
+  const w = layout.inspectorWidth - space.md * 2;
   const level = item.level ?? 0;
   const maximum = item.maxLevel ?? 0;
   const maxed = level >= maximum;
   const cost = item.costCoins ?? 0;
-  const buyY = layout.listBottom - ui.t.metric.btnH;
   const accent = ui.readable(GOLD);
-  ui.sectionLabel(canvas, maximum === 1 ? "PERMANENT UNLOCK" : "PERMANENT UPGRADE", x, y + 18, w, GOLD);
-  ui.textBox(canvas, item.label.toUpperCase(), x, y + 52, w, { size: ui.t.type.h2, bold: true, maxLines: 1 });
-  ui.textBox(canvas, item.effectDescription ?? item.description ?? "", x, y + 81, w, {
-    size: ui.t.type.caption,
-    lineHeight: 20,
-    maxLines: 3,
-    alpha: ui.t.alpha.soft,
-  });
+
+  const headingY = layout.listTop + type.micro;
+  ui.sectionLabel(canvas, maximum === 1 ? "PERMANENT UNLOCK" : "PERMANENT UPGRADE", x, headingY, w, GOLD);
+  const titleY = headingY + type.h2 + space.xs;
+  ui.textBox(canvas, item.label.toUpperCase(), x, titleY, w, { size: type.h2, bold: true, maxLines: 1 });
+  const description = ui.textBox(
+    canvas,
+    item.effectDescription ?? item.description ?? "",
+    x,
+    titleY + type.caption + space.sm,
+    w,
+    { size: type.caption, maxLines: 3, alpha: ui.t.alpha.soft },
+  );
+
+  const rankY = description.lastBaseline + space.lg;
   const rankLabel =
     maximum === 1 ? (maxed ? "UNLOCKED" : "NOT UNLOCKED") : `RANK ${String(level)} / ${String(maximum)}`;
-  ui.tag(canvas, rankLabel, x, y + 155, accent, "left", ui.t.type.caption);
-  if (maximum > 1) ui.bar(canvas, x, y + 164, w, 8, level / maximum, GOLD);
-  const half = (w - 14) / 2;
-  ui.tag(canvas, "CURRENT", x, y + 205, ui.t.color.muted, "left", ui.t.type.micro);
-  ui.tag(canvas, maxed ? "MAXIMUM" : "NEXT RANK", x + half + 14, y + 205, accent, "left", ui.t.type.micro);
-  ui.textBox(canvas, item.currentEffect ?? "—", x, y + 236, half, {
-    size: ui.t.type.lead,
-    bold: true,
-    maxLines: 2,
-  });
-  ui.textBox(canvas, (maxed ? item.currentEffect : item.nextEffect) ?? "—", x + half + 14, y + 236, half, {
-    size: ui.t.type.lead,
-    bold: true,
-    color: accent,
-    maxLines: 2,
-  });
-  ui.divider(canvas, x, buyY - 55, w);
+  ui.tag(canvas, rankLabel, x, rankY, accent, "left", type.caption);
+  if (maximum > 1) ui.pips(canvas, x + w, rankY + type.micro, maximum, level, accent, w);
+
+  const comparisonY = rankY + (maximum > 1 ? type.micro : 0) + space.lg;
+  const half = (w - space.md) / 2;
+  const nextX = x + half + space.md;
+  const effectY = comparisonY + type.title;
+  const effectStyle = { size: type.title, bold: true, maxLines: 2 };
+  ui.tag(canvas, maxed ? "MAXIMUM" : "CURRENT", x, comparisonY, ui.t.color.muted, "left", type.micro);
+  const current = ui.textBox(canvas, item.currentEffect ?? "—", x, effectY, maxed ? w : half, effectStyle);
+  let effectsEnd = current.lastBaseline;
   if (!maxed) {
-    const caption =
-      balance >= cost ? `AFTER PURCHASE  ◆ ${coins(balance - cost)}` : `NEED  ◆ ${coins(cost - balance)} MORE`;
-    ui.tag(canvas, caption, x, buyY - 18, ui.t.color.muted, "left", ui.t.type.caption);
+    ui.tag(canvas, "NEXT RANK", nextX, comparisonY, accent, "left", type.micro);
+    const next = ui.textBox(canvas, item.nextEffect ?? "—", nextX, effectY, half, { ...effectStyle, color: accent });
+    effectsEnd = Math.max(effectsEnd, next.lastBaseline);
+  }
+
+  const ruleY = effectsEnd + space.md;
+  ui.divider(canvas, x, ruleY, w);
+  let buyY = ruleY + space.md;
+  if (!maxed) {
+    const affordable = balance >= cost;
+    const balanceY = ruleY + space.lg;
+    const amount = affordable ? `◆ ${coins(balance - cost)}` : `◆ ${coins(cost - balance)} MORE`;
+    ui.tag(canvas, affordable ? "AFTER PURCHASE" : "NEED", x, balanceY, ui.t.color.muted, "left", type.caption);
+    ui.tag(canvas, amount, x + w, balanceY, ui.ink, "right", type.caption);
+    buyY = balanceY + space.sm;
   }
   context.enqueue({
     x,

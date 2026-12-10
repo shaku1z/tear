@@ -199,6 +199,7 @@ export interface UiRuntime {
     count: number,
     filled: number,
     color?: string,
+    width?: number,
   ): void;
   cinematicPrompt(context: CanvasRenderingContext2D, options?: UiOptions): void;
   chapterCard(context: CanvasRenderingContext2D, options: UiOptions): void;

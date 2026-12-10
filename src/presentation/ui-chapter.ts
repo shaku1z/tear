@@ -188,27 +188,33 @@ export function createUiChapter(dependencies: UiDependencies) {
       ctx.restore();
       return { x, y, w, h, actionsY: y + actionsAt };
     },
-    // right-anchored row of `n` small squares, `filled` of them coloured (level meters)
+    // Right-aligned pips. A width spreads the same count across a full progress row.
     pips(
       this: UiRuntime,
       ctx: CanvasRenderingContext2D,
       xRight: number,
       y: number,
-      n: number,
+      count: number,
       filled: number,
       color?: string,
+      width?: number,
     ) {
-      const s = 9,
-        g = 5;
-      for (let i = 0; i < n; i++) {
-        const px = xRight - (n - i) * (s + g) + g;
-        if (i < filled) {
+      const height = 9;
+      const gap = 5;
+      const pipWidth = width === undefined ? height : (width - (count - 1) * gap) / count;
+      const top = y - height / 2;
+      for (let index = 0; index < count; index++) {
+        const left = xRight - (count - index) * (pipWidth + gap) + gap;
+        if (index < filled) {
           ctx.fillStyle = truthyOr(color, () => this.t.color.accent);
-          ctx.fillRect(px, y - s / 2, s, s);
-        } else {
+          ctx.fillRect(left, top, pipWidth, height);
+        } else if (width === undefined) {
           ctx.strokeStyle = this.t.color.disabled;
           ctx.lineWidth = 1.5;
-          ctx.strokeRect(px, y - s / 2, s, s);
+          ctx.strokeRect(left, top, pipWidth, height);
+        } else {
+          ctx.fillStyle = this.t.color.disabled;
+          ctx.fillRect(left, top, pipWidth, height);
         }
       }
     },
