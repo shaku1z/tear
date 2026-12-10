@@ -30,6 +30,8 @@ const collectionName = (id: string): string =>
 
 export function createLiveSetupShopRenderers(state: MenuScreenState, services: MenuScreenServices) {
   const { dependencies: d, renderers } = services;
+  const upgradeFilters = new Map<string, { item: string | null; scroll: number }>();
+  let recallUpgradeFilter = false;
   /** Items that were new when the SHARDS tab opened: they keep their NEW badge for this visit only. */
   let freshItems: ReadonlySet<string> = new Set();
   /** DELETE's question; any other change to the cosmetics, a tab change or leaving the Shop withdraws it. */
@@ -124,7 +126,14 @@ export function createLiveSetupShopRenderers(state: MenuScreenState, services: M
         tab: current.tab,
         ...(!d.UI.density.touch
           ? {
-              desktopBrowser: { selection: current.browse, buttonHeight: d.UI.t.metric.btnH },
+              desktopBrowser: {
+                selection: current.browse,
+                width: services.width,
+                buttonHeight: d.UI.t.metric.btnH,
+                ...(recallUpgradeFilter
+                  ? { recall: upgradeFilters.get(current.browse?.category ?? "all") ?? { item: null, scroll: 0 } }
+                  : {}),
+              },
             }
           : {}),
         ...(current.tab === "shards" ? { shards: shards() } : {}),
@@ -148,13 +157,14 @@ export function createLiveSetupShopRenderers(state: MenuScreenState, services: M
           return !!source && d.META.canBuy(source);
         },
       });
+      recallUpgradeFilter = false;
       state.setShop({
         ...current,
         displayedCoins: result.displayedCoins,
         ...(result.view.browser ? { browse: result.view.browser.selection } : {}),
       });
       // A phone composition (compact density) measures and clamps its own scroll extent.
-      if (!d.UI.density.compact) state.setScroll(services.clamp(state.scroll(), 0, result.maximumScroll));
+      if (!d.UI.density.compact) state.setScroll(result.scroll);
       renderers.shop(result.view);
     },
     buyShopItem(id: string): void {
@@ -170,6 +180,10 @@ export function createLiveSetupShopRenderers(state: MenuScreenState, services: M
       if (tab === undefined || tab === state.shop().tab) return;
       d.SFX.ui();
       deleteConfirm.cancel();
+      const current = state.shop();
+      if (current.tab === "upgrades" && current.browse)
+        upgradeFilters.set(current.browse.category, { item: current.browse.item, scroll: state.scroll() });
+      recallUpgradeFilter = tab === "upgrades";
       state.setShop({ ...state.shop(), tab, browse: undefined });
       state.setScroll(0);
       if (tab === "shards") void openShards();
@@ -178,7 +192,11 @@ export function createLiveSetupShopRenderers(state: MenuScreenState, services: M
       const current = state.shop();
       if (current.browse?.category === id) return;
       deleteConfirm.cancel();
-      state.setShop({ ...current, browse: { category: id, item: null } });
+      const upgrading = current.tab === "upgrades";
+      if (upgrading && current.browse)
+        upgradeFilters.set(current.browse.category, { item: current.browse.item, scroll: state.scroll() });
+      recallUpgradeFilter = upgrading;
+      state.setShop({ ...current, browse: { category: id, item: upgrading ? (current.browse?.item ?? null) : null } });
       state.setScroll(0);
       d.SFX.ui();
     },

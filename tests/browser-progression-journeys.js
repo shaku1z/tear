@@ -88,7 +88,8 @@ withJourney(
         ),
       );
       if (directory) await page.screenshot({ path: path.join(path.resolve(directory), "first-purchase-shop.png") });
-      await clickAndWait(800, 850, "menu");
+      await clickTarget(page, "shop", "BACK");
+      await waitScreen("menu");
       console.log(
         "Contextual onboarding UI fixture passed: campaign draft choice and optional shop, no purchase performed",
       );
@@ -247,6 +248,20 @@ withJourney(
     await clickTarget(page, "menu", "SHOP");
     await waitScreen("shop");
     await waitDrawn("1,000");
+    await clickAction("shop", { type: "shop.selectCategory", id: "blade" });
+    await waitDrawn("SHARPNESS");
+    await clickAction("shop", { type: "shop.selectCategory", id: "vit" });
+    await clickAction("shop", { type: "shop.inspect", id: "thickskin" });
+    await waitDrawn("THICK SKIN");
+    await clickAction("shop", { type: "shop.selectCategory", id: "blade" });
+    await waitDrawn("SHARPNESS");
+    await clickAction("shop", { type: "shop.selectCategory", id: "vit" });
+    await waitDrawn("THICK SKIN");
+    await clickAction("shop", { type: "shop.selectCategory", id: "all" });
+    await waitDrawn("THICK SKIN");
+    assert.equal(JSON.parse((await storageSnapshot()).tear_meta).lifetimeSpent, 0, "inspecting is free");
+    await clickAction("shop", { type: "shop.inspect", id: "tough" });
+    await waitDrawn("TOUGHNESS");
     await clickTarget(page, "shop", "UPGRADE  ·  ◆ 325"); // Toughness, level 0 to 1
     await page.waitForFunction(() => window.__TEAR_CATALOG_DEBUG__.storage.snapshot().tear_meta.includes('"tough":1'));
     const bought = JSON.parse((await storageSnapshot()).tear_meta);

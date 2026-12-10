@@ -199,8 +199,8 @@ export function createUiChapter(dependencies: UiDependencies) {
       color?: string,
       width?: number,
     ) {
-      const height = 9;
-      const gap = 5;
+      const height = width !== undefined && width < 100 ? 6 : 9;
+      const gap = width === undefined ? 5 : Math.min(5, width / (count * 4));
       const pipWidth = width === undefined ? height : (width - (count - 1) * gap) / count;
       const top = y - height / 2;
       for (let index = 0; index < count; index++) {

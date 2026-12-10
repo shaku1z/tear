@@ -1,13 +1,16 @@
 /** Desktop Shop geometry shared by the live backdrop, snapshot scroll extent and renderer. */
 export const SHOP_BROWSER = Object.freeze({
-  width: 1320,
-  height: 710,
-  inset: 48,
-  rowPitch: 54,
+  width: 1260,
+  height: 680,
+  inset: 38,
+  slotPitch: 78,
+  slotGap: 8,
+  slotMinWidth: 174,
+  slotMaxColumns: 4,
   cardPitch: 132,
   cardColumns: 2,
   gap: 20,
-  listOffset: 190,
+  filterHeight: 40,
   footerInset: 12,
   footerGap: 14,
 });
@@ -18,31 +21,36 @@ export function shopSheetRect(width: number, height: number) {
   return { x: (width - w) / 2, y: (height - h) / 2, w, h };
 }
 
-export function shopBrowserLayout(width: number, height: number, buttonHeight: number) {
+export function shopBrowserLayout(width: number, height: number, buttonHeight: number, tab = "upgrades") {
   const sheet = shopSheetRect(width, height);
   const left = sheet.x + SHOP_BROWSER.inset;
   const contentWidth = sheet.w - SHOP_BROWSER.inset * 2;
   const footerY = sheet.y + sheet.h - SHOP_BROWSER.footerInset - buttonHeight;
-  const browseWidth = Math.floor((contentWidth - SHOP_BROWSER.gap) * 0.55);
+  const shards = tab === "shards";
+  const browseWidth = Math.floor((contentWidth - SHOP_BROWSER.gap) * (shards ? 0.46 : 0.68));
   const inspectorX = left + browseWidth + SHOP_BROWSER.gap;
+  const bodyTop = sheet.y + 94;
+  const listTop = bodyTop + SHOP_BROWSER.filterHeight + 12;
+  const columns = Math.min(
+    SHOP_BROWSER.slotMaxColumns,
+    Math.max(1, Math.floor((browseWidth + SHOP_BROWSER.slotGap) / (SHOP_BROWSER.slotMinWidth + SHOP_BROWSER.slotGap))),
+  );
   return {
     sheet,
     left,
     right: left + contentWidth,
     contentWidth,
-    tabsY: sheet.y + 80,
-    statusY: sheet.y + 126,
-    categoryY: sheet.y + 142,
-    listTop: sheet.y + SHOP_BROWSER.listOffset,
+    bodyTop,
+    listTop,
     listBottom: footerY - SHOP_BROWSER.footerGap,
     footerY,
     browseWidth,
     inspectorX,
     inspectorWidth: left + contentWidth - inspectorX,
+    columns,
   };
 }
 
-export function shopBrowserVisibleHeight(height: number, buttonHeight: number): number {
-  const layout = shopBrowserLayout(SHOP_BROWSER.width + 80, height, buttonHeight);
-  return Math.max(0, layout.listBottom - layout.listTop);
+export function shopUpgradeGridHeight(count: number, columns: number): number {
+  return Math.max(0, Math.ceil(count / columns) * SHOP_BROWSER.slotPitch - SHOP_BROWSER.slotGap);
 }

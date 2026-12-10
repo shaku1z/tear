@@ -201,7 +201,7 @@ export function page(context: ScreenRenderContext, header: PageHeader, suppliedL
 }
 
 /** The right-aligned header figure: optional glyph, value, and a small label under it. */
-function headerStat(
+export function headerStat(
   context: ScreenRenderContext,
   stat: NonNullable<PageHeader["stat"]>,
   statX: number,

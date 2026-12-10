@@ -1,19 +1,43 @@
 import { SHOP_BROWSER, shopBrowserLayout } from "../shop-layout";
+import { SHOP_CATEGORIES } from "../shop-snapshot";
 import type { ScreenRenderContext, ShopScreenView, ShopUpgradeView } from "./contracts";
 import { drawCosmeticPreview } from "./cosmetic-preview";
 import type { createShardShelves } from "./shard-shelves";
 import type { ShardCardView, ShardsView } from "./shard-contracts";
-import { chips, page, pageFooter, tabs, type PageLayout } from "./screen-primitives";
+import { headerStat, pageFooter, tabs } from "./screen-primitives";
 
 const GOLD = "#e0a326";
+const CATEGORY_COLORS = new Map<string, string>([
+  ["vit", "#527f60"],
+  ["blade", "#4d789a"],
+  ["tempo", "#876ca5"],
+  ["fortune", "#a88435"],
+]);
 type Layout = ReturnType<typeof shopBrowserLayout>;
 type Shelves = ReturnType<typeof createShardShelves>;
+type Rect = { x: number; y: number; w: number; h: number };
 const coins = (value: number): string => value.toLocaleString("en-US");
+
+function shopSurface(context: ScreenRenderContext, rect: Rect, color: string, active = false, fill = 0.09): void {
+  const { ui, canvas } = context;
+  const { x, y, w, h } = rect;
+  canvas.save();
+  canvas.fillStyle = color;
+  canvas.globalAlpha *= active ? fill * 1.7 : fill;
+  canvas.fillRect(x, y, w, h);
+  canvas.restore();
+  canvas.save();
+  canvas.strokeStyle = active ? ui.readable(color) : ui.t.color.muted;
+  canvas.globalAlpha *= active ? 1 : 0.33;
+  canvas.lineWidth = active ? 2 : 1;
+  canvas.strokeRect(x + 1, y + 1, w - 2, h - 2);
+  canvas.restore();
+}
 
 function browseCard(
   context: ScreenRenderContext,
   layout: Layout,
-  rect: { x: number; y: number; w: number; h: number },
+  rect: Rect,
   label: string,
   id: string | null,
   selected: boolean,
@@ -21,116 +45,136 @@ function browseCard(
 ): void {
   const { ui, canvas, mouse } = context;
   const visible = rect.y >= layout.listTop && rect.y + rect.h <= layout.listBottom;
-  ui.card(canvas, rect.x, rect.y, rect.w, rect.h, visible && ui.pointIn(rect, mouse.x, mouse.y));
-  if (selected) ui.spine(canvas, rect.x, rect.y, rect.h, accent);
+  const hovered = visible && ui.pointIn(rect, mouse.x, mouse.y);
+  shopSurface(context, rect, accent, selected, hovered ? 0.14 : 0.09);
+  ui.spine(canvas, rect.x + 1, rect.y + 1, rect.h - 2, ui.readable(accent));
   if (visible) context.enqueue({ ...rect, label, hiddenBox: true, selected, action: { type: "shop.inspect", id } });
 }
 
-function upgradeRows(
+function upgradeGrid(
   context: ScreenRenderContext,
   layout: Layout,
   items: readonly ShopUpgradeView[],
   selected: string | null,
 ) {
   const { ui, canvas } = context;
-  const { rowPitch } = SHOP_BROWSER;
+  const { slotPitch, slotGap } = SHOP_BROWSER;
+  const w = (layout.browseWidth - slotGap * (layout.columns - 1)) / layout.columns;
+  const h = slotPitch - slotGap;
+  const { caption, micro, label } = ui.t.type;
   items.forEach((item, index) => {
-    const y = layout.listTop + index * rowPitch - context.scroll;
-    const h = rowPitch - 6;
-    if (y + h < layout.listTop || y > layout.listBottom) return;
-    const active = item.id === selected;
+    const x = layout.left + (index % layout.columns) * (w + slotGap);
+    const y = layout.listTop + Math.floor(index / layout.columns) * slotPitch - context.scroll;
+    if (y + h <= layout.listTop || y >= layout.listBottom) return;
+    const color = CATEGORY_COLORS.get(item.category ?? "") ?? ui.t.color.muted;
+    const accent = ui.readable(color);
     const level = item.level ?? 0;
     const maximum = item.maxLevel ?? 0;
     const maxed = level >= maximum;
-    browseCard(context, layout, { x: layout.left, y, w: layout.browseWidth, h }, item.label, item.id, active, GOLD);
+    const left = x + ui.t.space.sm;
+    const right = x + w - ui.t.space.sm;
+    browseCard(context, layout, { x, y, w, h }, item.label, item.id, item.id === selected, color);
     if (item.flash) {
       canvas.save();
       canvas.globalAlpha = item.flash * 0.28;
       canvas.fillStyle = GOLD;
-      canvas.fillRect(layout.left, y, layout.browseWidth, h);
+      canvas.fillRect(x + 2, y + 2, w - 4, h - 4);
       canvas.restore();
     }
-    ui.tag(canvas, item.glyph ?? "◆", layout.left + 18, y + 30, ui.readable(GOLD), "center", ui.t.type.lead);
-    ui.textBox(canvas, item.label, layout.left + 42, y + 29, layout.browseWidth - 252, {
-      size: ui.t.type.body,
-      bold: active,
+    ui.tag(canvas, item.glyph ?? "◆", left + 6, y + 20, accent, "center", label);
+    ui.textBox(canvas, item.label, left + 18, y + 20, w - 38, {
+      size: label,
+      bold: true,
       maxLines: 1,
     });
-    ui.tag(
-      canvas,
-      maximum === 1 ? (maxed ? "UNLOCKED" : "NOT OWNED") : `${String(level)}/${String(maximum)}`,
-      layout.left + layout.browseWidth - 132,
-      y + 29,
-      ui.t.color.muted,
-      "right",
-      ui.t.type.caption,
-    );
-    ui.tag(
-      canvas,
-      maxed ? "MAX" : (item.cost ?? ""),
-      layout.left + layout.browseWidth - 12,
-      y + 29,
-      ui.readable(GOLD),
-      "right",
-      ui.t.type.caption,
-    );
+    ui.textBox(canvas, item.summary ?? "", left, y + 40, w - 20, {
+      size: micro,
+      color: ui.t.color.muted,
+      maxLines: 1,
+    });
+    const rankY = y + 60;
+    const meterWidth = Math.min(56, w * 0.29);
+    if (maximum > 1) ui.pips(canvas, left + meterWidth, rankY - 4, maximum, level, accent, meterWidth);
+    const rank = maximum === 1 ? (maxed ? "OWNED" : "UNOWNED") : `${String(level)}/${String(maximum)}`;
+    ui.tag(canvas, rank, maximum > 1 ? left + meterWidth + 6 : left, rankY, ui.t.color.muted, "left", micro);
+    const price = maxed ? "MAX" : (item.cost ?? "");
+    ui.tag(canvas, price, right, rankY, ui.readable(GOLD), "right", caption);
   });
 }
 
 function upgradeInspector(context: ScreenRenderContext, layout: Layout, item: ShopUpgradeView, balance: number) {
   const { ui, canvas } = context;
   const { type, space } = ui.t;
-  const x = layout.inspectorX + space.md;
-  const w = layout.inspectorWidth - space.md * 2;
+  const x = layout.inspectorX + space.lg;
+  const w = layout.inspectorWidth - space.lg * 2;
   const level = item.level ?? 0;
   const maximum = item.maxLevel ?? 0;
   const maxed = level >= maximum;
   const cost = item.costCoins ?? 0;
   const accent = ui.readable(GOLD);
-
-  const headingY = layout.listTop + type.micro;
-  ui.sectionLabel(canvas, maximum === 1 ? "PERMANENT UNLOCK" : "PERMANENT UPGRADE", x, headingY, w, GOLD);
-  const titleY = headingY + type.h2 + space.xs;
-  ui.textBox(canvas, item.label.toUpperCase(), x, titleY, w, { size: type.h2, bold: true, maxLines: 1 });
-  const description = ui.textBox(
-    canvas,
-    item.effectDescription ?? item.description ?? "",
-    x,
-    titleY + type.caption + space.sm,
-    w,
-    { size: type.caption, maxLines: 3, alpha: ui.t.alpha.soft },
+  const identity = ui.readable(CATEGORY_COLORS.get(item.category ?? "") ?? GOLD);
+  const top = layout.bodyTop;
+  const buyY = layout.listBottom - space.lg - ui.t.metric.btnH;
+  shopSurface(
+    context,
+    { x: layout.inspectorX, y: top, w: layout.inspectorWidth, h: layout.listBottom - top },
+    ui.ink,
+    false,
+    0.035,
   );
+  const iconSize = 56;
+  shopSurface(context, { x, y: top + space.lg, w: iconSize, h: iconSize }, identity);
+  ui.tag(canvas, item.glyph ?? "◆", x + iconSize / 2, top + 61, identity, "center", type.h2);
+  const titleX = x + iconSize + space.md;
+  const category = SHOP_CATEGORIES.find(([id]) => id === item.category)?.[1] ?? "UPGRADE";
+  ui.tag(canvas, category, titleX, top + 40, identity, "left", type.caption);
+  ui.textBox(canvas, item.label.toUpperCase(), titleX, top + 69, w - iconSize - space.md, {
+    size: type.h2,
+    bold: true,
+    lineHeight: type.h2,
+    maxLines: 2,
+  });
+  ui.divider(canvas, x, top + 105, w);
+  const description = ui.textBox(canvas, item.effectDescription ?? item.description ?? "", x, top + 132, w, {
+    size: type.caption,
+    maxLines: 3,
+    alpha: ui.t.alpha.soft,
+  });
 
-  const rankY = description.lastBaseline + space.lg;
+  const rankY = Math.max(description.lastBaseline + space.lg, buyY - 219);
   const rankLabel =
     maximum === 1 ? (maxed ? "UNLOCKED" : "NOT UNLOCKED") : `RANK ${String(level)} / ${String(maximum)}`;
-  ui.tag(canvas, rankLabel, x, rankY, accent, "left", type.caption);
-  if (maximum > 1) ui.pips(canvas, x + w, rankY + type.micro, maximum, level, accent, w);
+  ui.tag(canvas, rankLabel, x, rankY, identity, "left", type.caption);
+  if (maximum > 1) ui.pips(canvas, x + w, rankY + type.micro, maximum, level, identity, w);
 
-  const comparisonY = rankY + (maximum > 1 ? type.micro : 0) + space.lg;
+  const comparisonGap = Math.max(space.sm, Math.min(space.xl + space.xs, buyY - rankY - 155));
+  const comparisonY = rankY + type.micro + comparisonGap;
   const half = (w - space.md) / 2;
   const nextX = x + half + space.md;
   const effectY = comparisonY + type.title;
-  const effectStyle = { size: type.title, bold: true, maxLines: 2 };
-  ui.tag(canvas, maxed ? "MAXIMUM" : "CURRENT", x, comparisonY, ui.t.color.muted, "left", type.micro);
-  const current = ui.textBox(canvas, item.currentEffect ?? "—", x, effectY, maxed ? w : half, effectStyle);
-  let effectsEnd = current.lastBaseline;
+  const effectStyle = { size: type.title, bold: true, lineHeight: type.h2, maxLines: 2 };
+  ui.tag(
+    canvas,
+    maxed ? (maximum === 1 ? "EFFECT" : "MAXIMUM") : "CURRENT",
+    x,
+    comparisonY,
+    ui.t.color.muted,
+    "left",
+    type.micro,
+  );
+  ui.textBox(canvas, item.currentEffect ?? "—", x, effectY, maxed ? w : half, effectStyle);
   if (!maxed) {
-    ui.tag(canvas, "NEXT RANK", nextX, comparisonY, accent, "left", type.micro);
-    const next = ui.textBox(canvas, item.nextEffect ?? "—", nextX, effectY, half, { ...effectStyle, color: accent });
-    effectsEnd = Math.max(effectsEnd, next.lastBaseline);
+    ui.tag(canvas, maximum === 1 ? "UNLOCK" : "NEXT RANK", nextX, comparisonY, accent, "left", type.micro);
+    ui.textBox(canvas, item.nextEffect ?? "—", nextX, effectY, half, { ...effectStyle, color: accent });
   }
 
-  const ruleY = effectsEnd + space.md;
-  ui.divider(canvas, x, ruleY, w);
-  let buyY = ruleY + space.md;
+  ui.divider(canvas, x, buyY - 58, w);
   if (!maxed) {
     const affordable = balance >= cost;
-    const balanceY = ruleY + space.lg;
+    const balanceY = buyY - space.md;
     const amount = affordable ? `◆ ${coins(balance - cost)}` : `◆ ${coins(cost - balance)} MORE`;
     ui.tag(canvas, affordable ? "AFTER PURCHASE" : "NEED", x, balanceY, ui.t.color.muted, "left", type.caption);
     ui.tag(canvas, amount, x + w, balanceY, ui.ink, "right", type.caption);
-    buyY = balanceY + space.sm;
   }
   context.enqueue({
     x,
@@ -184,34 +228,50 @@ function cosmeticInspector(
   balance: number,
 ) {
   const { ui, canvas } = context;
-  const x = layout.inspectorX + 16;
-  const w = layout.inspectorWidth - 32;
-  const y = layout.listTop;
-  const buyY = layout.listBottom - ui.t.metric.btnH;
-  drawCosmeticPreview(context, card, { x, y, w, h: 166 }, true);
+  const { type, space, metric } = ui.t;
+  const x = layout.inspectorX + space.md;
+  const w = layout.inspectorWidth - space.md * 2;
+  const y = layout.listTop + space.md;
+  const buyY = layout.listBottom - space.md - metric.btnH;
+  const previewHeight = Math.max(94, Math.min(260, buyY - y - 142));
+  const previewBottom = y + previewHeight;
+  shopSurface(
+    context,
+    {
+      x: layout.inspectorX,
+      y: layout.listTop,
+      w: layout.inspectorWidth,
+      h: layout.listBottom - layout.listTop,
+    },
+    ui.ink,
+    false,
+    0.035,
+  );
+  drawCosmeticPreview(context, card, { x, y, w, h: previewHeight }, true);
   ui.tag(
     canvas,
     [card.tier || "GAME LOOK", card.collection].filter(Boolean).join(" · "),
     x,
-    y + 190,
+    previewBottom + space.lg,
     ui.readable(ui.t.color.accent),
     "left",
     ui.t.type.micro,
   );
-  ui.textBox(canvas, card.label.toUpperCase(), x, y + 224, w, { size: ui.t.type.h2, bold: true, maxLines: 1 });
+  ui.textBox(canvas, card.label.toUpperCase(), x, previewBottom + 52, w, { size: type.title, bold: true, maxLines: 1 });
   if (card.note)
-    ui.textBox(canvas, card.note, x, y + 251, w, {
-      size: ui.t.type.caption,
-      lineHeight: 20,
+    ui.textBox(canvas, card.note, x, previewBottom + 74, w, {
+      size: type.caption,
+      lineHeight: 18,
       maxLines: 3,
       alpha: ui.t.alpha.soft,
     });
   const { action, enabled } = shelves.cardAction(card);
   if (card.state === "available" && card.price !== undefined) {
     const cost = card.price;
-    const message =
-      balance >= cost ? `AFTER PURCHASE  ⬡ ${coins(balance - cost)}` : `NEED  ⬡ ${coins(cost - balance)} MORE`;
-    ui.tag(canvas, message, x, buyY - 16, ui.t.color.muted, "left", ui.t.type.caption);
+    const affordable = balance >= cost;
+    ui.tag(canvas, affordable ? "AFTER PURCHASE" : "NEED", x, buyY - space.sm, ui.t.color.muted, "left", type.caption);
+    const amount = affordable ? `⬡ ${coins(balance - cost)}` : `⬡ ${coins(cost - balance)} MORE`;
+    ui.tag(canvas, amount, x + w, buyY - space.sm, ui.ink, "right", type.caption);
   }
   const label = card.state === "available" ? `UNLOCK  ·  ${shelves.buttonLabel(card)}` : shelves.buttonLabel(card);
   context.enqueue({
@@ -262,74 +322,110 @@ function clipList(context: ScreenRenderContext, layout: Layout, draw: () => void
   }
 }
 
+function shopHeader(
+  context: ScreenRenderContext,
+  view: ShopScreenView,
+  layout: Layout,
+  shards: ShardsView | undefined,
+) {
+  const { ui, canvas } = context;
+  const { type, space } = ui.t;
+  const y = layout.sheet.y;
+  const hue = shards ? ui.t.color.accent : GOLD;
+  ui.tag(canvas, "SHOP", layout.left, y + 49, ui.ink, "left", type.h1);
+  const status = shards
+    ? `COSMETIC ONLY · ${coins(shards.earned)} SHARDS EARNED`
+    : `${String(view.ownedLevels)} / ${String(view.totalLevels)} RANKS OWNED`;
+  ui.tag(canvas, status, layout.left, y + 70, ui.t.color.muted, "left", type.caption);
+  const balance = shards ? shards.balance : (view.browser?.realCoins ?? view.coins);
+  headerStat(
+    context,
+    {
+      value: coins(balance),
+      label: shards ? "SHARDS" : "COINS",
+      color: ui.readable(hue),
+      glyph: shards ? "⬡" : "◆",
+    },
+    layout.right,
+    y + 53,
+  );
+  const tabWidth = Math.min(300, layout.contentWidth * 0.33);
+  tabs(context, view.tabs, (id) => ({ type: "shop.selectTab", id }), y + 22, {
+    x: context.width / 2 - tabWidth / 2,
+    w: tabWidth,
+    h: 52,
+  });
+  ui.divider(canvas, layout.left, layout.bodyTop - space.sm, layout.contentWidth);
+}
+
+function shopFilters(
+  context: ScreenRenderContext,
+  layout: Layout,
+  categories: NonNullable<ShopScreenView["browser"]>["categories"],
+  shards: boolean,
+) {
+  const { ui, canvas, mouse } = context;
+  const gap = SHOP_BROWSER.slotGap;
+  const rowWidth = shards ? layout.contentWidth : layout.browseWidth;
+  const w = (rowWidth - gap * (categories.length - 1)) / categories.length;
+  const y = layout.bodyTop;
+  const h = SHOP_BROWSER.filterHeight;
+  categories.forEach(({ id, label, selected, count }, index) => {
+    const x = layout.left + index * (w + gap);
+    const rect = { x, y, w, h };
+    const color = CATEGORY_COLORS.get(id) ?? (shards ? ui.t.color.accent : ui.t.color.muted);
+    const active = selected === true;
+    const hovered = ui.pointIn(rect, mouse.x, mouse.y);
+    const ink = ui.readable(active || count !== undefined ? color : ui.t.color.muted);
+    shopSurface(context, rect, color, active, hovered ? 0.16 : 0.09);
+    const baseline = y + Math.round(h * 0.63);
+    const size = ui.t.type.micro;
+    if (count === undefined) {
+      ui.tag(canvas, label, x + w / 2, baseline, ink, "center", size);
+    } else {
+      ui.tag(canvas, label, x + ui.t.space.sm, baseline, ink, "left", size);
+      ui.tag(canvas, String(count), x + w - ui.t.space.sm, baseline, ink, "right", size);
+    }
+    context.enqueue({ ...rect, label, hiddenBox: true, selected: active, action: { type: "shop.selectCategory", id } });
+  });
+}
+
 /** The desktop shop uses one shared header/footer and stable browse/inspect geometry for both tabs. */
 export function renderShopBrowser(context: ScreenRenderContext, view: ShopScreenView, shelves: Shelves): void {
   const { ui, canvas } = context;
   const browser = view.browser;
   if (!browser) return;
-  const { selection, categories, realCoins } = browser;
-  const layout = shopBrowserLayout(context.width, context.height, ui.t.metric.btnH);
-  const frame: PageLayout = {
-    sheet: layout.sheet,
-    left: layout.left,
-    right: layout.right,
-    contentWidth: layout.contentWidth,
-    bodyTop: layout.listTop,
-    bodyBottom: layout.listBottom,
-    footerY: layout.footerY,
-  };
+  const { selection, categories, realCoins, upgrades } = browser;
+  const layout = shopBrowserLayout(context.width, context.height, ui.t.metric.btnH, view.tab);
   const shards = view.tab === "shards" ? view.shards : undefined;
-  const hue = shards ? ui.t.color.accent : GOLD;
-  page(
-    context,
-    {
-      title: "SHOP",
-      hue,
-      stat: {
-        value: coins(shards?.balance ?? view.coins),
-        label: shards ? "SHARDS" : "COINS",
-        color: ui.readable(hue),
-        glyph: shards ? "⬡" : "◆",
-      },
-    },
-    frame,
-  );
-  tabs(context, view.tabs, (id) => ({ type: "shop.selectTab", id }), layout.tabsY);
+  shopHeader(context, view, layout, shards);
+  shopFilters(context, layout, categories, shards !== undefined);
   const shelf = shards?.shelves.find((entry) => entry.slot === selection.category);
-  const status = shards
-    ? shelf?.hookReady === false
-      ? "NOT SHOWN IN RUNS YET"
-      : `COSMETIC ONLY · ${coins(shards.earned)} SHARDS EARNED`
-    : (view.onboarding ??
-      `${String(view.ownedLevels)} / ${String(view.totalLevels)} RANKS OWNED · ${coins(view.lifetimeEarned)} COINS EARNED`);
-  ui.textBox(canvas, status, layout.left, layout.statusY, layout.contentWidth, {
-    size: ui.t.type.caption,
-    alpha: ui.t.alpha.muted,
-    maxLines: 1,
-  });
   const activeLoadout = shards?.loadouts.find((loadout) => loadout.active);
+  ui.divider(canvas, layout.left, layout.footerY - ui.t.space.xs, layout.contentWidth);
+  if (!shards && view.onboarding)
+    ui.textBox(canvas, view.onboarding, layout.left, layout.footerY + 18, layout.contentWidth * 0.36, {
+      size: ui.t.type.micro,
+      color: ui.t.color.muted,
+      lineHeight: 17,
+      maxLines: 2,
+    });
   if (activeLoadout)
-    ui.textBox(canvas, `LOADOUT · ${activeLoadout.name}`, layout.right, layout.statusY, layout.inspectorWidth, {
+    ui.textBox(canvas, `LOADOUT · ${activeLoadout.name}`, layout.left, layout.footerY + 30, layout.browseWidth, {
       size: ui.t.type.caption,
       alpha: ui.t.alpha.muted,
       maxLines: 1,
-      align: "right",
     });
-  const managing = shards !== undefined && (selection.category === "loadouts" || selection.category === "collections");
-  if (!managing) {
-    canvas.save();
-    canvas.globalAlpha = ui.t.alpha.faint * 0.48;
-    canvas.fillStyle = ui.t.color.muted;
-    canvas.fillRect(layout.inspectorX - SHOP_BROWSER.gap / 2, layout.listTop, 1, layout.listBottom - layout.listTop);
-    canvas.restore();
-  }
-  if (categories.length > 0)
-    chips(context, categories, (id) => ({ type: "shop.selectCategory", id }), {
-      y: layout.categoryY,
-      height: 36,
-      left: layout.left,
-      width: ((shards ? layout.contentWidth : layout.browseWidth) - 8 * (categories.length - 1)) / categories.length,
-    });
+  if (shelf?.hookReady === false)
+    ui.tag(
+      canvas,
+      "NOT SHOWN IN RUNS YET",
+      layout.right,
+      layout.footerY + 30,
+      ui.t.color.muted,
+      "right",
+      ui.t.type.micro,
+    );
   if (shards && (selection.category === "loadouts" || selection.category === "collections")) {
     const category = selection.category;
     clipList(context, layout, () => {
@@ -354,12 +450,18 @@ export function renderShopBrowser(context: ScreenRenderContext, view: ShopScreen
     const card = cards.find((entry) => entry.id === selection.item);
     if (card) cosmeticInspector(context, layout, card, shelves, shards.balance);
   } else {
-    const items = view.sections.find((section) => section.id === selection.category)?.items ?? [];
     clipList(context, layout, () => {
-      upgradeRows(context, layout, items, selection.item);
+      upgradeGrid(context, layout, upgrades, selection.item);
     });
-    const item = items.find((entry) => entry.id === selection.item);
+    const item = upgrades.find((entry) => entry.id === selection.item);
     if (item) upgradeInspector(context, layout, item, realCoins);
   }
-  pageFooter(context, { canScrollUp: view.canScrollUp, canScrollDown: view.canScrollDown }, frame);
+  pageFooter(
+    context,
+    { canScrollUp: view.canScrollUp, canScrollDown: view.canScrollDown },
+    {
+      ...layout,
+      bodyBottom: layout.listBottom,
+    },
+  );
 }

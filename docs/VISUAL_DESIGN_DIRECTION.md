@@ -73,10 +73,10 @@ The authored safe composition remains 1600×900. `screenRectangle` is the true p
 ### Shop
 
 - The desktop Shop uses a shorter centered sheet so more of the moving attract scene remains visible. Text sits on the solid sheet.
-- Upgrades group items under Vitality, Blade, Tempo and Fortune. Shards groups looks by the slot they equip into, with collections and loadouts accessible from the same tab.
-- Selecting a row or card opens its details. A separate action buys the next rank, unlocks a cosmetic, or equips an owned look.
-- Upgrade details start alongside the item list. A segmented meter shows one mark per rank, with earned ranks filled. The current and next effects lead directly into the balance and purchase action. Affordability uses the actual balance.
-- Cosmetic previews use catalogue appearance data. The selected preview respects reduced motion.
+- The shared Shop header aligns the title and progress, tabs and current balance. The footer holds Back and scroll hints.
+- Upgrades opens on All, then filters by Vitality, Blade, Tempo or Fortune. Fixed-size slots show the name, effect summary, owned ranks and next price. Four columns fit the 1600×900 reference canvas.
+- The upgrade details align with the filter row. Both the slots and details show one mark per rank, with earned ranks filled. Current and next effects sit above a fixed purchase action. Affordability uses the actual balance.
+- Shards groups looks by equipment slot, with collections and loadouts accessible from the same tab. Catalogue appearance data fills the wider selected preview and respects reduced motion. Cosmetic purchase and equip remain explicit actions.
 - Touch keeps the shelf and upgrade row layouts and their existing actions.
 
 ### Codex and ability library

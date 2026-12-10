@@ -1307,6 +1307,7 @@ describe("shop BUY state at both densities", () => {
             browser: {
               selection: { category: section.id, item: item.id },
               categories: sections.map(({ id, label }) => ({ id, label, selected: id === section.id })),
+              upgrades: section.items,
               realCoins: shopView.coins,
               listHeight: section.items.length * 54,
             },

@@ -213,12 +213,15 @@ export interface ShopBrowseSelection {
 }
 export interface ShopBrowserView {
   readonly selection: ShopBrowseSelection;
-  readonly categories: readonly ChoiceView[];
+  readonly categories: readonly (ChoiceView & { readonly count?: number })[];
+  readonly upgrades: readonly ShopUpgradeView[];
   /** The actual balance, never the animated display number. */
   readonly realCoins: number;
   readonly listHeight: number;
 }
 export interface ShopUpgradeView extends CardView {
+  readonly category?: string;
+  readonly summary?: string;
   readonly effectDescription?: string;
   readonly currentEffect?: string;
   readonly nextEffect?: string;
