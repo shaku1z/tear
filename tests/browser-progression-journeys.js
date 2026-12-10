@@ -256,7 +256,7 @@ withJourney(
     await waitDrawn("Invested");
     assert.ok(await drawn("UNLOCKED · COMMON"), "the achievement toast drew");
     await waitDrawn("750"); // 1,000 - 325 + 75 for Invested
-    assert.ok(await drawn("LV 1/8"), "the shop shows Toughness at level 1");
+    assert.ok(await drawn("RANK 1 / 8"), "the shop shows Toughness at level 1");
 
     // Two settings: one audio (master volume down two steps) and one input (double-tap dash on).
     await clickTarget(page, "shop", "BACK");
@@ -293,7 +293,7 @@ withJourney(
     await clickTarget(page, "menu", "SHOP");
     await waitScreen("shop");
     await waitDrawn("750");
-    assert.ok(await drawn("LV 1/8"), "Toughness is still owned after the reload");
+    assert.ok(await drawn("RANK 1 / 8"), "Toughness is still owned after the reload");
     await clickTarget(page, "shop", "BACK");
     await waitScreen("menu");
     await clickTarget(page, "menu", "ACHIEVEMENTS");
@@ -407,8 +407,9 @@ withJourney(
     await waitScreen("shop");
     await clickDrawn("SHARDS");
     await waitDrawn("LOADOUTS");
-    assert.ok(await drawn("MAIN"), "MAIN is still listed after the reload");
-    assert.ok(await drawn("LOADOUT 2"), "the second loadout is still listed after the reload");
+    await clickAction("shop", { type: "shop.selectCategory", id: "loadouts" });
+    await waitDrawn("MAIN");
+    await waitDrawn("LOADOUT 2");
     await clickTarget(page, "shop", "BACK");
     await waitScreen("menu");
     await clickAction("menu", { type: "navigate", to: "profile", resetScroll: true, tab: "bests" });
