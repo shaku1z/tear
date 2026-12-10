@@ -212,9 +212,9 @@ function desktop(t: Tokens, width: number): Metrics {
     story: {
       span,
       height: () => STORY_ENTRY_PITCH,
-      labelY: 22,
-      textY: 50,
-      size: t.type.caption,
+      labelY: 18,
+      textY: 40,
+      size: t.type.body,
       lineHeight: 20,
       maxLines: 3,
     },

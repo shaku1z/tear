@@ -173,7 +173,7 @@ export function buildSetupSnapshot(input: {
         ? {}
         : {
             detail:
-              `Handling ${String(entry.ratings.handling)} · Impact ${String(entry.ratings.impact)} · Reach ${String(entry.ratings.reach)} · Difficulty ${String(entry.ratings.difficulty)}` +
+              `Handling ${String(entry.ratings.handling)} · Impact ${String(entry.ratings.impact)}\nReach ${String(entry.ratings.reach)} · Difficulty ${String(entry.ratings.difficulty)}` +
               (entry.weaknesses?.length ? `\nWeak: ${entry.weaknesses.join(", ").toLowerCase()}` : ""),
           }),
     })),

@@ -103,7 +103,9 @@ const METRICS: Readonly<Record<"desktop" | "phone", (t: Tokens) => LeaderboardMe
       if (!slot) return null;
       const x = frame.centerX + slot.dx,
         top = y + slot.dy,
-        w = 260;
+        w = 260,
+        watchY = top + slot.h - 40,
+        detailBaseline = Math.min(top + slot.h / 2 + 14, watchY - t.space.sm);
       return {
         x,
         y: top,
@@ -114,12 +116,12 @@ const METRICS: Readonly<Record<"desktop" | "phone", (t: Tokens) => LeaderboardMe
         numeralBaseline: top + slot.h / 2 + slot.numeral * 0.36,
         textGap: 20,
         textRight: x + w - 64,
-        nameBaseline: top + slot.h / 2 - 8,
-        detailBaseline: top + slot.h / 2 + 14,
+        nameBaseline: detailBaseline - 22,
+        detailBaseline,
         detailOverhang: 50,
         detailLines: 1,
         detailLineHeight: undefined,
-        watch: { x: x + w - 58, y: top + slot.h - 40, w: 48, h: 30, size: t.type.caption },
+        watch: { x: x + w - 58, y: watchY, w: 48, h: 30, size: t.type.caption },
       };
     },
     line: { reserve: true, height: 40, size: t.type.micro, baseline: 18 },
