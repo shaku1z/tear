@@ -8,6 +8,7 @@ import { createLiveMenuScreenAdaptersRuntime } from "./menu-screen-adapters-runt
 
 type Dependencies = Pick<
   GameRuntimeDependencies,
+  | "A11Y"
   | "Attract"
   | "CG"
   | "Cloud"
@@ -22,6 +23,7 @@ type Dependencies = Pick<
   | "SHOP"
   | "shopPurchaseProgressPersistence"
   | "surfaces"
+  | "THEME"
   | "UI"
   | "WEAPONS"
 > &

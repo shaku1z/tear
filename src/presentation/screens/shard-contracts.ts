@@ -1,6 +1,5 @@
 import type { CosmeticCatalog, Loadout } from "../../domain/cosmetic-types";
-import type { BladeRendererPolicy } from "../entities/blade-renderer";
-import type { ParticleSystemPolicy } from "../particles";
+import type { Rect } from "../ui-contracts";
 
 /**
  * The view contracts of the Shop's SHARDS tab: loadouts, collections and the shelves of cosmetic cards.
@@ -36,11 +35,8 @@ export interface ShardPreviewView {
   readonly equipped: Loadout;
   readonly name: string;
   readonly signedIn: boolean;
-  readonly blade: BladeRendererPolicy;
-  readonly effects: ParticleSystemPolicy["effects"];
-  readonly sparkCount: number;
   readonly lowGraphics: boolean;
-  readonly elapsed: number;
+  readonly combat?: (canvas: CanvasRenderingContext2D, card: ShardCardView, bounds: Rect, animated: boolean) => void;
 }
 /** One saved loadout on the SHARDS tab's loadout row. */
 export interface ShardLoadoutView {

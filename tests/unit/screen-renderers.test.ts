@@ -15,7 +15,7 @@ import { TEST_CHANNELS, index as musicIndex } from "./music-backend-harness";
 import { buildShopSnapshot, SHOP_LIST_TOP } from "../../src/presentation/shop-snapshot";
 import { shopBrowserLayout } from "../../src/presentation/shop-layout";
 import { DESKTOP } from "../../src/presentation/screens/codex-shop-metrics";
-import { CONFIG } from "../../src/config/game-config";
+import { A11Y, CONFIG, GFX, THEME } from "../../src/config/game-config";
 import { TutorialController } from "../../src/gameplay/training/tutorial-controller";
 import { AppStateController } from "../../src/app/interface/app-state-controller";
 import {
@@ -36,6 +36,8 @@ import { REPLAY_ROW_ACTIONS } from "../../src/presentation/screens/profile-achie
 import { COSMETIC_CATALOG } from "../../src/gameplay/progression/cosmetic-catalog";
 import { drawCosmeticPreview } from "../../src/presentation/screens/cosmetic-preview";
 import type { ShardCardView } from "../../src/presentation/screens/shard-contracts";
+import { createShopCombatPreview } from "../../src/app/run/shop-combat-preview";
+import type { GameRuntimeDependencies } from "../../src/app/shell/game-runtime-dependencies";
 
 /** Where the REPLAYS row actions start at 1600 wide: the list's right edge less the actions' width. */
 const REPLAYS_ACTIONS_X = 878;
@@ -946,20 +948,43 @@ describe("legacy screen renderer registry", () => {
       isNew: false,
       swatch: { colors: [] },
     } satisfies Omit<ShardCardView, "slot" | "id">;
+    const runtime = createShopCombatPreview({
+      UI: context.ui as GameRuntimeDependencies["UI"],
+      A11Y: { ...A11Y, reducedMotion: false },
+      GFX: { ...GFX, low: false },
+      THEME,
+      CONFIG,
+    });
     const preview = {
       catalog: COSMETIC_CATALOG,
       equipped: Object.freeze({}),
       name: "Guest",
       signedIn: false,
       lowGraphics: false,
-      elapsed: 0,
-      blade: { colors: CONFIG.colors, juice: CONFIG.juice },
-      effects: CONFIG.effects,
-      sparkCount: CONFIG.juice.sparkCount,
+      combat: runtime.draw,
     };
     const bounds = { x: 0, y: 0, w: 320, h: 160 };
-    drawCosmeticPreview(context, { ...base, slot: "trail", id: "trail_dusk" }, bounds, preview);
-    drawCosmeticPreview(context, { ...base, slot: "spark", id: "spark_orchid" }, bounds, preview);
+    for (const card of [
+      { ...base, slot: "trail", id: "trail_dusk" },
+      { ...base, slot: "spark", id: "spark_orchid" },
+    ]) {
+      runtime.prepare(
+        {
+          balance: 0,
+          earned: 0,
+          shelves: [{ slot: card.slot, label: "", hookReady: true, cards: [card] }],
+          loadouts: [],
+          canAddLoadout: false,
+          deleteArmed: false,
+          collections: [],
+          preview,
+        },
+        { category: card.slot, item: card.id },
+        0,
+      );
+      drawCosmeticPreview(context, card, bounds, preview);
+    }
+    runtime.clear();
     const color = (id: string) => COSMETIC_CATALOG.items.find((item) => item.id === id)?.look.colors;
     expect(fills).toEqual(expect.arrayContaining(color("trail_dusk") as string[]));
     expect(strokes).toEqual(expect.arrayContaining(color("spark_orchid") as string[]));

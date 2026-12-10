@@ -76,7 +76,7 @@ The authored safe composition remains 1600×900. `screenRectangle` is the true p
 - The shared Shop header aligns the title and progress, tabs and current balance. The footer holds Back and scroll hints.
 - Upgrades opens on All, then filters by Vitality, Blade, Tempo or Fortune. Fixed-size slots show the name, effect summary, owned ranks and next price. Four columns fit the 1600×900 reference canvas.
 - The upgrade details align with the filter row. Both the slots and details show one mark per rank, with earned ranks filled. Current and next effects sit above a fixed purchase action. Affordability uses the actual balance.
-- Shards groups looks by equipment slot, with collections and loadouts accessible from the same tab. The browse grid shows stills on light preview plates. The inspector draws the actual Sword silhouette, swept trail and hit particles on a repeatable pose. It plays the selected swing or impact and shows a still with reduced motion. Blade tints show the Sword's tip glow.
+- Shards groups looks by equipment slot, with collections and loadouts accessible from the same tab. The browse grid shows stills on light preview plates. The inspector plays an isolated Sword encounter with a Flyer using game aim input, movement, contact, hit-stop and effects. Reduced motion shows a still from the encounter. Blade tints show the Sword's tip glow.
 - Title and banner previews use the same identity header and banner band as the passport. The other worn identity cosmetic remains visible. Cosmetic purchase and equip remain explicit actions.
 - Touch keeps the shelf and upgrade row layouts and their existing actions.
 
