@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildShopSnapshot } from "../../src/presentation/shop-snapshot";
+import { shopBrowserLayout, shopUpgradeGridHeight } from "../../src/presentation/shop-layout";
 
 describe("shop snapshot", () => {
   it("explains optional permanent coin purchases only before any purchase evidence", () => {
@@ -37,7 +38,7 @@ describe("shop snapshot", () => {
     };
     const result = buildShopSnapshot({
       tab: "upgrades",
-      desktopBrowser: { buttonHeight: 48, selection: { category: "vit", item: "hp" } },
+      desktopBrowser: { width: 1600, buttonHeight: 48, selection: { category: "vit", item: "hp" } },
       items: [item],
       realCoins: 100,
       displayedCoins: 0,
@@ -59,5 +60,47 @@ describe("shop snapshot", () => {
       currentEffect: "+12 HP",
       nextEffect: "+24 HP",
     });
+  });
+
+  it("groups All by category and keeps a recalled item reachable in a narrower grid", () => {
+    const items = ["fortune", "blade", "vit", "tempo"].flatMap((cat) =>
+      Array.from({ length: 5 }, (_, index) => ({
+        id: `${cat}-${String(index)}`,
+        cat,
+        name: cat,
+        maxLevel: 4,
+        desc: cat,
+      })),
+    );
+    const width = 1040;
+    const height = 700;
+    const result = buildShopSnapshot({
+      tab: "upgrades",
+      desktopBrowser: {
+        width,
+        buttonHeight: 48,
+        selection: { category: "all", item: "retired-id" },
+        recall: { item: "fortune-4", scroll: 0 },
+      },
+      items,
+      realCoins: 0,
+      displayedCoins: null,
+      lifetimeEarned: 0,
+      height,
+      scroll: 0,
+      now: 0,
+      level: () => 0,
+      cost: () => 300,
+      canBuy: () => false,
+    });
+    const layout = shopBrowserLayout(width, height, 48);
+    expect(layout.columns).toBe(3);
+    expect(result.view.browser?.categories.map(({ count }) => count)).toEqual([20, 5, 5, 5, 5]);
+    expect(result.view.browser?.selection).toEqual({ category: "all", item: "fortune-4" });
+    expect(result.view.browser?.upgrades.map(({ id }) => id)).toEqual(
+      [...items.slice(10, 15), ...items.slice(5, 10), ...items.slice(15), ...items.slice(0, 5)].map(({ id }) => id),
+    );
+    expect(result.scroll).toBe(shopUpgradeGridHeight(20, 3) - (layout.listBottom - layout.listTop));
+    expect(result.scroll).toBe(result.maximumScroll);
   });
 });

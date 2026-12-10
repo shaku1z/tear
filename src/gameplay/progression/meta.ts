@@ -108,6 +108,7 @@ export interface ShopItem<ApplyContext extends ProgressionApplyContext = Progres
   readonly id: string;
   readonly name: string;
   readonly desc: string;
+  readonly summary: string;
   readonly maxLevel: number;
   readonly cat: ShopCategory;
   readonly glyph: string;
@@ -211,6 +212,7 @@ export function createMetaShop<Upgrade extends UpgradeDefinition, ApplyContext e
   return Object.freeze([
     {
       id: "tough",
+      summary: "+12 starting HP",
       name: "Toughness",
       desc: "+12 starting max HP per level.",
       baseCost: 325,
@@ -225,8 +227,9 @@ export function createMetaShop<Upgrade extends UpgradeDefinition, ApplyContext e
     },
     {
       id: "sharp",
+      summary: "+6% blade damage",
       name: "Sharpness",
-      desc: "+6% damage per level.",
+      desc: "+6% blade damage and +5% blade damage cap per level.",
       baseCost: 375,
       maxLevel: META_RANK_LIMITS.sharp,
       cat: "blade",
@@ -239,6 +242,7 @@ export function createMetaShop<Upgrade extends UpgradeDefinition, ApplyContext e
     },
     {
       id: "swift",
+      summary: "+4% move speed",
       name: "Swiftness",
       desc: "+4% move speed per level.",
       baseCost: 350,
@@ -252,6 +256,7 @@ export function createMetaShop<Upgrade extends UpgradeDefinition, ApplyContext e
     },
     {
       id: "recovery",
+      summary: "−6% dash cooldown",
       name: "Conditioning",
       desc: "-6% dash cooldown per level.",
       baseCost: 375,
@@ -265,6 +270,7 @@ export function createMetaShop<Upgrade extends UpgradeDefinition, ApplyContext e
     },
     {
       id: "headstart",
+      summary: "Free starting upgrade",
       name: "Head Start",
       desc: "Begin each run with a random upgrade.",
       baseCost: 3000,
@@ -280,6 +286,7 @@ export function createMetaShop<Upgrade extends UpgradeDefinition, ApplyContext e
     },
     {
       id: "greed",
+      summary: "+8% score coins",
       name: "Coin Magnet",
       desc: "+8% score-derived coins per level.",
       baseCost: 650,
@@ -293,6 +300,7 @@ export function createMetaShop<Upgrade extends UpgradeDefinition, ApplyContext e
     },
     {
       id: "reach",
+      summary: "+ Blade reach & length",
       name: "Long Arm",
       desc: "+ blade reach & length per level.",
       baseCost: 425,
@@ -308,6 +316,7 @@ export function createMetaShop<Upgrade extends UpgradeDefinition, ApplyContext e
     },
     {
       id: "throwarm",
+      summary: "+8% throw damage",
       name: "Throwing Arm",
       desc: "+8% thrown-blade damage per level.",
       baseCost: 400,
@@ -322,6 +331,7 @@ export function createMetaShop<Upgrade extends UpgradeDefinition, ApplyContext e
     },
     {
       id: "thickskin",
+      summary: "−4% damage taken",
       name: "Thick Skin",
       desc: "Take -4% damage per level.",
       baseCost: 475,
@@ -335,6 +345,7 @@ export function createMetaShop<Upgrade extends UpgradeDefinition, ApplyContext e
     },
     {
       id: "warding",
+      summary: "+1 starting shield",
       name: "Warding",
       desc: "Begin each run with a one-hit shield per level.",
       baseCost: 1100,
@@ -349,6 +360,7 @@ export function createMetaShop<Upgrade extends UpgradeDefinition, ApplyContext e
     },
     {
       id: "aircharge",
+      summary: "+1 mid-air dash",
       name: "Aether Step",
       desc: "Start with an extra mid-air dash charge.",
       baseCost: 3500,
@@ -363,6 +375,7 @@ export function createMetaShop<Upgrade extends UpgradeDefinition, ApplyContext e
     },
     {
       id: "lifeline",
+      summary: "+5 HP per wave",
       name: "Lifeline",
       desc: "Recover +5 HP on each wave clear per level.",
       baseCost: 550,
@@ -376,6 +389,7 @@ export function createMetaShop<Upgrade extends UpgradeDefinition, ApplyContext e
     },
     {
       id: "phoenix",
+      summary: "Revive with 35% HP",
       name: "Second Wind",
       desc: "Once per run, revive with 35% HP when you would fall.",
       baseCost: 6000,
@@ -389,6 +403,7 @@ export function createMetaShop<Upgrade extends UpgradeDefinition, ApplyContext e
     },
     {
       id: "momentum",
+      summary: "+6% dash momentum",
       name: "Momentum Transfer",
       desc: "Retain 6% more horizontal momentum after a dash per level.",
       baseCost: 450,
@@ -402,6 +417,7 @@ export function createMetaShop<Upgrade extends UpgradeDefinition, ApplyContext e
     },
     {
       id: "aerialbracing",
+      summary: "−3% airborne damage",
       name: "Aerial Bracing",
       desc: "Take 3% less damage while airborne per level.",
       baseCost: 500,
@@ -415,6 +431,7 @@ export function createMetaShop<Upgrade extends UpgradeDefinition, ApplyContext e
     },
     {
       id: "slinggrip",
+      summary: "−4% throw recovery",
       name: "Sling Grip",
       desc: "Thrown-blade release recovery is 4% shorter per level.",
       baseCost: 500,
@@ -428,6 +445,7 @@ export function createMetaShop<Upgrade extends UpgradeDefinition, ApplyContext e
     },
     {
       id: "recallwindow",
+      summary: "Recall 0.10s sooner",
       name: "Recall Window",
       desc: "Recall a distant blade 0.10s earlier per level.",
       baseCost: 550,
@@ -441,6 +459,7 @@ export function createMetaShop<Upgrade extends UpgradeDefinition, ApplyContext e
     },
     {
       id: "hazardboots",
+      summary: "−6% hazard damage",
       name: "Hazard Boots",
       desc: "Take 6% less floor and environmental hazard damage per level.",
       baseCost: 450,
@@ -454,6 +473,7 @@ export function createMetaShop<Upgrade extends UpgradeDefinition, ApplyContext e
     },
     {
       id: "secondbreath",
+      summary: "Heal at low HP",
       name: "Second Breath",
       desc: "Once per stage below 30% HP, regenerate 1.25% max HP/s for 4s per level.",
       baseCost: 750,
@@ -467,6 +487,7 @@ export function createMetaShop<Upgrade extends UpgradeDefinition, ApplyContext e
     },
     {
       id: "reserve",
+      summary: "Save a draft card",
       name: "Reserve Pick",
       desc: "Reserve one unchosen card for your next normal draft.",
       baseCost: 6500,
@@ -480,6 +501,7 @@ export function createMetaShop<Upgrade extends UpgradeDefinition, ApplyContext e
     },
     {
       id: "reroll",
+      summary: "+1 draft reroll",
       name: "Reroll",
       desc: "Gain one normal-draft reroll charge per level, shared across the run.",
       costs: [3000, 5500, 9000],
@@ -493,6 +515,7 @@ export function createMetaShop<Upgrade extends UpgradeDefinition, ApplyContext e
     },
     {
       id: "expanded",
+      summary: "Four draft choices",
       name: "Expanded Draft",
       desc: "Normal drafts offer four cards instead of three.",
       baseCost: 10000,

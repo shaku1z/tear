@@ -301,7 +301,15 @@ export function assembleLiveInterface(options: LiveInterfaceAssemblyOptions) {
             shopFeedback.set(value);
           },
         },
-        menuServices: { dependencies, height: H, getBest, formatTime: fmtTime, clamp, checkAchievements: achCheck },
+        menuServices: {
+          dependencies,
+          width: W,
+          height: H,
+          getBest,
+          formatTime: fmtTime,
+          clamp,
+          checkAchievements: achCheck,
+        },
         playground: { renderMenu: renderPgMenu, renderLab: renderPgLab },
       },
       frameState: {

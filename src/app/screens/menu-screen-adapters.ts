@@ -40,6 +40,7 @@ export interface MenuScreenState {
 export interface MenuScreenServices {
   readonly dependencies: Dependencies;
   readonly renderers: ScreenRenderers;
+  readonly width: number;
   readonly height: number;
   readonly getBest: (mode: string, difficulty: string) => BestScore;
   readonly formatTime: (seconds: number) => string;

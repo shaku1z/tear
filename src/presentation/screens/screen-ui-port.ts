@@ -210,6 +210,7 @@ export interface ScreenUiPort {
     count: number,
     filled: number,
     color?: string,
+    width?: number,
   ): void;
   tabs(
     context: CanvasRenderingContext2D,

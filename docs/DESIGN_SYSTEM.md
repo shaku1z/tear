@@ -126,6 +126,7 @@ Optional args are marked `?`. All draw to the passed `ctx`.
 | `UI.accentStrip` | `UI.accentStrip(ctx, x, y, w, color, thick?)` | Coloured top strip (category cue) |
 | `UI.divider` | `UI.divider(ctx, x, y, w, alpha?)` | Hairline separator |
 | `UI.bar` | `UI.bar(ctx, x, y, w, h, frac, fill?, line?)` | Progress / HP / meter (`frac` 0–1) |
+| `UI.pips` | `UI.pips(ctx, rightX, y, count, filled, color?, width?)` | Discrete levels. Pass a width for a full row of equal segments. |
 | `UI.dim` | `UI.dim(ctx, w, h, a?)` | Overlay backdrop; fades toward `paper` for dark ink and toward `scrim` for light ink, so the dim and the ink are always a contrasting pair. Run overlays get it from the frame at `alpha.overlay` (0.88) |
 | `UI.scrollHint` | `UI.scrollHint(ctx, x, y, canUp, canDown, align?)` | "▲ SCROLL ▼" affordance (sheet screens place it in the footer row via `pageFooter`) |
 | `UI.fitText` | `UI.fitText(ctx, text, maxW, { size, floor?, maxLines?, ellipsis?, wrapFirst?, bold? })` | The one fitting rule (below); returns `{ size, lines, truncated, overflow }` |

@@ -1,7 +1,7 @@
 import { SHARD_SHELF, shardShelvesHeight, shelfColumns } from "./shard-shelves-snapshot";
 import type { ShopBrowseSelection, ShopBrowserView, ShopScreenView } from "./screens/contracts";
 import type { ShardsView } from "./screens/shard-contracts";
-import { SHOP_BROWSER, shopBrowserVisibleHeight } from "./shop-layout";
+import { SHOP_BROWSER, shopBrowserLayout, shopUpgradeGridHeight } from "./shop-layout";
 
 export const SHOP_CATEGORIES = Object.freeze([
   ["vit", "VITALITY"],
@@ -29,16 +29,23 @@ export interface ShopItemSource {
   readonly glyph?: string;
   readonly maxLevel: number;
   readonly desc: string;
+  readonly summary?: string;
   readonly now?: (level: number) => string;
 }
 export interface ShopSnapshotResult {
   readonly view: ShopScreenView;
   readonly displayedCoins: number;
   readonly maximumScroll: number;
+  readonly scroll: number;
 }
 export function buildShopSnapshot(input: {
   readonly tab: ShopTab;
-  readonly desktopBrowser?: Readonly<{ selection?: ShopBrowseSelection | undefined; buttonHeight: number }>;
+  readonly desktopBrowser?: Readonly<{
+    selection?: ShopBrowseSelection | undefined;
+    buttonHeight: number;
+    width: number;
+    recall?: Readonly<{ item: string | null; scroll: number }> | undefined;
+  }>;
   readonly shards?: ShardsView;
   readonly items: readonly ShopItemSource[];
   readonly realCoins: number;
@@ -96,6 +103,8 @@ export function buildShopSnapshot(input: {
           flash: input.flash?.id === item.id ? Math.max(0, Math.min(1, 1 - (input.now - input.flash.time) / 0.45)) : 0,
           ...(input.desktopBrowser
             ? {
+                category: id,
+                summary: item.summary ?? item.desc,
                 effectDescription: item.desc,
                 currentEffect: level === 0 && maximumLevel === 1 ? "NOT UNLOCKED" : (currentEffect ?? "—"),
                 nextEffect: maxed ? (currentEffect ?? "—") : (item.now?.(level + 1) ?? "—"),
@@ -105,16 +114,32 @@ export function buildShopSnapshot(input: {
         };
       }),
   }));
-  const browser = input.desktopBrowser
-    ? buildShopBrowser(input.tab, sections, input.shards, input.desktopBrowser.selection, input.realCoins)
-    : undefined;
-  const maximumScroll = Math.max(
-    0,
-    browser && input.desktopBrowser
-      ? browser.listHeight - shopBrowserVisibleHeight(input.height, input.desktopBrowser.buttonHeight)
-      : legacyListHeight() - shopVisibleHeight(input.height),
-  );
-  const scroll = Math.max(0, Math.min(maximumScroll, input.scroll));
+  const desktop = input.desktopBrowser;
+  const layout = desktop ? shopBrowserLayout(desktop.width, input.height, desktop.buttonHeight, input.tab) : undefined;
+  const browser =
+    desktop && layout
+      ? buildShopBrowser(
+          input.tab,
+          sections,
+          input.shards,
+          desktop.selection,
+          input.realCoins,
+          layout.columns,
+          desktop.recall?.item,
+        )
+      : undefined;
+  const visibleHeight = layout ? Math.max(0, layout.listBottom - layout.listTop) : shopVisibleHeight(input.height);
+  const maximumScroll = Math.max(0, (browser?.listHeight ?? legacyListHeight()) - visibleHeight);
+  let requestedScroll = input.scroll;
+  if (desktop?.recall && browser && layout) {
+    const index = browser.upgrades.findIndex((entry) => entry.id === browser.selection.item);
+    if (index >= 0) {
+      const top = Math.floor(index / layout.columns) * SHOP_BROWSER.slotPitch;
+      const bottom = top + SHOP_BROWSER.slotPitch - SHOP_BROWSER.slotGap;
+      requestedScroll = Math.max(bottom - visibleHeight, Math.min(top, desktop.recall.scroll));
+    }
+  }
+  const scroll = Math.max(0, Math.min(maximumScroll, requestedScroll));
   const view: ShopScreenView = {
     id: "shop",
     tab: input.tab,
@@ -130,7 +155,7 @@ export function buildShopSnapshot(input: {
     canScrollUp: scroll > 0,
     canScrollDown: scroll < maximumScroll,
   };
-  return Object.freeze({ view: Object.freeze(view), displayedCoins, maximumScroll });
+  return Object.freeze({ view: Object.freeze(view), displayedCoins, maximumScroll, scroll });
 }
 
 /** Resolves stale or missing presentation selections from the catalogue, without touching owned data. */
@@ -140,6 +165,8 @@ function buildShopBrowser(
   shards: ShardsView | undefined,
   requested: ShopBrowseSelection | undefined,
   realCoins: number,
+  columns: number,
+  recalledItem: string | null = null,
 ): ShopBrowserView {
   const cosmetic = tab === "shards" && shards !== undefined;
   const categories = cosmetic
@@ -148,12 +175,21 @@ function buildShopBrowser(
         { id: "collections", label: "COLLECTIONS" },
         { id: "loadouts", label: "LOADOUTS" },
       ]
-    : sections.map((section) => ({ id: section.id ?? section.label, label: section.label }));
+    : [
+        { id: "all", label: "ALL", count: sections.reduce((total, section) => total + section.items.length, 0) },
+        ...sections.map((section) => ({
+          id: section.id ?? section.label,
+          label: section.label,
+          count: section.items.length,
+        })),
+      ];
   const category = categories.find((entry) => entry.id === requested?.category)?.id ?? categories[0]?.id ?? "";
-  const entries = cosmetic
-    ? (shards.shelves.find((shelf) => shelf.slot === category)?.cards ?? [])
-    : (sections.find((section) => section.id === category)?.items ?? []);
-  const selected = entries.find((entry) => entry.id === requested?.item);
+  const upgrades = cosmetic
+    ? []
+    : sections.filter((section) => category === "all" || section.id === category).flatMap((section) => section.items);
+  const entries = cosmetic ? (shards.shelves.find((shelf) => shelf.slot === category)?.cards ?? []) : upgrades;
+  const selected =
+    entries.find((entry) => entry.id === requested?.item) ?? entries.find((entry) => entry.id === recalledItem);
   const item = selected ? selected.id : (entries[0]?.id ?? null);
   const listHeight = cosmetic
     ? category === "collections"
@@ -161,11 +197,12 @@ function buildShopBrowser(
       : category === "loadouts"
         ? SHARD_SHELF.head + SHARD_SHELF.bar + SHARD_SHELF.gap
         : Math.ceil(entries.length / SHOP_BROWSER.cardColumns) * SHOP_BROWSER.cardPitch
-    : entries.length * SHOP_BROWSER.rowPitch;
+    : shopUpgradeGridHeight(upgrades.length, columns);
   return {
     selection: { category, item },
     categories: categories.map((entry) => ({ ...entry, selected: entry.id === category })),
     realCoins,
+    upgrades,
     listHeight,
   };
 }
