@@ -1,5 +1,6 @@
 import { SHOP_BROWSER, shopBrowserLayout } from "../shop-layout";
 import { SHOP_CATEGORIES } from "../shop-snapshot";
+import type { Rect } from "../ui-contracts";
 import type { ScreenRenderContext, ShopScreenView, ShopUpgradeView } from "./contracts";
 import { drawCosmeticPreview } from "./cosmetic-preview";
 import type { createShardShelves } from "./shard-shelves";
@@ -15,7 +16,6 @@ const CATEGORY_COLORS = new Map<string, string>([
 ]);
 type Layout = ReturnType<typeof shopBrowserLayout>;
 type Shelves = ReturnType<typeof createShardShelves>;
-type Rect = { x: number; y: number; w: number; h: number };
 const coins = (value: number): string => value.toLocaleString("en-US");
 
 function shopSurface(context: ScreenRenderContext, rect: Rect, color: string, active = false, fill = 0.09): void {
