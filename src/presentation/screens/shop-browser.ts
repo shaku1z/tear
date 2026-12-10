@@ -109,6 +109,7 @@ function upgradeInspector(context: ScreenRenderContext, layout: Layout, item: Sh
   const w = layout.inspectorWidth - space.lg * 2;
   const level = item.level ?? 0;
   const maximum = item.maxLevel ?? 0;
+  const unlock = maximum === 1;
   const maxed = level >= maximum;
   const cost = item.costCoins ?? 0;
   const accent = ui.readable(GOLD);
@@ -142,8 +143,7 @@ function upgradeInspector(context: ScreenRenderContext, layout: Layout, item: Sh
   });
 
   const rankY = Math.max(description.lastBaseline + space.lg, buyY - 219);
-  const rankLabel =
-    maximum === 1 ? (maxed ? "UNLOCKED" : "NOT UNLOCKED") : `RANK ${String(level)} / ${String(maximum)}`;
+  const rankLabel = unlock ? (maxed ? "OWNED" : "NOT OWNED") : `RANK ${String(level)} / ${String(maximum)}`;
   ui.tag(canvas, rankLabel, x, rankY, identity, "left", type.caption);
   if (maximum > 1) ui.pips(canvas, x + w, rankY + type.micro, maximum, level, identity, w);
 
@@ -153,18 +153,16 @@ function upgradeInspector(context: ScreenRenderContext, layout: Layout, item: Sh
   const nextX = x + half + space.md;
   const effectY = comparisonY + type.title;
   const effectStyle = { size: type.title, bold: true, lineHeight: type.h2, maxLines: 2 };
-  ui.tag(
-    canvas,
-    maxed ? (maximum === 1 ? "EFFECT" : "MAXIMUM") : "CURRENT",
-    x,
-    comparisonY,
-    ui.t.color.muted,
-    "left",
-    type.micro,
-  );
-  ui.textBox(canvas, item.currentEffect ?? "—", x, effectY, maxed ? w : half, effectStyle);
-  if (!maxed) {
-    ui.tag(canvas, maximum === 1 ? "UNLOCK" : "NEXT RANK", nextX, comparisonY, accent, "left", type.micro);
+  if (unlock) {
+    ui.tag(canvas, maxed ? "EFFECT" : "ON UNLOCK", x, comparisonY, ui.t.color.muted, "left", type.micro);
+    const effect = maxed ? item.currentEffect : item.nextEffect;
+    ui.textBox(canvas, effect ?? "—", x, effectY, w, effectStyle);
+  } else {
+    ui.tag(canvas, maxed ? "MAXIMUM" : "CURRENT", x, comparisonY, ui.t.color.muted, "left", type.micro);
+    ui.textBox(canvas, item.currentEffect ?? "—", x, effectY, maxed ? w : half, effectStyle);
+  }
+  if (!unlock && !maxed) {
+    ui.tag(canvas, "NEXT RANK", nextX, comparisonY, accent, "left", type.micro);
     ui.textBox(canvas, item.nextEffect ?? "—", nextX, effectY, half, { ...effectStyle, color: accent });
   }
 
@@ -232,7 +230,7 @@ function cosmeticInspector(
   const x = layout.inspectorX + space.md;
   const w = layout.inspectorWidth - space.md * 2;
   const y = layout.listTop + space.md;
-  const buyY = layout.listBottom - space.md - metric.btnH;
+  const buyY = layout.listBottom - space.lg - metric.btnH;
   const previewHeight = Math.max(94, Math.min(260, buyY - y - 142));
   const previewBottom = y + previewHeight;
   shopSurface(
@@ -373,7 +371,7 @@ function shopFilters(
   categories.forEach(({ id, label, selected, count }, index) => {
     const x = layout.left + index * (w + gap);
     const rect = { x, y, w, h };
-    const color = CATEGORY_COLORS.get(id) ?? (shards ? ui.t.color.accent : ui.t.color.muted);
+    const color = shards ? ui.t.color.accent : (CATEGORY_COLORS.get(id) ?? ui.t.color.muted);
     const active = selected === true;
     const hovered = ui.pointIn(rect, mouse.x, mouse.y);
     const ink = ui.readable(active || count !== undefined ? color : ui.t.color.muted);
