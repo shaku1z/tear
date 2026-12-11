@@ -182,6 +182,11 @@ export interface SetupScreenView {
 export interface PlayingScreenView {
   readonly id: "playing";
 }
+export interface CodexAbilityView extends CardView {
+  /** The complete catalogue copy in progression order, starting with the base effect. */
+  readonly effects: readonly string[];
+}
+
 export interface CodexScreenView {
   readonly id: "codex";
   readonly tab: string;
@@ -190,6 +195,7 @@ export interface CodexScreenView {
   readonly sort?: string;
   readonly filters?: readonly ChoiceView[];
   readonly cards: readonly CardView[];
+  readonly ability?: CodexAbilityView;
   readonly canScrollUp?: boolean;
   readonly canScrollDown?: boolean;
   /** The STORY tab: the Adventure's lore pages in reading order. */

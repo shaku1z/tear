@@ -5,6 +5,7 @@ import { CONFIG } from "../../src/config/game-config";
 import { createTearWorldClock } from "../../src/gameplay/runtime/tear-world-clock";
 import { clamp } from "../../src/domain/geometry";
 import { createUi } from "../../src/presentation/ui";
+import { CODEX_ABILITY_GRID } from "../../src/presentation/codex-snapshots";
 import { densityTokens } from "../../src/presentation/ui-density";
 import { createScreenRenderers } from "../../src/presentation/screens";
 import type {
@@ -1227,7 +1228,9 @@ describe("codex: one screen definition at both densities", () => {
   it("offers the same actions on the desktop page and the phone page for every codex tab", () => {
     const phone = PHONES[0];
     type Draw = (renderers: ReturnType<typeof createScreenRenderers>) => void;
-    // Desktop card grids move by whole rows (170 and 184 px), so the sweep steps a row at a time.
+    // Follow the actual desktop row stops so the sweep reaches every card.
+    const abilities = CODEX_ABILITY_GRID;
+    const abilityPitch = abilities.cardHeight + abilities.rowGap;
     const cases: readonly Readonly<{ label: string; draw: Draw; extent: number; step: number }>[] = [
       {
         label: "abilities",
@@ -1241,8 +1244,8 @@ describe("codex: one screen definition at both densities", () => {
             cards: abilityCards,
           });
         },
-        extent: 510,
-        step: 170,
+        extent: (Math.ceil(abilityCards.length / abilities.columns) - abilities.rows) * abilityPitch,
+        step: abilityPitch,
       },
       {
         label: "bestiary",

@@ -10,6 +10,7 @@ import {
   type Metrics,
   type ShopItem,
 } from "./codex-shop-metrics";
+import { renderDesktopCodexAbilities } from "./codex-abilities";
 import { createPageFrame, type PageFrame, type ScrollBlock, type ScrollView } from "./page-frame";
 import { createShardShelves } from "./shard-shelves";
 import { renderShopBrowser } from "./shop-browser";
@@ -235,10 +236,14 @@ export function createCodexShopRenderers(context: ScreenRenderContext) {
       ],
       desktop: {},
     });
+    if (tab === "abilities" && !frame.compact) {
+      renderDesktopCodexAbilities(context, pf, frame, view, DESKTOP.listTop);
+      return;
+    }
     const m = metrics(frame);
     const guide = tab === "guide" ? view.guide : undefined,
       grid = tab === "bestiary" ? m.bestiary : m.ability;
-    const gap = tab === "guide" || tab === "story" ? m.gap : grid.rowGap;
+    const gap = tab === "guide" || tab === "story" ? m.gap : (grid?.rowGap ?? m.gap);
     const caption = pf.prose(
       frame,
       tab === "guide"
@@ -266,21 +271,23 @@ export function createCodexShopRenderers(context: ScreenRenderContext) {
       index: number,
     ): void => {
       if (tab === "bestiary") bestiaryEntry(m, card, x, y, w, h);
-      else abilityCard(m, card, x, y, w, h, scroll, index);
+      else if (m.ability) abilityCard(m, m.ability, card, x, y, w, h, scroll, index);
     };
-    const width = (grid.span.width - grid.gap * (grid.columns - 1)) / grid.columns;
+    const width = grid ? (grid.span.width - grid.gap * (grid.columns - 1)) / grid.columns : 0;
     const list = guide
       ? [guideBlock(m.guide(guide), guide)]
       : view.story
         ? view.story.map((entry) => storyEntry(m, entry))
-        : pf.grid(
-            grid.span,
-            view.cards,
-            grid.columns,
-            (row) => Math.max(...row.map((card) => grid.height(card, width))),
-            cell,
-            grid.gap,
-          );
+        : grid
+          ? pf.grid(
+              grid.span,
+              view.cards,
+              grid.columns,
+              (row) => Math.max(...row.map((card) => grid.height(card, width))),
+              cell,
+              grid.gap,
+            )
+          : [];
     const state = pf.body(frame, {
       head: [caption],
       list,
@@ -317,6 +324,7 @@ export function createCodexShopRenderers(context: ScreenRenderContext) {
 
   function abilityCard(
     m: Metrics,
+    a: AbilityCard,
     card: CardView,
     x: number,
     y: number,
@@ -327,7 +335,6 @@ export function createCodexShopRenderers(context: ScreenRenderContext) {
   ): void {
     const { canvas } = context,
       t = ui.t,
-      a = m.ability,
       pad = a.pad;
     const accent = card.accent ?? t.color.accent,
       accentInk = ui.readable(accent);
@@ -335,7 +342,7 @@ export function createCodexShopRenderers(context: ScreenRenderContext) {
       prized = special || card.badge?.includes("UNIQUE") === true;
     ui.card(canvas, x, y, w, h, context.focus === index);
     ui.accentStrip(canvas, x, y, w, accent);
-    if (special) specialEdge(x, y, w, a.gleam);
+    if (special) ui.accentStrip(canvas, x, y + 6, w, SPECIAL_GOLD, 3);
     let badgeW = 0;
     if (card.badge && prized) {
       const color = special ? "#a86a0c" : ui.readable(t.color.unique);
@@ -394,26 +401,6 @@ export function createCodexShopRenderers(context: ScreenRenderContext) {
     const tagX = x + count * step + a.tiers.tagGap;
     ui.tag(canvas, label, tagX, y + a.tiers.tagY, accentInk, "left", ui.t.type.micro);
     return tagX - x + pf.textWidth(label, ui.t.type.micro, true) + ui.t.space.md;
-  }
-
-  /** The gold edge on a SPECIAL card, with a white gleam travelling along it on desktop. */
-  function specialEdge(x: number, y: number, cardWidth: number, gleam: boolean): void {
-    const { canvas } = context;
-    canvas.fillStyle = SPECIAL_GOLD;
-    if (!gleam) {
-      canvas.fillRect(x, y + 6, cardWidth, 3);
-      return;
-    }
-    canvas.globalAlpha = 0.9;
-    canvas.fillRect(x, y + 6, cardWidth, 3);
-    const gleamX = x + ((context.time * 80 + (x % 200)) % (cardWidth + 60)) - 30;
-    const gradient = canvas.createLinearGradient(gleamX - 30, 0, gleamX + 30, 0);
-    gradient.addColorStop(0, "rgba(255,255,255,0)");
-    gradient.addColorStop(0.5, "rgba(255,255,255,0.85)");
-    gradient.addColorStop(1, "rgba(255,255,255,0)");
-    canvas.fillStyle = gradient;
-    canvas.fillRect(x, y + 6, cardWidth, 3);
-    canvas.globalAlpha = 1;
   }
 
   function bestiaryEntry(m: Metrics, card: CardView, x: number, y: number, w: number, h: number): void {
