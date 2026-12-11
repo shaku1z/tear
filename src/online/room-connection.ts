@@ -4,6 +4,8 @@ import { MAX_WIRE_LENGTH, readRoomMessage, ROOM_PATH, type PeerMessage, type Roo
 
 const PROBE_COUNT = 5;
 const PROBE_LIMIT_MS = 8_000;
+const IDLE_PROBE_MS = 5_000;
+const ROOM_SILENCE_LIMIT_MS = 20_000;
 const MAX_BUFFERED_BYTES = MAX_WIRE_LENGTH * 16;
 
 export interface RoomReady {
@@ -29,6 +31,8 @@ export interface RoomConnectionOptions {
 export class RoomConnection {
   readonly #socket: WebSocket;
   #timeout: ReturnType<typeof setTimeout> | undefined;
+  #idleProbe: ReturnType<typeof setInterval> | undefined;
+  #lastMessageAt = 0;
   #closed = false;
   #paired = false;
   #peerWeapon: string | null = null;
@@ -53,18 +57,22 @@ export class RoomConnection {
     this.#socket.addEventListener("message", ({ data }) => {
       if (this.#closed) return;
       const message = readRoomMessage(data);
-      if (message) this.#receive(message);
-      else this.#fail("The room sent an invalid message.");
+      if (!message) {
+        this.#fail("The room sent an invalid message.");
+        return;
+      }
+      this.#lastMessageAt = performance.now();
+      this.#receive(message);
     });
     this.#socket.addEventListener("close", () => {
-      this.#fail(
-        this.#lockstep
-          ? "Connection to the room was lost."
-          : "Could not join the room. Check the invite or create a new one.",
-      );
+      const unavailable =
+        options.seat === 0
+          ? "Could not create a room. Try again later."
+          : "Could not join the room. Check the invite or try again later.";
+      this.#fail(this.#lockstep ? "Connection to the room was lost." : unavailable);
     });
     this.#timeout = setTimeout(() => {
-      this.#fail("The room did not respond.");
+      this.#fail("The room did not respond. Try again later.");
     }, PROBE_LIMIT_MS);
   }
 
@@ -83,6 +91,7 @@ export class RoomConnection {
     if (this.#closed) return;
     this.#closed = true;
     this.#clearTimeout();
+    clearInterval(this.#idleProbe);
     this.#socket.close();
   }
 
@@ -140,6 +149,7 @@ export class RoomConnection {
       case "peer-left":
         if (this.#peerLeft) break;
         this.#peerLeft = true;
+        clearInterval(this.#idleProbe);
         if (!this.#lockstep) this.#fail("The other player left the room.");
         else {
           this.#lockstep.peerLeft();
@@ -179,6 +189,12 @@ export class RoomConnection {
   #announceReady(): void {
     if (!this.#peerWeapon || !this.#delay || !this.#peerDelay) return;
     this.#clearTimeout();
+    this.#idleProbe ??= setInterval(() => {
+      // Input counts as activity. Probe between waves or when an open relay stops delivering messages.
+      const idle = performance.now() - this.#lastMessageAt;
+      if (idle >= ROOM_SILENCE_LIMIT_MS) this.#fail("The room stopped responding. Try again later.");
+      else if (idle >= IDLE_PROBE_MS) this.#send({ type: "probe", id: this.#probe });
+    }, IDLE_PROBE_MS);
     this.options.onReady({
       peerWeapon: this.#peerWeapon,
       roundTripMs: this.#roundTripMs,

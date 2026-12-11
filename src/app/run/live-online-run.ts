@@ -160,7 +160,8 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
             .map((entry) => entry.command),
         );
       }
-      return lockstep.canStep(tick);
+      // Sending can synchronously end the room if the socket closes or backs up.
+      return lockstep?.canStep(tick) ?? false;
     },
     actions(tick: number): readonly CommandEnvelope<GameAction>[] | undefined {
       if (!lockstep) return undefined;
