@@ -16,12 +16,8 @@ const KEYBOARD_GUIDE: readonly Readonly<{ action: PromptAction; description: str
   { action: "fullscreen", description: "fullscreen" },
 ];
 
-/** Bestiary rows on the codex card grid (2 columns). Renderer and scroll bounds share these. */
-export const BESTIARY_CARD_HEIGHT = 172,
-  BESTIARY_ROW_PITCH = 184;
-
-/** Desktop Abilities browser. Scroll and drawing share the same whole-row geometry. */
-export const CODEX_ABILITY_GRID = { columns: 2, rows: 5, cardHeight: 92, rowGap: 10 } as const;
+/** Desktop Codex browser. Scroll and drawing share the same whole-row geometry. */
+export const CODEX_BROWSER_GRID = { columns: 2, rows: 5, cardHeight: 92, rowGap: 10 } as const;
 
 export const ABILITY_CATEGORY_ORDER = Object.freeze([
   "offense",
@@ -92,8 +88,8 @@ export function buildCodexScreenSnapshot(input: {
   readonly scroll: number;
   readonly tabs: readonly (readonly [string, string])[];
   readonly abilityCards: readonly CodexAbilityView[];
-  readonly selectedAbility?: string | null;
-  readonly revealAbility?: boolean;
+  readonly selectedEntry?: string | null;
+  readonly revealSelection?: boolean;
   readonly abilityFilters: readonly (readonly [string, string])[];
   readonly bestiaryCards: readonly CardView[];
   readonly bestiaryFilters: readonly CardView[];
@@ -108,25 +104,24 @@ export function buildCodexScreenSnapshot(input: {
       : input.tab === "bestiary"
         ? input.bestiaryFilters
         : undefined;
-  const { columns, rows, cardHeight, rowGap } = CODEX_ABILITY_GRID;
+  const { columns, rows, cardHeight, rowGap } = CODEX_BROWSER_GRID;
   const pitch = cardHeight + rowGap;
-  const abilityIndex = Math.max(
+  const selection = Math.max(
     0,
-    input.abilityCards.findIndex((card) => card.id === input.selectedAbility),
+    cards.findIndex((card) => card.id === input.selectedEntry),
   );
-  const ability = input.tab === "abilities" ? input.abilityCards[abilityIndex] : undefined;
+  const ability = input.tab === "abilities" ? input.abilityCards[selection] : undefined;
+  const creature = input.tab === "bestiary" ? input.bestiaryCards[selection] : undefined;
   const story = input.tab === "story" ? (input.story ?? []) : undefined;
   const maximumScroll = Math.max(
     0,
     story !== undefined
       ? (story.length - STORY_ROWS) * STORY_ENTRY_PITCH
-      : input.tab === "bestiary"
-        ? (Math.ceil(cards.length / 2) - 3) * BESTIARY_ROW_PITCH
-        : (Math.ceil(cards.length / columns) - rows) * pitch,
+      : (Math.ceil(cards.length / columns) - rows) * pitch,
   );
   const firstVisible = Math.round(input.scroll / pitch);
-  const selectedRow = Math.floor(abilityIndex / columns);
-  const reveal = ability !== undefined && input.revealAbility === true;
+  const selectedRow = Math.floor(selection / columns);
+  const reveal = cards.length > 0 && input.revealSelection === true;
   const requested = reveal
     ? Math.min(selectedRow, Math.max(firstVisible, selectedRow - rows + 1)) * pitch
     : input.scroll;
@@ -140,6 +135,7 @@ export function buildCodexScreenSnapshot(input: {
       tabs: input.tabs.map(([id, label]) => ({ id, label, selected: id === input.tab })),
       cards,
       ...(ability === undefined ? {} : { ability }),
+      ...(creature === undefined ? {} : { creature }),
       ...(filters === undefined ? {} : { filters }),
       filter: input.tab === "bestiary" ? input.bestiaryFilter : input.filter,
       sort: input.sort,

@@ -12,7 +12,12 @@ import { buildMusicLibrary, publishMusicLibrary } from "../../src/audio/music/li
 import { setMusicProgressFacts } from "../../src/audio/music/music-source";
 import { progressFacts } from "../../src/domain/progress-facts";
 import { TEST_CHANNELS, index as musicIndex } from "./music-backend-harness";
-import { buildCodexAbilityCards, buildCodexScreenSnapshot, CODEX_TABS } from "../../src/presentation/codex-snapshots";
+import {
+  buildBestiaryView,
+  buildCodexAbilityCards,
+  buildCodexScreenSnapshot,
+  CODEX_TABS,
+} from "../../src/presentation/codex-snapshots";
 import { UPGRADES } from "../../src/gameplay/upgrades";
 import { buildShopSnapshot, SHOP_LIST_TOP } from "../../src/presentation/shop-snapshot";
 import { shopBrowserLayout } from "../../src/presentation/shop-layout";
@@ -1160,8 +1165,8 @@ describe("legacy screen renderer registry", () => {
       tabs: CODEX_TABS,
       scroll: 0,
       abilityCards: cards,
-      selectedAbility: "phantom_dash",
-      revealAbility: true,
+      selectedEntry: "phantom_dash",
+      revealSelection: true,
       abilityFilters: [
         ["all", "ALL"],
         ["mobility", "MOBILITY"],
@@ -1198,6 +1203,48 @@ describe("legacy screen renderer registry", () => {
         expect.objectContaining({ action: { type: "codex.inspect", id: "phantom_dash" }, selected: true }),
         expect.objectContaining({ action: { type: "codex.selectFilter", id: "mobility" } }),
         expect.objectContaining({ action: { type: "codex.cycleSort" } }),
+      ]),
+    );
+  });
+
+  it("shows the selected Bestiary entry's complete counterplay and a larger live portrait", () => {
+    const bestiary = buildBestiaryView("all", {}, "#a84a36", "#008080", () => ({
+      stats: [{ label: "HP", value: "72" }],
+      affixes: [{ id: "warded", color: "#008080" }],
+    }));
+    const { view, scroll } = buildCodexScreenSnapshot({
+      tab: "bestiary",
+      filter: "all",
+      sort: "name",
+      tabs: CODEX_TABS,
+      scroll: 0,
+      abilityCards: [],
+      abilityFilters: [],
+      selectedEntry: "bestiary:rootbinder",
+      revealSelection: true,
+      bestiaryCards: bestiary.cards,
+      bestiaryFilters: bestiary.filters,
+      bestiaryFilter: "all",
+    });
+    expect(view.creature?.id).toBe("bestiary:rootbinder");
+    expect(scroll).toBeGreaterThan(0);
+
+    const controls: ScreenControl[] = [];
+    const renderPreview = vi.fn<(id: string, rect: { x: number; y: number; w: number; h: number }) => void>();
+    const context = { ...createRenderContext(controls), scroll, renderPreview };
+    const copy = vi.spyOn(context.ui, "textBox");
+    createScreenRenderers(context).codex(view);
+
+    const fullCopy = copy.mock.calls.find(([, text]) => text === view.creature?.description);
+    expect(fullCopy?.[1]).toContain("takes extra damage");
+    expect(fullCopy?.[5]?.maxLines).toBeUndefined();
+    const portraits = renderPreview.mock.calls.filter(([id]) => id === "creature:rootbinder").map(([, rect]) => rect);
+    expect(portraits).toHaveLength(2);
+    expect(portraits[1]?.h).toBeGreaterThan(portraits[0]?.h ?? 0);
+    expect(controls).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ action: { type: "codex.inspect", id: "bestiary:rootbinder" }, selected: true }),
+        expect.objectContaining({ action: { type: "codex.selectFilter", id: "boss" } }),
       ]),
     );
   });

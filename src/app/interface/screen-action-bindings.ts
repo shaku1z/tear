@@ -336,7 +336,7 @@ export function createLiveScreenActionBindings(ports: ScreenActionBindingPorts) 
       ports.library.cycleCodexSort();
     },
     "codex.inspect": (action) => {
-      ports.library.inspectCodexAbility(action.id);
+      ports.library.inspectCodexEntry(action.id);
     },
   });
 }

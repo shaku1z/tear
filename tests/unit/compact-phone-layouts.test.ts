@@ -5,7 +5,7 @@ import { CONFIG } from "../../src/config/game-config";
 import { createTearWorldClock } from "../../src/gameplay/runtime/tear-world-clock";
 import { clamp } from "../../src/domain/geometry";
 import { createUi } from "../../src/presentation/ui";
-import { CODEX_ABILITY_GRID } from "../../src/presentation/codex-snapshots";
+import { CODEX_BROWSER_GRID } from "../../src/presentation/codex-snapshots";
 import { densityTokens } from "../../src/presentation/ui-density";
 import { createScreenRenderers } from "../../src/presentation/screens";
 import type {
@@ -1225,12 +1225,13 @@ describe("leaderboards: one screen definition at both densities", () => {
 });
 
 describe("codex: one screen definition at both densities", () => {
-  it("offers the same actions on the desktop page and the phone page for every codex tab", () => {
+  it("keeps Codex navigation in both densities and exposes every desktop Bestiary entry", () => {
     const phone = PHONES[0];
     type Draw = (renderers: ReturnType<typeof createScreenRenderers>) => void;
     // Follow the actual desktop row stops so the sweep reaches every card.
-    const abilities = CODEX_ABILITY_GRID;
-    const abilityPitch = abilities.cardHeight + abilities.rowGap;
+    const { columns, rows, cardHeight, rowGap } = CODEX_BROWSER_GRID;
+    const pitch = cardHeight + rowGap;
+    const extent = (count: number): number => Math.max(0, Math.ceil(count / columns) - rows) * pitch;
     const cases: readonly Readonly<{ label: string; draw: Draw; extent: number; step: number }>[] = [
       {
         label: "abilities",
@@ -1244,8 +1245,8 @@ describe("codex: one screen definition at both densities", () => {
             cards: abilityCards,
           });
         },
-        extent: (Math.ceil(abilityCards.length / abilities.columns) - abilities.rows) * abilityPitch,
-        step: abilityPitch,
+        extent: extent(abilityCards.length),
+        step: pitch,
       },
       {
         label: "bestiary",
@@ -1258,8 +1259,8 @@ describe("codex: one screen definition at both densities", () => {
             cards: bestiaryCards,
           });
         },
-        extent: 368,
-        step: 184,
+        extent: extent(bestiaryCards.length),
+        step: pitch,
       },
       {
         label: "guide",
@@ -1275,7 +1276,16 @@ describe("codex: one screen definition at both densities", () => {
       for (let scroll = 0; scroll <= extent; scroll += step)
         for (const control of renderDesktop({ width: 1600, height: 900 }, draw, scroll).controls)
           desktop.add(JSON.stringify(control.action));
-      expect([...sweep(phone, draw, `${label} phone`)].sort(), label).toEqual([...desktop].sort());
+      const compact = sweep(phone, draw, label + " phone");
+      const desktopOnly = [...desktop].filter((action) => !compact.has(action)).sort();
+      const expected =
+        label === "bestiary" ? bestiaryCards.map(({ id }) => JSON.stringify({ type: "codex.inspect", id })).sort() : [];
+      // Compact Bestiary keeps the details on the cards themselves.
+      expect(desktopOnly, label).toEqual(expected);
+      expect(
+        [...compact].filter((action) => !desktop.has(action)),
+        label,
+      ).toEqual([]);
     }
   });
 });

@@ -1,9 +1,13 @@
+import { projectRootbinderPresentation } from "../../gameplay/environment/rootbinder-presentation-facts";
+import { renderRootbinderPresentation } from "../../presentation/environment/rootbinder-presentation";
+import type { Rect } from "../../presentation/ui-contracts";
 import { bossKillStat } from "../../domain/progress-facts";
 import type { GameRuntimeDependencies } from "../shell/game-runtime-dependencies";
 import type { BestiaryEntry } from "../../presentation/bestiary-catalog";
 
 export type BestiaryPreviewDependencies = Pick<
   GameRuntimeDependencies,
+  | "A11Y"
   | "AFFIXES"
   | "Aldric"
   | "Armored"
@@ -36,6 +40,7 @@ export interface BestiaryInstance {
   speed?: number;
   kind?: string;
   bossId?: string;
+  rootbinderState?: Parameters<typeof projectRootbinderPresentation>[0]["state"];
   x: number;
   y: number;
   facing: number;
@@ -142,5 +147,41 @@ export function createLiveBestiaryPreview(d: BestiaryPreviewDependencies) {
     vy: 0,
     onGround: true,
   };
-  return Object.freeze({ instance, detail, previewPlayer });
+  const draw = (id: string, context: CanvasRenderingContext2D, bounds: Rect): void => {
+    const enemy = instance(id);
+    if (enemy === null) return;
+    // Weapons and spell geometry can extend beyond the actor's collision bounds.
+    const size = Math.max(enemy.hw * 2, enemy.hh * 2) + 18;
+    const fill = enemy.bossId === undefined ? 0.86 : 0.68;
+    const scale = (Math.min(bounds.w, bounds.h) * fill) / size;
+    enemy.x = 0;
+    enemy.y = 0;
+    enemy.facing = 1;
+    enemy.flash = 0;
+    enemy.stun = 0;
+    enemy.spawnT = 0;
+    enemy._noBar = true;
+    context.save();
+    context.beginPath();
+    context.rect(bounds.x, bounds.y, bounds.w, bounds.h);
+    context.clip();
+    context.translate(bounds.x + bounds.w / 2, bounds.y + bounds.h / 2);
+    context.scale(scale, scale);
+    try {
+      if (enemy.rootbinderState) {
+        const facts = projectRootbinderPresentation({ x: enemy.x, y: enemy.y, state: enemy.rootbinderState }, [], {
+          highContrast: d.A11Y.highContrast,
+          audioEnabled: false,
+        });
+        renderRootbinderPresentation(context, facts);
+      } else {
+        enemy.draw(context, previewPlayer);
+      }
+    } catch {
+      // Keep the rest of the Codex usable if preview drawing fails.
+    } finally {
+      context.restore();
+    }
+  };
+  return Object.freeze({ detail, draw });
 }

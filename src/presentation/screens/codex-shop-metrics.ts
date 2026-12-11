@@ -1,5 +1,5 @@
 import type { CardView, CodexScreenView, ScreenRenderContext, ShopScreenView } from "./contracts";
-import { BESTIARY_CARD_HEIGHT, BESTIARY_ROW_PITCH, STORY_ENTRY_PITCH } from "../codex-snapshots";
+import { STORY_ENTRY_PITCH } from "../codex-snapshots";
 import { SHOP_LIST_TOP, SHOP_ROW_PITCH, SHOP_SECTION_GAP, SHOP_SECTION_HEAD } from "../shop-snapshot";
 import type { createPageFrame, PageFrame } from "./page-frame";
 
@@ -57,12 +57,9 @@ export interface BestiaryEntry extends CardGrid {
   readonly inset: number;
   readonly nameY: number;
   readonly nameFloor: number;
-  readonly nameReserve: number;
   readonly felledGap: number;
   readonly roleGap: number;
   readonly statsY: number;
-  /** Stats as bordered chips, or as one plain line that stops at the edge. */
-  readonly statChips: boolean;
   readonly lineHeight: number;
   readonly copyY: (card: CardView) => number;
   readonly lines: (
@@ -71,8 +68,6 @@ export interface BestiaryEntry extends CardGrid {
   ) => Readonly<{ description: number; variants: (y: number) => number }>;
   /** The boss note or affix row's baseline, from the end of the copy (or the entry's height). */
   readonly footerY: (cursor: number, height: number) => number;
-  /** The copy is a fixed block: an empty description still takes its line. */
-  readonly fixedBlock: boolean;
   readonly affix: Readonly<{ lead: number; pad: number; rise: number; height: number; inset: number; gap: number }>;
 }
 
@@ -91,8 +86,6 @@ export interface StoryEntryPlan {
 export interface Metrics {
   readonly gap: number;
   readonly align: "center" | "left";
-  /** A truncated category or role still shows (desktop), or is left out (phone). */
-  readonly keepTruncated: boolean;
   readonly shop: Readonly<{
     columns: number;
     step: number;
@@ -105,7 +98,7 @@ export interface Metrics {
   }>;
   readonly codex: Readonly<{ tierHint: string; guideCaption: string | undefined }>;
   readonly ability?: AbilityCard;
-  readonly bestiary: BestiaryEntry;
+  readonly bestiary?: BestiaryEntry;
   readonly story: StoryEntryPlan;
   readonly guide: (view: Guide) => GuidePlan;
 }
@@ -148,7 +141,6 @@ function desktop(t: Tokens, width: number): Metrics {
   return {
     gap: 0,
     align: "center",
-    keepTruncated: true,
     shop: {
       columns: 2,
       step: DESKTOP.shop.step,
@@ -159,35 +151,6 @@ function desktop(t: Tokens, width: number): Metrics {
       row: () => shopRow,
     },
     codex: { tierHint: "", guideCaption: "how to wield the blade" },
-    bestiary: {
-      columns: 2,
-      gap: 24,
-      rowGap: BESTIARY_ROW_PITCH - BESTIARY_CARD_HEIGHT,
-      span,
-      height: () => BESTIARY_CARD_HEIGHT,
-      preview: { x: 16, y: 14, size: 116 },
-      textGap: 20,
-      inset: 16,
-      nameY: 30,
-      nameFloor: t.type.label,
-      nameReserve: 40,
-      felledGap: 12,
-      roleGap: 14,
-      statsY: 40,
-      statChips: true,
-      lineHeight: 15,
-      copyY: () => 82,
-      fixedBlock: true,
-      lines: (entry, height) => {
-        const block = (y: number): number => Math.floor((height - 25 - y) / 15) + 1;
-        return {
-          description: Math.max(1, block(82) - (entry.variants ? 2 : 0)),
-          variants: (y) => Math.max(1, block(y)),
-        };
-      },
-      footerY: (_cursor, height) => height - 8,
-      affix: { lead: 12, pad: 16, rise: 14, height: 19, inset: 8, gap: 7 },
-    },
     story: {
       span,
       height: () => STORY_ENTRY_PITCH,
@@ -231,7 +194,6 @@ function phone(t: Tokens, frame: PageFrame, m: Measure): Metrics {
   return {
     gap: space.md,
     align: "left",
-    keepTruncated: false,
     shop: {
       columns: 1,
       step: 0,
@@ -274,13 +236,10 @@ function phone(t: Tokens, frame: PageFrame, m: Measure): Metrics {
       inset: pad,
       nameY,
       nameFloor: type.micro,
-      nameReserve: 0,
       felledGap: pad,
       roleGap: pad,
       statsY: nameY + space.sm + type.caption,
-      statChips: false,
       lineHeight: micro,
-      fixedBlock: false,
       height: (card, width) => {
         const textWidth = width - pad - (pad * 2 + preview);
         const lines =
