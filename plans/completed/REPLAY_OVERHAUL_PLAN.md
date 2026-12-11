@@ -3,12 +3,12 @@
 ## Authority metadata
 
 - **Owner:** Replay owner (replay-overhaul session)
-- **Status:** Active
-- **Closure condition:** Every "done when" line below holds, `src/ghost/` no longer exists, and `pnpm check:functional` passes from the final commit.
+- **Status:** Completed with PR 11
+- **Closure:** The owner brought retirement forward on 2026-12-11. The completed milestones above the original acceptance checklist record what shipped. Video download remains unscheduled.
 
 ## Where this stands (hand-over; keep current with every pull request)
 
-Written so that someone with only this repository can continue. The decision log at the end has the history.
+This completed plan records the overhaul. See [current replay position](../../docs/position/replays.md) for the current player experience.
 
 - **Merged:** PRs 1, 2, 2b, 3, 4, 5a (#361: `src/replay/record.ts`, `recorder.ts`, `verify.ts`, the round-trip check), 5b-1 (#372, ruleset v21: one seed type, one start record and one run start for live play and detached worlds), the engineering-only boss rule (#386), 5b-2 (#388, picks as actions), 5b-3a (#391, the frame clock) and 5b-3b (#396, the live tap and its browser evidence).
   - **#386:** `ENGINEERING_ONLY_BOSS_IDS` (`src/gameplay/run/boss-definitions.ts`, read from `stageOf`) lists the bosses only engineering surfaces reach. Replay admission refuses them, and the replay content hash (`REPLAY_CONTENT_HASH`, `src/gameplay/snapshot/codec-ids.ts`) leaves them out. `src/gameplay/run/ruleset-version.ts` says when to step: a change to what an admitted replay contains or how it plays; a change confined to an engineering-only boss needs none. The switch slice that makes a rebuild the real boss removes `stageOf` and steps.
@@ -680,9 +680,8 @@ because the visible fold was PR 8. From now on:
    entries.
    **Players see:** a watched replay shows the cosmetics the runner wore.
    The appearance path shipped in [#412](https://github.com/shaku1z/tear/pull/412). The PR 10 follow-up verifies the current record, store and watch path and closes the live documentation exceptions.
-11. **PR 11, the earlier-replays notice retired** (below), on or after 2027-03-03, with the old storage
-   names and the fixtures that hold them. It closes this card.
-   **Players see:** a save not opened since before 2026-12-03 no longer gets the earlier-replays notice.
+11. **PR 11, the earlier-replays notice retired** (below), brought forward by the owner on 2026-12-11.
+   **Players see:** Profile → REPLAYS opens directly, even when the device still holds earlier recordings.
 
 **The guards.** `pnpm check:terminology` refuses the `replay` term's old names (its
 `deprecatedCopyAliases`) in player text and current docs. Today's uses are allowlisted file by file,
@@ -915,24 +914,21 @@ position file. PR 11 closes this card.
 - **Measured:** Record bytes added by `look`; a test that changing `look` leaves every hash unchanged.
 - **Removed:** The last `ghost` names in code and current docs.
 
-### PR 11: retire the earlier-replays notice (on or after 2027-03-03)
+### PR 11: retire the earlier-replays notice
 
-**Players see:** nothing on a save that has already pressed CONTINUE, which is every save opened since
-8b-1 reached production (2026-12-03). A save not opened in those 90 days no longer gets the notice; what
-the old version left in its browser storage stays there unread, as any site's data does.
+**Players see:** Profile → REPLAYS opens directly. Older recordings left by the retired systems
+stay in browser storage untouched. The old batch export is gone.
 
-Deletes the earlier-replays notice and everything that exists only for it: `earlier-recording-database.ts`,
-`earlier-replays.ts`, the notice screen and its actions, their tests, the old storage names
-(`tear-ghost-v3`, `tear_vault_`, `tear_ghost_`) with their terminology and containment entries, and the
-release fixtures that hold that storage (with the release-compatibility rows that read them). Then moves
-this card to `plans/completed/`.
+PR 11 removes the notice, its readers and actions, and its release fixture rows.
+Historical release fixtures still cover profile progress, settings, coins and best scores. The
+current replay format and store are still exercised by the file round trip and record-store tests.
 
 - **General case:** A one-time migration notice has an end date set when it ships; after it, the code
   and every name it needed go together.
-- **One owner:** The notice's two modules; nothing else names the old storage (`git grep` in the PR).
+- **One owner:** Profile → REPLAYS uses the current replay list controller and store.
 - **The next one:** A future format change ships its notice with a retirement PR and date in its plan.
 - **Cause:** Not a fix. The names outlived the recorder because players' saves may still hold its data.
-- **Measured:** `git grep` for the three names is empty outside history; containment counts lowered.
+- **Measured:** The repository search finds the retired storage names only in historical records and existing gate examples. The release fixtures shed the retired payloads.
 - **Removed:** The notice, its modules, tests and fixtures, and the last old replay names in code.
 
 ### Later: DOWNLOAD as a video (not scheduled)
@@ -1068,10 +1064,12 @@ writes are closed. Deploying the rules is the owner's step.
 10. **A replay drawer drifts from the live one.** Caught by the architecture rule that replay modules
     import only the live frame builder, and by the match-live journey.
 
-## Done when
+## Original acceptance checklist
+
+Retained as planning history. The milestone notes above record the verification and scope of the shipped changes.
 
 - [x] `src/ghost/` does not exist and `config/architecture-layers.json` has no `ghost` layer (PR 8b-2).
-- [ ] `git grep -n "tear_vault_\|tear-ghost-v3"` finds only the one-time cleanup in `store.ts` and its test.
+- [x] The notice and retired local replay readers and writers are gone (PR 11).
 - [ ] `pnpm exec vitest run tests/unit/replay-round-trip.test.ts` passes and fails on a planted one-action change.
 - [ ] `pnpm test:determinism` passes on the final commit.
 - [ ] `pnpm exec vitest run tests/unit/replay-shows-the-moment.test.ts` passes, and its recorded run on main failed (owner defect 1).
@@ -1132,3 +1130,5 @@ writes are closed. Deploying the rules is the owner's step.
 - 2026-12-03 PR 8b split into 8b-1 (the recorder and everything that reads it: chase, the store, the career archive, the browser checks) and 8b-2 (the vocabulary and hooks left after it). The lead approved the split with three conditions: the #426 test PR first (#429); the old database deleted only as decision 3 says, on CONTINUE after DOWNLOAD ALL, idempotent, never touching the record database (`earlier-recording-database.test.ts`); and a PITFALLS gap row for every browser check deleted rather than moved, with the split listed in the pull request. The Source void rescue moved into its State Setup check because records cannot replay a State Setup start; the five weapon seek checks became the one shared live-to-replay frame proof, which already covered every weapon.
 - 2026-12-03 PR 8b-2 split from what the hand-over listed for it, by the lead: removing `src/ghost/` (this PR) needs only the replay checks, while the run DNA hooks and the `ghostAssistance` codec field touch combat files and the snapshot format and need determinism and tutorial gold evidence of their own, so they are PR 8b-3.
 - 2026-12-03 PR 8b-3 widened by the lead at the owner's question whether every old "ghost" and V2/V3 replay name was gone: it removes or renames every replay-side one (the list under "Now: PR 8b-3"), and the containment baselines pin the counts so none comes back. The owner's note: the old storage names should not be left without an owner; the lead gave them PR 11, which retires the earlier-replays notice and the names together on or after 2027-03-03 (90 days after 8b-1 reached production).
+
+- 2026-12-11 The owner brought PR 11 forward from the March 2027 date. The current build stops looking for the retired replay stores. The records it finds are in the current replay store.

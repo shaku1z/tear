@@ -21,7 +21,7 @@ This matrix is the release evidence checklist. A target is not ready because it 
 - Sword, hammer, greatsword, chainblade, and riftlock pass action, ability, throw/recall, and reset conformance.
 - Every standard enemy, variant, affix, support, boss, boss phase, arena mutation, projectile, zone, wall, and hazard has characterization coverage.
 - Draft, reroll, reserve, tier-up, rewards, economy, achievements, profile, leaderboard, replay, victory, defeat, continue, tutorial, cinematics, and finale retain their behavior.
-- Settings and historical saves/replays migrate; malformed/unavailable services degrade to a playable state.
+- Settings and progress carry over as documented in [release compatibility](RELEASE_COMPATIBILITY.md). Malformed data or unavailable services leave the game playable.
 - Identical seed and semantic actions produce the same verification hash at 30, 60, and 144 Hz and after replay serialization.
 
 ## Resource and artifact evidence

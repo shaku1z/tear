@@ -6,7 +6,7 @@
  * records. Both worlds must hash the same at the start and on every tick after it.
  *
  * The browser's own ports (its stage, wave and reward services) are covered by the browser evidence
- * that verifies a live run from its seed (PR 5b-3 in plans/active/REPLAY_OVERHAUL_PLAN.md).
+ * that verifies a live run from its seed (PR 5b-3 in plans/completed/REPLAY_OVERHAUL_PLAN.md).
  */
 import { describe, expect, it } from "vitest";
 

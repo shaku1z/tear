@@ -7,6 +7,6 @@
 
 - Next: Nothing scheduled; Shards is paused (lead's decision 2026-11-23). A later optional step, to start only after the replay overhaul has finished with the replay screen and its store: the runner's title and banner on the replay list row. That needs the title and banner ids in the stored list row (ReplayRecordRow in src/replay/record-store.ts, the replay overhaul's store), drawn with resolveCosmeticStyles(catalog, record.look.cosmetics, calm) and drawBannerBand (the passport's code); the feed and leaderboard summaries still carry no cosmetics (agreed with the replay overhaul on 2026-11-21). Ask the lead before starting it.
 - Owner action: none
-- Evidence: [plans/active/REPLAY_OVERHAUL_PLAN.md](../../plans/active/REPLAY_OVERHAUL_PLAN.md), [#345](https://github.com/shaku1z/tear/pull/345), [#368](https://github.com/shaku1z/tear/pull/368), [#375](https://github.com/shaku1z/tear/pull/375), [#412](https://github.com/shaku1z/tear/pull/412)
+- Evidence: [plans/completed/REPLAY_OVERHAUL_PLAN.md](../../plans/completed/REPLAY_OVERHAUL_PLAN.md), [#345](https://github.com/shaku1z/tear/pull/345), [#368](https://github.com/shaku1z/tear/pull/368), [#375](https://github.com/shaku1z/tear/pull/375), [#412](https://github.com/shaku1z/tear/pull/412)
 
 [All areas](README.md)

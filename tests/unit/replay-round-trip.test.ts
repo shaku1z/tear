@@ -6,7 +6,7 @@
  *
  * This proves the record and verify on headless runs. A live run starts the same way (PR 5b-1,
  * tests/unit/run-start-parity.test.ts); its reward picks and frame clock are PRs 5b-2 and 5b-3 in
- * plans/active/REPLAY_OVERHAUL_PLAN.md.
+ * plans/completed/REPLAY_OVERHAUL_PLAN.md.
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";

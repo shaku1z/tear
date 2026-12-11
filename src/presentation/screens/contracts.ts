@@ -269,8 +269,6 @@ export interface ProfileScreenView {
   readonly replayFilters?: readonly ChoiceView[];
   /** REPLAYS only: this browser can read a replay file. */
   readonly canImport?: boolean;
-  /** REPLAYS only: how many recordings made before this update the save still holds (its notice). */
-  readonly earlierReplays?: number;
   readonly canScrollUp?: boolean;
   readonly canScrollDown?: boolean;
   readonly passport?: {

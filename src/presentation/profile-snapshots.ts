@@ -261,8 +261,6 @@ export function buildProfileSnapshot(input: {
   readonly replayFilter?: string;
   readonly replayList?: "opening" | "failed";
   readonly canImport?: boolean;
-  /** REPLAYS only: recordings made before this update that the save still holds. */
-  readonly earlierReplays?: number;
   readonly unlocked: (id: string) => boolean;
   readonly categoryIcon: (category: string) => string;
   readonly rarityColor: (rarity: string) => string;
@@ -306,7 +304,6 @@ export function buildProfileSnapshot(input: {
             selected: id === input.replayFilter,
           })),
           canImport: input.canImport === true,
-          ...((input.earlierReplays ?? 0) > 0 ? { earlierReplays: input.earlierReplays } : {}),
           ...(input.replayList === undefined ? {} : { replayList: input.replayList }),
         }
       : {}),

@@ -1,8 +1,8 @@
 # Release compatibility
 
 What a new build promises about data that an earlier release left in a player's browser, and the
-fixtures that test it. The promise comes from [RELEASE_MATRIX.md](RELEASE_MATRIX.md): "Settings
-and historical saves/replays migrate". This page states exactly what that covers today.
+fixtures that test it. The [release matrix](RELEASE_MATRIX.md) uses this page for its save and
+replay compatibility requirements.
 
 ## The promise
 
@@ -14,20 +14,13 @@ A build may ship only if, given the browser storage an earlier supported release
 2. **Keeps the audio settings.** Every volume and mute value is carried over.
 3. **Keeps coins earned and spent** (`tear_meta`).
 4. **Keeps best scores** (`tear_best_<mode>_<difficulty>`).
-5. **Offers every saved local replay to the player** (`tear_vault_index` and `tear_vault_<id>`).
-   This build cannot play a replay recorded before replay PR 8, so the REPLAYS list's notice counts
-   them, DOWNLOAD ALL saves each as it was kept (the same authoritative tick and state hash), and
-   CONTINUE removes them and nothing else (`src/app/replay/earlier-replays.ts`).
-6. **Offers every recording in the `tear-ghost-v3` database to the player.** This build cannot play
-   them either (replay PR 8b). The same notice counts them, one per manifest; DOWNLOAD ALL puts
-   every row of every store in its file as it was kept (each manifest with its build revision, and
-   every chunk); CONTINUE deletes the database. Nothing else opens it, and nothing creates it where
-   it does not exist (`src/app/replay/earlier-recording-database.ts`).
 
-Not promised today:
+The replay overhaul retired the one-time export notice for recordings from the old systems.
+The game leaves any data in that retired storage untouched. The current REPLAYS list opens records
+supported by the current ruleset and gives a reason when an imported or shared file cannot be played.
 
-- **Watching a recording made before replay PR 8.** No build can play one; it can only be saved to
-  a file and removed.
+The following are outside this local release compatibility check:
+
 - **Cloud records** (Firebase, CrazyGames, shared cloud). Those have their own contract tests
   under `tests/contract/` and are never exercised against live services.
 - **Downgrades.** An older build reading data written by a newer one is not supported; envelopes
@@ -43,14 +36,14 @@ Not promised today:
 
 Each folder under `tests/fixtures/releases/` is named `<date>-<commit>` and holds:
 
-- `storage.json`: the build's `localStorage` and IndexedDB contents after a short scripted
-  session, exported from that release's own production build;
+- `storage.json`: the production build's browser data for the promises above, collected after a short
+  scripted session. The historical fixtures omit the retired replay stores;
 - `expected.json`: the facts the test checks, taken from that export.
 
 | Fixture | Build | What the session did |
 | --- | --- | --- |
-| `2026-08-30-9e7d6a70` | Previous release: production at tearblade.com from 2026-08-30 to 2026-11-13 | Fresh profile, one Endless run on Normal, run ended; one local replay and one Ghost capsule saved. |
-| `2026-11-13-84761549` | Current release: production at tearblade.com since 2026-11-13 | The same session on that build; also unlocks an achievement, so the profile carries shards and a reward receipt. |
+| `2026-08-30-9e7d6a70` | Production at tearblade.com from 2026-08-30 to 2026-11-13 | Fresh profile, one completed Endless run on Normal. |
+| `2026-11-13-84761549` | Production at tearblade.com from 2026-11-13 | The same session on that build; also unlocks an achievement, so the profile carries shards and a reward receipt. |
 
 The test is `tests/contract/release-compatibility.test.ts`. It runs every fixture folder against
 the current code with in-memory storage, so it needs no browser and runs in the normal unit and
@@ -62,10 +55,9 @@ When a build is deployed to production, add its fixture in the same pull request
 the deploy in `config/position/production.json`:
 
 1. Build that exact commit (`pnpm build:standalone`) in a scratch worktree.
-2. Serve `dist/standalone` locally and drive one scripted session: start an Endless run, play,
-   let it end, and leave the replay saved. Export `localStorage` and every IndexedDB store as
-   strings (binary values as base64). The export must contain no real account or provider data:
-   use a fresh browser profile, no sign-in, and external hosts blocked.
+2. Serve `dist/standalone` locally and complete an Endless run. Capture the profile, audio settings,
+   coins and best-score entries from browser storage as written by that build. Use a fresh browser
+   profile, block external hosts and keep the test offline from account services.
 3. Save the export as `storage.json`, write `expected.json` from it, and keep the folder under
    the `tests/fixtures/` size cap in `config/size-caps.json`.
 

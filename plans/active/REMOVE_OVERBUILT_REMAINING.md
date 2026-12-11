@@ -33,7 +33,7 @@ Each item is one small pull request from `main`. They are independent unless "De
 
 ### 1. Delete the four pinned TearBench documents
 
-- **Depends on:** replay overhaul PR 5c on `main` (`plans/active/REPLAY_OVERHAUL_PLAN.md`). Its `tests/unit/c40-*.test.ts`
+- **Depends on:** replay overhaul PR 5c on `main` (`plans/completed/REPLAY_OVERHAUL_PLAN.md`). Its `tests/unit/c40-*.test.ts`
   files read these documents, and PR 5c deletes those tests. PRs 5b-1, 5b-2 and 5b-3 come first. Do not start before.
 - **Steps:**
   1. Confirm nothing reads them:

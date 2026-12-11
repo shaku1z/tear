@@ -228,12 +228,6 @@ export function createLiveScreenActionBindings(ports: ScreenActionBindingPorts) 
     "profile.importReplay": () => {
       ports.library.replays.importFile();
     },
-    "profile.downloadEarlierReplays": () => {
-      ports.library.replays.downloadEarlier();
-    },
-    "profile.clearEarlierReplays": () => {
-      ports.library.replays.clearEarlier();
-    },
     "profile.signIn": () => {
       ports.signIn();
     },

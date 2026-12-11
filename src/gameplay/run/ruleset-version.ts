@@ -25,7 +25,7 @@
  * slice). v20: the new Rootbound, fought in Boss Test on the engineering channel, is a new entity kind
  * (plans/active/VERDANT_PALE_REBUILD.md, 4.1). v21: a run starts the same way live and in its replay, from one
  * record of its start choices, and keeps the cinematics setting it started with
- * (plans/active/REPLAY_OVERHAUL_PLAN.md, PR 5b-1). v22: the new Rootbound fights its Phase II and changes into
+ * (plans/completed/REPLAY_OVERHAUL_PLAN.md, PR 5b-1). v22: the new Rootbound fights its Phase II and changes into
  * Phase III with Last Bloom (plans/active/VERDANT_PALE_REBUILD.md, slice 3). v23: the Source's Unmake and true
  * form happen in the fight: the floor goes 0.8 s into the Unmake, the void stream forms under the player, who
  * keeps control, and the void run starts at 1.6 s; true form is a phase beat and its first move follows at once
@@ -34,7 +34,7 @@
  * per tick (plans/active/CINEMATICS_OVERHAUL.md, PR 6). v25: the state a replay checks holds each actor's status
  * effects (burn, bleed, mark, stun, root, slow and the others in `ENEMY_STATUS_FIELDS` and
  * `PLAYER_STATUS_FIELDS`), so a replay that drifts on one is caught at its next checkpoint
- * (plans/active/REPLAY_OVERHAUL_PLAN.md, step 5). v26: game rules compute sin, cos, atan2, exp, hypot and
+ * (plans/completed/REPLAY_OVERHAUL_PLAN.md, step 5). v26: game rules compute sin, cos, atan2, exp, hypot and
  * powers with `GameMath` (src/domain/geometry.ts), which every browser engine rounds alike, so a run re-plays
  * the same in Chromium, Firefox and WebKit (plans/active/MULTIPLAYER_PLAN.md, step 1). v27: each player owns their
  * tuning (`CONFIG.players`), and a burn, bleed or mark keeps the strength of the player who put it on, stored on

@@ -2,15 +2,11 @@
  * The REPLAYS list's state and row actions (src/app/replay/replay-list.ts builds the rows).
  *
  * Kept records come from the `tear-replays` store, opened through `openStore` (the store's code is in the
- * lazily loaded replay recorder chunk, so startup carries none of it). Recordings made before this update
- * (earlier-replays.ts: the save's and the earlier database's) are counted for the list's notice, which saves
- * them to a file or removes them. Every action resolves to a plain message on the list; none throws.
+ * lazily loaded replay recorder chunk). Every action resolves to a plain message on the list; none throws.
  */
 import { EARLIER_VERSION_MESSAGE, MALFORMED_MESSAGE, readReplayRecord, type ReplayRecord } from "../../replay/record";
 import type { ReplayRecordChange, ReplayRecordEntry, ReplayRecordStore } from "../../replay/record-store";
 import type { ReplayFile, ReplayFilePort } from "./browser-replay-files";
-import type { EarlierRecordingDatabase } from "./earlier-recording-database";
-import { clearEarlierReplays, earlierReplayKeys, earlierReplaysFile, type EarlierReplayStore } from "./earlier-replays";
 import { replayList, type ReplayListFilter, type ReplayListItem } from "./replay-list";
 
 type Failed = Readonly<{ failed: unknown }>;
@@ -25,10 +21,6 @@ export interface ReplayListPorts {
   readonly canShare: () => boolean;
   /** Publishes a record to the feed (src/replay/share.ts `shareReplay`); the share id, or null when it failed. */
   readonly share: (record: ReplayRecord) => Promise<string | null>;
-  /** The save's storage, where recordings made before this update are kept. */
-  readonly earlier: EarlierReplayStore;
-  /** The database earlier versions also kept recordings in. */
-  readonly earlierDatabase: EarlierRecordingDatabase;
 }
 
 export interface ReplayListSnapshot {
@@ -37,8 +29,6 @@ export interface ReplayListSnapshot {
   readonly items: readonly ReplayListItem[];
   readonly canImport: boolean;
   readonly message: string;
-  /** How many recordings made before this update the save still holds. */
-  readonly earlier: number;
 }
 
 const MESSAGES = Object.freeze({
@@ -58,10 +48,6 @@ const MESSAGES = Object.freeze({
   importFailed: "That file couldn't be added.",
   oversized: "That replay is too large to keep on this device.",
   noFiles: "Importing replay files isn't available in this browser.",
-  earlierSaved: "Download started. CONTINUE removes them from this device.",
-  earlierNotSaved: "They couldn't be saved to a file.",
-  earlierRemoved: "Earlier replays removed.",
-  earlierNotRemoved: "They couldn't be removed. Try again.",
 });
 
 /** What the list says when the store dropped old unpinned runs to stay within its caps. */
@@ -78,18 +64,6 @@ export function createReplayListController(ports: ReplayListPorts) {
   let generation = 0;
   /** Keys being published, so a second SHARE press does not publish twice. */
   const sharing = new Set<string>();
-  /** The earlier recordings' keys and the earlier database's count, read again each time the list is. */
-  let earlier: readonly string[] = [];
-  let earlierInDatabase = 0;
-  const countEarlierDatabase = (): Promise<void> =>
-    ports.earlierDatabase.count().then(
-      (count) => {
-        earlierInDatabase = count;
-      },
-      () => {
-        earlierInDatabase = 0;
-      },
-    );
 
   const items = (): readonly ReplayListItem[] => replayList(records, filter, ports.playableRuleset);
   const item = (id: string): ReplayListItem | undefined =>
@@ -113,8 +87,6 @@ export function createReplayListController(ports: ReplayListPorts) {
    */
   function refresh(): void {
     const ticket = ++generation;
-    earlier = earlierReplayKeys(ports.earlier);
-    void countEarlierDatabase();
     if (status === "idle") status = "loading";
     void withStore(async (store) => {
       const listed = await store.entries();
@@ -175,7 +147,6 @@ export function createReplayListController(ports: ReplayListPorts) {
         items: items(),
         canImport: ports.files !== undefined,
         message,
-        earlier: earlier.length + earlierInDatabase,
       }),
     setFilter: (next: ReplayListFilter): void => {
       filter = next;
@@ -249,34 +220,6 @@ export function createReplayListController(ports: ReplayListPorts) {
           message = MESSAGES.downloadFailed;
         }
       });
-    },
-    downloadEarlier: (): Promise<void> => {
-      const files = ports.files;
-      const keys = earlier;
-      const inDatabase = earlierInDatabase > 0;
-      const database = inDatabase ? ports.earlierDatabase.contents() : Promise.resolve(null);
-      return database
-        .then((rows) => {
-          // A database that holds recordings but cannot be read is not saved, so the file would leave them out.
-          if (files === undefined || (inDatabase && rows === null) || (keys.length === 0 && rows === null))
-            throw new Error("nothing to save");
-          files.download(earlierReplaysFile(ports.earlier, keys, rows), "tear-earlier-replays.json");
-          message = MESSAGES.earlierSaved;
-        })
-        .catch(() => {
-          message = MESSAGES.earlierNotSaved;
-        });
-    },
-    clearEarlier: (): Promise<void> => {
-      const saved = clearEarlierReplays(ports.earlier, earlier);
-      earlier = earlierReplayKeys(ports.earlier);
-      const database = earlierInDatabase > 0 ? ports.earlierDatabase.remove() : Promise.resolve(true);
-      return database
-        .catch(() => false)
-        .then((removed) => {
-          message = saved && removed ? MESSAGES.earlierRemoved : MESSAGES.earlierNotRemoved;
-          return countEarlierDatabase();
-        });
     },
     importFile: (): void => {
       const files = ports.files;
