@@ -48,8 +48,6 @@ export interface AbilityCard extends CardGrid {
     tagGap: number;
     ring: boolean;
   }>;
-  /** SPECIAL cards: the gold edge with a gleam travelling along it, or the plain edge. */
-  readonly gleam: boolean;
 }
 
 /** A bestiary entry's parts (relative to its top left). */
@@ -106,7 +104,7 @@ export interface Metrics {
     row: (item: ShopItem, width: number) => ShopRow;
   }>;
   readonly codex: Readonly<{ tierHint: string; guideCaption: string | undefined }>;
-  readonly ability: AbilityCard;
+  readonly ability?: AbilityCard;
   readonly bestiary: BestiaryEntry;
   readonly story: StoryEntryPlan;
   readonly guide: (view: Guide) => GuidePlan;
@@ -160,26 +158,7 @@ function desktop(t: Tokens, width: number): Metrics {
       section: { height: SHOP_SECTION_HEAD, baseline: 0, lead: SHOP_SECTION_GAP },
       row: () => shopRow,
     },
-    codex: { tierHint: "click to step through tiers", guideCaption: "how to wield the blade" },
-    ability: {
-      columns: 4,
-      gap: 20,
-      rowGap: 20,
-      span,
-      height: () => 150,
-      pad: 12,
-      badgeY: 30,
-      tagY: 28,
-      titleY: 58,
-      titleFloor: t.type.label,
-      lineHeight: 17,
-      gleam: true,
-      copy: (tiered, height) => {
-        const y = tiered ? 102 : 84;
-        return { y, maxLines: Math.max(1, Math.floor((height - 8 - y) / 17) + 1) };
-      },
-      tiers: { inline: false, r: 5, step: 16, pipY: 76, tagY: 81, tagGap: 7, ring: true },
-    },
+    codex: { tierHint: "", guideCaption: "how to wield the blade" },
     bestiary: {
       columns: 2,
       gap: 24,
@@ -274,7 +253,6 @@ function phone(t: Tokens, frame: PageFrame, m: Measure): Metrics {
       titleY,
       titleFloor: type.micro,
       lineHeight: micro,
-      gleam: false,
       height: (card, width) =>
         pad +
         type.micro +

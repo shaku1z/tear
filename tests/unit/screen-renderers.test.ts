@@ -12,6 +12,8 @@ import { buildMusicLibrary, publishMusicLibrary } from "../../src/audio/music/li
 import { setMusicProgressFacts } from "../../src/audio/music/music-source";
 import { progressFacts } from "../../src/domain/progress-facts";
 import { TEST_CHANNELS, index as musicIndex } from "./music-backend-harness";
+import { buildCodexAbilityCards, buildCodexScreenSnapshot, CODEX_TABS } from "../../src/presentation/codex-snapshots";
+import { UPGRADES } from "../../src/gameplay/upgrades";
 import { buildShopSnapshot, SHOP_LIST_TOP } from "../../src/presentation/shop-snapshot";
 import { shopBrowserLayout } from "../../src/presentation/shop-layout";
 import { DESKTOP } from "../../src/presentation/screens/codex-shop-metrics";
@@ -911,7 +913,7 @@ describe("legacy screen renderer registry", () => {
       "SOUND EFFECTS",
       "RESERVE A CARD",
       "THE WAY OPENS",
-      "click to step through tiers",
+      "tap a card to step through tiers",
       "DAILY CHALLENGES",
       "PAUSED",
       "QUIT RUN?",
@@ -1139,6 +1141,65 @@ describe("legacy screen renderer registry", () => {
     expect(buyY("b1")).toBe(first + 302);
     expect(buyY("t1")).toBe(first);
     expect(buyY("f1")).toBe(first + 126);
+  });
+
+  it("keeps all selected ability tiers readable while the category and sort controls stay available", () => {
+    const cards = buildCodexAbilityCards({
+      upgrades: UPGRADES,
+      filter: "all",
+      sort: "name",
+      categories: {},
+      fallbackCategory: { name: "Offense", color: "#a84a36" },
+      uniqueColor: "#008080",
+      mutedColor: "#444444",
+    });
+    const input = {
+      tab: "abilities",
+      filter: "all",
+      sort: "name",
+      tabs: CODEX_TABS,
+      scroll: 0,
+      abilityCards: cards,
+      selectedAbility: "phantom_dash",
+      revealAbility: true,
+      abilityFilters: [
+        ["all", "ALL"],
+        ["mobility", "MOBILITY"],
+      ] as const,
+      bestiaryCards: [],
+      bestiaryFilters: [],
+      bestiaryFilter: "all",
+    };
+    const { view, scroll, maximumScroll } = buildCodexScreenSnapshot(input);
+    const selected = view.ability;
+    expect(selected?.id).toBe("phantom_dash");
+    expect(scroll).toBeGreaterThan(0);
+    expect(scroll).toBeLessThanOrEqual(maximumScroll);
+    const elsewhere = cards.filter((card) => card.id !== "phantom_dash").slice(0, 1);
+    const filtered = buildCodexScreenSnapshot({ ...input, abilityCards: elsewhere });
+    expect(filtered.view.ability).toBe(elsewhere[0]);
+    expect(filtered.scroll).toBe(0);
+
+    const controls: ScreenControl[] = [];
+    const context = { ...createRenderContext(controls), scroll };
+    const copy = vi.spyOn(context.ui, "textBox");
+    const pips = vi.spyOn(context.ui, "pips");
+    createScreenRenderers(context).codex(view);
+    const inspector = copy.mock.calls.filter(([, , x]) => x > 850);
+    expect(inspector.map(([, effect]) => effect)).toEqual(selected?.effects);
+    expect(inspector.every(([, , , , , options]) => options?.maxLines === undefined)).toBe(true);
+    expect(pips.mock.calls.map(([, , , total, filled]) => [total, filled])).toEqual([
+      [3, 1],
+      [3, 2],
+      [3, 3],
+    ]);
+    expect(controls).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ action: { type: "codex.inspect", id: "phantom_dash" }, selected: true }),
+        expect.objectContaining({ action: { type: "codex.selectFilter", id: "mobility" } }),
+        expect.objectContaining({ action: { type: "codex.cycleSort" } }),
+      ]),
+    );
   });
 
   it("models Codex guide details and rich profile/achievement surfaces without gameplay callbacks", () => {

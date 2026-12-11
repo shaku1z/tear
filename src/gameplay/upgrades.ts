@@ -252,28 +252,28 @@ function newMods(): UpgradeMods {
     slipstream: false, // Slipstream: +damage briefly after a dash ends
     // ---- ability tiers (evolved on boss kills) ----
     tier: {}, // id -> current tier (1 when acquired, up to 3)
-    stormMult: 1.85, // legacy multiplier mirrored by Second Pass tiers
-    killHeal: 0, // Bloodrite T3: heal on any kill
-    bloodGuard: false, // Bloodrite T2: skill kills also grant a brief DR window
-    flowRegen: false, // Flow Guard T3: regenerate HP while the trick rank is high
-    aegisParry: false, // Aegis T2: perfect-parry kills also grant a shield
-    shieldBurst: false, // Aegis T3: an absorbed hit erupts in a shockwave
-    razorStun: false, // Overdrive T3: direct targets briefly stun
-    stormBurst: false, // Second Pass T3: catching the weapon releases a shockwave
-    phantomRefund: false, // Phantom Dash T3: a phantom-dash kill refreshes your dash
+    stormMult: 1.85,
+    killHeal: 0,
+    bloodGuard: false,
+    flowRegen: false,
+    aegisParry: false,
+    shieldBurst: false,
+    razorStun: false,
+    stormBurst: false,
+    phantomRefund: false,
     // ---- new Special abilities (status-effect kit) ----
-    bleedHit: 0, // Rupture: bleed stacks applied per cut
-    bleedDetonate: false, // Rupture T2: a Power Slam detonates nearby bleed for a burst
-    bleedNova: false, // Rupture T3: a bleeding enemy's death spreads bleed
-    sunderHit: false, // Sunder: your hits MARK enemies (+30% damage taken)
-    sunderShatter: false, // Sunder T2: marking an armored foe shatters its guard
-    sunderSpread: false, // Sunder T3: hitting a marked enemy spreads the mark
-    impale: 0, // legacy save field backing Capture bleed
-    impaleAll: false, // Capture T2 control expansion
-    impaleRecall: false, // Capture T3 secondary rupture
-    tempo: 0, // Tempo: +damage per stack during the post-parry window
-    tempoMax: 1, // Tempo T2: max stacks
-    tempoSurge: false, // Tempo T3: a perfect parry also heals + extends slow-mo
+    bleedHit: 0,
+    bleedDetonate: false,
+    bleedNova: false,
+    sunderHit: false,
+    sunderShatter: false,
+    sunderSpread: false,
+    impale: 0,
+    impaleAll: false,
+    impaleRecall: false,
+    tempo: 0,
+    tempoMax: 1,
+    tempoSurge: false,
     backlash: 0, // Backlash: counter-shock damage on a perfect parry (0 = off)
     backlashMark: false, // Backlash T2: the shock also MARKS
     backlashSurge: false, // Backlash T3: bigger shock + brief invulnerability
@@ -306,6 +306,10 @@ function newMods(): UpgradeMods {
     severPulseLock: false,
   };
 }
+
+const PHANTOM_DAMAGE = [26, 44, 64] as const;
+const CONCUSSIVE_DAMAGE = [24, 42, 60] as const;
+const BACKLASH_DAMAGE = [26, 44, 70] as const;
 
 const UPGRADES: readonly UpgradeDefinition[] = [
   // ===== stackable upgrades =====
@@ -484,21 +488,21 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     unique: true,
     rare: true,
     cat: "resilience",
-    desc: "Slam, spike (airborne foe into the floor) and perfect-parry kills restore HP.",
+    desc: "Slam, spike and perfect-parry kills heal 8 HP.",
     apply: (context) => {
       context.mods.bloodrite = true;
       bindUpgradeHook("bloodrite", context);
     },
     tiers: [
       {
-        desc: "Slam, spike and perfect-parry kills restore much more HP and grant 1s of invincibility.",
+        desc: "Slam, spike and perfect-parry kills heal 16 HP and grant a 1s damage-reduction guard.",
         apply: ({ mods, tuning }) => {
           tuning.resilience.bloodriteHeal = 16;
           mods.bloodGuard = true;
         },
       },
       {
-        desc: "Slam, spike and perfect-parry kills restore massive HP and grant 1s of invincibility; other kills trickle HP.",
+        desc: "Slam, spike and perfect-parry kills heal 22 HP and grant a 1s damage-reduction guard. Other kills heal 4 HP.",
         apply: ({ mods, tuning }) => {
           tuning.resilience.bloodriteHeal = 22;
           mods.killHeal = 4;
@@ -517,7 +521,7 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     },
     tiers: [
       {
-        desc: "After a perfect parry, restore HP and take 75% less damage for 1.8s.",
+        desc: "After a perfect parry, heal 6 HP and take 75% less damage for 1.8s.",
         apply: (context) => {
           context.tuning.resilience.parryGuardTime = 1.8;
           context.tuning.resilience.parryGuardMult = 0.25;
@@ -525,7 +529,7 @@ const UPGRADES: readonly UpgradeDefinition[] = [
         },
       },
       {
-        desc: "After a perfect parry, restore HP and become completely INVINCIBLE for 2.3s.",
+        desc: "After a perfect parry, heal 6 HP and become invincible for 2.3s.",
         apply: ({ tuning }) => {
           tuning.resilience.parryGuardTime = 2.3;
           tuning.resilience.parryGuardMult = 0.0;
@@ -538,19 +542,19 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     name: "Flow Guard",
     unique: true,
     cat: "resilience",
-    desc: "Take 30% less damage while your multiplier is ×3 or higher.",
+    desc: "Take 30% less damage at a ×3 multiplier or higher.",
     apply: ({ mods }) => {
       mods.flowGuard = true;
     },
     tiers: [
       {
-        desc: "Take 50% less damage while your multiplier is ×3 or higher.",
+        desc: "Take 50% less damage at a ×3 multiplier or higher.",
         apply: ({ tuning }) => {
           tuning.resilience.flowGuardMult = 0.5;
         },
       },
       {
-        desc: "Take 50% less damage from a ×2 multiplier. At ×3 or higher you also regenerate HP fast.",
+        desc: "Take 50% less damage at ×2 or higher. At ×3 or higher, also regenerate 7 HP/s.",
         apply: ({ mods, tuning }) => {
           tuning.resilience.flowGuardMult = 0.5;
           tuning.resilience.flowGuardTier = 2;
@@ -564,14 +568,14 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     name: "Aegis",
     unique: true,
     cat: "resilience",
-    desc: "Slam kills grant a shield that blocks the next hit (max 2 shields).",
+    desc: "Slam kills grant a one-hit shield (max 2).",
     apply: ({ player, mods, tuning }) => {
       mods.slamShield = true;
       player.maxShield = tuning.resilience.maxShield;
     },
     tiers: [
       {
-        desc: "Slam and Perfect-Parry kills grant a shield that blocks the next hit (max 3).",
+        desc: "Slam and perfect-parry kills grant a one-hit shield (max 3).",
         apply: ({ player, mods, tuning }) => {
           tuning.resilience.maxShield = 3;
           player.maxShield = 3;
@@ -579,7 +583,7 @@ const UPGRADES: readonly UpgradeDefinition[] = [
         },
       },
       {
-        desc: "Slam and Perfect-Parry kills grant a blocking shield (max 4). When a shield breaks, it erupts in a damaging shockwave.",
+        desc: "Slam and perfect-parry kills grant a one-hit shield (max 4). Absorbed hits release a 28-damage shockwave.",
         apply: ({ player, mods, tuning }) => {
           tuning.resilience.maxShield = 4;
           player.maxShield = 4;
@@ -625,20 +629,20 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     name: "Aerial Rave",
     unique: true,
     cat: "offense",
-    desc: "Staying airborne ramps up your swing damage over time (up to +50%).",
+    desc: "Airborne swing damage grows by 25% per second, up to +50%.",
     apply: ({ mods }) => {
       mods.aerialRave = 0.25;
     },
     tiers: [
       {
-        desc: "Staying airborne ramps up your swing damage much faster (up to +80%).",
+        desc: "Airborne swing damage grows by 42% per second, up to +80%.",
         apply: ({ mods, tuning }) => {
           mods.aerialRave = 0.42;
           tuning.skill.aerialRaveCap = 0.8;
         },
       },
       {
-        desc: "Staying airborne ramps up your swing damage incredibly fast (up to +130%).",
+        desc: "Airborne swing damage grows by 60% per second, up to +130%.",
         apply: ({ mods, tuning }) => {
           mods.aerialRave = 0.6;
           tuning.skill.aerialRaveCap = 1.3;
@@ -684,21 +688,21 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     name: "Overdrive",
     unique: true,
     cat: "throw",
-    desc: "Successful throw interactions build speed and power during the active throw.",
+    desc: "Throw interactions build +10% speed and power per hit during the active throw, up to the throw caps.",
     apply: ({ mods }) => {
       mods.overdrive = 0.1;
       mods.throwRamp = 0.1;
     },
     tiers: [
       {
-        desc: "Throw interactions build speed and power much faster.",
+        desc: "Throw interactions build +18% speed and power per hit during the active throw, up to the throw caps.",
         apply: ({ mods }) => {
           mods.overdrive = 0.18;
           mods.throwRamp = 0.18;
         },
       },
       {
-        desc: "Throw interactions heavily build speed and power, and briefly STUN direct targets.",
+        desc: "Throw interactions build +26% speed and power per hit, up to the throw caps. Direct hits also stun non-bosses for 0.45s.",
         apply: ({ mods }) => {
           mods.overdrive = 0.26;
           mods.throwRamp = 0.26;
@@ -753,21 +757,21 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     name: "Second Pass",
     unique: true,
     cat: "throw",
-    desc: "Your throw follow-up (throw again while it is out) deals much more damage.",
+    desc: "Your throw follow-up (throw again while it is out) deals +85% damage.",
     apply: ({ mods }) => {
       mods.secondPass = 1.85;
       mods.stormRecall = true;
     },
     tiers: [
       {
-        desc: "Your throw follow-up deals +140% damage and hits with more force.",
+        desc: "Your throw follow-up deals +140% damage.",
         apply: ({ mods }) => {
           mods.secondPass = 2.4;
           mods.stormMult = 2.4;
         },
       },
       {
-        desc: "Your throw follow-up deals +200% damage. Catching the weapon unleashes a shockwave.",
+        desc: "Your throw follow-up deals +200% damage. Catching the weapon also releases a 30-damage shockwave.",
         apply: ({ mods }) => {
           mods.secondPass = 3.0;
           mods.stormMult = 3.0;
@@ -781,21 +785,21 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     name: "Phantom Dash",
     unique: true,
     cat: "mobility",
-    desc: "Dashing directly through enemies unleashes a damaging phase-slice.",
+    desc: `Dashing through enemies deals ${String(PHANTOM_DAMAGE[0])} phase-slice damage.`,
     apply: ({ mods }) => {
-      mods.phantomDash = 26;
+      mods.phantomDash = PHANTOM_DAMAGE[0];
     },
     tiers: [
       {
-        desc: "Dashing directly through enemies unleashes a much heavier phase-slice.",
+        desc: `Dashing through enemies deals ${String(PHANTOM_DAMAGE[1])} phase-slice damage.`,
         apply: ({ mods }) => {
-          mods.phantomDash = 44;
+          mods.phantomDash = PHANTOM_DAMAGE[1];
         },
       },
       {
-        desc: "Dashing directly through enemies unleashes a devastating phase-slice. If the slice kills, your dash instantly REFUNDS.",
+        desc: `Dashing through enemies deals ${String(PHANTOM_DAMAGE[2])} phase-slice damage. Slice kills also refresh your dash.`,
         apply: ({ mods }) => {
-          mods.phantomDash = 64;
+          mods.phantomDash = PHANTOM_DAMAGE[2];
           mods.phantomRefund = true;
         },
       },
@@ -992,21 +996,21 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     name: "Rupture",
     unique: true,
     cat: "offense",
-    desc: "Cuts inflict BLEED—a stacking wound that damages over time.",
+    desc: "Cuts inflict 1 BLEED stack: 6 damage/s per stack for 3.2s, up to 8 stacks.",
     apply: (context) => {
       context.mods.bleedHit = 1;
       bindUpgradeHook("rupture", context);
     },
     tiers: [
       {
-        desc: "Cuts inflict 2 BLEED stacks. Power Slams instantly DETONATE nearby bleed for a burst of damage.",
+        desc: "Cuts inflict 2 BLEED stacks. Slams also detonate nearby bleed for its remaining damage.",
         apply: ({ mods }) => {
           mods.bleedHit = 2;
           mods.bleedDetonate = true;
         },
       },
       {
-        desc: "Cuts inflict 3 BLEED stacks. Slams DETONATE bleed, and dying bleeding enemies splash their stacks onto the nearby crowd.",
+        desc: "Cuts inflict 3 BLEED stacks. Slams detonate nearby bleed; bleeding deaths also inflict 3 stacks on nearby foes.",
         apply: ({ mods }) => {
           mods.bleedHit = 3;
           mods.bleedNova = true;
@@ -1019,21 +1023,21 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     name: "Sunder",
     unique: true,
     cat: "offense",
-    desc: "Hits MARK enemies, making them take +30% damage from all sources for 4s.",
+    desc: "Hits MARK enemies: +30% damage taken for 4s.",
     apply: (context) => {
       context.mods.sunderHit = true;
       bindUpgradeHook("sunder", context);
     },
     tiers: [
       {
-        desc: "MARKED enemies take +40% damage. Marking armored or shielded foes instantly SHATTERS their guard.",
+        desc: "Hits MARK enemies: +40% damage taken for 4s. Marks also shatter armored guards.",
         apply: ({ mods, tuning }) => {
           tuning.status.markMult = 1.4;
           mods.sunderShatter = true;
         },
       },
       {
-        desc: "MARKED enemies take +50% damage. Marks SHATTER guards, and striking a marked foe SPREADS the mark to nearby enemies.",
+        desc: "Hits MARK enemies: +50% damage taken for 4s. Marks shatter armored guards; hitting marked foes also spreads MARK nearby.",
         apply: ({ mods, tuning }) => {
           tuning.status.markMult = 1.5;
           mods.sunderSpread = true;
@@ -1047,14 +1051,14 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     name: "Capture",
     unique: true,
     cat: "throw",
-    desc: "Direct throw hits restrict targets and create a weapon-specific control effect.",
+    desc: "Direct throw hits bind targets for 0.7s. The first flying hit inflicts 3 BLEED stacks.",
     apply: ({ mods }) => {
       mods.capture = 1;
       mods.impale = 3;
     },
     tiers: [
       {
-        desc: "Direct throw hits apply stronger control and heavier BLEED.",
+        desc: "Direct throw hits bind targets for 0.95s. All flying hits inflict 4 BLEED stacks.",
         apply: ({ mods }) => {
           mods.capture = 2;
           mods.impale = 4;
@@ -1062,7 +1066,7 @@ const UPGRADES: readonly UpgradeDefinition[] = [
         },
       },
       {
-        desc: "Direct hits apply maximum control and BLEED; secondary hits rupture captured wounds.",
+        desc: "Direct throw hits bind targets for 1.2s. All flying hits inflict 5 BLEED stacks; return hits also detonate bleed.",
         apply: ({ mods }) => {
           mods.capture = 3;
           mods.impale = 5;
@@ -1076,7 +1080,7 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     name: "Stormbank",
     unique: true,
     cat: "throw",
-    desc: "Slam, spike and perfect-parry kills bank charge; your next landed throw releases chain lightning.",
+    desc: "Slam, spike and perfect-parry kills bank up to 5 charges. Your next landed throw gains up to +40% damage and chain lightning.",
     apply: (context) => {
       context.mods.stormbank = 1;
       bindUpgradeHook("stormbank:charge", context);
@@ -1084,13 +1088,13 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     },
     tiers: [
       {
-        desc: "Bank up to 8 charges. Lightning reaches more targets and briefly STUNS them.",
+        desc: "Bank up to 8 charges for up to +48% throw damage and chain lightning. Lightning also stuns non-bosses for 0.4s.",
         apply: ({ mods }) => {
           mods.stormbank = 2;
         },
       },
       {
-        desc: "Bank up to 10 charges. Discharge leaves a two-second Storm Echo at the impact.",
+        desc: "Bank up to 10 charges for up to +65% throw damage and chain lightning (0.4s non-boss stun). Discharge also leaves a 2s Storm Echo.",
         apply: ({ mods }) => {
           mods.stormbank = 3;
         },
@@ -1102,20 +1106,20 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     name: "Overrun",
     unique: true,
     cat: "offense",
-    desc: "Eliminate enemies quickly after first contact to build damage.",
+    desc: "Kills within 1.25s of first contact build up to 4 stacks: +5% damage each, held for 4s before gradual decay.",
     apply: (context) => {
       context.mods.overrun = 1;
       bindUpgradeHook("overrun", context);
     },
     tiers: [
       {
-        desc: "Build up to 6 stacks. Each stack also grants +3% movement speed.",
+        desc: "Kills within 1.25s of first contact build up to 6 stacks: +5% damage and now +3% move speed each, held for 4s before decay.",
         apply: ({ mods }) => {
           mods.overrun = 2;
         },
       },
       {
-        desc: "At maximum stacks, enter REDLINE: stacks cannot decay for four seconds and clean eliminations refresh it.",
+        desc: "Kills within 1.25s of first contact build up to 6 stacks: +5% damage and +3% speed each. At max stacks, REDLINE prevents decay for 4s; quick kills refresh it.",
         apply: ({ mods }) => {
           mods.overrun = 3;
         },
@@ -1127,7 +1131,7 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     name: "Sever",
     unique: true,
     cat: "parry",
-    desc: "Perfect parries Sever enemy power, reducing the damage they deal.",
+    desc: "Perfect parries Sever attackers for 4s: -30% damage dealt (bosses: -15% for 3s).",
     apply: (context) => {
       context.mods.sever = 1;
       bindUpgradeHook("sever:parry", context);
@@ -1135,13 +1139,13 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     },
     tiers: [
       {
-        desc: "Sever is stronger, and enemies hit by reflected projectiles are also Severed.",
+        desc: "Perfect parries Sever attackers for 4s: -45% damage dealt (bosses: -25% for 3s). Reflected hits also apply tier I Sever.",
         apply: ({ mods }) => {
           mods.sever = 2;
         },
       },
       {
-        desc: "Sever reaches maximum strength. Severed deaths pulse the effect to nearby enemies.",
+        desc: "Perfect parries Sever attackers for 4s: -60% damage dealt (bosses: -35% for 3s). Reflected hits and Severed deaths also apply tier I Sever.",
         apply: ({ mods }) => {
           mods.sever = 3;
         },
@@ -1154,21 +1158,21 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     name: "Tempo",
     unique: true,
     cat: "parry",
-    desc: "Perfect parries grant TEMPO (+25% damage, faster speed, refreshes dash) for 4s.",
+    desc: "Perfect parries grant TEMPO for 4s: +25% damage, +18% move speed and a refreshed dash.",
     apply: (context) => {
       context.mods.tempo = 0.25;
       bindUpgradeHook("tempo", context);
     },
     tiers: [
       {
-        desc: "Perfect parries grant TEMPO (+30% damage, faster speed, refreshes dash) for 6s. Stacks up to 2 times.",
+        desc: "Perfect parries grant TEMPO for 4s: +30% damage per stack (max 2), +18% move speed and a refreshed dash.",
         apply: ({ mods }) => {
           mods.tempo = 0.3;
           mods.tempoMax = 2;
         },
       },
       {
-        desc: "Perfect parries plunge the room into deep slow-mo and grant TEMPO (+34% damage per stack, max 2, faster speed, refreshes dash).",
+        desc: "Perfect parries grant TEMPO for 4s: +34% damage per stack (max 2), +18% move speed and a refreshed dash. Also extends slow-mo.",
         apply: ({ mods }) => {
           mods.tempo = 0.34;
           mods.tempoSurge = true;
@@ -1181,23 +1185,23 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     name: "Backlash",
     unique: true,
     cat: "parry",
-    desc: "A perfect parry erupts a COUNTER-SHOCK, damaging and stunning nearby enemies.",
+    desc: `Perfect parries release a ${String(BACKLASH_DAMAGE[0])}-damage counter-shock that stuns non-bosses for 0.55s.`,
     apply: (context) => {
-      context.mods.backlash = 26;
+      context.mods.backlash = BACKLASH_DAMAGE[0];
       bindUpgradeHook("backlash", context);
     },
     tiers: [
       {
-        desc: "A perfect parry erupts a larger COUNTER-SHOCK, damaging, stunning, and MARKING nearby enemies.",
+        desc: `Perfect parries release a ${String(BACKLASH_DAMAGE[1])}-damage counter-shock that stuns non-bosses for 0.55s and now MARKS foes.`,
         apply: ({ mods }) => {
-          mods.backlash = 44;
+          mods.backlash = BACKLASH_DAMAGE[1];
           mods.backlashMark = true;
         },
       },
       {
-        desc: "A perfect parry erupts a massive COUNTER-SHOCK (damages, stuns, marks), and leaves you completely INVINCIBLE for a beat.",
+        desc: `Perfect parries release a wider ${String(BACKLASH_DAMAGE[2])}-damage counter-shock: MARKS foes, stuns non-bosses for 1.1s and grants 1s invincibility.`,
         apply: ({ mods }) => {
-          mods.backlash = 70;
+          mods.backlash = BACKLASH_DAMAGE[2];
           mods.backlashSurge = true;
         },
       },
@@ -1209,13 +1213,13 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     name: "Cinder Trail",
     unique: true,
     cat: "mobility",
-    desc: "Dashing ignites enemies passed through, inflicting BURN damage over time.",
+    desc: "Dashing through enemies inflicts BURN: 20 damage/s for 2.6s.",
     apply: ({ mods }) => {
       mods.cinder = true;
     },
     tiers: [
       {
-        desc: "Dashing inflicts a hotter BURN that damages and SLOWS enemies over time.",
+        desc: "Dashing inflicts BURN: 30 damage/s for 3.4s. Burning foes also move 35% slower.",
         apply: ({ mods, tuning }) => {
           tuning.status.burnDps = 30;
           tuning.status.burnDur = 3.4;
@@ -1223,7 +1227,7 @@ const UPGRADES: readonly UpgradeDefinition[] = [
         },
       },
       {
-        desc: "Dashing inflicts a massive, slowing BURN. Dying burned enemies erupt, igniting everything nearby.",
+        desc: "Dashing inflicts BURN: 34 damage/s for 3.4s and 35% slower movement. Burning deaths also ignite nearby foes.",
         apply: ({ mods, tuning }) => {
           tuning.status.burnDps = 34;
           mods.cinderNova = true;
@@ -1236,22 +1240,22 @@ const UPGRADES: readonly UpgradeDefinition[] = [
     name: "Concussive Dash",
     unique: true,
     cat: "mobility",
-    desc: "Ending a dash erupts a shockwave that deals damage and knockback.",
+    desc: `Dash ends release a ${String(CONCUSSIVE_DAMAGE[0])}-damage shockwave with knockback.`,
     apply: ({ mods }) => {
-      mods.concussive = 24;
+      mods.concussive = CONCUSSIVE_DAMAGE[0];
     },
     tiers: [
       {
-        desc: "Ending a dash erupts a heavier shockwave that deals damage, knockback, and STUNS.",
+        desc: `Dash ends release a ${String(CONCUSSIVE_DAMAGE[1])}-damage shockwave with knockback and a 0.5s stun on non-bosses.`,
         apply: ({ mods }) => {
-          mods.concussive = 42;
+          mods.concussive = CONCUSSIVE_DAMAGE[1];
           mods.concStun = true;
         },
       },
       {
-        desc: "Ending a dash erupts a massive stunning shockwave. Hitting 2+ enemies instantly REFUNDS your dash.",
+        desc: `Dash ends release a ${String(CONCUSSIVE_DAMAGE[2])}-damage shockwave with knockback and a 0.5s stun on non-bosses. Catching 2+ foes also refreshes your dash.`,
         apply: ({ mods }) => {
-          mods.concussive = 60;
+          mods.concussive = CONCUSSIVE_DAMAGE[2];
           mods.concRefund = true;
         },
       },

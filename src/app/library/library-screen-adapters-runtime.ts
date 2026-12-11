@@ -183,6 +183,8 @@ export function createLiveLibraryScreenAdaptersRuntime(services: LibraryScreenSe
   let codexTab = "abilities",
     codexFilter = "all",
     codexSort = "category",
+    codexSelection: string | null = null,
+    revealCodexSelection = false,
     bestiaryFilter = "all";
   const codexTierView: Record<string, number> = {};
   let profileTab = "bests",
@@ -247,6 +249,7 @@ export function createLiveLibraryScreenAdaptersRuntime(services: LibraryScreenSe
 
   const renderCodex = (): void => {
     codexTab = services.stepTab(CODEX_TABS, codexTab, () => {
+      revealCodexSelection = true;
       services.setScroll(0);
     });
     const bestiary = buildBestiaryView(
@@ -260,7 +263,7 @@ export function createLiveLibraryScreenAdaptersRuntime(services: LibraryScreenSe
       upgrades: d.UPGRADES,
       filter: codexFilter,
       sort: codexSort,
-      tierView: codexTierView,
+      tierView: d.UI.density.compact ? codexTierView : undefined,
       categories,
       fallbackCategory,
       uniqueColor: d.UI.t.color.unique,
@@ -288,6 +291,8 @@ export function createLiveLibraryScreenAdaptersRuntime(services: LibraryScreenSe
       scroll: services.scroll(),
       tabs: CODEX_TABS,
       abilityCards: cards,
+      selectedAbility: codexSelection,
+      revealAbility: revealCodexSelection,
       abilityFilters: [
         ["all", "ALL"],
         ...ABILITY_CATEGORY_ORDER.map((id) => [id, categories[id]?.name ?? id] as const),
@@ -300,7 +305,8 @@ export function createLiveLibraryScreenAdaptersRuntime(services: LibraryScreenSe
         ? { story: buildStoryEntries(CAMPAIGN_INTRO, d.STAGES, d.UI.t.color.accent, CAMPAIGN_ENDING) }
         : {}),
     });
-    clampScroll(result.maximumScroll);
+    if (!d.UI.density.compact) services.setScroll(result.scroll);
+    revealCodexSelection = false;
     services.renderers.codex(result.view);
   };
   const renderProfile = (): void => {
@@ -546,21 +552,31 @@ export function createLiveLibraryScreenAdaptersRuntime(services: LibraryScreenSe
     },
     selectCodexTab: (id) => {
       codexTab = id;
+      revealCodexSelection = id === "abilities";
       services.setScroll(0);
     },
     selectCodexFilter: (id) => {
       if (codexTab === "bestiary") bestiaryFilter = id;
-      else codexFilter = id;
+      else {
+        codexFilter = id;
+        revealCodexSelection = true;
+      }
       services.setScroll(0);
     },
     cycleCodexSort: () => {
       codexSort = codexSort === "category" ? "name" : codexSort === "name" ? "type" : "category";
+      revealCodexSelection = true;
       services.setScroll(0);
     },
     inspectCodexAbility: (id) => {
       if (codexTab !== "abilities") return;
       const upgrade = d.UPGRADES.find((entry) => entry.id === id);
-      const count = 1 + (upgrade?.tiers?.length ?? 0);
+      if (!upgrade) return;
+      if (!d.UI.density.compact) {
+        codexSelection = id;
+        return;
+      }
+      const count = 1 + (upgrade.tiers?.length ?? 0);
       if (count > 1) codexTierView[id] = ((codexTierView[id] ?? 0) + 1) % count;
     },
     selectProfileTab: (id) => {

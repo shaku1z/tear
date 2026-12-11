@@ -5,7 +5,7 @@ import type { ScreenRenderContext, ShopScreenView, ShopUpgradeView } from "./con
 import { drawCosmeticPreview } from "./cosmetic-preview";
 import type { createShardShelves } from "./shard-shelves";
 import type { ShardCardView, ShardsView } from "./shard-contracts";
-import { headerStat, pageFooter, tabs } from "./screen-primitives";
+import { browseSurface, headerStat, pageFooter, tabs } from "./screen-primitives";
 
 const GOLD = "#e0a326";
 const CATEGORY_COLORS = new Map<string, string>([
@@ -17,22 +17,6 @@ const CATEGORY_COLORS = new Map<string, string>([
 type Layout = ReturnType<typeof shopBrowserLayout>;
 type Shelves = ReturnType<typeof createShardShelves>;
 const coins = (value: number): string => value.toLocaleString("en-US");
-
-function shopSurface(context: ScreenRenderContext, rect: Rect, color: string, active = false, fill = 0.09): void {
-  const { ui, canvas } = context;
-  const { x, y, w, h } = rect;
-  canvas.save();
-  canvas.fillStyle = color;
-  canvas.globalAlpha *= active ? fill * 1.7 : fill;
-  canvas.fillRect(x, y, w, h);
-  canvas.restore();
-  canvas.save();
-  canvas.strokeStyle = active ? ui.readable(color) : ui.t.color.muted;
-  canvas.globalAlpha *= active ? 1 : 0.33;
-  canvas.lineWidth = active ? 2 : 1;
-  canvas.strokeRect(x + 1, y + 1, w - 2, h - 2);
-  canvas.restore();
-}
 
 function browseCard(
   context: ScreenRenderContext,
@@ -46,7 +30,7 @@ function browseCard(
   const { ui, canvas, mouse } = context;
   const visible = rect.y >= layout.listTop && rect.y + rect.h <= layout.listBottom;
   const hovered = visible && ui.pointIn(rect, mouse.x, mouse.y);
-  shopSurface(context, rect, accent, selected, hovered ? 0.14 : 0.09);
+  browseSurface(context, rect, accent, selected, hovered ? 0.14 : 0.09);
   ui.spine(canvas, rect.x + 1, rect.y + 1, rect.h - 2, ui.readable(accent));
   if (visible) context.enqueue({ ...rect, label, hiddenBox: true, selected, action: { type: "shop.inspect", id } });
 }
@@ -116,7 +100,7 @@ function upgradeInspector(context: ScreenRenderContext, layout: Layout, item: Sh
   const identity = ui.readable(CATEGORY_COLORS.get(item.category ?? "") ?? GOLD);
   const top = layout.bodyTop;
   const buyY = layout.listBottom - space.lg - ui.t.metric.btnH;
-  shopSurface(
+  browseSurface(
     context,
     { x: layout.inspectorX, y: top, w: layout.inspectorWidth, h: layout.listBottom - top },
     ui.ink,
@@ -124,7 +108,7 @@ function upgradeInspector(context: ScreenRenderContext, layout: Layout, item: Sh
     0.035,
   );
   const iconSize = 56;
-  shopSurface(context, { x, y: top + space.lg, w: iconSize, h: iconSize }, identity);
+  browseSurface(context, { x, y: top + space.lg, w: iconSize, h: iconSize }, identity);
   ui.tag(canvas, item.glyph ?? "◆", x + iconSize / 2, top + 61, identity, "center", type.h2);
   const titleX = x + iconSize + space.md;
   const category = SHOP_CATEGORIES.find(([id]) => id === item.category)?.[1] ?? "UPGRADE";
@@ -268,7 +252,7 @@ function cosmeticInspector(
   const buyY = layout.listBottom - space.lg - metric.btnH;
   const previewHeight = Math.max(94, Math.min(260, buyY - y - 142));
   const previewBottom = y + previewHeight;
-  shopSurface(
+  browseSurface(
     context,
     {
       x: layout.inspectorX,
@@ -411,7 +395,7 @@ function shopFilters(
     const active = selected === true;
     const hovered = ui.pointIn(rect, mouse.x, mouse.y);
     const ink = ui.readable(active || count !== undefined ? color : ui.t.color.muted);
-    shopSurface(context, rect, color, active, hovered ? 0.16 : 0.09);
+    browseSurface(context, rect, color, active, hovered ? 0.16 : 0.09);
     const baseline = y + Math.round(h * 0.63);
     const size = ui.t.type.micro;
     if (count === undefined) {

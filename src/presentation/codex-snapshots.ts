@@ -1,4 +1,4 @@
-import type { CardView, CodexScreenView } from "./screens/contracts";
+import type { CardView, CodexAbilityView, CodexScreenView } from "./screens/contracts";
 import type { UpgradeCategoryPresentation, UpgradePresentationSource } from "./run-screen-snapshots";
 import { publishedBestiaryEntries, type BestiaryEntry } from "./bestiary-catalog";
 import { promptLabel, type PromptAction } from "../domain/prompt-vocabulary";
@@ -19,6 +19,9 @@ const KEYBOARD_GUIDE: readonly Readonly<{ action: PromptAction; description: str
 /** Bestiary rows on the codex card grid (2 columns). Renderer and scroll bounds share these. */
 export const BESTIARY_CARD_HEIGHT = 172,
   BESTIARY_ROW_PITCH = 184;
+
+/** Desktop Abilities browser. Scroll and drawing share the same whole-row geometry. */
+export const CODEX_ABILITY_GRID = { columns: 2, rows: 5, cardHeight: 92, rowGap: 10 } as const;
 
 export const ABILITY_CATEGORY_ORDER = Object.freeze([
   "offense",
@@ -88,14 +91,16 @@ export function buildCodexScreenSnapshot(input: {
   readonly sort: string;
   readonly scroll: number;
   readonly tabs: readonly (readonly [string, string])[];
-  readonly abilityCards: readonly CardView[];
+  readonly abilityCards: readonly CodexAbilityView[];
+  readonly selectedAbility?: string | null;
+  readonly revealAbility?: boolean;
   readonly abilityFilters: readonly (readonly [string, string])[];
   readonly bestiaryCards: readonly CardView[];
   readonly bestiaryFilters: readonly CardView[];
   readonly bestiaryFilter: string;
   readonly guide?: NonNullable<CodexScreenView["guide"]>;
   readonly story?: readonly StoryEntry[];
-}): Readonly<{ view: CodexScreenView; maximumScroll: number }> {
+}): Readonly<{ view: CodexScreenView; maximumScroll: number; scroll: number }> {
   const cards = input.tab === "abilities" ? input.abilityCards : input.tab === "bestiary" ? input.bestiaryCards : [];
   const filters =
     input.tab === "abilities"
@@ -103,21 +108,38 @@ export function buildCodexScreenSnapshot(input: {
       : input.tab === "bestiary"
         ? input.bestiaryFilters
         : undefined;
-  const columns = input.tab === "bestiary" ? 2 : 4;
-  // bestiary rows use BESTIARY_ROW_PITCH; ability grid rows 150 + 20
+  const { columns, rows, cardHeight, rowGap } = CODEX_ABILITY_GRID;
+  const pitch = cardHeight + rowGap;
+  const abilityIndex = Math.max(
+    0,
+    input.abilityCards.findIndex((card) => card.id === input.selectedAbility),
+  );
+  const ability = input.tab === "abilities" ? input.abilityCards[abilityIndex] : undefined;
   const story = input.tab === "story" ? (input.story ?? []) : undefined;
-  const maximumScroll =
-    story === undefined
-      ? Math.max(0, (Math.ceil(cards.length / columns) - 3) * (input.tab === "bestiary" ? BESTIARY_ROW_PITCH : 170))
-      : Math.max(0, (story.length - STORY_ROWS) * STORY_ENTRY_PITCH);
-  const scroll = Math.max(0, Math.min(maximumScroll, input.scroll));
+  const maximumScroll = Math.max(
+    0,
+    story !== undefined
+      ? (story.length - STORY_ROWS) * STORY_ENTRY_PITCH
+      : input.tab === "bestiary"
+        ? (Math.ceil(cards.length / 2) - 3) * BESTIARY_ROW_PITCH
+        : (Math.ceil(cards.length / columns) - rows) * pitch,
+  );
+  const firstVisible = Math.round(input.scroll / pitch);
+  const selectedRow = Math.floor(abilityIndex / columns);
+  const reveal = ability !== undefined && input.revealAbility === true;
+  const requested = reveal
+    ? Math.min(selectedRow, Math.max(firstVisible, selectedRow - rows + 1)) * pitch
+    : input.scroll;
+  const scroll = Math.max(0, Math.min(maximumScroll, requested));
   return Object.freeze({
     maximumScroll,
+    scroll,
     view: Object.freeze({
       id: "codex",
       tab: input.tab,
       tabs: input.tabs.map(([id, label]) => ({ id, label, selected: id === input.tab })),
       cards,
+      ...(ability === undefined ? {} : { ability }),
       ...(filters === undefined ? {} : { filters }),
       filter: input.tab === "bestiary" ? input.bestiaryFilter : input.filter,
       sort: input.sort,
@@ -143,12 +165,12 @@ export function buildCodexAbilityCards(input: {
   readonly upgrades: readonly UpgradePresentationSource[];
   readonly filter: string;
   readonly sort: string;
-  readonly tierView: Readonly<Record<string, number>>;
+  readonly tierView?: Readonly<Record<string, number>> | undefined;
   readonly categories: Readonly<Record<string, UpgradeCategoryPresentation>>;
   readonly fallbackCategory: UpgradeCategoryPresentation;
   readonly uniqueColor: string;
   readonly mutedColor: string;
-}): readonly CardView[] {
+}): readonly CodexAbilityView[] {
   const rank = (upgrade: UpgradePresentationSource): number =>
     upgrade.tiers !== undefined ? 0 : upgrade.unique === true ? 1 : 2;
   return input.upgrades
@@ -167,8 +189,9 @@ export function buildCodexAbilityCards(input: {
     .map((upgrade) => {
       const category = input.categories[upgrade.cat] ?? input.fallbackCategory;
       const badge = abilityBadge(upgrade, input.uniqueColor, input.mutedColor);
-      const tierCount = 1 + (upgrade.tiers?.length ?? 0);
-      const tier = Math.min(input.tierView[upgrade.id] ?? 0, tierCount - 1);
+      const effects = [upgrade.desc, ...(upgrade.tiers?.map(({ desc }) => desc) ?? [])];
+      const tierCount = effects.length;
+      const tier = Math.min(input.tierView?.[upgrade.id] ?? 0, tierCount - 1);
       return Object.freeze({
         id: upgrade.id,
         label: upgrade.name,
@@ -177,7 +200,8 @@ export function buildCodexAbilityCards(input: {
         accent: category.color,
         tier,
         tierCount,
-        description: tier === 0 ? upgrade.desc : (upgrade.tiers?.[tier - 1]?.desc ?? upgrade.desc),
+        description: effects[tier] ?? upgrade.desc,
+        effects,
       });
     });
 }

@@ -1,5 +1,29 @@
 import type { ReplayView, ScreenAction, ScreenRenderContext } from "./contracts";
 
+import type { Rect } from "../ui-contracts";
+
+export function browseSurface(
+  context: ScreenRenderContext,
+  rect: Rect,
+  color: string,
+  active = false,
+  fill = 0.09,
+): void {
+  const { ui, canvas } = context;
+  const { x, y, w, h } = rect;
+  canvas.save();
+  canvas.fillStyle = color;
+  canvas.globalAlpha *= active ? fill * 1.7 : fill;
+  canvas.fillRect(x, y, w, h);
+  canvas.restore();
+  canvas.save();
+  canvas.strokeStyle = active ? ui.readable(color) : ui.t.color.muted;
+  canvas.globalAlpha *= active ? 1 : 0.33;
+  canvas.lineWidth = active ? 2 : 1;
+  canvas.strokeRect(x + 1, y + 1, w - 2, h - 2);
+  canvas.restore();
+}
+
 export function ellipsize(context: CanvasRenderingContext2D, value: string, maximumWidth: number): string {
   if (context.measureText(value).width <= maximumWidth) return value;
   const suffix = "…";

@@ -83,7 +83,7 @@ The authored safe composition remains 1600×900. `screenRectangle` is the true p
 ### Codex and ability library
 
 - Tabs switch whole bodies; filter chips narrow a body; these must not share identical styling.
-- Ability cards expose category/type before prose, with tier evolution as a small ordered sequence.
+- Desktop Abilities keeps filters and Sort above the browse cards and the aligned inspector. Cards show the ability type, tier count and a short effect summary. The inspector shows the full catalogue effect at each tier, with one additional filled mark as each tier advances.
 - Bestiary cards reserve preview space and counterplay copy.
 - Guide content stays split between controls and trick-system literacy.
 
