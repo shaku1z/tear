@@ -281,6 +281,8 @@ export default defineConfig(({ mode, command }) => {
                   "assets/tutorial-gold-reference-*.js",
                   "assets/tutorial-gold-corpus-*.js",
                   "assets/firebase-sdk-*.js",
+                  // The room code is loaded only when opening or joining an online room.
+                  "assets/live-online-run-*.js",
                   ...definition.staticPages.map((page) => `${page}.html`),
                   "branding/icons/icon-512.png",
                   "branding/icons/icon-maskable-512.png",
