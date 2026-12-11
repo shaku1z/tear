@@ -12,6 +12,9 @@ import type { LiveAuthoritativeInputAdapter } from "../../gameplay/runtime/autho
 import type { LiveInputAuthorityState } from "../world/input-authority-state";
 import type { LiveWorldComposition } from "../world/world-composition";
 import type { LiveCombatFrameContext } from "./combat-frame-context";
+import type { createLiveOnlineRun } from "../run/live-online-run";
+
+const NO_SCENE_INPUT = Object.freeze({ key: false, touch: false, pad: false, click: false });
 
 type BrowserParityTickWindow = Window & {
   __TEAR_PARITY_TICK__?: { before?(tick: number): void; after?(tick: number): void };
@@ -30,9 +33,11 @@ export interface LiveCombatFramePortsOptions {
   readonly run: () => GameRun;
   readonly player: () => GamePlayer;
   readonly blade: () => GameBlade;
-  readonly replayTap: Pick<LiveReplayTapSeams, "sealed" | "stepped">;
+  readonly replayTap: Pick<LiveReplayTapSeams, "frame" | "sealed" | "stepped">;
   /** Collaborators constructed after the combat host. */
   readonly stateHash: () => string;
+  readonly online?: () => ReturnType<typeof createLiveOnlineRun> | undefined;
+  readonly stepSeconds?: () => number;
 }
 
 /**
@@ -73,6 +78,18 @@ export function createLiveCombatFramePorts(options: LiveCombatFramePortsOptions)
     runPhase: () => RUN_LIFECYCLE.phase,
     topComboThreshold: () => CONFIG.players[0].trick.tiers.at(-1)?.at ?? 1,
   });
+  const capture = (tick: number) => {
+    const seat = options.online?.()?.seat ?? 0;
+    const player = hostState.players()[seat] ?? livePlayer();
+    const blade = hostState.blades()[seat] ?? liveBlade();
+    if (inputAuthority.allowsDeviceAimCapture() && Input.aimIsLive()) {
+      const aim = blade.captureDeviceAim(blade.handPos(player));
+      const radius = Math.max(1, player.tuning.blade.aimRadius);
+      Input.semantic.setAimVector(aim.x / radius, aim.y / radius);
+    }
+    const players = hostState.players().length;
+    return Input.drainSemanticActions(tick).filter((action) => commandPlayer(action) < players);
+  };
   return {
     director: musicDirector,
     getRun: () => projectLiveMusicRun(hostState.run()),
@@ -110,34 +127,20 @@ export function createLiveCombatFramePorts(options: LiveCombatFramePortsOptions)
       impact.hitStop = value;
     },
     state: () => navigation.screen(),
-    drainActions: (tick) => {
-      // Physical pointer input is sampled exactly once before being quantized
-      // into the same sealed action stream used by automation and future
-      // detached replay hosts.  The canonical action adapter owns the actual
-      // player/blade overrides during the resulting simulation tick.
-      if (inputAuthority.allowsDeviceAimCapture() && Input.aimIsLive()) {
-        const blade = liveBlade();
-        const hand = blade.handPos(livePlayer());
-        const aim = blade.captureDeviceAim(hand);
-        const radius = Math.max(1, livePlayer().tuning.blade.aimRadius);
-        Input.semantic.setAimVector(aim.x / radius, aim.y / radius);
-      }
-      // A controller joined as a player this run does not hold (a mode without co-op) acts for nobody.
-      const players = hostState.players().length;
-      return Input.drainSemanticActions(tick).filter((action) => commandPlayer(action) < players);
-    },
+    canStep: (tick) => options.online?.()?.tickReady(tick, capture) ?? true,
+    drainActions: (tick) => options.online?.()?.actions(tick) ?? capture(tick),
     recordSealedActions: (tick, actions) => {
       options.replayTap.sealed(tick, actions);
       if (__TEAR_TEST_BUILD__) canonicalTickStartedAt = performance.now();
     },
-    ...(__TEAR_TEST_BUILD__
-      ? {
-          beforeSimulationStep: (tick: number) => {
-            const hook = (browserWindow as BrowserParityTickWindow).__TEAR_PARITY_TICK__;
-            hook?.before?.(tick);
-          },
-        }
-      : {}),
+    beforeSimulationStep: (tick) => {
+      if (options.online?.()?.active && CINEMA.active) {
+        const seconds = options.stepSeconds?.() ?? 0;
+        options.replayTap.frame(tick - 1, seconds, NO_SCENE_INPUT, true);
+        CINEMA.update(seconds, NO_SCENE_INPUT);
+      }
+      if (__TEAR_TEST_BUILD__) (browserWindow as BrowserParityTickWindow).__TEAR_PARITY_TICK__?.before?.(tick);
+    },
     afterSimulationStep: (tick: number) => {
       if (__TEAR_TEST_BUILD__ && canonicalTickStartedAt !== null) {
         DIAG.record("canonicalTick", performance.now() - canonicalTickStartedAt);
@@ -146,6 +149,8 @@ export function createLiveCombatFramePorts(options: LiveCombatFramePortsOptions)
         canonicalTickStartedAt = null;
       }
       options.replayTap.stepped(tick, options.stateHash);
+      const online = options.online?.();
+      if (online?.active) online.stepped(tick, options.stateHash);
       void dependencies.practiceEncounterPersistence
         ?.observe({
           run: liveRun(),

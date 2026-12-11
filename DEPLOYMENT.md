@@ -75,6 +75,31 @@ If a domain is ever detached: in the Cloudflare dashboard open Workers & Pages, 
 
 Cloudflare retains deployment versions. Roll back through the Cloudflare dashboard or the current Wrangler versions/deployments commands after confirming the desired version. A source rollback should still be made as a normal Git revert so the repository remains the canonical release history.
 
+## Online Endless relay
+
+The owner provisions this separate Worker. Game deployment alone does not create a relay.
+The standalone build enables **Invite a friend** when `VITE_ONLINE_RELAY_URL` is a valid relay origin.
+Set the GitHub repository variable `VITE_ONLINE_RELAY_URL` to the owner's HTTPS relay origin before
+Validate builds an online-enabled release. Configure the relay's `ALLOWED_ORIGINS` with the exact game
+origins that may connect. Preview and production publish the same Validate artifact. The Worker accepts a private link code and
+two WebSocket connections per room. Players should share their link only with the intended teammate.
+
+For local verification, use two terminals from the game repository.
+
+```powershell
+pnpm exec wrangler dev --local --config wrangler.online.jsonc --ip 127.0.0.1 --port 8787
+```
+
+```powershell
+$env:VITE_ONLINE_RELAY_URL = "ws://127.0.0.1:8787"
+pnpm dev --host 127.0.0.1 --port 5173 --strictPort
+```
+
+For the built game, use the same variable with `pnpm build:test:standalone` or
+`pnpm build:standalone` and serve that artifact on port 4173. The local relay config permits those
+two loopback game origins. On two machines, both players must use the same hosted game build and
+the same relay. After a completed match, keep both replay records and verify their final tick and hash.
+
 ## Standalone data services
 
 Firebase remains a standalone platform adapter for identity, leaderboards and shared replays. Its public web configuration is bundled only as non-secret client configuration; authorization continues to be enforced through Firebase Auth and Firestore rules. Cloudflare hosts the generated game files and does not replace those game services in this redesign.

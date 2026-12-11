@@ -1,4 +1,5 @@
 import { modeAllowsCoop } from "../../gameplay/run/mode-catalog";
+import { configuredRoomRelay } from "../../online/relay-url";
 import { BOSS_TEST_ROSTER } from "../../gameplay/run/content-director";
 import { buildSetupSnapshot } from "../../presentation/menu-setup-snapshots";
 import { firstRunProfileFacts, isFirstRunProfile } from "../../gameplay/progression/first-run-guidance";
@@ -110,6 +111,7 @@ export function createLiveSetupShopRenderers(state: MenuScreenState, services: M
     freshItems = new Set(unseen);
     if (unseen.length > 0) await d.PROFILE.markCosmeticsSeen(unseen);
   };
+  const onlineAvailable = configuredRoomRelay() !== null;
   return Object.freeze({
     renderSetup(): void {
       const selected = state.selection();
@@ -143,7 +145,13 @@ export function createLiveSetupShopRenderers(state: MenuScreenState, services: M
           bosses: BOSS_TEST_ROSTER,
           ...(bounties === undefined ? {} : { bounties }),
           ...(modeAllowsCoop(selected.mode)
-            ? { coop: { joined: d.COOP_SEATS.joined().length, joining: d.COOP_SEATS.joining() } }
+            ? {
+                coop: {
+                  joined: d.COOP_SEATS.joined().length,
+                  joining: d.COOP_SEATS.joining(),
+                  online: onlineAvailable && selected.mode === "endless",
+                },
+              }
             : {}),
           surfaces: d.surfaces,
           best: services.getBest(selected.mode, selected.difficulty),

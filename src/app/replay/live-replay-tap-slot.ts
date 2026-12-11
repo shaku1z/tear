@@ -24,6 +24,7 @@ export interface LiveReplayTapSeams {
   /** An application frame began on the playing screen after `tick`; `scene` is whether a scene was active. */
   readonly frame: (tick: number, seconds: number, confirm: SceneConfirm, scene: boolean) => void;
   /** A reward decision of the player in `player` (0 when absent), before their reward runtime applies it. */
+  readonly boundaryAction?: (action: GameAction, player: number) => void;
   readonly decision: (decision: RewardDecision, before: ReplayTapRewardChoices, player?: number) => void;
   /** The actions sealed for `tick`, before it is simulated. */
   readonly sealed: (tick: number, actions: readonly CommandEnvelope<GameAction>[]) => void;
@@ -59,6 +60,7 @@ export function createLiveReplayTapSlot(): LiveReplayTapSlot {
       tap?.frame(tick, seconds, confirm, scene),
     decision: (decision: RewardDecision, before: ReplayTapRewardChoices, player?: number) =>
       tap?.decision(decision, before, player),
+    boundaryAction: (action: GameAction, player: number) => tap?.boundaryAction?.(action, player),
     sealed: (tick: number, actions: readonly CommandEnvelope<GameAction>[]) => tap?.sealed(tick, actions),
     stepped: (tick: number, hash: () => string) => tap?.stepped(tick, hash),
     observe: (event: TearGameplayEvent) => tap?.observe(event),

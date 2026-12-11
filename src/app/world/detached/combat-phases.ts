@@ -471,6 +471,7 @@ export function createProductionCombatPhases(
   });
 
   const opening = {
+    players: state.players,
     config,
     world: state,
     get player() {

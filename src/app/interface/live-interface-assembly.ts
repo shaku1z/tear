@@ -4,6 +4,7 @@ import type { LiveCampaignTrainingAssembly } from "../campaign/live-campaign-tra
 import type { LiveCanonicalCombatHost } from "../combat/live-canonical-state";
 import type { ReplayPracticeLaunchResult } from "../replay/practice-launch";
 import type { ReplayPracticeChild } from "../../replay/practice-child";
+import type { RewardDecision } from "../../gameplay/run/reward-runtime";
 import type { RunResultInfo } from "../../gameplay/run/outcome-planner";
 import type { LiveReviveCountdownState } from "../run/revive-countdown-state";
 import type { LiveRunOrchestration } from "../run/run-orchestration-composition";
@@ -46,6 +47,9 @@ export interface LiveInterfaceAssemblyOptions {
   readonly hudFeedback: LiveHudFeedbackState;
   readonly launchReplayPractice: (child: ReplayPracticeChild) => ReplayPracticeLaunchResult;
   readonly abandonRun: (reason: string) => void;
+  readonly inviteFriend?: (() => void) | undefined;
+  readonly onlineSeat?: () => number | undefined;
+  readonly onlineReward?: ((decision: RewardDecision) => boolean) | undefined;
   readonly persistentEffects: () => boolean;
   readonly currentOutcome: () => RunResultInfo;
   readonly run: () => GameRun;
@@ -133,6 +137,7 @@ export function assembleLiveInterface(options: LiveInterfaceAssemblyOptions) {
     interaction: interfaceInteraction,
     run: liveRun,
     requestPointerLock: requestLock,
+    inviteFriend: options.inviteFriend,
   });
   const interfaceComposition = createLiveInterfaceComposition(
     {
@@ -264,6 +269,7 @@ export function assembleLiveInterface(options: LiveInterfaceAssemblyOptions) {
         runServices: {
           dependencies,
           reward: rewardRuntime,
+          onlineReward: options.onlineReward,
           formatTime: fmtTime,
           clamp,
           trickColor,
@@ -396,8 +402,8 @@ export function assembleLiveInterface(options: LiveInterfaceAssemblyOptions) {
       },
       worldState: {
         run: liveRun,
-        player: livePlayer,
-        blade: options.blade,
+        player: () => hostState.players()[options.onlineSeat?.() ?? 0] ?? livePlayer(),
+        blade: () => hostState.blades()[options.onlineSeat?.() ?? 0] ?? options.blade(),
         players: () => hostState.players(),
         blades: () => hostState.blades(),
         enemies: () => hostState.enemies(),

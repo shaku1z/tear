@@ -1,6 +1,6 @@
 import type { GameRuntimeDependencies } from "../shell/game-runtime-dependencies";
 import type { GamePlayer, GameRun } from "../../gameplay/runtime/game-runtime-state";
-import type { TeamRewardRuntime } from "../../gameplay/run/reward-runtime";
+import type { RewardDecision, TeamRewardRuntime } from "../../gameplay/run/reward-runtime";
 import { requireWorldPlayer } from "../../gameplay/runtime/tear-world-context";
 import type { createLiveScreenRenderers } from "../../presentation/screens/live-screen-renderers";
 import {
@@ -83,6 +83,7 @@ export interface RunScreenState {
 export interface RunScreenServices {
   readonly dependencies: Dependencies;
   readonly reward: UpgradeRewardRuntime;
+  readonly onlineReward?: ((decision: RewardDecision) => boolean) | undefined;
   readonly renderers: ScreenRenderers;
   readonly categories: () => AbilityCategories;
   readonly fallbackCategory: () => AbilityCategory;
@@ -338,16 +339,16 @@ export function createLiveRunScreenAdapters(state: RunScreenState, services: Run
       );
     },
     rerollDraft(): void {
-      if (state.screen() === "draft") reward.reroll();
+      if (state.screen() === "draft" && !services.onlineReward?.({ kind: "reroll" })) reward.reroll();
     },
     chooseUpgrade(index: number): void {
-      reward.selectDraft(index);
+      if (!services.onlineReward?.({ kind: "draft", index })) reward.selectDraft(index);
     },
     chooseReserve(index: number): void {
-      reward.selectReserve(index);
+      if (!services.onlineReward?.({ kind: "reserve", index })) reward.selectReserve(index);
     },
     chooseTierUp(index: number): void {
-      reward.selectTier(index);
+      if (!services.onlineReward?.({ kind: "tier", index })) reward.selectTier(index);
     },
     quitRun(next: RunExitScreen = "menu"): void {
       const run = state.run();

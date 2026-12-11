@@ -110,7 +110,7 @@ export function routeLiveTearBenchAction(context: TearBenchActionRouting, action
 }
 
 /** A reward action on one player's reward: a pick by the choice's id, on the screen that offers it. */
-function routeRewardAction(seat: RewardSeatRouting, action: GameAction): boolean {
+export function routeRewardAction(seat: RewardSeatRouting, action: GameAction): boolean {
   const screen = seat.screen();
   const reward = seat.reward();
   const choices = action.type === "reserve-choice" ? reward?.reserveChoices : reward?.choices;

@@ -36,6 +36,11 @@ const SCENE_CHANGES: readonly Readonly<{ site: string; how: How; why: string }>[
     why: "the live frame: the confirm it samples is the frame the replay tap records, then the scene updates on it",
   },
   {
+    site: "src/app/combat/live-combat-frame-ports.ts",
+    how: "recorded-input",
+    why: "online scenes add one fixed-duration frame with no confirm presses before each shared tick",
+  },
+  {
     site: "src/gameplay/campaign/cinematic-launch-runtime.ts",
     how: "simulated",
     why: "a boss ritual, started by the boss's arrival in a tick",
@@ -59,7 +64,7 @@ const SCENE_CHANGES: readonly Readonly<{ site: string; how: How; why: string }>[
   {
     site: "src/app/shell/game-runtime.ts",
     how: "not-recorded",
-    why: "a practice reset (Playground): never recorded",
+    why: "practice resets are unrecorded, and online aborts cancel the scene after preserving the last recorded tick",
   },
   { site: "src/app/world/detached/replay-composition.ts", how: "replay", why: "plays the recorded frames" },
   { site: "src/app/world/detached/world-factory.ts", how: "replay", why: "the replay world's practice reset" },

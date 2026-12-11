@@ -68,6 +68,7 @@ export interface FixedSimulationInput {
   timeScale: number;
   hitStop: number;
   state(): string;
+  canStep?(tick: number): boolean;
   simulation: FixedSimulationPort;
   drainActions(tick: number): readonly CommandEnvelope<GameAction>[];
   /** Passive recorder hook: commands are sealed before the shared canonical step. */
@@ -84,7 +85,7 @@ export interface FixedSimulationAdvance {
 
 type FixedSimulationTickInput = Pick<
   FixedSimulationInput,
-  "state" | "drainActions" | "recordSealedActions" | "beforeStep" | "afterStep" | "clearSimulationInput"
+  "state" | "canStep" | "drainActions" | "recordSealedActions" | "beforeStep" | "afterStep" | "clearSimulationInput"
 >;
 
 function sealedActionsForTick(input: FixedSimulationTickInput, tick: number): readonly CommandEnvelope<GameAction>[] {
@@ -97,7 +98,7 @@ function sealedActionsForTick(input: FixedSimulationTickInput, tick: number): re
 
 function fixedSimulationLifecycle(input: FixedSimulationTickInput): TearSimulationAdvanceLifecycle {
   return {
-    shouldStep: () => input.state() === "playing",
+    shouldStep: (tick) => input.state() === "playing" && input.canStep?.(tick) !== false,
     beforeStep: (tick) => {
       input.beforeStep?.(tick);
     },

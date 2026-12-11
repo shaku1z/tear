@@ -246,7 +246,7 @@ function readRanks(value: unknown, path: string): Readonly<Record<string, number
 
 /**
  * Why a start's boss cannot be in a record, or null when it can: the one rule the writer
- * (`replayStartOf`) and the reader (`readStart`) share. Engineering-only bosses stay outside replay
+ * (`replayStartOf`) and the reader (`readReplayStart`) share. Engineering-only bosses stay outside replay
  * identity (ENGINEERING_ONLY_BOSS_IDS).
  */
 function bossRefusal(boss: string): string | null {
@@ -259,7 +259,7 @@ function bossRefusal(boss: string): string | null {
  * A start written before the chapter card (cinematics PR 7) also states `cinematics` and `playedChapters`. They
  * no longer decide anything, so the reader ignores them and the writer leaves them out.
  */
-function readStart(value: unknown): ReplayStart {
+export function readReplayStart(value: unknown): ReplayStart {
   const start = object(value, "run.start");
   const weapon = text(start.weapon, "run.start.weapon");
   if (!isWeaponId(weapon)) fail("run.start.weapon", "is not a weapon");
@@ -368,7 +368,7 @@ function readRun(value: unknown): ReplayRun {
   const result = object(run.result, "run.result");
   const resultTick = count(result.tick, "run.result.tick");
   if (resultTick < 1) fail("run.result.tick", "must be at least 1");
-  const start = readStart(run.start);
+  const start = readReplayStart(run.start);
   return Object.freeze({
     ruleset: text(run.ruleset, "run.ruleset"),
     build: Object.freeze({

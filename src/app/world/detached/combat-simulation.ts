@@ -74,7 +74,10 @@ export function createProductionCombatSimulation<State>(
   replay.world.context.environment.setAvailableActorIdsSource(
     () =>
       new Set([
-        ...playerActorIds(replay.world.state.players().length),
+        ...playerActorIds(
+          replay.world.state.players().length,
+          (slot) => replay.world.state.players()[slot]?.departed !== true,
+        ),
         ...replay.world.state.enemies().map((enemy) => core.combatEntityRuntime.id(enemy, "enemy")),
         ...replay.world.state.projectiles().map((projectile) => core.combatEntityRuntime.id(projectile, "projectile")),
       ]),

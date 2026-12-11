@@ -1,4 +1,5 @@
 import type { RunStartChoices } from "../../gameplay/run/run-start-choices";
+import { activePlayerCount } from "../../gameplay/runtime/tear-world-context";
 import type { LiveRace } from "../replay/race-composition";
 import { bindLiveHammerMeteor } from "../../gameplay/combat/live-hammer-meteor";
 import type { PreparedVictory, RunResultInfo } from "../../gameplay/run/outcome-planner";
@@ -246,7 +247,7 @@ export function createLiveRunOrchestration(options: LiveRunOrchestrationOptions)
     player: options.player,
     blade: options.blade,
     enemies: options.enemies,
-    players: () => options.state.players().length,
+    players: () => activePlayerCount(options.state.players()),
     spawn: content.spawn,
     achievementTracking: options.achievementTracking,
     achievementCheck: options.achievementCheck,

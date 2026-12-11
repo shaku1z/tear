@@ -111,6 +111,7 @@ function guarded(tap: LiveReplayTap, slot: LiveReplayTapSlot, failed: (error: un
     runStarted: safe(tap.runStarted, undefined),
     frame: safe(tap.frame, undefined),
     decision: safe(tap.decision, undefined),
+    ...(tap.boundaryAction ? { boundaryAction: safe(tap.boundaryAction, undefined) } : {}),
     sealed: safe(tap.sealed, undefined),
     stepped: safe(tap.stepped, undefined),
     observe: safe(tap.observe, undefined),

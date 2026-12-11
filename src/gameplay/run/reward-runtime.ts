@@ -192,6 +192,10 @@ export function createRewardRuntime<TChoice extends RewardChoice>(
   };
 }
 
+function playerAvailable<TChoice extends RewardChoice>(player: RewardSeat<TChoice> | undefined): boolean {
+  return player !== undefined && player.departed !== true;
+}
+
 /** One player's reward progress after the first player's, whose stays on the run itself. */
 export interface SeatRewardProgress<TChoice extends RewardChoice> {
   specialBlock: number;
@@ -206,6 +210,7 @@ export interface TeamRewardRun<TChoice extends RewardChoice> extends RewardRunti
 
 /** What a team's reward needs from one player: their upgrades and what their picks do to them. */
 export interface RewardSeat<TChoice extends RewardChoice> {
+  readonly departed?: boolean;
   readonly mods: RewardPlayerMods;
   applyUpgrade(choice: TChoice): void;
   tierUp(choice: TChoice): void;
@@ -231,6 +236,7 @@ export interface TeamRewardOptions<TChoice extends RewardChoice> {
 export interface TeamRewardRuntime<TChoice extends RewardChoice> extends RewardRuntime<TChoice> {
   /** The slot of the player choosing now: the first whose reward is still open, else the first. */
   readonly chooser: () => number;
+  readonly depart: (slot: number) => void;
   readonly seat: (slot: number) => RewardRuntime<TChoice> | undefined;
   /** A player's own screen: their draft, reserve or tier-up, or "playing" once they have picked. */
   readonly seatScreen: (slot: number) => RewardScreen;
@@ -289,6 +295,10 @@ export function createTeamRewardRuntime<TChoice extends RewardChoice>(
   let screens: RewardScreen[] = [];
   let waiting = 0;
   const teamScreen = (): RewardScreen => screens.find((screen) => screen !== "playing") ?? "playing";
+  const completed = (): void => {
+    waiting -= 1;
+    if (waiting <= 0) ports.startNextWave();
+  };
   /** The player in `slot` now: a host's players change from run to run, the runtimes do not. */
   const player = (slot: number): RewardSeat<TChoice> => {
     const found = options.seats()[slot];
@@ -319,26 +329,24 @@ export function createTeamRewardRuntime<TChoice extends RewardChoice>(
           screens[slot] = screen;
           ports.setScreen(teamScreen());
         },
-        startNextWave: () => {
-          waiting -= 1;
-          if (waiting <= 0) ports.startNextWave();
-        },
+        startNextWave: completed,
       },
     }));
   const seat = (slot: number): RewardRuntime<TChoice> | undefined =>
-    options.seats()[slot] === undefined ? undefined : runtimeOf(slot);
+    playerAvailable(options.seats()[slot]) ? runtimeOf(slot) : undefined;
   /** The first player's reward, which is the run's own: it exists before a run has players, as a menu reads it. */
   const first = (): RewardRuntime<TChoice> => runtimeOf(0);
   /** Opens every player's reward; `tier` gives a player their tier-ups after a boss when they have any. */
   const open = (tier: boolean): void => {
-    const count = options.seats().length;
-    screens = Array.from({ length: count }, () => "playing");
-    waiting = count;
-    for (let slot = 0; slot < count; slot += 1) {
+    const seats = options.seats();
+    screens = Array.from({ length: seats.length }, () => "playing");
+    waiting = seats.filter(playerAvailable).length;
+    seats.forEach((member, slot) => {
+      if (!playerAvailable(member)) return;
       const choices = tier ? options.tierChoices(slot) : [];
-      if (choices.length > 0) seat(slot)?.openTier(choices);
-      else seat(slot)?.openDraft();
-    }
+      if (choices.length > 0) runtimeOf(slot).openTier(choices);
+      else runtimeOf(slot).openDraft();
+    });
   };
   /** Picks happen in turn: the run's screen and its controls are the first open reward's (PR 6b). */
   const chooser = (): number =>
@@ -349,6 +357,13 @@ export function createTeamRewardRuntime<TChoice extends RewardChoice>(
   const choosing = (): RewardRuntime<TChoice> => runtimeOf(chooser());
   return {
     chooser,
+    depart: (slot) => {
+      if (screens[slot] === undefined || screens[slot] === "playing") return;
+      screens[slot] = "playing";
+      runtimes[slot]?.restore(null);
+      ports.setScreen(teamScreen());
+      completed();
+    },
     decide: (decision) => {
       choosing().decide(decision);
     },
@@ -385,6 +400,9 @@ export function createTeamRewardRuntime<TChoice extends RewardChoice>(
     },
     seat,
     seatScreen: (slot) => screens[slot] ?? "playing",
-    tierUpCount: () => options.seats().reduce((count, _, slot) => count + options.tierChoices(slot).length, 0),
+    tierUpCount: () =>
+      options
+        .seats()
+        .reduce((count, member, slot) => count + (playerAvailable(member) ? options.tierChoices(slot).length : 0), 0),
   };
 }

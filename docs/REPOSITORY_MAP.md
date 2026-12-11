@@ -62,6 +62,7 @@ re-run the command instead of editing the output.
 | `vitest.endurance.config.ts` | Vitest settings for the endurance suite. | Hand | No |
 | `vitest.rules.config.ts` | Vitest settings for the Firestore rules tests (run through `pnpm test:rules`). | Hand | No |
 | `wrangler.jsonc` | Cloudflare Worker config for production. | Hand | No |
+| `wrangler.online.jsonc` | Cloudflare Worker config for the isolated Endless room relay. | Hand | No |
 | `wrangler.preview.jsonc` | Cloudflare Worker config for the preview Worker. | Hand | No |
 
 ## Not tracked

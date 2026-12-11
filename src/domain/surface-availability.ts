@@ -86,7 +86,7 @@ export function screenActionSurface(action: ScreenAction): SurfaceId | undefined
   const type = action.type;
   if (action.type === "navigate") return screenSurface(action.to);
   if (action.type === "setup.selectBoss") return "setup:boss-picker";
-  if (action.type === "setup.coop") return "feature:coop";
+  if (action.type === "setup.coop" || action.type === "setup.invite") return "feature:coop";
   if (type.startsWith("replay.editor.")) return "feature:replay-editor";
   return undefined;
 }

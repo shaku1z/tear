@@ -411,6 +411,17 @@ export function createMenuSetupRenderers(context: ScreenRenderContext) {
         action: { type: "setup.coop" },
       });
     }
+    if (view.coop?.online)
+      context.enqueue({
+        x: width / 2 - startWidth / 2 - 274,
+        y: startY,
+        w: 254,
+        h: 58,
+        size: 19,
+        label: "INVITE A FRIEND",
+        sub: "ONLINE CO-OP",
+        action: { type: "setup.invite" },
+      });
     backControl(context);
   }
 

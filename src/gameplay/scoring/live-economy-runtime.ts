@@ -18,6 +18,7 @@ export interface LiveEconomyRuntimeOptions<TShop> {
   /** The earning player's own upgrades (Fortune and Bounty Hunter). */
   readonly playerMods: () => Readonly<{ owned?: Readonly<Record<string, number>> }>;
   readonly remoteCoinMultiplier: () => number;
+  readonly coinMagnetLevel?: () => number;
   readonly meta: EconomyMetaPort;
   readonly shop: readonly TShop[];
   readonly shopId: (item: TShop) => string;
@@ -31,6 +32,7 @@ export interface LiveEconomyRuntimeApi {
 }
 
 export function createLiveEconomyRuntime<TShop>(options: LiveEconomyRuntimeOptions<TShop>): LiveEconomyRuntimeApi {
+  const coinMagnetLevel = options.coinMagnetLevel ?? (() => options.meta.level("greed"));
   const fortune = (): number => options.playerMods().owned?.fortune ?? 0;
   return Object.freeze({
     awardCoins: (score: number) => {
@@ -42,7 +44,7 @@ export function createLiveEconomyRuntime<TShop>(options: LiveEconomyRuntimeOptio
         difficultyId: run.diff,
         baseDifficultyMultiplier: run.coinMod || 1,
         remoteMultiplier: options.remoteCoinMultiplier(),
-        coinMagnetLevel: options.meta.level("greed"),
+        coinMagnetLevel: coinMagnetLevel(),
         fortuneLevel: fortune(),
       });
       options.meta.addCoins(earned);
@@ -52,7 +54,7 @@ export function createLiveEconomyRuntime<TShop>(options: LiveEconomyRuntimeOptio
     telemetry: (earned: number) => ({
       earned,
       wallet: options.meta.coins(),
-      coinMagnet: options.meta.level("greed"),
+      coinMagnet: coinMagnetLevel(),
       fortune: fortune(),
       bounty: options.playerMods().owned?.bounty ?? 0,
       shopRanks: options.shop.reduce((count, item) => count + options.meta.level(options.shopId(item)), 0),

@@ -8,6 +8,7 @@ interface DirectionInput {
   left(): boolean;
 }
 export interface LiveAuroraPlayer {
+  readonly departed?: boolean;
   x: number;
   y: number;
   vx: number;
@@ -77,6 +78,7 @@ export function bindLiveAuroraTrackActors(
     // Each player, then their thrown blade, in player order; then enemies and deflected shots.
     const liveBlades = blades();
     players().forEach((hero, index) => {
+      if (hero.departed === true) return;
       const input = hero.aiInput;
       const own = tuning.players[index] ?? tuning.players[0];
       actors.push({

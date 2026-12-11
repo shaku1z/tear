@@ -1,0 +1,210 @@
+import type { GameAction } from "../input/game-action";
+import { inputDelayTicks, OnlineLockstep } from "./lockstep";
+import { MAX_WIRE_LENGTH, readRoomMessage, ROOM_PATH, type PeerMessage, type RoomMessage, type Seat } from "./wire";
+
+const PROBE_COUNT = 5;
+const PROBE_LIMIT_MS = 8_000;
+const MAX_BUFFERED_BYTES = MAX_WIRE_LENGTH * 16;
+
+export interface RoomReady {
+  readonly peerWeapon: string;
+  readonly roundTripMs: number;
+  readonly delay: number;
+}
+export interface RoomConnectionOptions {
+  readonly relay: URL;
+  readonly seat: Seat;
+  readonly code: string;
+  readonly build: string;
+  readonly weapon: string;
+  readonly ticksPerSecond: number;
+  readonly onOpen: () => void;
+  readonly onReady: (ready: RoomReady) => void;
+  readonly onStart: (choices: unknown, lockstep: OnlineLockstep) => void;
+  readonly onReward: (tick: number, action: GameAction) => void;
+  readonly onPeerLeft: () => void;
+  readonly onError: (message: string) => void;
+}
+
+export class RoomConnection {
+  readonly #socket: WebSocket;
+  #timeout: ReturnType<typeof setTimeout> | undefined;
+  #closed = false;
+  #paired = false;
+  #peerWeapon: string | null = null;
+  #peerDelay = 0;
+  #delay = 0;
+  #roundTripMs = 0;
+  #probe = 0;
+  #probeSent = 0;
+  readonly #samples: number[] = [];
+  #lockstep: OnlineLockstep | null = null;
+  #peerLeft = false;
+
+  constructor(readonly options: RoomConnectionOptions) {
+    const url = new URL(ROOM_PATH + options.code, options.relay);
+    url.searchParams.set("seat", options.seat === 0 ? "host" : "guest");
+    this.#socket = new WebSocket(url);
+    this.#socket.addEventListener("open", () => {
+      if (this.#closed) return;
+      this.#clearTimeout();
+      this.options.onOpen();
+    });
+    this.#socket.addEventListener("message", ({ data }) => {
+      if (this.#closed) return;
+      const message = readRoomMessage(data);
+      if (message) this.#receive(message);
+      else this.#fail("The room sent an invalid message.");
+    });
+    this.#socket.addEventListener("close", () => {
+      this.#fail(
+        this.#lockstep
+          ? "Connection to the room was lost."
+          : "Could not join the room. Check the invite or create a new one.",
+      );
+    });
+    this.#timeout = setTimeout(() => {
+      this.#fail("The room did not respond.");
+    }, PROBE_LIMIT_MS);
+  }
+
+  start(choices: unknown): void {
+    if (this.options.seat !== 0 || !this.#delay || !this.#peerDelay || this.#lockstep || this.#closed) return;
+    const delay = Math.max(this.#delay, this.#peerDelay);
+    this.#send({ type: "start", delay, choices });
+    this.#start(choices, delay);
+  }
+
+  sendReward(tick: number, action: GameAction): void {
+    if (!this.#peerLeft) this.#send({ type: "reward", tick, action });
+  }
+
+  close(): void {
+    if (this.#closed) return;
+    this.#closed = true;
+    this.#clearTimeout();
+    this.#socket.close();
+  }
+
+  #receive(message: RoomMessage): void {
+    switch (message.type) {
+      case "paired":
+        if (this.#paired) return;
+        this.#paired = true;
+        this.#timeout = setTimeout(() => {
+          this.#fail("Could not measure the connection.");
+        }, PROBE_LIMIT_MS);
+        this.#send({ type: "hello", build: this.options.build, weapon: this.options.weapon });
+        this.#sendProbe();
+        break;
+      case "hello":
+        if (message.build !== this.options.build) {
+          this.#fail("Both players need the same build. Refresh the game and try the invite again.");
+          break;
+        }
+        this.#peerWeapon = message.weapon;
+        this.#announceReady();
+        break;
+      case "probe":
+        this.#send({ type: "echo", id: message.id });
+        break;
+      case "echo":
+        this.#receiveEcho(message.id);
+        break;
+      case "timing":
+        this.#peerDelay = message.delay;
+        this.#announceReady();
+        break;
+      case "start":
+        if (
+          this.options.seat !== 1 ||
+          this.#lockstep ||
+          !this.#peerWeapon ||
+          !this.#delay ||
+          message.delay !== Math.max(this.#delay, this.#peerDelay)
+        ) {
+          this.#fail("The room started before both players were ready.");
+        } else {
+          this.#start(message.choices, message.delay);
+        }
+        break;
+      case "frame":
+        this.#lockstep?.receive(message);
+        break;
+      case "hash":
+        this.#lockstep?.receiveHash(message);
+        break;
+      case "reward":
+        if (this.#lockstep) this.options.onReward(message.tick, message.action);
+        break;
+      case "peer-left":
+        if (this.#peerLeft) break;
+        this.#peerLeft = true;
+        if (!this.#lockstep) this.#fail("The other player left the room.");
+        else {
+          this.#lockstep.peerLeft();
+          this.options.onPeerLeft();
+        }
+        break;
+    }
+  }
+
+  #start(choices: unknown, delay: number): void {
+    if (this.#closed) return;
+    this.#lockstep = new OnlineLockstep(this.options.seat, delay, (message) => {
+      this.#send(message);
+    });
+    this.options.onStart(choices, this.#lockstep);
+  }
+
+  #sendProbe(): void {
+    this.#probeSent = performance.now();
+    this.#send({ type: "probe", id: ++this.#probe });
+  }
+
+  #receiveEcho(id: number): void {
+    if (id !== this.#probe || this.#delay) return;
+    this.#samples.push(performance.now() - this.#probeSent);
+    if (this.#samples.length < PROBE_COUNT) {
+      this.#sendProbe();
+      return;
+    }
+    const ordered = this.#samples.sort((left, right) => left - right);
+    this.#roundTripMs = ordered[Math.floor(ordered.length / 2)] ?? 0;
+    this.#delay = inputDelayTicks(this.#roundTripMs, this.options.ticksPerSecond);
+    this.#send({ type: "timing", delay: this.#delay });
+    this.#announceReady();
+  }
+
+  #announceReady(): void {
+    if (!this.#peerWeapon || !this.#delay || !this.#peerDelay) return;
+    this.#clearTimeout();
+    this.options.onReady({
+      peerWeapon: this.#peerWeapon,
+      roundTripMs: this.#roundTripMs,
+      delay: Math.max(this.#delay, this.#peerDelay),
+    });
+  }
+
+  #send(message: PeerMessage): void {
+    if (this.#closed || this.#peerLeft) return;
+    const text = JSON.stringify(message);
+    if (text.length > MAX_WIRE_LENGTH || this.#socket.bufferedAmount > MAX_BUFFERED_BYTES) {
+      this.#fail("The room connection could not keep up.");
+      return;
+    }
+    if (this.#socket.readyState === WebSocket.OPEN) this.#socket.send(text);
+    else this.#fail("Connection to the room was lost.");
+  }
+
+  #fail(reason: string): void {
+    if (this.#closed) return;
+    this.close();
+    this.options.onError(reason);
+  }
+
+  #clearTimeout(): void {
+    clearTimeout(this.#timeout);
+    this.#timeout = undefined;
+  }
+}

@@ -19,6 +19,7 @@ export interface LiveCombatFrameApi<State> {
 type FrameBase = Omit<LiveFrameRuntimeOptions, "fixedSimulationInput" | "musicInput">;
 export interface LiveCombatFrameContext extends FrameBase {
   readonly state: () => string;
+  readonly canStep?: (tick: number) => boolean;
   readonly drainActions: (tick: number) => readonly CommandEnvelope<GameAction>[];
   readonly recordSealedActions?: (tick: number, actions: readonly CommandEnvelope<GameAction>[]) => void;
   readonly beforeSimulationStep?: (tick: number) => void;
@@ -41,6 +42,7 @@ export function createLiveCombatFrameOptions<State>(
       state: context.state,
       simulation: api.simulationRuntime,
       drainActions: context.drainActions,
+      ...(context.canStep ? { canStep: context.canStep } : {}),
       ...(context.recordSealedActions ? { recordSealedActions: context.recordSealedActions } : {}),
       ...(context.beforeSimulationStep ? { beforeStep: context.beforeSimulationStep } : {}),
       ...(context.afterSimulationStep ? { afterStep: context.afterSimulationStep } : {}),

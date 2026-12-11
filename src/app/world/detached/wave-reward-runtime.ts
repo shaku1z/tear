@@ -1,4 +1,5 @@
 import { WEAPONS } from "../../../gameplay/weapons";
+import { activePlayerCount, departRunPlayer } from "../../../gameplay/runtime/tear-world-context";
 import type { EnemyKind } from "../../../gameplay/run/content-director";
 import {
   createTearSpawnFactPublisher,
@@ -327,7 +328,7 @@ export function createProductionWaveRewardRuntime(
       content.spawn(spec);
     },
     enemyCount: () => world.state.enemies().length,
-    players: () => world.state.players().length,
+    players: () => activePlayerCount(world.state.players()),
     achievementTracking: () => false,
     playerOneHit: () => (world.state.player() as never as { oneHit: boolean }).oneHit,
     playerHealth: () => {
@@ -348,7 +349,8 @@ export function createProductionWaveRewardRuntime(
   reward = createTeamRewardRuntime<UpgradeDefinition>({
     run,
     seats: () =>
-      world.state.players().map((_, slot) => ({
+      world.state.players().map((member, slot) => ({
+        departed: member.departed === true,
         get mods() {
           return asPlayer(world.state, slot, ownMods);
         },
@@ -462,7 +464,11 @@ export function createProductionWaveRewardRuntime(
     update: (seconds: number) => {
       if (run().mode !== "tutorial" && run().mode !== "playground") waves.update(seconds);
     },
-    routeAction: (action: GameAction, player = 0) => routeLiveTearBenchAction(routing, action, player),
+    routeAction: (action: GameAction, player = 0) => {
+      if (action.type !== "player-left") return routeLiveTearBenchAction(routing, action, player);
+      if (departRunPlayer(world.state.players(), player)) activeReward.depart(player);
+      return true;
+    },
     screen: () => screen,
     restoreScreen: (next: string) => {
       screen = next;
