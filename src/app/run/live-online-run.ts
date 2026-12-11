@@ -152,16 +152,17 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
     },
     leave,
     tickReady(tick: number, capture: (tick: number) => readonly CommandEnvelope<GameAction>[]): boolean {
-      if (!lockstep) return true;
-      if (lockstep.wantsLocalInput()) {
-        lockstep.submit(
-          capture(lockstep.nextLocalTick)
+      const current = lockstep;
+      if (!current) return true;
+      if (current.wantsLocalInput()) {
+        current.submit(
+          capture(current.nextLocalTick)
             .filter((entry) => commandPlayer(entry) === 0 && isCombatAction(entry.command))
             .map((entry) => entry.command),
         );
       }
       // Sending can synchronously end the room if the socket closes or backs up.
-      return lockstep?.canStep(tick) ?? false;
+      return lockstep === current && current.canStep(tick);
     },
     actions(tick: number): readonly CommandEnvelope<GameAction>[] | undefined {
       if (!lockstep) return undefined;

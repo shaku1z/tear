@@ -63,7 +63,9 @@ describe("room availability", () => {
     socket.send.mockImplementation((text) => {
       const message = readRoomMessage(text);
       if (forward && message?.type === "probe") {
-        setTimeout(() => socket.receive({ type: "echo", id: message.id }), 50);
+        setTimeout(() => {
+          socket.receive({ type: "echo", id: message.id });
+        }, 50);
       }
     });
     socket.dispatchEvent(new Event("open"));
