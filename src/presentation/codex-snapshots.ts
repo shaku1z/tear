@@ -36,8 +36,8 @@ export const CODEX_TABS = Object.freeze([
 ] as const);
 
 /** Story entries on desktop: a fixed pitch, and how many show at once. Renderer and scroll bounds share these. */
-export const STORY_ENTRY_PITCH = 112,
-  STORY_ROWS = 4;
+export const STORY_ENTRY_PITCH = 92,
+  STORY_ROWS = 5;
 
 /** One page of Adventure lore as the Codex's STORY tab lists it. */
 export interface StoryEntry {

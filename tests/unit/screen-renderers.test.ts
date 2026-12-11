@@ -1143,7 +1143,9 @@ describe("legacy screen renderer registry", () => {
 
   it("models Codex guide details and rich profile/achievement surfaces without gameplay callbacks", () => {
     const controls: ScreenControl[] = [];
-    const renderer = createScreenRenderers(createRenderContext(controls));
+    const context = createRenderContext(controls);
+    const storyText = vi.spyOn(context.ui, "textBox");
+    const renderer = createScreenRenderers(context);
     renderer.codex({
       id: "codex",
       tab: "guide",
@@ -1157,6 +1159,25 @@ describe("legacy screen renderer registry", () => {
         variety: "vary your tricks",
       },
     });
+    const pages = Array.from({ length: 6 }, (_, index) => ({
+      chapter: "Prologue",
+      label: "Before the descent",
+      text: "Story paragraph " + String(index + 1),
+      color: "#44aacc",
+    }));
+    renderer.codex({
+      id: "codex",
+      tab: "story",
+      tabs: [{ id: "story", label: "STORY", selected: true }],
+      cards: [],
+      story: pages,
+      canScrollDown: true,
+    });
+    const paragraphs = storyText.mock.calls.filter(([, text]) => text.startsWith("Story paragraph"));
+    expect(paragraphs.map(([, text]) => text)).toEqual(pages.slice(0, 5).map(({ text }) => text));
+    const last = paragraphs.at(-1);
+    const back = controls.filter(({ action }) => action.type === "navigate.back").at(-1);
+    expect((last?.[3] ?? Infinity) + 2 * (last?.[5]?.lineHeight ?? Infinity)).toBeLessThan(back?.y ?? 0);
     renderer.profile({
       id: "profile",
       tab: "bests",
@@ -1201,7 +1222,9 @@ describe("legacy screen renderer registry", () => {
 
   it("preserves leaderboard podium/replay theatre controls and settings cycle rows", () => {
     const controls: ScreenControl[] = [];
-    const renderer = createScreenRenderers(createRenderContext(controls));
+    const context = createRenderContext(controls);
+    const podiumText = vi.spyOn(context.ui, "textBox");
+    const renderer = createScreenRenderers(context);
     renderer.leaderboards({
       id: "leaderboards",
       tab: "global",
@@ -1209,8 +1232,21 @@ describe("legacy screen renderer registry", () => {
       boards: [{ id: "endless", label: "ENDLESS" }],
       difficulties: [{ id: "hard", label: "HARD" }],
       rows: [],
-      podium: [{ rank: 1, name: "Player", detail: "wave 20", color: "#e0a326", replayId: "r1" }],
+      podium: [1, 2, 3].map((rank) => ({
+        rank,
+        name: "Player",
+        detail: "Podium detail " + String(rank),
+        color: "#e0a326",
+        replayId: "r" + String(rank),
+      })),
       ownRank: "#12 YOU",
+    });
+    const scores = podiumText.mock.calls.filter(([, text]) => text.startsWith("Podium detail"));
+    const watches = controls.filter(({ action }) => action.type === "leaderboards.watchReplay");
+    expect(scores).toHaveLength(3);
+    expect(watches).toHaveLength(3);
+    scores.forEach(([, , , baseline], index) => {
+      expect(baseline + context.ui.t.space.sm).toBeLessThanOrEqual(watches[index]?.y ?? 0);
     });
     renderer.replay({
       id: "replay",
