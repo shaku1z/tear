@@ -186,7 +186,7 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
       }
       while ((rewards[0]?.tick ?? Infinity) <= options.tick()) {
         const reward = rewards.shift();
-        if (!reward || reward.tick !== options.tick() || !options.applyReward(reward.seat, reward.action)) {
+        if (reward?.tick !== options.tick() || !options.applyReward(reward.seat, reward.action)) {
           abort("The games lost sync on a reward pick.");
           return;
         }

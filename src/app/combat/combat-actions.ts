@@ -120,7 +120,7 @@ export function createLiveCombatActions<
   const opening: Omit<LiveOpeningPhaseHost, "state"> = {
     config: d.CONFIG,
     world: live,
-    players: live.players,
+    players: () => live.players(),
     eachPlayer: (step) => {
       live.eachPlayer(step);
     },
