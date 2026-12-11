@@ -11,6 +11,7 @@ import {
   type ShopItem,
 } from "./codex-shop-metrics";
 import { renderDesktopCodexAbilities } from "./codex-abilities";
+import { renderDesktopCodexBestiary } from "./codex-bestiary";
 import { createPageFrame, type PageFrame, type ScrollBlock, type ScrollView } from "./page-frame";
 import { createShardShelves } from "./shard-shelves";
 import { renderShopBrowser } from "./shop-browser";
@@ -240,6 +241,10 @@ export function createCodexShopRenderers(context: ScreenRenderContext) {
       renderDesktopCodexAbilities(context, pf, frame, view, DESKTOP.listTop);
       return;
     }
+    if (tab === "bestiary" && !frame.compact) {
+      renderDesktopCodexBestiary(context, pf, frame, view, DESKTOP.listTop);
+      return;
+    }
     const m = metrics(frame);
     const guide = tab === "guide" ? view.guide : undefined,
       grid = tab === "bestiary" ? m.bestiary : m.ability;
@@ -271,7 +276,7 @@ export function createCodexShopRenderers(context: ScreenRenderContext) {
       index: number,
     ): void => {
       if (tab === "bestiary") bestiaryEntry(m, card, x, y, w, h);
-      else if (m.ability) abilityCard(m, m.ability, card, x, y, w, h, scroll, index);
+      else if (m.ability) abilityCard(m.ability, card, x, y, w, h, scroll, index);
     };
     const width = grid ? (grid.span.width - grid.gap * (grid.columns - 1)) / grid.columns : 0;
     const list = guide
@@ -323,7 +328,6 @@ export function createCodexShopRenderers(context: ScreenRenderContext) {
   }
 
   function abilityCard(
-    m: Metrics,
     a: AbilityCard,
     card: CardView,
     x: number,
@@ -359,7 +363,7 @@ export function createCodexShopRenderers(context: ScreenRenderContext) {
         floor: t.type.micro,
         bold: true,
       });
-      if (m.keepTruncated || !category.truncated)
+      if (!category.truncated)
         ui.tag(canvas, category.lines[0] ?? card.category, x + w - pad, y + a.tagY, accentInk, "right", t.type.micro);
     }
     const title = ui.fitText(canvas, card.label, w - pad * 2, { size: t.type.title, floor: a.titleFloor, bold: true });
@@ -407,6 +411,7 @@ export function createCodexShopRenderers(context: ScreenRenderContext) {
     const { canvas } = context,
       t = ui.t,
       b = m.bestiary;
+    if (b === undefined) return;
     const accent = card.accent ?? (card.boss ? t.color.danger : t.color.accent),
       accentInk = ui.readable(accent);
     ui.panel(canvas, x, y, w, h);
@@ -424,7 +429,7 @@ export function createCodexShopRenderers(context: ScreenRenderContext) {
       felledW = felled
         ? ui.badge(canvas, felled.label, right, nameY, ui.readable(felled.color), "right", t.type.micro) + b.felledGap
         : 0;
-    const name = ui.fitText(canvas, card.label, textW - felledW - b.nameReserve, {
+    const name = ui.fitText(canvas, card.label, textW - felledW, {
       size: t.type.lead,
       floor: b.nameFloor,
       bold: true,
@@ -437,10 +442,10 @@ export function createCodexShopRenderers(context: ScreenRenderContext) {
         floor: t.type.micro,
         bold: true,
       });
-      if (role.lines[0] && (m.keepTruncated || !role.truncated))
+      if (role.lines[0] && !role.truncated)
         ui.tag(canvas, role.lines[0], textX + nameW + b.roleGap, nameY, accentInk, "left", t.type.micro);
     }
-    stats(card.stats ?? [], textX, y + b.statsY, textW, b.statChips);
+    stats(card.stats ?? [], textX, y + b.statsY, textW);
     // Description and variants share one block above the footer row.
     const lines = b.lines(card, h),
       copy = { size: t.type.micro, lineHeight: b.lineHeight };
@@ -450,7 +455,7 @@ export function createCodexShopRenderers(context: ScreenRenderContext) {
       alpha: t.alpha.soft,
       maxLines: lines.description,
     });
-    if (card.description || b.fixedBlock) cursor += description.height;
+    if (card.description) cursor += description.height;
     if (card.variants)
       cursor += ui.textBox(canvas, "Variants: " + card.variants, textX, cursor, textW, {
         ...copy,
@@ -460,24 +465,14 @@ export function createCodexShopRenderers(context: ScreenRenderContext) {
     bestiaryFooter(card, b, textX, y + b.footerY(cursor - y, h), right);
   }
 
-  /** Stats as label / value pairs: bordered chips, or one plain line that stops before the edge. */
-  function stats(list: NonNullable<CardView["stats"]>, x: number, y: number, width: number, chips: boolean): void {
+  /** Compact stats fit on one line. */
+  function stats(list: NonNullable<CardView["stats"]>, x: number, y: number, width: number): void {
     const { canvas } = context,
       t = ui.t;
     let cursor = x;
     for (const stat of list) {
       const labelW = pf.textWidth(stat.label, t.type.micro, true),
         valueW = pf.textWidth(stat.value, t.type.caption, true);
-      if (chips) {
-        const w = Math.max(92, labelW + valueW + 28);
-        canvas.strokeStyle = "rgba(40,42,54,0.35)";
-        canvas.lineWidth = 1.5;
-        canvas.strokeRect(cursor, y, w, 26);
-        ui.tag(canvas, stat.label, cursor + 9, y + 18, t.color.muted, "left", t.type.micro);
-        ui.tag(canvas, stat.value, cursor + w - 9, y + 18, ui.ink, "right", t.type.caption);
-        cursor += w + 8;
-        continue;
-      }
       if (cursor + labelW + valueW + t.space.sm > x + width) break;
       ui.tag(canvas, stat.label, cursor, y, t.color.muted, "left", t.type.micro);
       ui.tag(canvas, stat.value, cursor + labelW + t.space.xs, y, ui.ink, "left", t.type.caption);

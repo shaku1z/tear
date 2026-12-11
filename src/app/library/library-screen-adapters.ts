@@ -10,6 +10,7 @@ import type { ReplayLibraryPorts } from "./replay-library-controller";
 type Dependencies = Pick<
   GameRuntimeDependencies,
   | "ACH"
+  | "A11Y"
   | "AFFIXES"
   | "Aldric"
   | "Armored"
@@ -101,7 +102,7 @@ export interface LibraryScreenAdapters {
   readonly selectCodexTab: (id: string) => void;
   readonly selectCodexFilter: (id: string) => void;
   readonly cycleCodexSort: () => void;
-  readonly inspectCodexAbility: (id: string) => void;
+  readonly inspectCodexEntry: (id: string) => void;
   readonly selectProfileTab: (id: string) => void;
   readonly setProfileMessage: (message: string) => void;
   readonly selectAchievementCategory: (id: string) => void;
@@ -256,9 +257,9 @@ export function createLiveLibraryScreenAdapters(services: LibraryScreenServices)
         value.cycleCodexSort();
       });
     },
-    inspectCodexAbility: (id) => {
+    inspectCodexEntry: (id) => {
       invoke((value) => {
-        value.inspectCodexAbility(id);
+        value.inspectCodexEntry(id);
       });
     },
     selectProfileTab: (id) => {

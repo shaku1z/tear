@@ -196,6 +196,7 @@ export interface CodexScreenView {
   readonly filters?: readonly ChoiceView[];
   readonly cards: readonly CardView[];
   readonly ability?: CodexAbilityView;
+  readonly creature?: CardView;
   readonly canScrollUp?: boolean;
   readonly canScrollDown?: boolean;
   /** The STORY tab: the Adventure's lore pages in reading order. */

@@ -60,6 +60,7 @@ import { loadoutOf } from "../../domain/cosmetics";
 type Dependencies = Pick<
   GameRuntimeDependencies,
   | "ACH"
+  | "A11Y"
   | "AFFIXES"
   | "Aldric"
   | "Armored"
@@ -134,7 +135,7 @@ export interface LibraryScreenAdapters {
   readonly selectCodexTab: (id: string) => void;
   readonly selectCodexFilter: (id: string) => void;
   readonly cycleCodexSort: () => void;
-  readonly inspectCodexAbility: (id: string) => void;
+  readonly inspectCodexEntry: (id: string) => void;
   readonly selectProfileTab: (id: string) => void;
   readonly setProfileMessage: (message: string) => void;
   readonly selectAchievementCategory: (id: string) => void;
@@ -185,7 +186,8 @@ export function createLiveLibraryScreenAdaptersRuntime(services: LibraryScreenSe
     codexSort = "category",
     codexSelection: string | null = null,
     revealCodexSelection = false,
-    bestiaryFilter = "all";
+    bestiaryFilter = "all",
+    bestiarySelection: string | null = null;
   const codexTierView: Record<string, number> = {};
   let profileTab = "bests",
     profileMessage = "",
@@ -291,8 +293,8 @@ export function createLiveLibraryScreenAdaptersRuntime(services: LibraryScreenSe
       scroll: services.scroll(),
       tabs: CODEX_TABS,
       abilityCards: cards,
-      selectedAbility: codexSelection,
-      revealAbility: revealCodexSelection,
+      selectedEntry: codexTab === "bestiary" ? bestiarySelection : codexSelection,
+      revealSelection: revealCodexSelection,
       abilityFilters: [
         ["all", "ALL"],
         ...ABILITY_CATEGORY_ORDER.map((id) => [id, categories[id]?.name ?? id] as const),
@@ -519,48 +521,18 @@ export function createLiveLibraryScreenAdaptersRuntime(services: LibraryScreenSe
     renderProfile,
     renderAchievements,
     renderLeaderboards,
-    // source drawCreature: render the live enemy instance scaled into its preview box
-    drawCreaturePreview: (name, bounds) => {
-      const context = services.canvas,
-        inst = bestiaryPreview.instance(name);
-      if (inst === null) {
-        context.fillStyle = "#eee";
-        context.fillRect(bounds.x + 8, bounds.y + 8, bounds.w - 16, bounds.h - 16);
-        return;
-      }
-      const maxDim = Math.max(inst.hw * 2, inst.hh * 2) + 18;
-      const scale = Math.min((bounds.w - 22) / maxDim, (bounds.h - 22) / maxDim);
-      inst.x = 0;
-      inst.y = 0;
-      inst.facing = 1;
-      inst.flash = 0;
-      inst.stun = 0;
-      inst.spawnT = 0;
-      inst._noBar = true;
-      context.save();
-      context.beginPath();
-      context.rect(bounds.x, bounds.y, bounds.w, bounds.h);
-      context.clip();
-      context.translate(bounds.x + bounds.w / 2, bounds.y + bounds.h / 2);
-      context.scale(scale, scale);
-      try {
-        inst.draw(context, bestiaryPreview.previewPlayer);
-      } catch {
-        /* fall back to nothing */
-      }
-      context.restore();
+    drawCreaturePreview: (id, bounds) => {
+      bestiaryPreview.draw(id, services.canvas, bounds);
     },
     selectCodexTab: (id) => {
       codexTab = id;
-      revealCodexSelection = id === "abilities";
+      revealCodexSelection = true;
       services.setScroll(0);
     },
     selectCodexFilter: (id) => {
       if (codexTab === "bestiary") bestiaryFilter = id;
-      else {
-        codexFilter = id;
-        revealCodexSelection = true;
-      }
+      else codexFilter = id;
+      revealCodexSelection = true;
       services.setScroll(0);
     },
     cycleCodexSort: () => {
@@ -568,7 +540,11 @@ export function createLiveLibraryScreenAdaptersRuntime(services: LibraryScreenSe
       revealCodexSelection = true;
       services.setScroll(0);
     },
-    inspectCodexAbility: (id) => {
+    inspectCodexEntry: (id) => {
+      if (codexTab === "bestiary") {
+        if (!d.UI.density.compact && id.startsWith("bestiary:")) bestiarySelection = id;
+        return;
+      }
       if (codexTab !== "abilities") return;
       const upgrade = d.UPGRADES.find((entry) => entry.id === id);
       if (!upgrade) return;

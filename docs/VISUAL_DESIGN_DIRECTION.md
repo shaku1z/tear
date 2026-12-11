@@ -84,7 +84,7 @@ The authored safe composition remains 1600×900. `screenRectangle` is the true p
 
 - Tabs switch whole bodies; filter chips narrow a body; these must not share identical styling.
 - Desktop Abilities keeps filters and Sort above the browse cards and the aligned inspector. Cards show the ability type, tier count and a short effect summary. The inspector shows the full catalogue effect at each tier, with one additional filled mark as each tier advances.
-- Bestiary cards reserve preview space and counterplay copy.
+- Desktop Bestiary shares the Codex browse grid and fixed inspector. Cards show the game portrait, role and health. The inspector gives the portrait, base stats, full counterplay, variants and rollable affixes their own space.
 - Guide content stays split between controls and trick-system literacy.
 
 ### Draft, reserve, and tier-up
