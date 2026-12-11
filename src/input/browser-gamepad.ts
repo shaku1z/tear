@@ -165,6 +165,8 @@ export function createBrowserGamepad(dependencies: BrowserGamepadDependencies): 
 
     init() {
       window.addEventListener("gamepadconnected", (e) => {
+        // A newly connected controller can join Co-op without taking over the active player's input.
+        if (Input.mode === "gamepad" && this.connected && navigator.getGamepads()[this.index]?.connected) return;
         this.index = e.gamepad.index;
         this.connected = true;
         this.toastT = 3;

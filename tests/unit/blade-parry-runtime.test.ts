@@ -83,8 +83,9 @@ describe("held-blade parry runtime", () => {
   });
 
   it("records a perfect counter once and grants parry guard", () => {
-    const projectile = shot();
-    const player = { slot: 0, guardT: 0, mods: { parryGuard: true } };
+    const deflect = vi.fn();
+    const projectile = shot({ deflect });
+    const player = { slot: 1, guardT: 0, mods: { parryGuard: true } };
     const run = { weaponId: "tear", weaponStats: { perfectParries: 0 } };
     const firePerfect = vi.fn();
     const fx = hooks();
@@ -97,6 +98,8 @@ describe("held-blade parry runtime", () => {
       tuning,
       fx,
     );
+    expect(deflect).toHaveBeenCalledOnce();
+    expect(deflect.mock.calls[0]?.[5]).toBe(player.slot);
     expect(run.weaponStats.perfectParries).toBe(1);
     expect(player.guardT).toBe(1);
     expect(firePerfect).toHaveBeenCalledOnce();

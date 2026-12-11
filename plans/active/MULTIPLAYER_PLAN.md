@@ -71,8 +71,9 @@ whoever made them, enemies choosing a target player, and projectiles knowing who
 4. **A boss or enemy still assumes one player.** Caught by a content-wide test: every enemy and boss
    move takes its target from the targeting rule, run with two players over every definition. Never a
    per-boss branch.
-5. **Credit goes to the wrong player** (kills, combo, coins, a reflected projectile). Caught by scripted
-   two-player scenarios that check each player's totals.
+5. **Credit goes to the wrong player.** Scripted two-player scenarios check whose hooks and weapon tuning
+   apply to kills, statuses and reflected projectiles, and that both players' points and tricks count toward
+   the shared team score and combo. The outcome pays coins once from the combined score to the local profile.
 6. **Rollback misses state**, including the random streams and every value the hash reads. Caught by
    save, restore and re-run giving the same hash, for every weapon, mid-throw, mid-parry, in each boss
    fight and with many projectiles.
@@ -125,7 +126,9 @@ One working session does them in order. Each step is one or a few pull requests.
 - **Players:** the world holds a list of players; solo is a list of one, with no second code path.
 - **Own settings:** each player has their own weapon and upgrade settings, which replace the shared
   writes.
-- **Hits and credit:** per player. One player's hit never blocks the other's.
+- **Hits and credit:** per player. One player's hit never blocks the other's. Score, combo and the end-of-run
+  coin award are shared. Each player still chooses and receives their own wave upgrades.
+- **Results follow-up:** show each player's contribution alongside the team score, with one shared reward.
 - **Enemy targeting:** enemies and bosses pick a target player when an attack's tell starts and keep it
   for that attack. This is a shared-layer rule set by a definition field.
 - **Down and revive:** a player at 0 HP goes down, and the other revives them by staying close for a few
@@ -190,8 +193,8 @@ One working session does them in order. Each step is one or a few pull requests.
        (`bleedBy`, `burnBy`), a shot keeps the player who fired or turned it (`shotBy`), and a death that
        starts while a player acts is theirs; a boss keeps it through its death animation (`deathBy`). The
        burner's own Cinder slows what they burn. The first player's slot is never written, so solo state is
-       unchanged. Failure mode 5's scenarios: `tests/unit/kill-credit.test.ts`. Each player's kill and score
-       totals come with PR 6, whose HUD and results are their first user.
+       unchanged. Failure mode 5's scenarios are in `tests/unit/kill-credit.test.ts`. The credited player's
+       score multiplier feeds the team score; the run has one shared combo and end-of-run coin award.
      - **5b, down and revive:** a player at 0 HP with no revive of their own goes down while a teammate
        stands (`resolvePlayerDeath` in `src/gameplay/combat/combat-tail-runtime.ts`). A down player takes no
        input (`DOWN_INPUT` in the input adapter) and no damage, and no enemy takes them while anyone stands
@@ -236,9 +239,14 @@ One working session does them in order. Each step is one or a few pull requests.
        registry; the pause screen lists every player's abilities, each marked P1 or P2 (the results screens
        list none). The touch layout has no CO-OP control: co-op needs a controller for each player.
 - **Done when:**
-  - [ ] Failure modes 1, 3, 4 and 5 have their tests, and they pass.
-  - [x] A scripted two-player Endless run re-plays exactly from its record (`tests/unit/coop-endless-replay.test.ts`).
-  - [ ] The owner has played local co-op.
+  - [x] Failure modes 1, 3, 4 and 5 have their tests, and they pass. The build check covers all 25 ordered weapon
+    pairings in both upgrade orders. The kill-credit, reflected projectile and outcome tests cover player
+    attribution and the shared score, combo and payout.
+  - [x] A scripted two-player Endless run replays exactly for every ordered weapon pairing
+    (`tests/unit/coop-endless-replay.test.ts`).
+  - [x] The owner played local co-op with a keyboard and connected controller and reported that it worked well.
+    The browser check also exercised two emulated controllers, including the second controller connecting
+    after the first took control.
 
 ### 3. Online co-op
 
@@ -326,3 +334,6 @@ comes back as its own plan once co-op and Duel are played.
 - 2026-12-03 Step 1, cross-engine check and window size; step 1 done.
 - 2026-12-04 Step 2, PR 4 split into 4a (enemies, bosses and their shots) and 4b (stage objects); the void run moves to step 6. No per-definition targeting field until an enemy needs one.
 - 2026-12-04 Step 2, PR 4b: stage objects take every player; the snare names the player it marked.
+- 2026-12-11 Step 2 acceptance: verify all 25 ordered weapon pairings, including matching weapons;
+  preserve the active controller when a second connects; confirm local play with keyboard and controller.
+  Score, combo and the end-of-run coin award stay shared. A per-player results breakdown is a follow-up.

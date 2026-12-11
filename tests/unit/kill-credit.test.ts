@@ -56,6 +56,8 @@ function twoPlayerWorld() {
     otherPlayers: [{ weapon: "sword" }],
   }).create(undefined);
   const { state, entities } = source.replay.world;
+  const run = state.run();
+  if (run === null) throw new Error("no co-op run");
   const players = state.players() as unknown as CreditPlayer[];
   expect(players.map((player) => player.slot)).toEqual([0, 1]);
   const kills: unknown[][] = players.map(() => []);
@@ -64,7 +66,7 @@ function twoPlayerWorld() {
     player.mods.onKill.push((event) => kills[index]?.push(event.enemy));
   });
   const spawn = (kind: string, hp: number): CreditEnemy => {
-    const enemy = entities.createEnemy(kind, ENEMY_X, CONFIG.world.groundY - 80, state.run() as never);
+    const enemy = entities.createEnemy(kind, ENEMY_X, CONFIG.world.groundY - 80, run);
     const live = enemy as unknown as CreditEnemy;
     live.spawnT = 0;
     live.hp = hp;
@@ -84,7 +86,20 @@ function twoPlayerWorld() {
     }
     return done();
   };
-  return { players, kills, spawn, shoot, stepUntil };
+  return {
+    players,
+    kills,
+    spawn,
+    shoot,
+    stepUntil,
+    run,
+    scorePerKill: source.replay.configuration.value.run.scorePerKill,
+    style: (slot: number, kind: string) => {
+      asPlayer(state, slot, () => {
+        source.combat.collision.addStyle(kind);
+      });
+    },
+  };
 }
 
 function playerAt(players: readonly CreditPlayer[], slot: number): CreditPlayer {
@@ -94,17 +109,40 @@ function playerAt(players: readonly CreditPlayer[], slot: number): CreditPlayer 
 }
 
 describe("a kill goes to the player who earned it", () => {
-  it("a burn's kill goes to the player who put it on, and only their kill upgrades fire", () => {
-    const { players, kills, spawn, stepUntil } = twoPlayerWorld();
-    const enemy = spawn("charger", 1);
-    enemy.applyBurn(playerAt(players, 1).tuning.status, 1);
-    expect(enemy.burnBy).toBe(1);
-    expect(
-      stepUntil(() => enemy.dead, 2),
-      "the burn kills",
-    ).toBe(true);
-    expect(kills[1]).toEqual([enemy]);
-    expect(kills[0]).toEqual([]);
+  it("credits each burn kill once to its owner and adds each owner's points to the shared score", () => {
+    const { players, kills, spawn, stepUntil, run, scorePerKill } = twoPlayerWorld();
+    const first = playerAt(players, 0);
+    const second = playerAt(players, 1);
+    first.tuning.score.scoreMult = 2;
+    second.tuning.score.scoreMult = 3;
+    const firstEnemy = spawn("charger", 1);
+    firstEnemy.applyBurn(first.tuning.status, first.slot);
+    expect(stepUntil(() => firstEnemy.dead, 2)).toBe(true);
+    const firstPoints = Math.round(scorePerKill * run.wave * run.mult * first.tuning.score.scoreMult * run.scoreMod);
+    expect(run.waveKills).toBe(1);
+    expect(run.score).toBe(firstPoints);
+    expect(kills).toEqual([[firstEnemy], []]);
+
+    const secondEnemy = spawn("charger", 1);
+    secondEnemy.applyBurn(second.tuning.status, second.slot);
+    expect(secondEnemy.burnBy).toBe(second.slot);
+    expect(stepUntil(() => secondEnemy.dead, 2)).toBe(true);
+    const secondPoints = Math.round(scorePerKill * run.wave * run.mult * second.tuning.score.scoreMult * run.scoreMod);
+    expect(run.waveKills).toBe(2);
+    expect(run.score).toBe(firstPoints + secondPoints);
+    expect(kills).toEqual([[firstEnemy], [secondEnemy]]);
+  });
+
+  it("adds different tricks from both players to one team combo", () => {
+    const { players, run, style } = twoPlayerWorld();
+    const first = playerAt(players, 0).tuning.trick;
+    const second = playerAt(players, 1).tuning.trick;
+    const firstPoints = first.pts.parry * first.variety;
+    const secondPoints = second.pts.launch * second.variety;
+    style(0, "parry");
+    expect(run.combo).toBe(firstPoints);
+    style(1, "launch");
+    expect(run.combo).toBe(firstPoints + secondPoints);
   });
 
   it("a bleed's kill goes to the player who put it on", () => {
