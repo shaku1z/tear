@@ -55,6 +55,7 @@ describe("style runtime coordinator", () => {
       owner: null as unknown,
       sourceEnemy: undefined as unknown,
       perfect: true,
+      shotBy: 0,
       pierce: false,
       pierced: new Set<unknown>(),
       deflect: vi.fn(),
@@ -63,12 +64,17 @@ describe("style runtime coordinator", () => {
     parent.owner = { id: "owner" };
     parent.sourceEnemy = { id: "source" };
     parent.deflectDmg = 20;
+    parent.shotBy = 1;
     parent.pierce = true;
     const shards: (typeof parent)[] = [];
     splitParryProjectile(parent, 1_000, create, (shard) => shards.push(shard));
     expect(Math.hypot(parent.vx, parent.vy)).toBeCloseTo(1_300);
     expect(parent.deflectDmg).toBe(8);
     expect(shards).toHaveLength(2);
+    for (const shard of shards) {
+      expect(shard.deflect).toHaveBeenCalledOnce();
+      expect(shard.deflect.mock.calls[0]?.[5]).toBe(parent.shotBy);
+    }
     expect(
       shards.every(
         (shard) => shard.owner === parent.owner && shard.sourceEnemy === parent.sourceEnemy && shard.bounces === 2,

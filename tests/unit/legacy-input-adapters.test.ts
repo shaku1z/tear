@@ -23,13 +23,13 @@ function button(pressed = false, value = pressed ? 1 : 0): GamepadButton {
   return { pressed, touched: pressed, value };
 }
 
-function gamepad(buttons: readonly GamepadButton[], axes: readonly number[] = [0, 0, 0, 0]): Gamepad {
+function gamepad(buttons: readonly GamepadButton[], axes: readonly number[] = [0, 0, 0, 0], index = 0): Gamepad {
   return {
     axes,
     buttons,
     connected: true,
     id: "Xbox Test Controller",
-    index: 0,
+    index,
     mapping: "standard",
     timestamp: 1,
     vibrationActuator: {
@@ -53,17 +53,18 @@ function controllerFixture() {
   const buttons = Array.from({ length: 16 }, () => button());
   const axes = [0, 0, 0, 0];
   const activeGamepad = gamepad(buttons, axes);
+  const gamepads = [activeGamepad];
   const { PAD } = createBrowserGamepad({
     config,
     input,
     window: windowTarget as Window,
-    navigator: { getGamepads: () => [activeGamepad] },
+    navigator: { getGamepads: () => gamepads },
     semantic: input.semantic,
   });
   windowTarget.dispatchEvent(controllerEvent("gamepadconnected", activeGamepad));
   const settings = config.pad;
   if (settings === undefined) throw new Error("controller settings missing");
-  return { input, PAD, buttons, axes, windowTarget, settings };
+  return { input, PAD, buttons, axes, windowTarget, settings, gamepads };
 }
 
 describe("legacy input adapter", () => {
@@ -406,6 +407,15 @@ describe("legacy gamepad adapter", () => {
     padConfig.glyphStyle = "generic";
     expect(PAD.glyph(0)).toBe("South");
     expect(PAD.glyph(9)).toBe("Start");
+  });
+
+  it("keeps the active controller when another controller connects", () => {
+    const { input, PAD, gamepads, windowTarget } = controllerFixture();
+    input.setMode("gamepad");
+    const second = gamepad([], [0, 0, 0, 0], 1);
+    gamepads.push(second);
+    windowTarget.dispatchEvent(controllerEvent("gamepadconnected", second));
+    expect(PAD.index).toBe(0);
   });
 
   it("maps movement, action and aim channels, then releases them on disconnect", () => {

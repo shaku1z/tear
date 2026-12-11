@@ -13,6 +13,7 @@ import { CONFIG } from "../../src/config/game-config";
 import { INPUT_AXIS_SCALE } from "../../src/domain/input-scales";
 import { CURRENT_RULESET_VERSION } from "../../src/gameplay/run/ruleset-version";
 import { MAX_RUN_PLAYERS, scenarioRunSeed } from "../../src/gameplay/run/run-start-choices";
+import { WEAPON_IDS } from "../../src/gameplay/weapon-selection";
 import { normalizeGameAction, type GameAction } from "../../src/input/game-action";
 import {
   REPLAY_CHECKPOINT_TICKS,
@@ -55,16 +56,16 @@ function script(tick: number): readonly Readonly<{ player: number; action: GameA
   return actions;
 }
 
-function recordCoopRun(): ReplayRecord {
+function recordCoopRun(start = START): ReplayRecord {
   const world = createDetachedReplayWorld();
   const recorder = createReplayRecorder({
     ruleset: CURRENT_RULESET_VERSION,
     build: BUILD,
     seed: SEED,
-    start: START,
+    start,
     look: LOOK,
   });
-  const run = world.start({ seed: SEED, start: START }, recorder.observe);
+  const run = world.start({ seed: SEED, start }, recorder.observe);
   let id = 0;
   let hash = (): string => "";
   try {
@@ -108,14 +109,18 @@ afterEach(() => {
 });
 
 describe("a two-player Endless run", () => {
-  it("re-plays exactly from its record", () => {
-    expect(CONFIG.players).toHaveLength(MAX_RUN_PLAYERS);
-    const record = readBack(recordCoopRun());
-    expect(record.run.start.otherPlayers).toEqual([{ weapon: "hammer" }]);
-    expect(record.run.checkpoints).toHaveLength(3);
-    expect(record.run.actions.some((action) => action.player === 1)).toBe(true);
-    expect(verifyReplay(record, createDetachedReplayWorld())).toEqual({ status: "verified", tick: TICKS });
-  });
+  it.each(WEAPON_IDS.flatMap((first) => WEAPON_IDS.map((second) => ({ first, second }))))(
+    "replays $first and $second exactly from the record",
+    ({ first, second }) => {
+      expect(CONFIG.players).toHaveLength(MAX_RUN_PLAYERS);
+      const record = readBack(recordCoopRun({ ...START, weapon: first, otherPlayers: [{ weapon: second }] }));
+      expect(record.run.start.weapon).toBe(first);
+      expect(record.run.start.otherPlayers).toEqual([{ weapon: second }]);
+      expect(record.run.checkpoints).toHaveLength(3);
+      expect(record.run.actions.some((action) => action.player === 1)).toBe(true);
+      expect(verifyReplay(record, createDetachedReplayWorld())).toEqual({ status: "verified", tick: TICKS });
+    },
+  );
 
   it("gives each player's actions to that player only", () => {
     const record = recordCoopRun();

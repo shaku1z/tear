@@ -8,25 +8,23 @@ import {
 import type { GamePlayer } from "../../src/gameplay/runtime/game-runtime-state";
 import { UPGRADE_HOOK_BINDINGS, upgradeHookIdentity } from "../../src/gameplay/upgrade-hooks";
 import { UPGRADES, applyUpgrade, tierUp, type UpgradeApplyContext } from "../../src/gameplay/upgrades";
+import { WEAPON_IDS, type WeaponId } from "../../src/gameplay/weapon-selection";
 import { applyWeapon } from "../../src/gameplay/weapons";
 import { scenarioRunSeed } from "../../src/gameplay/run/run-start-choices";
 
 // MULTIPLAYER_PLAN.md step 2: each player owns their tuning and their upgrades. A weapon, an upgrade or a
 // status one player takes or lands must never reach the other player, whichever of them acted first.
 
-type Build = Readonly<{ weapon: string; upgrades: readonly (readonly [string, number])[] }>;
+const UPGRADES_BY_PLAYER = [
+  [
+    ["keen_edge", 1],
+    ["cinder", 2],
+    ["sunder", 3],
+  ],
+  [["keen_edge", 1]],
+] as const;
 
-const BUILDS: readonly [Build, Build] = [
-  {
-    weapon: "hammer",
-    upgrades: [
-      ["keen_edge", 1],
-      ["cinder", 2],
-      ["sunder", 3],
-    ],
-  },
-  { weapon: "riftlock", upgrades: [["keen_edge", 1]] },
-];
+const weaponPairings = WEAPON_IDS.flatMap((first) => WEAPON_IDS.map((second) => ({ first, second })));
 
 function upgrade(id: string) {
   const found = UPGRADES.find((entry) => entry.id === id);
@@ -50,7 +48,7 @@ function owned(player: GamePlayer): Owned {
 }
 
 /** Both players after each takes their build in the given order, built by the production world. */
-function buildsAfter(order: readonly (0 | 1)[]): readonly [Owned, Owned] {
+function buildsAfter(weapons: readonly [WeaponId, WeaponId], order: readonly (0 | 1)[]): readonly [Owned, Owned] {
   const { replay } = createProductionReplayComposition({
     runSeed: scenarioRunSeed("player-own-builds"),
     mode: "endless",
@@ -58,11 +56,10 @@ function buildsAfter(order: readonly (0 | 1)[]): readonly [Owned, Owned] {
   const players = [0, 1].map((index) => replay.world.entities.createPlayer(0, 0, index));
   const blades = [0, 1].map((index) => replay.world.entities.createBlade(index));
   for (const index of order) {
-    const build = BUILDS[index];
     const player = players[index],
       blade = blades[index];
     if (player === undefined || blade === undefined) throw new Error("fixture needs two players");
-    applyWeapon(player.tuning, build.weapon);
+    applyWeapon(player.tuning, weapons[index]);
     const context: UpgradeApplyContext = {
       config: replay.configuration.value,
       tuning: player.tuning,
@@ -70,7 +67,7 @@ function buildsAfter(order: readonly (0 | 1)[]): readonly [Owned, Owned] {
       blade,
       mods: player.mods,
     };
-    for (const [id, tier] of build.upgrades) {
+    for (const [id, tier] of UPGRADES_BY_PLAYER[index]) {
       applyUpgrade(upgrade(id), context);
       for (let level = 1; level < tier; level++) tierUp(id, context);
     }
@@ -81,25 +78,23 @@ function buildsAfter(order: readonly (0 | 1)[]): readonly [Owned, Owned] {
 }
 
 describe("each player's own tuning", () => {
-  it("keeps two players' builds apart, tuning and upgrades, whichever player acts first", () => {
-    const firstThenSecond = buildsAfter([0, 1]);
-    const secondThenFirst = buildsAfter([1, 0]);
+  it.each(weaponPairings)("$first and $second keep separate builds in either upgrade order", ({ first, second }) => {
+    const weapons = [first, second] as const;
+    const firstThenSecond = buildsAfter(weapons, [0, 1]);
+    const secondThenFirst = buildsAfter(weapons, [1, 0]);
     expect(secondThenFirst).toEqual(firstThenSecond);
 
-    const [first, second] = firstThenSecond;
-    // Each player ends exactly where their build alone would leave them.
-    expect(first).toEqual(buildsAfter([0])[0]);
-    expect(second).toEqual(buildsAfter([1])[1]);
-    // Cinder and Sunder are the first player's: the second keeps the base status strengths.
-    expect(first.tuning.status.burnDps).toBe(30);
-    expect(first.tuning.status.markMult).toBe(1.5);
-    expect(second.tuning.status).toEqual(CONFIG.players[1].status);
-    // Each player holds only their own upgrades, and Sunder's hook is bound for the first player alone.
-    expect(first.owned).toEqual({ keen_edge: 1, cinder: 1, sunder: 1 });
-    expect(second.owned).toEqual({ keen_edge: 1 });
-    expect(first.hooks).toMatchObject({ onHit: ["sunder"] });
-    expect(second.hooks).toMatchObject({ onHit: [] });
-    expect(first).not.toEqual(second);
+    const [playerOne, playerTwo] = firstThenSecond;
+    // Compare each seat with the same build applied in isolation.
+    expect(playerOne).toEqual(buildsAfter(weapons, [0])[0]);
+    expect(playerTwo).toEqual(buildsAfter(weapons, [1])[1]);
+    expect(playerOne.tuning.status.burnDps).toBe(30);
+    expect(playerOne.tuning.status.markMult).toBe(1.5);
+    expect(playerTwo.tuning.status).toEqual(CONFIG.players[1].status);
+    expect(playerOne.owned).toEqual({ keen_edge: 1, cinder: 1, sunder: 1 });
+    expect(playerTwo.owned).toEqual({ keen_edge: 1 });
+    expect(playerOne.hooks).toMatchObject({ onHit: ["sunder"] });
+    expect(playerTwo.hooks).toMatchObject({ onHit: [] });
   });
 
   it("gives a status the strength of the player who put it on", () => {
