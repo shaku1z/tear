@@ -111,7 +111,7 @@ Where each workstream stands now is in [position/](position/README.md), not here
 - **Decision:** one policy, `src/domain/surface-availability.ts`, decides which surfaces a build
   shows. Release builds hide research screens, Boss Test, Enemy Test, engineering URL switches,
   debug globals and unfinished features (seed race, beat codes, boss memory, coach, replay
-  editor, cloud vault). The research code stays in the repository but out of release bundles.
+  editor, cloud replay storage). The research code stays in the repository but out of release bundles.
 - **Alternatives:** deleting the research code (rejected under D-006 as a reversible default:
   it is kept, out of the bundles).
 - **Consequences:** release-only behaviour must be checked in a build, not on the dev server.
@@ -277,7 +277,7 @@ Where each workstream stands now is in [position/](position/README.md), not here
 - **Decision:** developer-only systems that nothing shipped or verified depends on are deleted, not
   renamed: the agent training pipelines (Foundry, Academy), the replay hub and bot evidence screens,
   the historical checkpoint registry, and the G4 facades and alias vocabularies. What stays gets one plain name. Player
-  storage identifiers (the `tear-ghost-v3` database, `tear_vault_*` keys, replay file formats) are
+  storage identifiers for earlier recordings and replay file formats are
   identifiers, not names, and never change. In-world game writing that happens to use such a word
   stays. Git history is the archive for deleted code and its documents.
 - **Alternatives:** rename everything in place (rejected: it keeps systems nobody uses); move the

@@ -20,16 +20,37 @@ const os = require("node:os");
 const path = require("node:path");
 const { withJourney } = require("./browser-journey-harness");
 const { STATE_WAIT_MS } = require("./browser-waits");
+const cosmetics = require("../src/gameplay/progression/cosmetics/items.json");
 
 const SEED = 707_401;
 const BATCH_TICKS = 60;
 const MAX_BATCHES = 300;
 const TICKS_PER_SECOND = 120;
+const TRAIL = cosmetics.find((item) => item.id === "trail_dusk");
+const SPARK = cosmetics.find((item) => item.id === "spark_glacier");
+const EQUIPPED = { trail: TRAIL.id, spark: SPARK.id };
 
 withJourney(
   {
     name: "Replay file round trip: a kept One-Hit run downloads, imports and verifies",
-    tutorialSkipped: true,
+    settings: { gfx: "high", reducedMotion: false },
+    storage: {
+      tear_profile: JSON.stringify({
+        tutorialProgress: { lessons: {}, skipped: true },
+        cosmetics: {
+          v: 1,
+          owned: { [TRAIL.id]: 0, [SPARK.id]: 0 },
+          loadouts: {
+            main: {
+              name: "MAIN",
+              nameAt: 0,
+              createdAt: 0,
+              slots: Object.fromEntries(Object.entries(EQUIPPED).map(([slot, id]) => [slot, { id, at: 1 }])),
+            },
+          },
+        },
+      }),
+    },
     deferBoot: true,
     recordFrames: true,
     query: { watchagent: "1" },
@@ -80,6 +101,7 @@ withJourney(
     const entry = await storedEntry();
     assert.ok(entry, "the game did not keep the run");
     const record = await storedRecord(entry.key);
+    assert.deepEqual(record.look.cosmetics, EQUIPPED, "the kept run lost the recorded loadout");
     const seconds = record.run.result.tick / TICKS_PER_SECOND;
     assert.ok(
       Math.abs(record.summary.time - seconds) < 0.05,
@@ -155,9 +177,24 @@ withJourney(
               cause: error,
             });
           });
+      // Count the recorded trail paint on the game canvas during watch.
+      await page.evaluate((colors) => {
+        const fill = CanvasRenderingContext2D.prototype.fill;
+        window.__TEAR_REPLAY_TRAIL_DRAWS__ = 0;
+        CanvasRenderingContext2D.prototype.fill = function countRecordedTrail(...args) {
+          if (
+            this.canvas.id === "game" &&
+            colors.includes(this.fillStyle) &&
+            window.__PANTHEON_TEST.state().game === "replay"
+          )
+            window.__TEAR_REPLAY_TRAIL_DRAWS__ += 1;
+          return fill.apply(this, args);
+        };
+      }, TRAIL.look.colors);
       await click("▶  WATCH"); // The row's watch button (src/presentation/screens/profile-replay-list.ts).
       await waitScreen("replay");
       await shownIs({ paused: false }, "WATCH did not play at once");
+      await page.waitForFunction(() => window.__TEAR_REPLAY_TRAIL_DRAWS__ > 0, undefined, { timeout: STATE_WAIT_MS });
       await click("❚❚");
       await shownIs({ paused: true }, "the pause control did not pause");
       const pausedAt = (await page.evaluate(() => window.__TEAR_REPLAY_TAP__.shown())).tick;
@@ -221,7 +258,11 @@ withJourney(
       console.log("watched", JSON.stringify({ pausedAt, forward, back, chapters: chapters.length, last }));
       console.log(
         "kept, downloaded, imported and verified",
-        JSON.stringify({ ticks: record.run.result.tick, summary: { ...record.summary, marks: undefined } }),
+        JSON.stringify({
+          ticks: record.run.result.tick,
+          cosmeticBytes: Buffer.byteLength(JSON.stringify(EQUIPPED)) - Buffer.byteLength("{}"),
+          summary: { ...record.summary, marks: undefined },
+        }),
       );
     } finally {
       fs.rmSync(folder, { recursive: true, force: true });

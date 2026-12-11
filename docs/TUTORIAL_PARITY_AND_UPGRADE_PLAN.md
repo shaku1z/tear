@@ -695,7 +695,7 @@ Version 2 should teach or deliberately defer each one:
 | Weapon-specific mechanics | Optional revisitable annex after baseline tutorial |
 | Boss-specific practice | Separate practice lab after encountering that boss |
 
-## Ghost 2.0: a movement coach, not scenery
+## Tutorial movement demonstrations
 
 The current implementation replaces normal lesson ghost motion with a verified
 immutable 120 Hz corpus for all thirteen action blocks, plus an explicitly

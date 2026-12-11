@@ -290,7 +290,7 @@ describe("watching a kept record", () => {
     const recorded = recordCorpusStream(spec);
     const record = {
       ...recorded,
-      look: { ...recorded.look, cosmetics: { trail: "trail_dusk", spark: "no_such_item" } },
+      look: { ...recorded.look, cosmetics: { trail: "trail_dusk", spark: "spark_glacier", blade: "no_such_item" } },
     };
     // The blade of each world watch starts: a seek backwards starts a new one.
     const blades: object[] = [];
@@ -311,7 +311,8 @@ describe("watching a kept record", () => {
         };
       },
     };
-    const wardrobe = createCosmeticWardrobe(COSMETIC_CATALOG, () => false);
+    let calm = false;
+    const wardrobe = createCosmeticWardrobe(COSMETIC_CATALOG, () => calm);
     const watch = watchRecord(record, engine, { wardrobe });
     const [first] = record.run.checkpoints;
     if (first === undefined) throw new Error("no checkpoint");
@@ -324,7 +325,11 @@ describe("watching a kept record", () => {
       const worn = wardrobe.of(blade);
       expect(worn.trail.worn).toBe(true);
       expect(worn.trail.colors).toEqual(dusk?.look.colors);
-      expect(worn.spark).toEqual(wardrobe.defaults.spark);
+      expect(worn.blade).toEqual(wardrobe.defaults.blade);
+      expect(worn.spark).toMatchObject({ worn: true, countScale: 1.2 });
+      calm = true;
+      expect(wardrobe.of(blade).spark).toMatchObject({ worn: true, countScale: 0.8 });
+      calm = false;
     }
   });
 

@@ -173,7 +173,7 @@ frozen evidence record.
   Seed Arc projectile are gone. Phases I and III now play one move table on the
   shared boss attack layer (`rootbound-moves.ts` over `boss-attacks.ts` and
   `boss-attack-runner.ts`): Vine Lash (parryable lunge), Root Glide (burrow and
-  surface under the player), Canopy Vault, Thorn Burst and Root Wave, each with
+  surface under the player), a canopy leap, Thorn Burst and Root Wave, each with
   a tell of at least the shared minimum and an exposed window after the heavy
   moves. The C11 notes above describe the old moves for history only.
   VS3-C12-S1 establishes the immutable Phase II Graft tuning contract without
@@ -239,7 +239,7 @@ frozen evidence record.
   and never compresses the existing 0.65/0.60/0.70-second warnings. Bloom shift
   advances the shared pattern IDs rather than constructing another field path.
   At 28% HP Rootbound records final active Graft types, cancels invalid Phase II
-  attacks, and submits the Phase III declaration through shared boss theater.
+  attacks, and submits the Phase III declaration through the shared boss presentation.
   VS3-C12-S10 closes Phase II with bounded-state and live evidence. Repeated
   Cage generations prune terminal predecessors and stay within configured
   field/combat-object caps; undersized capacity fails closed. Every reset,
@@ -264,7 +264,7 @@ frozen evidence record.
   Actual recovery is capped by missing HP, recorded in canonical state, and
   cannot reduce the monotonic Phase III marker. VS3-C13-S3 hardens that floor:
   HP-derived Phase III cannot start Regrowth before the committed transition,
-  healing cannot replay theater or reopen Phase II, and both channeling and
+  healing cannot re-enter the boss transition or reopen Phase II, and both channeling and
   resolved one-use state refuse another begin. VS3-C13-S4 adds Last Spring as
   one post-Regrowth warning/Bloom/commit/punish sequence. It reuses shared Bloom
   field creation, submits one request to the existing living-arena fracture
@@ -437,7 +437,7 @@ frozen evidence record.
   `tear-rules-verdant-r3-engineering-v1`, separate from the pre-Verdant public
   ruleset. Deterministic admission can reject mismatched rules while archival
   parsing remains available. Stage facts retain numeric compatibility for
-  Ghost 2 and add a current-roster-validated stable stage ID plus explicit
+  earlier recordings and add a current-roster-validated stable stage ID plus explicit
   enter/exit semantics for causal consumers.
   No profile-version bump accompanies this engineering slice. The existing v2
   profile envelope intentionally preserves arbitrary source-owned statistic and
@@ -499,17 +499,8 @@ frozen evidence record.
 - [x] Keyboard/mouse, touch and controller input — `browser-smoke.js`, `browser-input-matrix.js`, and the semantic/legacy input unit suites. The built controller matrix proves the west face button starts the selected setup directly without focus-traversing to START; prompts resolve through the active PlayStation/Xbox/generic glyph family and current bindings. One-shot gameplay edges remain buffered across display frames that do not produce a 120 Hz fixed tick, preventing high-refresh input loss.
 - [x] Fullscreen, pointer lock, focus loss and controller disconnect behavior — `browser-input-matrix.js` and the focus-release assertion in `browser-smoke.js`.
 - [x] Cloud/Firebase and offline/local capability fallbacks — `platform-firebase-cloud.test.ts`, `platform-cloud.test.ts`, `platform-browser.test.ts`, and `platform-legacy-compat.test.ts`.
-- [ ] TearBench/Ghost 3.0 operational completion — C0-C20 supplied typed
-  contracts and focused prototypes. C27 now has native-event/capsule browser
-  foundation evidence, including persisted V3 `run.started`/`run.abandoned`
-  causal boundaries from both Class A and physical-input paths, a
-  browser-reload recovery proof for a valid interrupted recording, and an
-  injected browser quota-failure containment/recovery proof. New V3 capsules
-  use a versioned schema-v2 contract/integrity envelope that binds declared
-  provenance/track grammar/profile/quality to the verified chunk root, keeps
-  V1 readable through a pure migration, preserves supported extensions, and
-  rejects future schemas without writes; physical keyframes cite the exact
-  UUID-bearing bootstrap event. C27A now routes
+- [ ] Verification tooling and world portability — the fixed-step and state
+  capture checkpoints established focused development evidence. C27A routes
   both normal physical frames and exact tooling through one live-consumed
   portable fixed-step core (`check:c27:foundation`,
   `check:c27a:foundation`) and a shared live-world entity-construction catalog
@@ -534,7 +525,7 @@ frozen evidence record.
   spawn through the portable reward runtime. This is still not a C27A
   completion claim: render-frame/outward-effect parity and full
   production-world extraction remain.
-  The live app's cross-world setup selection, outcome, replay, vault, and
+  The live app's cross-world setup selection, outcome, replay and
   victory-clock values now have an explicit session owner; the portable world
   sees only its narrow session port. Focused unit and rebuilt campaign-victory
   evidence preserve that handoff, not durable storage or full-world portability.
@@ -710,10 +701,6 @@ frozen evidence record.
   owner and is consumed once by the actual run-start path. This preserves
   deterministic injection only; it does not complete replay/headless parity or
   production-world portability.
-  The live Ghost V3 sidecar now owns its browser recorder, causal-event
-  sequence, and replay-bootstrap context through one typed recording-session
-  owner. This preserves capture behavior only; it does not establish V3
-  playback, player-visible replay, or production-world portability.
   Semantic automation authority now prevents pointer-lock requests and device
   aim capture through one typed browser-input owner. This preserves the current
   safety behavior only; it does not complete physical-input certification or
@@ -735,8 +722,7 @@ frozen evidence record.
   supplied with concrete constructor ports; the app adapter only binds legacy
   classes. This preserves Echo modifier rebinding but does not make entity
   classes or their outward services portable.
-  Real full-world portability, durable Ghost storage, complete visible
-  experiences, and end-to-end certification are not built.
+  Full-world portability, physical-input certification and device parity remain separate verification work.
 - [x] Test-build State Editor — `tearbench-state-editor.test.ts`
   keeps structural, reachability, and population-plausibility reports
   independent; `browser-state-editor.js` proves the `?snapshot-editor=1` live
@@ -770,7 +756,7 @@ frozen evidence record.
   It is registered as `source-void-low-hp-rescue` in the canonical TearBench
   scenario and diff-evidence registries (route `source-void-rescue`). This is a
   narrow Source scenario proof, not broad boss or C40 certification. The
-  Ghost V3 capsule verification and seeks this rescue once had were removed with
+  old recording verification and seeks this rescue once had were removed with
   that recorder (replay overhaul 8b); replays are records that start from a seed
   and cannot open a State Setup start.
 
@@ -788,7 +774,7 @@ frozen evidence record.
   (tether held, throw, its throw ability, throw down) is recorded, kept and
   replayed, and every replayed frame must match live play's frame at the same
   tick exactly. `scripts/tearbench.mjs` requires that check to list each active
-  weapon. The per-weapon Ghost V3 seek checks it replaced were removed with that
+  weapon. The per-weapon seek checks of the retired format it replaced were removed with that
   recorder (replay overhaul 8b). These are engineering-only and non-certifying.
 
 ## Game flow and modes
@@ -822,9 +808,10 @@ frozen evidence record.
 - [x] Legacy settings migrate without losing choices — `persistence-envelopes.test.ts`, `settings-controller.test.ts`, `audio-settings.test.ts`, and `audio-live-legacy.test.ts`.
 - [x] Profile, currency, upgrades, achievements and challenge progress persist — `progression-persistence-round-trip.test.ts` rehydrates currency, a purchased shop level, achievements, shards, profile stats/modes and completed daily-challenge progress from one shared store, alongside the envelope and corruption-recovery suites.
 - [x] Leaderboard submission, identity and failure/offline behavior — `platform-shared-cloud.test.ts`, `platform-cloud.test.ts`, `platform-browser.test.ts`, and `platform-firebase-cloud.test.ts`.
-- [x] Replay recording, publication and loading — the record, recorder, verify and store suites, `replay-round-trip.test.ts`, platform publication contracts, and the replay browser journey; a recording from an earlier version is refused with one message and deleted on CONTINUE.
+- [x] Replay recording, local storage, sharing and playback — a completed run saved by the recorder appears under Profile → REPLAYS. The list supports watch, share, download, import, pin and delete. Local storage keeps up to 300 records within a 25 MiB budget, with up to ten pins. Records use gzip when supported. Older unpinned records can be evicted to make room. The store and file round-trip tests exercise these paths.
+- [x] Replay appearance — the record holds the Shards loadout selected when the run started. WATCH and RACE apply the recorded combat cosmetics to that runner. The viewer's motion and graphics settings select the calm effect parameters. Unknown item IDs draw the default look. The replay file journey proves the stored and imported look reaches the renderer, and watch tests verify it with unchanged checkpoint hashes.
 - [x] Deterministic replay verification across render rates — `authoritative-replay.test.ts` verifies JSON-round-tripped actions at 30/60/144 Hz; the record and verify suites cover verification and serialization.
-- Ghost 3.0 durable Vault: removed. The old recorder, its capsule store and the Vault went in replay PR 8b-1 and `src/ghost/` in PR 8b-2 (plans/active/REPLAY_OVERHAUL_PLAN.md); kept runs are records in `src/replay/`, covered by the replay item above.
+- [x] Earlier recordings — the REPLAYS notice offers DOWNLOAD ALL and CONTINUE for recordings from the retired systems. The current player refuses incompatible rulesets. The [release compatibility contract](RELEASE_COMPATIBILITY.md) explains which older data can be exported and removed through the notice.
 
 ## Accessibility and settings
 
@@ -857,145 +844,15 @@ frozen evidence record.
 
 No feature-preservation evidence gaps remain in this inventory. Release readiness still requires the full clean-commit gate described above.
 
-### C37 recorded Run DNA projection
+### Replay clip export in engineering builds
 
-Removed. The RUN DNA panel went in replay PR 2, CAREER and the recording it read in PR 8b-1, and the combat hooks that fed it in PR 8b-3 (plans/active/REPLAY_OVERHAUL_PLAN.md).
+The engineering build exposes clip export from the current replay player.
+The editor marks ranges in a watched run and encodes them locally as WebM
+(`src/app/replay/replay-clip-editor.ts` and
+`src/app/replay/browser-replay-clip-export.ts`). The same watch player supplies each frame. The editor supports range speed and
+cancellation without changing the kept source record. The regular REPLAYS
+list downloads a replay record file.
 
-### Replay editor: clip export from the Theater
-
-The verified V3 Theater now draws the reconstructed production world through
-per-world presentation ports and the shared actor/platform/world renderers.
-The replay editor (`src/app/replay/replay-clip-editor.ts`, `src/app/replay/browser-replay-clip-export.ts`;
-engineering builds only) marks verified IN/OUT checkpoints and appends ranges in chosen
-order at the transport speed. Local native WebM encoding uses a dedicated canvas,
-reconstructed player-follow at 640×360, and explicit simulation
-time. Output is bounded to 1800 frames/60 seconds and 64 MiB, with local decode,
-dimensions/duration checks, accepted-frame PNG thumbnail and separate download.
-Cancellation/source replacement discards stale work. GIF, historical camera/pixel
-fidelity and source-time cinema/intro intervals remain unavailable. The exact
-`56a49044` standalone browser journey passed: a downloaded 92,317-byte VP8 WebM
-decoded at 640×360 for exactly one second, with different native frames after
-seeking to 0.1s and 0.8s; durable source bytes stayed unchanged. Practice keeps
-its source mode and combat/style math while suppressing outward profile, daily,
-achievement and biome writes through its active practice disposition.
-
-### C37 local Theater challenges
-
-Explicit local Theater challenges now record an unranked child at its real checkpoint tick,
-reexecute native catch/wave/boss conditions and retain a guarded local result;
-normal browser/profile-equality acceptance remains pending. Broader challenges
-remain separate work.
-
-### C38 Vault source retention
-
-Vault source retention now uses one shared backend with exact transaction
-guards, a manifest mutation fence, reference-safe shared-chunk removal, and
-capsule owner protection. Legacy source protection is
-backfilled from durable custody before quota upkeep, including damaged chunks
-and absent manifests. These retention fences preserve forensic evidence and
-future exact source reappearance without certifying chunk health. Malformed or
-conflicting source/protection records stop destructive upkeep. Imports honor
-the reserved source ID/root and guard its exact protection revision. Unavailable
-sources cannot enter held-custody queries. Source removal and its custody
-tombstone commit together. Focused race
-regressions cover changes immediately before those transactions; real IndexedDB
-journeys separately check atomic guard rejection and preserved corrupt bytes.
-These checks do not establish full-run device storage.
-
-### Removed: Ghost publication, support bundles, owner recovery and Beat This Run
-
-These engineering-only features were removed in shaku1z/tear#204, after the
-worker they needed was removed in shaku1z/tear#190: the local publication
-review, queue and transport; the sanitized support bundle and its review
-screen; cloud owner recovery in Profile → Vault; and Beat This Run in Career.
-None was ever available in a release build. Records they left in a player's
-vault stay in place unread, and runs and replays recorded as Beat This Run
-attempts still load and are still labelled as such.
-
-### Removed: replay Coach, Coach history and the knowledge libraries
-
-Removed in shaku1z/tear#227. The engineering-only Coach panel in the
-Theater (selected-run history, View Moment, practice before a cited moment)
-and its worker are gone, with the unused coach analysis contracts. The
-knowledge libraries (Canon, Frontier, Corpus) never had a writer outside
-tests and are gone. The one part the Vault still used, its record of capsules
-that failed their integrity check, went with REPAIR (below). The tutorial coach
-in Training is a different system and is unchanged.
-
-### Removed: Vault REPAIR
-
-Removed in replay overhaul PR 2b (decision 2). Profile > VAULT no longer offers
-REPAIR for a damaged saved replay, and the vault no longer writes repaired
-copies, their lineage and quarantine entries, or a record of corrupt capsules.
-`ghost-doctor.ts` and `corrupt-capsule-records.ts` are gone; the health scan
-and the index rebuild that replaced them went in replay PR 8b-1. A capsule
-with a missing or damaged chunk is listed as "damaged, can't play" with CAN'T
-PLAY. Repaired copies already in a player's vault stay as they were.
-Deleting a damaged capsule arrives with the new replay store (PR 6).
-
-### Removed: the old recorder and what read it
-
-Removed in replay PR 8b-1 (plans/active/REPLAY_OVERHAUL_PLAN.md). Live play no
-longer records in the old capsule format: that recorder, its opening and frame
-capture, the Run DNA recording and their background workers are gone, and the
-replay record (`src/replay/record.ts`) is the only recording. With them went the
-durable capsule store, its maintenance and the files it downloaded and restored;
-the CAREER archive; Chase Your Best, with the pause menu's HIDE GHOST and STOP
-CHASE; and the test-build inspectors of the old recordings. Recordings already in a player's browser
-are kept until the player chooses: the REPLAYS notice counts them, DOWNLOAD ALL
-saves them to a file as they were kept, and CONTINUE deletes them
-([RELEASE_COMPATIBILITY.md](RELEASE_COMPATIBILITY.md), promise 6). The sections
-on Run DNA, capsule store retention, capsule files and the Career Archive in this
-inventory describe those features as they were.
-
-### Linked scored-run/finale portable files
-
-Normal Vault adds a separate DOWNLOAD LINKED PAIR and named RESTORE BOTH preview.
-A strict versioned envelope carries the two existing archive strings; the normal
-single archive/forensic paths remain available. Parent linkage is validated before
-one joint import/job/result transaction. Shared chunks deduplicate, existing holds
-remain local and unchanged, and exact-file/cancellation/quota/uncertainty guards
-cover both recordings. This is file custody capability; browser paired download,
-fresh-profile restore and linked playback require their own attributed acceptance.
-
-### C39 normal local capsule files
-
-Profile → Vault exposes local archive selection in empty and populated views,
-bounded metadata preview, separate explicit Restore/Resume, exact-file
-reselection after reload, and revision-bound cancellation. Healthy complete
-capsules have an independent Download action even when Theater is unavailable.
-Ordinary downloads validate the original encoded chunks and source fence;
-forensic partial export and sanitized support bundles retain their separate
-contracts. The UI reports download requested, not saved-file confirmation.
-Initial and operation catalog inspection performs no maintenance, eviction,
-index rebuilding, repair, source-protection or consent/training/publication
-mutation. File bytes remain transient; BFCache clears selection while retaining
-the durable intent. Focused DOM, facade, controller, action and renderer tests
-cover these local boundaries. A fresh attributed browser journey saved a normal
-Download and restored its exact manifest and encoded chunks in separate browser
-processes, including pending-intent resume, completed-record validation,
-cancellation, corrupt-file refusal and read-only catalog checks. An independent
-file integrity/size audit passed for that short forensic-profile sample. A
-separate fresh-build check verified the shortened file-action labels and their
-normal Cancel/Restore actions. Remote redundancy, historical-runtime availability,
-device quotas, long-run performance and full C39 acceptance remain unproven.
-
-### Durable local Career Archive
-
-Profile CAREER provides metadata-first whole retained
-history, eighteen searchable filters, nine evidence-bounded career views and
-paginated details. Canonical recordings enrich sequentially in one cancellable
-worker; retained Ghost2 recordings remain visual-only under their original owners.
-Career v1 passively records source-catalog loadouts, authored style/rank peaks,
-exact spawn loadouts and pre-cleanup terminal boss witnesses. Native Run DNA and
-legacy formula semantics are preserved. Mutable tags/retention are separate from
-immutable sources; existing protection/shared-chunk/CAS owners govern pin and local
-deletion. Publication status comes from matching retained declarations and finalized
-acknowledgements, never residence or upload intent. Missing historical facts, remote
-stubs and unavailable quota dimensions remain explicit. See the
-[C37 contract](checkpoints/C37_COACH_PRACTICE_FOUNDATION.md#durable-career-archive-native-career-v1).
-Normal-storage browser acceptance passed at `1ee4ab92`: seven retained sources,
-three pages, ten view routes, persistent tags/pins, canonical/legacy playback,
-protected refusal and a real exact-byte archive download/delete/restore. Desktop
-and compact captures were inspected; physical-device and broader C37 acceptance
-remain separate.
+The [replay overhaul plan](../plans/active/REPLAY_OVERHAUL_PLAN.md) records the
+removed source retention, recording and challenge features and the remaining
+earlier-recordings retirement milestone.

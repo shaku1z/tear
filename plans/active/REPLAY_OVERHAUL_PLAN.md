@@ -679,6 +679,7 @@ because the visible fold was PR 8. From now on:
 10. **PR 10, Shards looks in the record and the docs** (below). It closes the `REPLAY-DOCS` allowlist
    entries.
    **Players see:** a watched replay shows the cosmetics the runner wore.
+   The appearance path shipped in [#412](https://github.com/shaku1z/tear/pull/412). The PR 10 follow-up verifies the current record, store and watch path and closes the live documentation exceptions.
 11. **PR 11, the earlier-replays notice retired** (below), on or after 2027-03-03, with the old storage
    names and the fixtures that hold them. It closes this card.
    **Players see:** a save not opened since before 2026-12-03 no longer gets the earlier-replays notice.
