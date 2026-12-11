@@ -348,19 +348,12 @@
         ]
       },
       "persistenceImpact": {
-        "scope": "Player-facing copy for kept runs and the screen that plays them; stored replays keep their own formats until the replay plan removes them",
-        "legacyRead": [
-          "tear_vault_index",
-          "tear_vault_<id>",
-          "Ghost V3 capsule database"
-        ],
+        "scope": "Player-facing copy and the current store for kept runs",
+        "legacyRead": [],
         "canonicalWrite": "REPLAY / REPLAYS in copy; the tear-replays store for kept runs",
-        "preserve": [
-          "replays recorded before this update: the REPLAYS notice offers them as one file, and CONTINUE removes them (src/app/replay/earlier-replays.ts)",
-          "V3 capsules until replay PR 8b deletes their readers"
-        ]
+        "preserve": ["The game leaves retired replay storage untouched."]
       },
-      "owner": "Replay overhaul owner (plans/active/REPLAY_OVERHAUL_PLAN.md)",
+      "owner": "Replay overhaul owner (plans/completed/REPLAY_OVERHAUL_PLAN.md)",
       "compatibilityStrategy": "One player-visible name. Players see REPLAY or REPLAYS everywhere; the old names stay only where a path-scoped allowlist names the replay PR that removes them.",
       "removalCheckpoint": {
         "id": "REPLAY-ONE-LIST",
@@ -988,40 +981,6 @@
         }
       },
       {
-        "id": "compat-replay-src-app-library-library-screen-adapters-runtime",
-        "pathPattern": "src/app/library/library-screen-adapters-runtime.ts",
-        "termIds": [
-          "replay"
-        ],
-        "owner": "Replay overhaul owner",
-        "reason": "Names the old replay stores and engines while they still exist.",
-        "testEvidence": [
-          "check:terminology",
-          "check:containment"
-        ],
-        "expiry": {
-          "checkpoint": "REPLAY-GHOST-REMOVAL",
-          "condition": "The replay plan's PR that removes the old replay stores (plans/active/REPLAY_OVERHAUL_PLAN.md) deletes the stores and engines this file names."
-        }
-      },
-      {
-        "id": "compat-replay-src-app-library-library-screen-adapters",
-        "pathPattern": "src/app/library/library-screen-adapters.ts",
-        "termIds": [
-          "replay"
-        ],
-        "owner": "Replay overhaul owner",
-        "reason": "Names the old replay stores and engines while they still exist.",
-        "testEvidence": [
-          "check:terminology",
-          "check:containment"
-        ],
-        "expiry": {
-          "checkpoint": "REPLAY-GHOST-REMOVAL",
-          "condition": "The replay plan's PR that removes the old replay stores (plans/active/REPLAY_OVERHAUL_PLAN.md) deletes the stores and engines this file names."
-        }
-      },
-      {
         "id": "compat-replay-src-app-replay-replay-screen",
         "pathPattern": "src/app/replay/replay-screen.ts",
         "termIds": [
@@ -1035,7 +994,7 @@
         ],
         "expiry": {
           "checkpoint": "REPLAY-GHOST-REMOVAL",
-          "condition": "The replay plan's PR that removes the old replay stores (plans/active/REPLAY_OVERHAUL_PLAN.md) deletes the stores and engines this file names."
+          "condition": "The replay plan's PR that removes the old replay stores (plans/completed/REPLAY_OVERHAUL_PLAN.md) deletes the stores and engines this file names."
         }
       },
       {
@@ -1052,7 +1011,7 @@
         ],
         "expiry": {
           "checkpoint": "REPLAY-GHOST-REMOVAL",
-          "condition": "The replay plan's Ghost 2 and V3 removal PR (plans/active/REPLAY_OVERHAUL_PLAN.md) deletes the old stores and engines this file names."
+          "condition": "The replay plan's Ghost 2 and V3 removal PR (plans/completed/REPLAY_OVERHAUL_PLAN.md) deletes the old stores and engines this file names."
         }
       },
       {
@@ -1069,7 +1028,7 @@
         ],
         "expiry": {
           "checkpoint": "REPLAY-GHOST-REMOVAL",
-          "condition": "The replay plan's Ghost 2 and V3 removal PR (plans/active/REPLAY_OVERHAUL_PLAN.md) deletes the old stores and engines this file names."
+          "condition": "The replay plan's Ghost 2 and V3 removal PR (plans/completed/REPLAY_OVERHAUL_PLAN.md) deletes the old stores and engines this file names."
         }
       },
       {
@@ -1086,24 +1045,7 @@
         ],
         "expiry": {
           "checkpoint": "REPLAY-GHOST-REMOVAL",
-          "condition": "The replay plan's Ghost 2 and V3 removal PR (plans/active/REPLAY_OVERHAUL_PLAN.md) deletes the old stores and engines this file names."
-        }
-      },
-      {
-        "id": "compat-replay-docs-release-compatibility",
-        "pathPattern": "docs/RELEASE_COMPATIBILITY.md",
-        "termIds": [
-          "replay"
-        ],
-        "owner": "Replay overhaul owner",
-        "reason": "Names the old Ghost 2 and V3 stores and engines while they still exist.",
-        "testEvidence": [
-          "check:terminology",
-          "check:containment"
-        ],
-        "expiry": {
-          "checkpoint": "REPLAY-GHOST-REMOVAL",
-          "condition": "The replay plan's Ghost 2 and V3 removal PR (plans/active/REPLAY_OVERHAUL_PLAN.md) deletes the old stores and engines this file names."
+          "condition": "The replay plan's Ghost 2 and V3 removal PR (plans/completed/REPLAY_OVERHAUL_PLAN.md) deletes the old stores and engines this file names."
         }
       },
       {
@@ -1120,7 +1062,7 @@
         ],
         "expiry": {
           "checkpoint": "REPLAY-GHOST-REMOVAL",
-          "condition": "The replay plan's Ghost 2 and V3 removal PR (plans/active/REPLAY_OVERHAUL_PLAN.md) deletes the old stores and engines this file names."
+          "condition": "The replay plan's Ghost 2 and V3 removal PR (plans/completed/REPLAY_OVERHAUL_PLAN.md) deletes the old stores and engines this file names."
         }
       },
       {
@@ -1137,7 +1079,7 @@
         ],
         "expiry": {
           "checkpoint": "REPLAY-GHOST-REMOVAL",
-          "condition": "The replay plan's Ghost 2 and V3 removal PR (plans/active/REPLAY_OVERHAUL_PLAN.md) deletes the old stores and engines this file names."
+          "condition": "The replay plan's Ghost 2 and V3 removal PR (plans/completed/REPLAY_OVERHAUL_PLAN.md) deletes the old stores and engines this file names."
         }
       }
     ]

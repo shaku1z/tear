@@ -43,13 +43,8 @@ import {
 import { ReplayLibraryController } from "./replay-library-controller";
 import { loadSharedReplay, shareReplay } from "../../replay/share";
 import { createLiveBestiaryPreview } from "./bestiary-preview";
-import {
-  EARLIER_NOTICE_HEIGHT,
-  REPLAY_TOOLBAR_HEIGHT,
-  replayListState,
-} from "../../presentation/screens/profile-replay-list";
+import { REPLAY_TOOLBAR_HEIGHT, replayListState } from "../../presentation/screens/profile-replay-list";
 import { createReplayListController } from "../replay/replay-list-controller";
-import { earlierRecordingDatabase } from "../replay/earlier-recording-database";
 import { REPLAY_LIST_FILTERS, type ReplayListFilter } from "../replay/replay-list";
 import { liveReplayRecorder } from "../replay/live-replay-recorder-slot";
 import { rulesetRefusal } from "../../gameplay/run/ruleset-version";
@@ -222,8 +217,6 @@ export function createLiveLibraryScreenAdaptersRuntime(services: LibraryScreenSe
     watchRecord: (key) => services.watchRecord(key),
     canShare: () => d.Cloud.hasLeaderboards(),
     share: (record) => shareReplay(d.Cloud, record),
-    earlier: d.CG.store,
-    earlierDatabase: earlierRecordingDatabase(services.browserIndexedDb),
   });
   /** The list is read again each time the REPLAYS tab is shown or the profile entered, so a run kept since is in it. */
   let replaysShown = false,
@@ -341,16 +334,13 @@ export function createLiveLibraryScreenAdaptersRuntime(services: LibraryScreenSe
       tab: profileTab,
       tabs: profileTabs,
       signedIn,
-      // The REPLAYS toolbar (filters and import), and the earlier-replays notice when there is one, sit above
-      // the list: profile-achievements replayToolbar.
-      replayListInset: list === undefined ? 0 : REPLAY_TOOLBAR_HEIGHT + (list.earlier > 0 ? EARLIER_NOTICE_HEIGHT : 0),
+      replayListInset: list === undefined ? 0 : REPLAY_TOOLBAR_HEIGHT,
       ...(list === undefined
         ? {}
         : {
             replayFilters: REPLAY_FILTER_CHOICES,
             replayFilter: list.filter,
             canImport: list.canImport,
-            earlierReplays: list.earlier,
             ...(listState === undefined ? {} : { replayList: listState }),
           }),
       firebase: d.Cloud.provider === d.FirebaseProvider,
@@ -596,8 +586,6 @@ export function createLiveLibraryScreenAdaptersRuntime(services: LibraryScreenSe
       pin: replays.pin,
       remove: replays.remove,
       importFile: replays.importFile,
-      downloadEarlier: replays.downloadEarlier,
-      clearEarlier: replays.clearEarlier,
     }),
   };
   return Object.freeze(adapters);

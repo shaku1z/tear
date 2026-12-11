@@ -11,7 +11,7 @@ translucent figure. A race is unranked (no coins, achievements, leaderboards or 
 record is kept, and the results panel compares the two runs. Coverage: `tests/unit/replay-race.test.ts`
 and the race tests in `tests/unit/replay-screen.test.ts` and `tests/unit/live-run-start-controller.test.ts`.
 
-Boss Memory was removed in the replay overhaul (PR 1 of [the replay overhaul plan](../plans/active/REPLAY_OVERHAUL_PLAN.md)); it was never released.
+Boss Memory was removed in the replay overhaul (PR 1 of [the replay overhaul plan](../plans/completed/REPLAY_OVERHAUL_PLAN.md)); it was never released.
 
 This is the migration checklist for the architectural redesign. A checked feature has characterization, contract, deterministic, or built-artifact browser coverage in the redesigned runtime and is included in `pnpm check`. Presence in a compatibility bundle alone does not count. A check records the existence of credible automated evidence; release readiness still requires that the complete gate pass from the final clean commit.
 
@@ -811,7 +811,7 @@ frozen evidence record.
 - [x] Replay recording, local storage, sharing and playback — a completed run saved by the recorder appears under Profile → REPLAYS. The list supports watch, share, download, import, pin and delete. Local storage keeps up to 300 records within a 25 MiB budget, with up to ten pins. Records use gzip when supported. Older unpinned records can be evicted to make room. The store and file round-trip tests exercise these paths.
 - [x] Replay appearance — the record holds the Shards loadout selected when the run started. WATCH and RACE apply the recorded combat cosmetics to that runner. The viewer's motion and graphics settings select the calm effect parameters. Unknown item IDs draw the default look. The replay file journey proves the stored and imported look reaches the renderer, and watch tests verify it with unchanged checkpoint hashes.
 - [x] Deterministic replay verification across render rates — `authoritative-replay.test.ts` verifies JSON-round-tripped actions at 30/60/144 Hz; the record and verify suites cover verification and serialization.
-- [x] Earlier recordings — the REPLAYS notice offers DOWNLOAD ALL and CONTINUE for recordings from the retired systems. The current player refuses incompatible rulesets. The [release compatibility contract](RELEASE_COMPATIBILITY.md) explains which older data can be exported and removed through the notice.
+- [x] Earlier recordings — the one-time export notice has been retired. The game leaves that older browser storage untouched. The replay player refuses incompatible rulesets and explains why. See the [release compatibility contract](RELEASE_COMPATIBILITY.md).
 
 ## Accessibility and settings
 
@@ -853,6 +853,5 @@ The editor marks ranges in a watched run and encodes them locally as WebM
 cancellation without changing the kept source record. The regular REPLAYS
 list downloads a replay record file.
 
-The [replay overhaul plan](../plans/active/REPLAY_OVERHAUL_PLAN.md) records the
-removed source retention, recording and challenge features and the remaining
-earlier-recordings retirement milestone.
+The [replay overhaul plan](../plans/completed/REPLAY_OVERHAUL_PLAN.md) records the
+removed source retention, recording and challenge features and the retirement of the one-time export notice.

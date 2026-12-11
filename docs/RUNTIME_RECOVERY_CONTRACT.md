@@ -80,7 +80,7 @@ Captured emission continuity upgrades particle presentation to explicit version 
 ### Campaign finale in replays
 
 The separate finale companion capsule was removed with the replay overhaul
-(plans/active/REPLAY_OVERHAUL_PLAN.md, PR 2). A scored Campaign record ends at
+(plans/completed/REPLAY_OVERHAUL_PLAN.md, PR 2). A scored Campaign record ends at
 its scored terminal; the Theater refuses an existing companion capsule instead
 of opening it, and a linked file still imports both members. PR 5 records the
 finale as actions at ticks so the one record runs to the run's real end.

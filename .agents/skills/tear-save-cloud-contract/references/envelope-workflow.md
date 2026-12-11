@@ -19,7 +19,7 @@ trip, and that a one-time migration or reward runs once.
 version, seed, the ruleset version and verification data, never presentation frames or audio. Test the
 JSON round trip, render-rate independence, malformed or truncated data, and a record from an earlier
 version, which is refused with one message. The replay format is being reworked:
-read `plans/active/REPLAY_OVERHAUL_PLAN.md` before changing it.
+read `plans/completed/REPLAY_OVERHAUL_PLAN.md` before changing it.
 
 ## Order of work
 

@@ -78,9 +78,6 @@ export interface ReplayListActions {
   readonly pin: (id: string, pinned: boolean) => void;
   readonly remove: (id: string) => void;
   readonly importFile: () => void;
-  /** The notice about replays recorded before this update: DOWNLOAD ALL and CONTINUE. */
-  readonly downloadEarlier: () => void;
-  readonly clearEarlier: () => void;
 }
 
 export interface LibraryScreenAdapters {
@@ -195,17 +192,6 @@ export function createLiveLibraryScreenAdapters(services: LibraryScreenServices)
     importFile: () => {
       invoke((value) => {
         value.replays.importFile();
-      });
-    },
-    // The download needs the click that asked for it, like the file picker.
-    downloadEarlier: () => {
-      invoke((value) => {
-        value.replays.downloadEarlier();
-      });
-    },
-    clearEarlier: () => {
-      invoke((value) => {
-        value.replays.clearEarlier();
       });
     },
   });
