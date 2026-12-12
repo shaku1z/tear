@@ -177,7 +177,37 @@ export interface SetupScreenView {
   readonly bossChoices?: readonly ChoiceView[];
   readonly bounties?: readonly Readonly<{ label: string; detail: string; done: boolean }>[];
   /** Co-op for the selected mode: how many players joined after the first, and whether joining is open. */
-  readonly coop?: Readonly<{ joined: number; joining: boolean; online?: boolean }>;
+  readonly coop?: Readonly<{ joined: number; joining: boolean }>;
+}
+/** A player in an online room: their own pick, as the room last heard it. */
+export interface MultiplayerPlayerView {
+  readonly label: string;
+  readonly weapon: string;
+  readonly detail?: string;
+  readonly ready: boolean;
+}
+/** Where the online room is: no room, opening one, waiting for the friend, or both players in. */
+export type MultiplayerRoomPhase = "idle" | "connecting" | "waiting" | "ready";
+export type OnlineRoomView = NonNullable<MultiplayerScreenView["online"]>;
+export interface MultiplayerScreenView {
+  readonly id: "multiplayer";
+  /** The run both modes start: "ENDLESS · NORMAL · SWORD". */
+  readonly runSummary: string;
+  readonly local: Readonly<{ joined: number; joining: boolean }>;
+  /** Absent when this build has no room relay. */
+  readonly online?: Readonly<{
+    phase: MultiplayerRoomPhase;
+    /** The room code in groups of four, once a room exists. */
+    readonly code?: string;
+    /** True when this player made the room (they start the run). */
+    readonly host: boolean;
+    readonly copied: boolean;
+    readonly players: readonly MultiplayerPlayerView[];
+    /** Ping and input delay once measured. */
+    readonly connection?: string;
+    /** What went wrong, or what the room is waiting for. */
+    readonly message?: string;
+  }>;
 }
 export interface PlayingScreenView {
   readonly id: "playing";
@@ -625,6 +655,7 @@ export interface PlaygroundScreenView {
 export type ScreenView =
   | MenuScreenView
   | SetupScreenView
+  | MultiplayerScreenView
   | PlayingScreenView
   | CodexScreenView
   | ShopScreenView

@@ -1,5 +1,4 @@
 import { modeAllowsCoop } from "../../gameplay/run/mode-catalog";
-import { configuredRoomRelay } from "../../online/relay-url";
 import { BOSS_TEST_ROSTER } from "../../gameplay/run/content-director";
 import { buildSetupSnapshot } from "../../presentation/menu-setup-snapshots";
 import { firstRunProfileFacts, isFirstRunProfile } from "../../gameplay/progression/first-run-guidance";
@@ -111,7 +110,6 @@ export function createLiveSetupShopRenderers(state: MenuScreenState, services: M
     freshItems = new Set(unseen);
     if (unseen.length > 0) await d.PROFILE.markCosmeticsSeen(unseen);
   };
-  const onlineAvailable = configuredRoomRelay() !== null;
   return Object.freeze({
     renderSetup(): void {
       const selected = state.selection();
@@ -146,11 +144,7 @@ export function createLiveSetupShopRenderers(state: MenuScreenState, services: M
           ...(bounties === undefined ? {} : { bounties }),
           ...(modeAllowsCoop(selected.mode)
             ? {
-                coop: {
-                  joined: d.COOP_SEATS.joined().length,
-                  joining: d.COOP_SEATS.joining(),
-                  online: onlineAvailable && selected.mode === "endless",
-                },
+                coop: { joined: d.COOP_SEATS.joined().length, joining: d.COOP_SEATS.joining() },
               }
             : {}),
           surfaces: d.surfaces,
@@ -158,6 +152,24 @@ export function createLiveSetupShopRenderers(state: MenuScreenState, services: M
           formatTime: services.formatTime,
         }),
       );
+    },
+    renderMultiplayer(): void {
+      const selected = state.selection();
+      const label = (list: readonly Readonly<{ id: string; label?: string; name?: string }>[], id: string) => {
+        const found = list.find((entry) => entry.id === id);
+        return (found?.label ?? found?.name ?? id).toUpperCase();
+      };
+      const room = services.onlineRoom?.();
+      renderers.multiplayer({
+        id: "multiplayer",
+        runSummary: [
+          "ENDLESS",
+          label(d.CONFIG.difficulties, selected.difficulty),
+          label(d.WEAPONS, selected.weapon),
+        ].join(" · "),
+        local: { joined: d.COOP_SEATS.joined().length, joining: d.COOP_SEATS.joining() },
+        ...(room === undefined ? {} : { online: room }),
+      });
     },
     renderShop(): void {
       const current = state.shop(),

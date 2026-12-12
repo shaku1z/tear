@@ -312,6 +312,8 @@ export interface HudSnapshot {
   readonly player: PlayerHudSnapshot;
   /** The other players in slot order; absent for one player. */
   readonly teammates?: readonly TeammateHudSnapshot[];
+  /** An online run's line under the teammates: the run is waiting for them, or they left. */
+  readonly teamNotice?: string;
   readonly run: RunHudSnapshot;
   readonly boss?: BossHudSnapshot | undefined;
 }

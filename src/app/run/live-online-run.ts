@@ -2,17 +2,16 @@ import type { GameAction } from "../../input/game-action";
 import { commandPlayer, type CommandEnvelope } from "../../domain/envelopes";
 import { isRecord } from "../../domain/records";
 import { isRunSeed, type RunStartChoices } from "../../gameplay/run/run-start-choices";
-import { isWeaponId } from "../../gameplay/weapon-selection";
+import { isWeaponId, type WeaponId } from "../../gameplay/weapon-selection";
 import { REPLAY_CHECKPOINT_TICKS, readReplayStart, replayStartChoices, replayStartOf } from "../../replay/record";
 import type { OnlineLockstep } from "../../online/lockstep";
 import { RoomConnection } from "../../online/room-connection";
 import { invitedRoom, roomInvite } from "../../online/relay-url";
 import { createRoomCode, isCombatAction, normalizeRoomCode, type Seat } from "../../online/wire";
-import { createOnlineRoomDialog } from "../../online/room-dialog";
+import type { MultiplayerPlayerView, MultiplayerScreenView } from "../../presentation/screens/contracts";
 
 interface LiveOnlineRunOptions {
   readonly browserWindow: Window;
-  readonly browserDocument: Document;
   readonly build: string;
   readonly weapon: () => string;
   readonly tick: () => number;
@@ -24,10 +23,26 @@ interface LiveOnlineRunOptions {
   readonly applyReward: (seat: Seat, action: GameAction) => boolean;
   readonly chooser: () => number;
   readonly depart: (seat: Seat) => void;
+  /** The weapon's name players see. */
+  readonly weaponName: (id: string) => string;
+  /** Opens the Multiplayer screen (an invite link). */
+  readonly showRoom: () => void;
+}
+
+type RoomView = NonNullable<MultiplayerScreenView["online"]>;
+interface RoomState {
+  phase: RoomView["phase"];
+  seat: Seat;
+  code: string;
+  invite?: string;
+  copied: boolean;
+  peerWeapon?: WeaponId;
+  connection?: string;
+  message?: string;
 }
 
 export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
-  const { browserWindow, browserDocument } = options;
+  const { browserWindow } = options;
   const url = () => new URL(browserWindow.location.href);
   let connection: RoomConnection | null = null;
   let lockstep: OnlineLockstep | null = null;
@@ -36,19 +51,26 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
   let departed = false;
   const rewards: { tick: number; seat: Seat; action: GameAction }[] = [];
   const peerSeat = (seat: Seat): Seat => (seat === 0 ? 1 : 0);
-  const dialog = createOnlineRoomDialog(browserDocument, {
-    host: () => {
-      connect(0, createRoomCode(browserWindow.crypto));
-    },
-    join: (entry) => {
-      const code = normalizeRoomCode(entry);
-      if (code) connect(1, code);
-      else dialog.lobby("Check the invite code and try again.");
-    },
-    leave: () => {
-      leave();
-    },
-  });
+  let room: RoomState | null = null;
+  /** The last problem, shown on the idle room until the player tries again. */
+  let problem: string | undefined;
+  /** When the run started holding for the teammate's input, or null while it is not. */
+  let waitingSince: number | null = null;
+  const STALL_NOTICE_MS = 500;
+  const grouped = (code: string): string =>
+    code
+      .toUpperCase()
+      .match(/.{1,4}/g)
+      ?.join("-") ?? code;
+
+  function join(entry: string): void {
+    const code = normalizeRoomCode(entry);
+    if (code) connect(1, code);
+    else {
+      problem = "Check the code and try again.";
+      room = null;
+    }
+  }
 
   function leave(): void {
     connection?.close();
@@ -57,20 +79,22 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
     finishTick = null;
     coinMagnetRank = undefined;
     rewards.length = 0;
-    dialog.hideStatus();
+    room = null;
+    waitingSince = null;
   }
 
   function abort(message: string): void {
     if (lockstep && finishTick === null) options.stop("online-room-ended");
     leave();
-    dialog.lobby(message);
+    problem = message;
   }
 
   function connect(seat: Seat, code: string): void {
     leave();
     departed = false;
-    const address = seat === 0 ? roomInvite(url(), code).href : undefined;
-    dialog.connecting(seat, code, address);
+    problem = undefined;
+    const invite = seat === 0 ? roomInvite(url(), code).href : undefined;
+    room = { phase: "connecting", seat, code, copied: false, ...(invite === undefined ? {} : { invite }) };
     const next = new RoomConnection({
       relay,
       seat,
@@ -79,18 +103,19 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
       weapon: options.weapon(),
       ticksPerSecond: REPLAY_CHECKPOINT_TICKS,
       onOpen: () => {
-        dialog.waiting(seat);
+        if (room) room.phase = "waiting";
       },
       onReady: ({ peerWeapon, delay, roundTripMs }) => {
         if (!isWeaponId(peerWeapon)) {
           abort("The other player selected an unknown weapon.");
           return;
         }
-        dialog.ready(seat, delay, roundTripMs, () => {
-          const choices = replayStartOf({ ...options.choices(), otherPlayers: [{ weapon: peerWeapon }] });
-          if (choices) next.start(choices);
-          else abort("Could not prepare the Endless run.");
-        });
+        if (!room) return;
+        room.phase = "ready";
+        room.peerWeapon = peerWeapon;
+        room.connection = `${String(Math.round(roundTripMs))} MS PING · ${String(delay)} TICKS INPUT DELAY`;
+        room.message =
+          seat === 0 ? "Your friend is in. Start when you are ready." : "Waiting for your friend to start.";
       },
       onStart: (payload, ready) => {
         void options
@@ -104,8 +129,6 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
             }
             lockstep = ready;
             coinMagnetRank = choices.metaRanks.greed ?? 0;
-            dialog.closeLobby();
-            dialog.playing(seat, ready.delay);
             options.start(choices);
           })
           .catch(() => {
@@ -117,7 +140,7 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
         else rewards.push({ tick, seat: peerSeat(seat), action });
       },
       onPeerLeft: () => {
-        dialog.left();
+        if (room && !lockstep) room.message = "Your friend left the room.";
       },
       onError: abort,
     });
@@ -129,9 +152,66 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
     options.depart(peerSeat(local));
   }
 
+  function players(state: RoomState): MultiplayerPlayerView[] {
+    const you = { weapon: options.weaponName(options.weapon()), ready: true };
+    const friend = {
+      weapon: state.peerWeapon ? options.weaponName(state.peerWeapon) : "—",
+      ready: state.peerWeapon !== undefined,
+    };
+    // Player 1 made the room; each side sees itself as YOU.
+    const host = state.seat === 0 ? { ...you, label: "YOU · PLAYER 1" } : { ...friend, label: "FRIEND · PLAYER 1" };
+    const guest = state.seat === 1 ? { ...you, label: "YOU · PLAYER 2" } : { ...friend, label: "FRIEND · PLAYER 2" };
+    return [host, guest];
+  }
+
   return {
-    open: () => {
-      dialog.lobby();
+    view(): RoomView {
+      if (!room)
+        return { phase: "idle", host: false, copied: false, players: [], ...(problem ? { message: problem } : {}) };
+      return {
+        phase: room.phase,
+        code: grouped(room.code),
+        host: room.seat === 0,
+        copied: room.copied,
+        players: players(room),
+        ...(room.connection === undefined ? {} : { connection: room.connection }),
+        ...(room.message === undefined
+          ? room.phase === "ready"
+            ? {}
+            : {
+                message:
+                  room.phase === "connecting"
+                    ? "Opening the room…"
+                    : room.seat === 0
+                      ? "Send the code or link to your friend."
+                      : "Joining…",
+              }
+          : { message: room.message }),
+      };
+    },
+    host(): void {
+      connect(0, createRoomCode(browserWindow.crypto));
+    },
+    join,
+    copy(): void {
+      const invite = room?.invite;
+      if (!invite) return;
+      void browserWindow.navigator.clipboard.writeText(invite).then(() => {
+        if (room?.invite === invite) room.copied = true;
+      });
+    },
+    start(): void {
+      if (room?.phase !== "ready" || room.seat !== 0 || !room.peerWeapon || !connection) return;
+      const choices = replayStartOf({ ...options.choices(), otherPlayers: [{ weapon: room.peerWeapon }] });
+      if (choices) connection.start(choices);
+      else abort("Could not prepare the Endless run.");
+    },
+    /** The HUD's team line during an online run: the run is holding for the teammate, or they left. */
+    get teamNotice(): string | undefined {
+      if (!lockstep || finishTick !== null) return undefined;
+      if (lockstep.remoteLeaveTick !== null) return "YOUR TEAMMATE LEFT · PLAYING ON";
+      const stalled = waitingSince !== null && browserWindow.performance.now() - waitingSince >= STALL_NOTICE_MS;
+      return stalled ? "WAITING FOR YOUR TEAMMATE…" : undefined;
     },
     checkInvite(): void {
       const current = url();
@@ -139,7 +219,8 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
       if (!code) return;
       current.hash = "";
       browserWindow.history.replaceState(browserWindow.history.state, "", current);
-      dialog.lobby(undefined, code);
+      options.showRoom();
+      connect(1, code);
     },
     get seat() {
       return lockstep?.seat;
@@ -162,7 +243,10 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
         );
       }
       // Sending can synchronously end the room if the socket closes or backs up.
-      return lockstep === current && current.canStep(tick);
+      const ready = lockstep === current && current.canStep(tick);
+      if (ready || lockstep !== current) waitingSince = null;
+      else waitingSince ??= browserWindow.performance.now();
+      return ready;
     },
     actions(tick: number): readonly CommandEnvelope<GameAction>[] | undefined {
       if (!lockstep) return undefined;
@@ -199,7 +283,6 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
       }
       const chooser = options.chooser();
       if (lockstep.remoteLeaveTick !== null && chooser >= 0 && !departed) depart(lockstep.seat);
-      if (lockstep.remoteLeaveTick === null) dialog.reward(chooser >= 0 && lockstep.seat !== chooser);
     },
   };
 }

@@ -134,7 +134,8 @@ Solo and local co-op work without the relay. If the free plan or its limits stop
    production rollout, redeploy the same relay with `ALLOWED_ORIGINS` set to both exact origins,
    `https://preview.tearblade.com,https://tearblade.com`.
 6. On two separate machines, open the same game preview. The host selects **Play** → **Endless**
-   → **Invite a friend** → **Create room**. The friend opens the link and selects **Join room**.
+   → **Multiplayer** → **Create room** and copies the invite link. The friend opens the link, which
+   joins the room (or enters the code with **Join a room**). The host selects **Start online**.
    Start and finish the run. Each player downloads their record from **Profile** → **Replays**.
    Verify both exports locally against each other and report how input feels before a rollout.
 

@@ -55,6 +55,7 @@ export interface HudSnapshotInput {
   readonly player: HudPlayerSource;
   /** The other players; empty or absent for one player. */
   readonly teammates?: readonly HudTeammateSource[];
+  readonly teamNotice?: string | undefined;
   /** Seconds a revive takes, for a down player's progress. */
   readonly reviveSeconds?: number;
   readonly run: HudRunSource;
@@ -150,6 +151,7 @@ export function buildHudSnapshot(input: HudSnapshotInput): HudSnapshotResult {
             ];
       }),
     },
+    ...(input.teamNotice ? { teamNotice: input.teamNotice } : {}),
     ...(input.teammates === undefined || input.teammates.length === 0
       ? {}
       : { teammates: input.teammates.map((source) => teammateSnapshot(source, input.reviveSeconds ?? 0)) }),

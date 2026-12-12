@@ -91,6 +91,8 @@ export interface WorldPresentationState {
   readonly bossIntro: () => { boss: GameEnemy; t: number; dur: number; delay: number } | null;
   readonly hud: () => Readonly<{ lagHp: number; multiplier: number; multiplierPop: number }>;
   readonly hudClockSeconds: () => number;
+  /** An online run's team line. */
+  readonly teamNotice?: () => string | undefined;
   readonly advanceHud: (input: Readonly<{ hpFraction: number; multiplier: number; deltaSeconds: number }>) => void;
 }
 
@@ -714,5 +716,6 @@ function liveIndicatorState(state: WorldPresentationState, stage: WorldPresentat
     hud: state.hud,
     hudClockSeconds: state.hudClockSeconds,
     deltaSeconds: state.lastUiDelta,
+    ...(state.teamNotice ? { teamNotice: state.teamNotice } : {}),
   });
 }

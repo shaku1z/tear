@@ -5,6 +5,7 @@ import { createPlaygroundRenderers } from "./playground";
 import { createProfileAchievementRenderers } from "./profile-achievements";
 import { createSettingsRenameRenderers } from "./settings-rename";
 import { createMusicRenderers } from "./music";
+import { createMultiplayerRenderer } from "./multiplayer";
 
 /** Cold canvas screens kept outside the startup bundle. */
 export function createColdScreenRenderers(context: ScreenRenderContext) {
@@ -15,5 +16,6 @@ export function createColdScreenRenderers(context: ScreenRenderContext) {
     ...createPlaygroundRenderers(context),
     ...createSettingsRenameRenderers(context),
     ...createMusicRenderers(context),
+    multiplayer: createMultiplayerRenderer(context),
   });
 }

@@ -161,6 +161,7 @@ export function createLiveScreenPresentationComposition(
     renderers: Object.freeze({
       menu: menu.renderMenu,
       setup: menu.renderSetup,
+      multiplayer: menu.renderMultiplayer,
       playing: () => undefined,
       paused: run.renderPaused,
       draft: run.renderDraft,

@@ -61,6 +61,7 @@ const CATALOG = {
     density: "compact",
     transitions: [
       "setup",
+      "multiplayer",
       "playing",
       "profile",
       "shop",
@@ -78,7 +79,14 @@ const CATALOG = {
     frame: "menu",
     density: "compact",
     sheet: true,
-    transitions: ["menu", "playing", "rename"],
+    transitions: ["menu", "playing", "multiplayer", "rename"],
+  },
+  multiplayer: {
+    channel: "release",
+    frame: "menu",
+    density: "compact",
+    sheet: true,
+    transitions: ["setup", "menu", "playing", "rename"],
   },
   playing: {
     channel: "release",

@@ -11,6 +11,8 @@ export interface LiveScreenTransitionHooks {
   readonly cancelPendingReplayOpen: () => void;
   readonly leaveShop: () => void;
   readonly interruptTutorialCoaching: () => void;
+  /** Closes an online room that has not started its run. */
+  readonly leaveRoom: () => void;
 }
 
 export interface LiveScreenNavigationOptions {
@@ -46,12 +48,17 @@ export function createLiveScreenNavigation(options: LiveScreenNavigationOptions)
   let interruptTutorialCoaching: LiveScreenTransitionHooks["interruptTutorialCoaching"] = () => {
     /* Training is loaded later. */
   };
+  let leaveRoom: LiveScreenTransitionHooks["leaveRoom"] = () => {
+    /* Online play is loaded later. */
+  };
   function setScreen(next: AppScreen, context?: AppTransitionContext): AppScreen {
     cancelChase(next);
     const prior = state;
     state = app.transition(next, { ...context, leaving: options.place() });
     cancelPendingReplayOpen();
     if (prior === "shop" && state !== "shop") leaveShop();
+    // Leaving the Multiplayer screen for anything but its run or the code entry closes the room.
+    if (prior === "multiplayer" && state !== "multiplayer" && state !== "playing" && state !== "rename") leaveRoom();
     // A song previewed on the MUSIC screen stops when the player leaves it (rename sits over it).
     if (prior === "music" && state !== "music" && state !== "rename") setMusicPreview(null);
     // Opening it gives cover paintings that failed to load (offline, say) another try.
@@ -75,6 +82,7 @@ export function createLiveScreenNavigation(options: LiveScreenNavigationOptions)
       if (hooks.cancelPendingReplayOpen !== undefined) cancelPendingReplayOpen = hooks.cancelPendingReplayOpen;
       if (hooks.leaveShop !== undefined) leaveShop = hooks.leaveShop;
       if (hooks.interruptTutorialCoaching !== undefined) interruptTutorialCoaching = hooks.interruptTutorialCoaching;
+      if (hooks.leaveRoom !== undefined) leaveRoom = hooks.leaveRoom;
     },
   });
 }

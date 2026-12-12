@@ -398,30 +398,19 @@ export function createMenuSetupRenderers(context: ScreenRenderContext) {
         action: { type: "tutorial.action", command: "open-practice" },
       });
     if (view.coop !== undefined) {
-      const { joined, joining } = view.coop;
+      const { joined } = view.coop;
       context.enqueue({
         x: width / 2 + startWidth / 2 + 20,
         y: startY,
         w: 254,
         h: 58,
-        label: joined > 0 ? `CO-OP · ${String(joined + 1)} PLAYERS` : joining ? "CO-OP · PRESS START" : "CO-OP",
-        sub: joined > 0 ? "SELECT TO LEAVE" : joining ? "ON PLAYER 2'S CONTROLLER" : "ADD PLAYER 2",
+        label: "MULTIPLAYER",
+        sub: joined > 0 ? `${String(joined + 1)} PLAYERS · LOCAL` : "LOCAL OR ONLINE",
         glyph: "◇",
-        selected: joining || joined > 0,
-        action: { type: "setup.coop" },
+        selected: joined > 0,
+        action: { type: "navigate", to: "multiplayer" },
       });
     }
-    if (view.coop?.online)
-      context.enqueue({
-        x: width / 2 - startWidth / 2 - 274,
-        y: startY,
-        w: 254,
-        h: 58,
-        size: 19,
-        label: "INVITE A FRIEND",
-        sub: "ONLINE CO-OP",
-        action: { type: "setup.invite" },
-      });
     backControl(context);
   }
 
