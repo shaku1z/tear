@@ -6,10 +6,18 @@ import type {
   MusicSongView,
   SettingRowView,
 } from "./screens/contracts";
-import { heardSource, parseMusicSource, playerChannels, type MusicSource } from "../audio/music/music-source";
+import {
+  heardSource,
+  musicListener,
+  parseMusicSource,
+  playerChannels,
+  type MusicSource,
+} from "../audio/music/music-source";
 import { MUSIC_SCREEN_TITLE } from "../audio/music/settings";
 import type { MusicLibrary } from "../audio/music/library";
 import type { MusicRoutingManifest, MusicRoutingRule } from "../audio/music/music-routing-types";
+import { conditionText } from "../domain/unlock-condition";
+import { CONDITION_NAMES } from "../gameplay/progression/condition-names";
 import { bossName } from "../gameplay/run/content-director";
 import {
   buildMusicCollections,
@@ -169,9 +177,27 @@ const musicTab = (tab: string) => ({ type: "navigate", to: "music", tab }) as co
 
 export function buildMusicScreenView(source: MusicScreenSource): MusicScreenView {
   const { library, nowPlaying, preview } = source;
+  const found = library ? musicListener(library).found : () => false;
   const songs: MusicSongView[] =
     library?.songs.map((song, index) => {
       const stage = songStage(song.id, library.routing, undefined, song.stage);
+      if (!found(song.id)) {
+        return {
+          id: song.id,
+          number: index + 1,
+          title: "",
+          where: "",
+          art: null,
+          ...(stage === null ? {} : { stageId: stage.id }),
+          seconds: null,
+          previewing: false,
+          playing: false,
+          unlockHint:
+            song.unlock.type === "unreadable"
+              ? "Unlock requirement unavailable"
+              : conditionText(song.unlock, CONDITION_NAMES),
+        };
+      }
       return {
         id: song.id,
         number: index + 1,
@@ -209,7 +235,7 @@ export function buildMusicScreenView(source: MusicScreenSource): MusicScreenView
   const since = nowPlaying.since ?? 0;
   const progress =
     seconds && source.now !== undefined && since > 0 ? (((source.now - since) / 1000) % seconds) / seconds : null;
-  const first = collections?.all.songs[0];
+  const playable = songs.filter((song) => song.unlockHint === undefined).map((song) => song.id);
   return {
     id: "music",
     page,
@@ -226,19 +252,20 @@ export function buildMusicScreenView(source: MusicScreenSource): MusicScreenView
     collection: opened,
     radio,
     back,
-    nowPlaying: nowPlaying.workId
-      ? {
-          title: nowPlaying.title,
-          where: playing?.where ?? "",
-          art: playing?.art ?? null,
-          previewing: preview !== null && preview === nowPlaying.workId,
-          channel: preview === null ? (nowPlaying.channelName ?? null) : null,
-          progress,
-        }
-      : null,
-    canStep: (source.queue?.length ?? 0) > 1,
+    nowPlaying:
+      nowPlaying.workId && !songs.some((song) => song.id === nowPlaying.workId && song.unlockHint !== undefined)
+        ? {
+            title: nowPlaying.title,
+            where: playing?.where ?? "",
+            art: playing?.art ?? null,
+            previewing: preview !== null && preview === nowPlaying.workId,
+            channel: preview === null ? (nowPlaying.channelName ?? null) : null,
+            progress,
+          }
+        : null,
+    canStep: (source.queue?.filter(found).length ?? 0) > 1,
     radioNext: preview === null && Boolean(nowPlaying.channelId),
-    start: collections && first ? { id: first.id, queue: collections.all.songs.map((song) => song.id) } : null,
+    start: playable[0] ? { id: playable[0], queue: playable } : null,
     songs,
     loading: library === null,
     playback: buildMusicPlaybackRows(source.settings, library),

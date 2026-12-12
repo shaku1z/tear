@@ -20,7 +20,10 @@ export function statWords(key: string): string {
 
 export const CONDITION_NAMES: ConditionNames = Object.freeze({
   boss: (bossId: string) => AUTHORED_BOSS_ROSTER.find((boss) => boss.id === bossId)?.name ?? bossId,
-  biome: (biome: string) => AUTHORED_STAGES.find((stage) => stage.id === biome || stage.name === biome)?.name ?? biome,
+  biome: (biome: string) =>
+    AUTHORED_STAGES.find(
+      (stage) => stage.id === biome || stage.name === biome || stage.name.toLowerCase().replace(/\s+/gu, "-") === biome,
+    )?.name ?? biome,
   achievement: (id: string) => ACHIEVEMENT_CATALOG.find((entry) => entry.id === id)?.name ?? id,
   stat: statWords,
 });

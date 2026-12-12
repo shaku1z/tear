@@ -25,6 +25,8 @@ import { PLAYGROUND_STAGES } from "../../src/gameplay/stages";
 import { WEAPON_IDS } from "../../src/gameplay/weapon-selection";
 import { catalog, routing } from "../../public/audio/music.json";
 import { validateMusicRoutingManifest } from "../../src/audio/music/music-routing-validate";
+import { setMusicProgressFacts } from "../../src/audio/music/music-source";
+import { progressFacts } from "../../src/domain/progress-facts";
 import { buildMusicScreenView } from "../../src/presentation/music-snapshots";
 import { TutorialController } from "../../src/gameplay/training/tutorial-controller";
 import { PRACTICE_TABS } from "../../src/gameplay/training/practice-tabs";
@@ -828,12 +830,15 @@ describe("phone compositions (compact density)", () => {
     });
 
     it(`fits Home, a stage, Songs and Settings of the MUSIC screen at ${phone.name}`, () => {
+      setMusicProgressFacts(() =>
+        progressFacts({ stats: { _biomes: { "The Grounds": 1, "The Voidspire": 1 } }, ach: {} }),
+      );
       const view = (page: string) =>
         buildMusicScreenView({
           settings: {},
           library: buildMusicLibrary(parseMusicCatalog(catalog), validateMusicRoutingManifest(routing)),
           nowPlaying: { workId: "fillet", title: "Fillet" },
-          preview: "spring",
+          preview: "fillet",
           page,
           bossName: (id) => AUTHORED_BOSS_ROSTER.find((boss) => boss.id === id)?.name ?? "",
         });
@@ -859,7 +864,7 @@ describe("phone compositions (compact density)", () => {
         expect(
           all.some((action) => action.type === "music.preview" && action.id === song.id),
           song.id,
-        ).toBe(true);
+        ).toBe(song.unlockHint === undefined);
       expect(all.some((action) => action.type === "music.stopPreview")).toBe(true);
       expect(offered("collection:stage:the-grounds").some((action) => action.type === "music.preview")).toBe(true);
       // The stage page's one button, PLAY, is offered at the top of the page.
@@ -871,6 +876,7 @@ describe("phone compositions (compact density)", () => {
         0,
       );
       expect(top.controls.some((control) => control.label === "▶  PLAY")).toBe(true);
+      setMusicProgressFacts(null);
       const settings = offered("settings");
       for (const key of ["menuMusic", "musicMode"]) expect(settings.some((action) => action.key === key)).toBe(true);
     });
