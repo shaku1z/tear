@@ -89,7 +89,7 @@ describe("the MUSIC screen view", () => {
     expect(home.nowPlaying).toEqual({
       title: "Fillet",
       where: "Menu",
-      art: null,
+      art: { art: ["one-of-us-should"], glyph: "♪", hues: [] },
       previewing: false,
       channel: null,
       progress: null,
@@ -109,8 +109,9 @@ describe("the MUSIC screen view", () => {
     ]);
     // A stage's page holds its gameplay songs, then its boss song.
     const voidspire = home.stages.find((stage) => stage.id === "stage:the-voidspire");
-    expect(voidspire?.songs.map((song) => song.id)).toEqual(["looking-out", "reflection-of-the-bladeless"]);
-    expect(voidspire?.seconds).toBe((seconds["looking-out"] ?? 0) + (seconds["reflection-of-the-bladeless"] ?? 0));
+    const expectedVoidspire = ["looking-out", "bladeless", "steady", "troubleshooting", "reflection-of-the-bladeless"];
+    expect(voidspire?.songs.map((song) => song.id)).toEqual(expectedVoidspire);
+    expect(voidspire?.seconds).toBe(expectedVoidspire.reduce((total, id) => total + (seconds[id] ?? 0), 0));
     expect(home.shelves.map((shelf) => shelf.layout)).toEqual(["feature", "tiles", "rows", "rows"]);
     const [, , bosses, menus] = home.shelves;
     expect(bosses).toMatchObject({ heading: "Boss themes", open: "bosses" });
@@ -133,6 +134,22 @@ describe("the MUSIC screen view", () => {
     expect(result.activePlaylist?.songs.map((song) => song.id)).toEqual(["shopkeeper", "fillet"]);
     expect(result.playlistAvailable).toEqual([]);
     expect(result.back).toEqual({ type: "navigate", to: "music", tab: "playlists" });
+  });
+
+  it("files a track under its stated stage and loads an explicit cover by ID", () => {
+    const withCovers = buildMusicLibrary(
+      parseMusicCatalog({
+        ...catalog,
+        works: catalog.works.map((work) =>
+          work.id === "fillet" ? { ...work, stage: "the-voidspire", cover: "one-of-us-should" } : work,
+        ),
+      }),
+      published,
+      seconds,
+    );
+    const covered = view("collection:stage:the-voidspire", { library: withCovers });
+    expect(covered.collection?.songs.find((song) => song.id === "fillet")?.art?.art).toEqual(["one-of-us-should"]);
+    expect(covered.songs.find((song) => song.id === "slicing-life-1")?.art?.art).toEqual(["grounds"]);
   });
 
   it("opens Home by default, a collection's page with BACK one level up, Songs and Settings", () => {

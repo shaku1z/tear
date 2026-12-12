@@ -36,12 +36,15 @@ export function musicRoutes(workId: string, routing: Pick<MusicRoutingManifest, 
   return [...routing.rules].filter(plays).sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
 }
 
-/** The stage a song belongs to: the first of its routes that names a stage's biome or boss. */
+/** The catalog owns stage membership. Earlier catalogs use the song’s highest-priority stage route. */
 export function songStage(
   workId: string,
   routing: Pick<MusicRoutingManifest, "rules">,
   stages: readonly MusicStageFacts[] = CAMPAIGN_STAGES,
+  statedStage?: string,
 ): MusicStageFacts | null {
+  const stated = stages.find((entry) => stageSlug(entry.name) === statedStage);
+  if (stated) return stated;
   for (const { match } of musicRoutes(workId, routing)) {
     const stage = stages.find((entry) => stageSlug(entry.name) === match.biome || entry.boss === match.bossId);
     if (stage) return stage;
@@ -99,7 +102,14 @@ export function buildMusicCollections(
   routing: Pick<MusicRoutingManifest, "rules">,
   stages: readonly MusicStageFacts[] = CAMPAIGN_STAGES,
 ): MusicCollections {
-  const stageOf = new Map(songs.map((song) => [song.id, songStage(song.id, routing, stages)]));
+  const stageOf = new Map(
+    songs.map((song) => [
+      song.id,
+      song.stageId === undefined
+        ? songStage(song.id, routing, stages)
+        : stages.find((stage) => stage.id === song.stageId),
+    ]),
+  );
   const stageCollections = stages.flatMap((stage) => {
     const members = songs
       .filter((song) => stageOf.get(song.id) === stage)

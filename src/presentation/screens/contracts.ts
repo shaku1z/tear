@@ -427,6 +427,7 @@ export interface MusicSongView {
   /** For example "The Grounds", "Boss · Echo" or "Menu"; empty when no route plays it. */
   readonly where: string;
   readonly art: MusicCoverView;
+  readonly stageId?: string;
   /** Length of one loop of the song, in seconds; null before the music index has loaded. */
   readonly seconds: number | null;
   readonly previewing: boolean;

@@ -117,10 +117,11 @@ export function buildMusicPlaybackRows(
   ];
 }
 
-/** A song's art: the hue, chapter glyph and painting of the stage it plays in, if any. */
-function songArt(workId: string, routing: MusicRoutingManifest): MusicCoverView {
-  const stage = songStage(workId, routing);
-  return stage ? stageCover(stage) : null;
+/** A track cover can override its stage painting while retaining the stage’s hue and glyph. */
+function songArt(stage: ReturnType<typeof songStage>, cover: string | undefined): MusicCoverView {
+  const base = stage ? stageCover(stage) : null;
+  if (cover === undefined || !hasCoverPainting(cover)) return base;
+  return { hues: base?.hues ?? [], glyph: base?.glyph ?? "♪", art: [cover] };
 }
 
 export interface MusicScreenSource {
@@ -179,16 +180,21 @@ const musicTab = (tab: string) => ({ type: "navigate", to: "music", tab }) as co
 
 export function buildMusicScreenView(source: MusicScreenSource): MusicScreenView {
   const { library, nowPlaying, preview } = source;
-  const songs: MusicSongView[] = (library?.songs ?? []).map((song, index) => ({
-    id: song.id,
-    number: index + 1,
-    title: song.title,
-    where: library ? musicWherePlays(song.id, library.routing, source.bossName) : "",
-    art: library ? songArt(song.id, library.routing) : null,
-    seconds: song.seconds ?? null,
-    previewing: song.id === preview,
-    playing: song.id === nowPlaying.workId,
-  }));
+  const songs: MusicSongView[] =
+    library?.songs.map((song, index) => {
+      const stage = songStage(song.id, library.routing, undefined, song.stage);
+      return {
+        id: song.id,
+        number: index + 1,
+        title: song.title,
+        where: musicWherePlays(song.id, library.routing, source.bossName),
+        art: songArt(stage, song.cover),
+        ...(stage === null ? {} : { stageId: stage.id }),
+        seconds: song.seconds ?? null,
+        previewing: song.id === preview,
+        playing: song.id === nowPlaying.workId,
+      };
+    }) ?? [];
   const collections = library ? buildMusicCollections(songs, library.routing) : null;
   const playing = songs.find((song) => song.playing) ?? null;
   const requested = source.page ?? "home";

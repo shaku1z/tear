@@ -1254,7 +1254,7 @@
     "name": "My mix",
     "description": "The songs you star.",
     "rule": {
-     "starred": true
+     "playlist": "my-mix"
     }
    }
   ]
