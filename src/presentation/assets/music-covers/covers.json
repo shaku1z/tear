@@ -205,6 +205,30 @@
           "sha256": "2e41214655f49b0891a9fc16af36119dc14e3d10e52a88fae9057757e271884e"
         }
       ]
+    },
+    {
+      "coverId": "pale-traverse",
+      "description": "The Pale stage painting from the approved stage cover set",
+      "origin": "owner-supplied",
+      "licence": "Owner-supplied game cover art",
+      "source": {
+        "bytes": 6316095,
+        "sha256": "d3f23d4b5fc0b9c5cd153006c3e6517eba9911e351ac602f9da4f293140b0c9a"
+      },
+      "files": [
+        {
+          "file": "pale-traverse-512.webp",
+          "size": 512,
+          "bytes": 45820,
+          "sha256": "a5e24c96329d9c30df0849d279d384743c9416bccb400166eac3f84cae044e61"
+        },
+        {
+          "file": "pale-traverse-768.webp",
+          "size": 768,
+          "bytes": 105244,
+          "sha256": "550ea7ac73e4b6db2463e24eb52c89c021a23d094e5611e54ee81fc6e7bfae49"
+        }
+      ]
     }
   ]
 }
