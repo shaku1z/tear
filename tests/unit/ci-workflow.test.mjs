@@ -343,6 +343,27 @@ describe("Validate workflow", () => {
       );
   });
 
+  it("feeds the same relay configuration to the build and every deploy artifact verification", () => {
+    const relay = "VITE_ONLINE_RELAY_URL: ${{ vars.VITE_ONLINE_RELAY_URL }}";
+    expect(jobBlocks.build).toContain(relay);
+    for (const [file, commands] of [
+      [
+        "deploy-preview.yml",
+        [
+          "node scripts/verify-release-artifact.mjs standalone candidate-release/dist/standalone",
+          'node scripts/verify-release-artifact.mjs standalone "$RUNNER_TEMP/candidate-dev" test-standalone',
+        ],
+      ],
+      ["deploy-production.yml", ["pnpm release:verify-artifact"]],
+    ]) {
+      const steps = read(`.github/workflows/${file}`).split(/\n(?= {6}- )/u);
+      for (const command of commands) {
+        const verifier = steps.find((step) => step.includes(`run: ${command}`));
+        expect(verifier, `${file}: ${command}`).toContain(relay);
+      }
+    }
+  });
+
   it("lets no check-results upload decide a verdict, keeps every upload a later step needs fatal, and reports a failed one", () => {
     // Run 44740825411 failed only because the static job's check-results upload hit ECONNRESET.
     // Two readers use check-results artifacts, and neither needs them: the check-results action on a
