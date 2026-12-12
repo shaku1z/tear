@@ -91,10 +91,12 @@ jobs:
       - name: Verify exact validated standalone artifact
         env:
           TEAR_RELEASE_SHA: ${{ steps.validation.outputs.sha }}
+          VITE_ONLINE_RELAY_URL: ${{ vars.VITE_ONLINE_RELAY_URL }}
         run: node scripts/verify-release-artifact.mjs standalone candidate-release/dist/standalone
       - name: Verify the dev build of the same commit
         env:
           TEAR_RELEASE_SHA: ${{ steps.validation.outputs.sha }}
+          VITE_ONLINE_RELAY_URL: ${{ vars.VITE_ONLINE_RELAY_URL }}
         run: node scripts/verify-release-artifact.mjs standalone "$RUNNER_TEMP/candidate-dev" test-standalone
       # The player build at the root and the dev build below /dev/, on one origin so they share saves.
       - name: Assemble the preview site

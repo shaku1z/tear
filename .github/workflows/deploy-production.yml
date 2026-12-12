@@ -117,6 +117,7 @@ jobs:
       - name: Verify exact validated standalone artifact
         env:
           TEAR_RELEASE_SHA: ${{ steps.validation.outputs.sha }}
+          VITE_ONLINE_RELAY_URL: ${{ vars.VITE_ONLINE_RELAY_URL }}
         run: pnpm release:verify-artifact
       - name: Deploy exact attributed artifact
         env:

@@ -127,7 +127,8 @@ Solo and local co-op work without the relay. If the free plan or its limits stop
 5. In [the game's GitHub repository](https://github.com/shaku1z/tear), go to **Settings** →
    **Secrets and variables** → **Actions** → **Variables**. Create the repository variable
    `VITE_ONLINE_RELAY_URL` with the copied HTTPS origin, with no path. This is a public endpoint
-   used by the browser. After protected merge, use the ensuing green **Validate** run on
+   used by the browser. Artifact verification reads this same value, so changing the variable
+   requires a new **Validate** build before deployment. After protected merge, use the ensuing green **Validate** run on
    `main` with **Rehearse Cloudflare Release** to publish to game preview. Preview and production
    use the same artifact. Keep this build on preview for acceptance. Before a separately approved
    production rollout, redeploy the same relay with `ALLOWED_ORIGINS` set to both exact origins,
