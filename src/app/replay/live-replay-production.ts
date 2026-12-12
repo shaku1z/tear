@@ -39,9 +39,11 @@ export interface LiveReplayProductionPorts {
   readonly slot: LiveReplayTapSlot;
   readonly recorder: LazyModule<LiveReplayRecorderModule>;
   readonly build: ReplayBuild;
-  readonly playerName: () => string;
-  /** The Shards loadout the runner wears at run start: owned, known, right-slot items only. */
-  readonly cosmetics: () => Loadout;
+  /**
+   * Who the player at `index` is and the Shards loadout they wear at run start (owned, known, right-slot items
+   * only), read when the run starts. Player 0 always has one; a local second player has none.
+   */
+  readonly look: (index: number) => Readonly<{ playerName: string; cosmetics: Loadout }> | undefined;
   readonly now: () => string;
   readonly indexedDb: () => IDBFactory | null;
 }
@@ -178,9 +180,15 @@ export function createLiveReplayProduction(ports: LiveReplayProductionPorts): Li
         void ports.recorder.ensure().catch(() => undefined);
         return;
       }
+      const first = ports.look(0);
+      if (first === undefined) throw new Error("The first player of a run has a look");
+      const others = (choices.otherPlayers ?? []).map((_, index) => ports.look(index + 1));
+      const known = others.filter((other) => other !== undefined);
       const look: ReplayLook = {
-        playerName: ports.playerName(),
-        cosmetics: ports.cosmetics(),
+        playerName: first.playerName,
+        cosmetics: first.cosmetics,
+        // Every other player's look, or none: a local second player has no look of their own.
+        ...(known.length > 0 && known.length === others.length ? { otherPlayers: known } : {}),
         music: null,
         recordedAt: ports.now(),
       };

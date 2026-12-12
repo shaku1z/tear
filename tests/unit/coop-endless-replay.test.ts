@@ -132,6 +132,24 @@ describe("a two-player Endless run", () => {
     expect(verifyReplay(record, createDetachedReplayWorld())).toEqual({ status: "verified", tick: TICKS });
   });
 
+  it("starts each player with their own shop ranks, and the record keeps them", () => {
+    const start: ReplayStart = {
+      ...START,
+      metaRanks: { tough: 1 },
+      otherPlayers: [{ weapon: "hammer", metaRanks: { tough: 3 }, restoredTrail: true }],
+    };
+    const record = readBack(recordCoopRun(start));
+    expect(record.run.start.otherPlayers).toEqual(start.otherPlayers);
+    const world = createDetachedReplayWorld();
+    expect(verifyReplay(record, world)).toEqual({ status: "verified", tick: TICKS });
+    const restarted = (metaRanks: ReplayStart["metaRanks"], other: NonNullable<ReplayStart["otherPlayers"]>[number]) =>
+      verifyReplay({ ...record, run: { ...record.run, start: { ...start, metaRanks, otherPlayers: [other] } } }, world);
+    // The teammate's ranks reach the teammate: left out (a local second player's baseline), or traded with the
+    // first player's, the run is another run.
+    expect(restarted({ tough: 1 }, { weapon: "hammer" })).toMatchObject({ status: "differs" });
+    expect(restarted({ tough: 3 }, { weapon: "hammer", metaRanks: { tough: 1 } })).toMatchObject({ status: "differs" });
+  });
+
   it("gives each player's actions to that player only", () => {
     const record = recordCoopRun();
     const world = createDetachedReplayWorld();

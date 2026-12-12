@@ -310,6 +310,9 @@ This comes before rollback and before any new mode.
   permanent upgrades, equipped cosmetics. The run's start choices carry it per player, as `otherPlayers`
   already carries the weapon, so a replay of the match re-plays with both loadouts. Rewards each player
   earns follow their own modifiers. No second progression store.
+  Done in S3: a teammate's ranks and restored trail travel in `otherPlayers` (a local second player has
+  none and keeps the baseline loadout, as before); every player's look is in the record's `look`; each
+  device's coins grow with its own player's Coin Magnet and Fortune.
 - **Own reward screens online (PR S4):** online, each player sees only their own draft, at the same time
   as their teammate, with a 20-second timer that picks a random valid choice when it runs out. The next
   wave starts as soon as both have chosen. Each player's draft is rolled from their own stream, so the two
@@ -322,7 +325,7 @@ This comes before rollback and before any new mode.
   - [ ] Two real browser windows play online Endless at 120 ticks a second with either window maximized,
     fullscreen or resized during the match (PR S1, S2).
   - [ ] Nothing on the Endless setup overlaps at any supported window size (PR S2's browser check).
-  - [ ] A match's records re-play with each player's own weapon, permanent upgrades and cosmetics (PR S3).
+  - [x] A match's records re-play with each player's own weapon, permanent upgrades and cosmetics (PR S3).
   - [ ] Online, both players choose their own rewards at once, and a timed-out pick is a valid choice
     both machines agree on (PR S4).
   - [ ] The owner plays it with a friend and says whether it feels right.

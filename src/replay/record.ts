@@ -27,7 +27,12 @@ import type { SceneConfirm } from "../gameplay/runtime/cinematic-director";
 import type { TearGameplayEvent } from "../gameplay/runtime/gameplay-events";
 import { isWeaponId, type WeaponId } from "../gameplay/weapon-selection";
 import { normalizeGameAction, type GameAction } from "../input/game-action";
-import { MAX_RUN_PLAYERS, isRunSeed, type RunStartChoices } from "../gameplay/run/run-start-choices";
+import {
+  MAX_RUN_PLAYERS,
+  isRunSeed,
+  type OtherRunPlayer,
+  type RunStartChoices,
+} from "../gameplay/run/run-start-choices";
 import cosmeticSlots from "../gameplay/progression/cosmetics/slots.json";
 
 export const REPLAY_FORMAT = "tear-replay";
@@ -163,6 +168,8 @@ export interface ReplayLook {
   readonly playerName: string;
   /** Shards slot id to cosmetic id; an unknown id draws the default. */
   readonly cosmetics: Readonly<Record<string, string>>;
+  /** Each player after the first, in player order, with what they wear. Absent in solo and local co-op. */
+  readonly otherPlayers?: readonly Readonly<{ playerName: string; cosmetics: Readonly<Record<string, string>> }>[];
   readonly music: string | null;
   /** Wall-clock date of the recording, for display only. */
   readonly recordedAt: string;
@@ -285,13 +292,22 @@ function readOtherPlayers(value: unknown): NonNullable<ReplayStart["otherPlayers
   const players = list(value, "run.start.otherPlayers");
   if (players.length === 0) fail("run.start.otherPlayers", "is left out in solo");
   return Object.freeze(
-    players.map((entry, index) => {
-      const path = `run.start.otherPlayers[${String(index)}]`;
-      const weapon = text(object(entry, path).weapon, `${path}.weapon`);
-      if (!isWeaponId(weapon)) fail(`${path}.weapon`, "is not a weapon");
-      return Object.freeze({ weapon });
-    }),
+    players.map((entry, index) => readOtherPlayer(entry, `run.start.otherPlayers[${String(index)}]`)),
   );
+}
+
+/** One player after the first, as a record or an online teammate states them. Throws on anything else. */
+export function readOtherPlayer(value: unknown, path: string): OtherRunPlayer {
+  const player = object(value, path);
+  const weapon = text(player.weapon, `${path}.weapon`);
+  if (!isWeaponId(weapon)) fail(`${path}.weapon`, "is not a weapon");
+  if (player.restoredTrail !== undefined && typeof player.restoredTrail !== "boolean")
+    fail(`${path}.restoredTrail`, "must be true or false");
+  return Object.freeze({
+    weapon,
+    ...(player.metaRanks === undefined ? {} : { metaRanks: readRanks(player.metaRanks, `${path}.metaRanks`) }),
+    ...(player.restoredTrail === true ? { restoredTrail: true } : {}),
+  });
 }
 
 /** `players` counts the players after the first that the run started with. */
@@ -411,19 +427,35 @@ function readSummary(value: unknown, resultTick: number): ReplaySummary {
   });
 }
 
-function readLook(value: unknown): ReplayLook {
-  const look = object(value, "look");
-  const worn = Object.entries(object(look.cosmetics, "look.cosmetics"));
+/** What one player wears: Shards slot id to cosmetic id. Throws on anything else. */
+export function readCosmetics(value: unknown, path: string): Readonly<Record<string, string>> {
+  const worn = Object.entries(object(value, path));
   // One cosmetic per Shards slot at most, so a record cannot carry an unbounded look.
   if (worn.length > cosmeticSlots.length)
-    fail("look.cosmetics", `has more than ${String(cosmeticSlots.length)} entries, one per cosmetic slot`);
-  const cosmetics = worn.map(([slot, id]) => [
-    text(slot, "look.cosmetics", 64),
-    text(id, `look.cosmetics.${slot}`, 64),
-  ]);
+    fail(path, `has more than ${String(cosmeticSlots.length)} entries, one per cosmetic slot`);
+  const cosmetics = worn.map(([slot, id]) => [text(slot, path, 64), text(id, `${path}.${slot}`, 64)]);
+  return Object.freeze(Object.fromEntries(cosmetics) as Record<string, string>);
+}
+
+function readLook(value: unknown): ReplayLook {
+  const look = object(value, "look");
+  const others =
+    look.otherPlayers === undefined
+      ? undefined
+      : list(look.otherPlayers, "look.otherPlayers").map((entry, index) => {
+          const path = `look.otherPlayers[${String(index)}]`;
+          const other = object(entry, path);
+          return Object.freeze({
+            playerName: text(other.playerName, `${path}.playerName`, 64),
+            cosmetics: readCosmetics(other.cosmetics, `${path}.cosmetics`),
+          });
+        });
+  if (others !== undefined && others.length >= MAX_RUN_PLAYERS)
+    fail("look.otherPlayers", `has more than ${String(MAX_RUN_PLAYERS - 1)} entries`);
   return Object.freeze({
     playerName: text(look.playerName, "look.playerName", 64),
-    cosmetics: Object.freeze(Object.fromEntries(cosmetics) as Record<string, string>),
+    cosmetics: readCosmetics(look.cosmetics, "look.cosmetics"),
+    ...(others === undefined ? {} : { otherPlayers: Object.freeze(others) }),
     music: look.music === null ? null : text(look.music, "look.music"),
     recordedAt: text(look.recordedAt, "look.recordedAt", 40),
   });

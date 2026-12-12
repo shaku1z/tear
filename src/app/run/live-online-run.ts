@@ -1,9 +1,16 @@
 import type { GameAction } from "../../input/game-action";
 import { commandPlayer, type CommandEnvelope } from "../../domain/envelopes";
 import { isRecord } from "../../domain/records";
-import { isRunSeed, type RunStartChoices } from "../../gameplay/run/run-start-choices";
-import { isWeaponId, type WeaponId } from "../../gameplay/weapon-selection";
-import { REPLAY_CHECKPOINT_TICKS, readReplayStart, replayStartChoices, replayStartOf } from "../../replay/record";
+import { isRunSeed, type OtherRunPlayer, type RunStartChoices } from "../../gameplay/run/run-start-choices";
+import type { Loadout } from "../../domain/cosmetic-types";
+import {
+  REPLAY_CHECKPOINT_TICKS,
+  readCosmetics,
+  readOtherPlayer,
+  readReplayStart,
+  replayStartChoices,
+  replayStartOf,
+} from "../../replay/record";
 import type { OnlineLockstep } from "../../online/lockstep";
 import { RoomConnection } from "../../online/room-connection";
 import { invitedRoom, roomInvite } from "../../online/relay-url";
@@ -13,7 +20,8 @@ import type { MultiplayerPlayerView, MultiplayerScreenView } from "../../present
 interface LiveOnlineRunOptions {
   readonly browserWindow: Window;
   readonly build: string;
-  readonly weapon: () => string;
+  /** What this player brings to a room: their name and look; the run's own fields come from `choices`. */
+  readonly look: () => PlayerLook;
   readonly tick: () => number;
   readonly terminal: () => boolean;
   readonly prepare: () => Promise<void>;
@@ -25,9 +33,16 @@ interface LiveOnlineRunOptions {
   readonly depart: (seat: Seat) => void;
   /** The weapon's name players see. */
   readonly weaponName: (id: string) => string;
+  /** How many shop items there are, for the room's loadout line. */
+  readonly shopItems: number;
   /** Opens the Multiplayer screen (an invite link). */
   readonly showRoom: () => void;
 }
+
+/** Who a player is and what they wear. */
+export type PlayerLook = Readonly<{ playerName: string; cosmetics: Loadout }>;
+/** What a player brings to an online run: their start (weapon, META ranks, restored trail) and their look. */
+type Teammate = Readonly<{ player: OtherRunPlayer; look: PlayerLook }>;
 
 type RoomView = NonNullable<MultiplayerScreenView["online"]>;
 interface RoomState {
@@ -36,7 +51,8 @@ interface RoomState {
   code: string;
   invite?: string;
   copied: boolean;
-  peerWeapon?: WeaponId;
+  own: Teammate;
+  peer?: Teammate;
   connection?: string;
   message?: string;
 }
@@ -47,7 +63,6 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
   let connection: RoomConnection | null = null;
   let lockstep: OnlineLockstep | null = null;
   let finishTick: number | null = null;
-  let coinMagnetRank: number | undefined;
   let departed = false;
   const rewards: { tick: number; seat: Seat; action: GameAction }[] = [];
   const peerSeat = (seat: Seat): Seat => (seat === 0 ? 1 : 0);
@@ -77,7 +92,6 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
     connection = null;
     lockstep = null;
     finishTick = null;
-    coinMagnetRank = undefined;
     rewards.length = 0;
     room = null;
     waitingSince = null;
@@ -94,25 +108,28 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
     departed = false;
     problem = undefined;
     const invite = seat === 0 ? roomInvite(url(), code).href : undefined;
-    room = { phase: "connecting", seat, code, copied: false, ...(invite === undefined ? {} : { invite }) };
+    const { weapon, metaRanks, restoredTrail } = options.choices();
+    const own: Teammate = { player: { weapon, metaRanks, restoredTrail }, look: options.look() };
+    room = { phase: "connecting", seat, code, copied: false, own, ...(invite === undefined ? {} : { invite }) };
     const next = new RoomConnection({
       relay,
       seat,
       code,
       build: options.build,
-      weapon: options.weapon(),
+      loadout: { ...own.player, ...own.look },
       ticksPerSecond: REPLAY_CHECKPOINT_TICKS,
       onOpen: () => {
         if (room) room.phase = "waiting";
       },
-      onReady: ({ peerWeapon, delay, roundTripMs }) => {
-        if (!isWeaponId(peerWeapon)) {
-          abort("The other player selected an unknown weapon.");
+      onReady: ({ peerLoadout, delay, roundTripMs }) => {
+        const peer = readTeammate(peerLoadout);
+        if (!peer) {
+          abort("The other player's game sent a loadout this game cannot read.");
           return;
         }
         if (!room) return;
         room.phase = "ready";
-        room.peerWeapon = peerWeapon;
+        room.peer = peer;
         room.connection = `${String(Math.round(roundTripMs))} MS PING · ${String(delay)} TICKS INPUT DELAY`;
         room.message =
           seat === 0 ? "Your friend is in. Start when you are ready." : "Waiting for your friend to start.";
@@ -128,7 +145,6 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
               return;
             }
             lockstep = ready;
-            coinMagnetRank = choices.metaRanks.greed ?? 0;
             options.start(choices);
           })
           .catch(() => {
@@ -152,16 +168,27 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
     options.depart(peerSeat(local));
   }
 
+  /** One player's row: their weapon, and the upgrades and cosmetics they bring. */
+  function row(
+    label: string,
+    teammate: Teammate | undefined,
+  ): Omit<MultiplayerPlayerView, "label"> & { label: string } {
+    if (!teammate) return { label, weapon: "—", ready: false };
+    const ranks = Object.values(teammate.player.metaRanks ?? {}).filter((rank) => rank > 0).length;
+    const worn = Object.keys(teammate.look.cosmetics).length;
+    const detail = [
+      ranks === 0 ? "NO UPGRADES" : `${String(ranks)} OF ${String(options.shopItems)} UPGRADES`,
+      ...(worn === 0 ? [] : [`${String(worn)} COSMETIC${worn === 1 ? "" : "S"}`]),
+    ].join(" · ");
+    return { label, weapon: options.weaponName(teammate.player.weapon), detail, ready: true };
+  }
+
   function players(state: RoomState): MultiplayerPlayerView[] {
-    const you = { weapon: options.weaponName(options.weapon()), ready: true };
-    const friend = {
-      weapon: state.peerWeapon ? options.weaponName(state.peerWeapon) : "—",
-      ready: state.peerWeapon !== undefined,
-    };
-    // Player 1 made the room; each side sees itself as YOU.
-    const host = state.seat === 0 ? { ...you, label: "YOU · PLAYER 1" } : { ...friend, label: "FRIEND · PLAYER 1" };
-    const guest = state.seat === 1 ? { ...you, label: "YOU · PLAYER 2" } : { ...friend, label: "FRIEND · PLAYER 2" };
-    return [host, guest];
+    // Player 1 made the room; each side sees itself as YOU and the other by their name.
+    const name = (seat: Seat) =>
+      seat === state.seat ? "YOU" : (state.peer?.look.playerName.toUpperCase() ?? "YOUR FRIEND");
+    const of = (seat: Seat) => (seat === state.seat ? state.own : state.peer);
+    return [row(`${name(0)} · PLAYER 1`, of(0)), row(`${name(1)} · PLAYER 2`, of(1))];
   }
 
   return {
@@ -201,8 +228,8 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
       });
     },
     start(): void {
-      if (room?.phase !== "ready" || room.seat !== 0 || !room.peerWeapon || !connection) return;
-      const choices = replayStartOf({ ...options.choices(), otherPlayers: [{ weapon: room.peerWeapon }] });
+      if (room?.phase !== "ready" || room.seat !== 0 || !room.peer || !connection) return;
+      const choices = replayStartOf({ ...options.choices(), otherPlayers: [room.peer.player] });
       if (choices) connection.start(choices);
       else abort("Could not prepare the Endless run.");
     },
@@ -225,8 +252,10 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
     get seat() {
       return lockstep?.seat;
     },
-    get coinMagnetRank() {
-      return coinMagnetRank;
+    /** Who the player at `index` is and what they wear, while a room is open; undefined otherwise. */
+    lookOf(index: number): PlayerLook | undefined {
+      if (!room) return undefined;
+      return (index === room.seat ? room.own : index === peerSeat(room.seat) ? room.peer : undefined)?.look;
     },
     get active() {
       return lockstep !== null && finishTick === null;
@@ -285,6 +314,20 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
       if (lockstep.remoteLeaveTick !== null && chooser >= 0 && !departed) depart(lockstep.seat);
     },
   };
+}
+
+/** The other player's loadout as their game sent it, or null when it is not one this game can read. */
+export function readTeammate(value: unknown): Teammate | null {
+  if (!isRecord(value)) return null;
+  try {
+    const name = typeof value.playerName === "string" ? value.playerName.trim().slice(0, 24) : "";
+    return {
+      player: readOtherPlayer({ ...value, metaRanks: value.metaRanks ?? {} }, "loadout"),
+      look: { playerName: name || "Your friend", cosmetics: readCosmetics(value.cosmetics ?? {}, "loadout.cosmetics") },
+    };
+  } catch {
+    return null;
+  }
 }
 
 function readOnlineStart(payload: unknown): RunStartChoices | null {

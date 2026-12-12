@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { readTeammate } from "../../src/app/run/live-online-run";
 import { RoomConnection } from "../../src/online/room-connection";
 import { readRoomMessage, type RoomMessage, type Seat } from "../../src/online/wire";
 
@@ -31,7 +32,7 @@ function connect(seat: Seat) {
     seat,
     code: "23456789abcd",
     build: "same-build",
-    weapon: "sword",
+    loadout: { weapon: "sword" },
     ticksPerSecond: 120,
     onOpen: vi.fn(),
     onReady,
@@ -70,6 +71,9 @@ describe("room availability", () => {
     });
     socket.dispatchEvent(new Event("open"));
     socket.receive({ type: "paired" });
+    // The hello keeps the weapon field a relay deployed before loadouts checks, with the loadout beside it.
+    const hello = socket.send.mock.calls.map(([text]) => readRoomMessage(text)).find((sent) => sent?.type === "hello");
+    expect(hello).toEqual({ type: "hello", build: "same-build", weapon: "sword", loadout: { weapon: "sword" } });
     socket.receive({ type: "hello", build: "same-build", weapon: "hammer" });
     socket.receive({ type: "timing", delay: 4 });
     vi.advanceTimersByTime(250);
@@ -88,5 +92,33 @@ describe("room availability", () => {
     const sends = socket.send.mock.calls.length;
     vi.advanceTimersByTime(30_000);
     expect(socket.send).toHaveBeenCalledTimes(sends);
+  });
+});
+
+describe("a teammate's loadout", () => {
+  it("brings their weapon, upgrades, trail, name and cosmetics, and refuses one this game cannot read", () => {
+    const sent = {
+      weapon: "hammer",
+      metaRanks: { tough: 2, greed: 1 },
+      restoredTrail: true,
+      playerName: "  Rin  ",
+      cosmetics: { trail: "trail_dusk" },
+    };
+    expect(readTeammate(sent)).toEqual({
+      player: { weapon: "hammer", metaRanks: { tough: 2, greed: 1 }, restoredTrail: true },
+      look: { playerName: "Rin", cosmetics: { trail: "trail_dusk" } },
+    });
+    expect(readTeammate({ weapon: "hammer" })).toEqual({
+      player: { weapon: "hammer", metaRanks: {} },
+      look: { playerName: "Your friend", cosmetics: {} },
+    });
+    expect(readTeammate({ ...sent, weapon: "spoon" })).toBeNull();
+    expect(readTeammate({ ...sent, metaRanks: { tough: -1 } })).toBeNull();
+    expect(
+      readTeammate({
+        ...sent,
+        cosmetics: Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`s${String(i)}`, "x"])),
+      }),
+    ).toBeNull();
   });
 });

@@ -113,6 +113,7 @@ function liveStartHost(previousScreen = "setup", failStarted = false, baselinePr
     requestPointerLock: noop,
     testMode: false,
     window: {},
+    playerLook: () => undefined,
   } as unknown as Parameters<typeof createLiveRunStartHost>[0];
   const controller = createLiveRunStartHost(context);
   return { controller, context, dependencies, source, order, events, markMode, achievementCheck };

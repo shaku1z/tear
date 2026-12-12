@@ -29,7 +29,7 @@ import { createLiveReplayPractice } from "../replay/live-practice";
 import { createTearRunScreenFactPublisher } from "../../gameplay/runtime/gameplay-event-publishers";
 import { subscribeLiveGameplayEventFanOut } from "../run/live-gameplay-event-fanout";
 import { createLiveRunAbandonment } from "../run/live-run-abandonment";
-import type { createLiveOnlineRun } from "../run/live-online-run";
+import type { createLiveOnlineRun, PlayerLook } from "../run/live-online-run";
 import { configuredRoomRelay, invitedRoom } from "../../online/relay-url";
 import { rewardDecisionAction, routeRewardAction } from "../world/detached/action-routing";
 import type { RewardDecision } from "../../gameplay/run/reward-runtime";
@@ -98,9 +98,8 @@ export function startLiveGame(
     slot: replayTap,
     recorder: liveReplayRecorder,
     build: dependencies.build,
-    playerName: () => dependencies.Cloud.displayName(),
-    // The loadout run-start-host puts on the player's blade, read at the same moment.
-    cosmetics: () => loadoutOf(COSMETIC_CATALOG, dependencies.PROFILE.cosmetics()),
+    // The looks run-start-host puts on the players' blades, read at the same moment.
+    look: playerLook,
     now: () => new Date().toISOString(),
     indexedDb: () => browserIndexedDb ?? null,
   });
@@ -124,9 +123,24 @@ export function startLiveGame(
   }
   const interfaceInteraction = createLiveInterfaceInteractionState();
   let online: ReturnType<typeof createLiveOnlineRun> | undefined;
+  /** This player's name and the Shards loadout they wear. */
+  function ownLook(): PlayerLook {
+    return {
+      playerName: dependencies.Cloud.displayName(),
+      cosmetics: loadoutOf(COSMETIC_CATALOG, dependencies.PROFILE.cosmetics()),
+    };
+  }
+  /**
+   * Who the player at `index` of a starting run is and what they wear: each side of an online room its own, a
+   * solo or first local player this profile's, and a local second player nothing of their own.
+   */
+  function playerLook(index: number): PlayerLook | undefined {
+    if (online?.active) return online.lookOf(index);
+    return index === 0 ? ownLook() : undefined;
+  }
   const sessionServices = createLiveSessionServices({
     dependencies,
-    teamCoinMagnet: () => online?.coinMagnetRank,
+    ownPlayer: () => (online?.seat === undefined ? undefined : hostState.players()[online.seat]),
     replayTap,
     run: liveRun,
     player: livePlayer,
@@ -215,7 +229,8 @@ export function startLiveGame(
         {
           browserWindow,
           build: [dependencies.build.target, __TEAR_BUILD_MODE__, __TEAR_BUILD_SOURCE_FINGERPRINT__].join(":"),
-          weapon: () => session.selectedWeapon(),
+          look: ownLook,
+          shopItems: dependencies.SHOP.length,
           tick: () => combatHost.simulationRuntime.scheduler.tick,
           terminal: () => RUN_LIFECYCLE.snapshot().phase === "terminated",
           prepare: replayProduction.ensure,
@@ -313,6 +328,7 @@ export function startLiveGame(
   const orchestration = assembleLiveRunOrchestration({
     dependencies,
     onlineRun: () => online?.seat !== undefined,
+    playerLook: (index) => playerLook(index)?.cosmetics,
     replayRecorder: replayProduction,
     world,
     session,

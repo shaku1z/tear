@@ -145,6 +145,7 @@ function liveStart(start: StartCase, runSeed: number) {
     requestPointerLock: nothing,
     testMode: false,
     window: {},
+    playerLook: () => undefined,
   } as unknown as Parameters<typeof createLiveRunStartHost>[0];
   createLiveRunStartHost(context).start(start.mode, start.difficulty);
   return used;

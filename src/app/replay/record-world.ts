@@ -7,6 +7,7 @@ import {
   replayStartChoices,
   type ReplayAction,
   type ReplayFrame,
+  type ReplayLook,
   type ReplayRecord,
   type ReplayRun,
 } from "../../replay/record";
@@ -19,7 +20,6 @@ import type {
   ProductionReplayCheckpointCapture,
 } from "../world/detached/replay-composition";
 import { ownedLoadout } from "../../gameplay/progression/upgrade-loadout";
-import type { Loadout } from "../../domain/cosmetic-types";
 import type { CosmeticWardrobe } from "../../presentation/cosmetic-styles";
 
 /** The engine members a recorded run needs: the detached world, its one-tick step and its checkpoint. */
@@ -58,8 +58,11 @@ export interface RecordWorld {
   readonly checkpoint: () => RecordCheckpoint;
   /** The first player and their blade as they are now, or undefined before the world holds them. */
   readonly figure: () => RaceFigure | undefined;
-  /** Dresses the world's player blade in a recorded look; presentation only, so the run and its hashes are unchanged. */
-  readonly dress: (loadout: Loadout) => void;
+  /**
+   * Dresses each player's blade in their recorded look (`look.cosmetics` for the first, `look.otherPlayers` for the
+   * rest); presentation only, so the run and its hashes are unchanged.
+   */
+  readonly dress: (look: Pick<ReplayLook, "cosmetics" | "otherPlayers">) => void;
   readonly dispose: () => void;
 }
 
@@ -119,9 +122,13 @@ export function startRecordWorld(
         blade = state.blade();
       return player === undefined || blade === undefined ? undefined : Object.freeze({ player, blade });
     },
-    dress: (loadout) => {
-      const blade = session.replay.world.state.blade();
-      if (wardrobe !== undefined && blade !== undefined) wardrobe.wear(blade, loadout);
+    dress: (look) => {
+      if (wardrobe === undefined) return;
+      const looks = [look.cosmetics, ...(look.otherPlayers ?? []).map((other) => other.cosmetics)];
+      session.replay.world.state.blades().forEach((blade, index) => {
+        const worn = looks[index];
+        if (worn !== undefined) wardrobe.wear(blade, worn);
+      });
     },
     dispose: unsubscribe,
   });
@@ -173,7 +180,7 @@ export function watchRecord(
     },
     start: (from) => {
       const world = startRecordWorld(engine, record.run, () => undefined, presentation, from);
-      world.dress(record.look.cosmetics);
+      world.dress(record.look);
       return Object.freeze<RecordWatchWorld>({
         step: ({ actions, frames }) => world.step(actions, frames).stateHash,
         checkpoint: world.checkpoint,
@@ -203,7 +210,7 @@ export function raceRecord(
     record,
     () => {
       const world = startRecordWorld(engine, record.run, () => undefined, presentation);
-      world.dress(record.look.cosmetics);
+      world.dress(record.look);
       return Object.freeze<WatchWorld<RecordCheckpoint, RaceFigure>>({
         step: ({ actions, frames }) => world.step(actions, frames).stateHash,
         checkpoint: world.checkpoint,

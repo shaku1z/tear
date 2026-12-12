@@ -1,3 +1,4 @@
+import type { Loadout } from "../../domain/cosmetic-types";
 import type { RunStartChoices } from "../../gameplay/run/run-start-choices";
 import { activePlayerCount } from "../../gameplay/runtime/tear-world-context";
 import type { LiveRace } from "../replay/race-composition";
@@ -62,6 +63,8 @@ export interface LiveRunOrchestrationOptions {
   readonly campaign: CampaignHost;
   readonly training: TrainingHost;
   readonly baselinePractice?: () => boolean;
+  /** What each player of a starting run wears (`RunStartHostContext.playerLook`). */
+  readonly playerLook: (index: number) => Loadout | undefined;
   readonly weapon: WeaponRuntime;
   readonly music: MusicDirector;
   readonly width: number;
@@ -174,6 +177,7 @@ export function createLiveRunOrchestration(options: LiveRunOrchestrationOptions)
     ...(options.race === undefined ? {} : { race: options.race }),
     dependencies: d,
     world: options.world,
+    playerLook: options.playerLook,
     width: options.width,
     combat: options.combat,
     hud: options.hud,

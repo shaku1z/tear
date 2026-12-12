@@ -15,10 +15,13 @@ import type { LiveTutorialPracticeStart } from "../training/tutorial-practice-st
 import type { LiveWorldComposition } from "../world/world-composition";
 import type { LiveWorldSessionState } from "../world/world-session-state";
 import { createLiveRunOrchestration } from "./run-orchestration-composition";
+import type { Loadout } from "../../domain/cosmetic-types";
 
 export interface LiveRunOrchestrationAssemblyOptions {
   readonly dependencies: GameRuntimeDependencies;
   readonly onlineRun: () => boolean;
+  /** What each player of a starting run wears (`RunStartHostContext.playerLook`). */
+  readonly playerLook: (index: number) => Loadout | undefined;
   readonly world: LiveWorldComposition;
   readonly session: LiveWorldSessionState;
   readonly services: LiveSessionServices;
@@ -65,6 +68,7 @@ export function assembleLiveRunOrchestration(options: LiveRunOrchestrationAssemb
   return createLiveRunOrchestration({
     dependencies,
     onlineRun: options.onlineRun,
+    playerLook: options.playerLook,
     entities: worldEntities,
     state: hostState,
     lifecycle: RUN_LIFECYCLE,

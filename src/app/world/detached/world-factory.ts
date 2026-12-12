@@ -1,3 +1,4 @@
+import type { ScenarioRunStart } from "../../../gameplay/run/run-start-choices";
 import type { PracticeBossAdmission } from "../../../gameplay/training/boss-phase-practice-runtime";
 import { createProductionFinaleRuntime } from "./finale-runtime";
 import type { TearGameplayEventPort } from "../../../gameplay/runtime/gameplay-events";
@@ -60,7 +61,7 @@ export interface ProductionReplayWorldOptions {
   readonly mode?: string;
   readonly weaponId?: string;
   /** Each player after the first, in player order, with the weapon they start with. Absent in solo. */
-  readonly otherPlayers?: readonly Readonly<{ weapon: string }>[];
+  readonly otherPlayers?: ScenarioRunStart["otherPlayers"];
   readonly difficulty?: RunDifficulty;
   /** Boss-only mode: the boss chosen on the start screen. It is fought first; the roster is drawn after it. */
   readonly firstBoss?: string;
