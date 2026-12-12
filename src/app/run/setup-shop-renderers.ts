@@ -162,6 +162,7 @@ export function createLiveSetupShopRenderers(state: MenuScreenState, services: M
       const room = services.onlineRoom?.();
       renderers.multiplayer({
         id: "multiplayer",
+        mode: "ENDLESS",
         runSummary: [
           "ENDLESS",
           label(d.CONFIG.difficulties, selected.difficulty),

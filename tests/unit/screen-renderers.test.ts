@@ -1059,14 +1059,23 @@ describe("legacy screen renderer registry", () => {
   it("offers local and online play on the Multiplayer screen and lets only the host start a room", () => {
     const controls: ScreenControl[] = [];
     const renderer = createScreenRenderers(createRenderContext(controls));
+    const loadout = (name: string) => ({
+      name,
+      weapon: "SWORD",
+      weaponGlyph: "†",
+      ranks: 3,
+      totalRanks: 92,
+      cosmetics: 0,
+    });
     const players = [
-      { label: "YOU", weapon: "SWORD", ready: true },
-      { label: "FRIEND", weapon: "SCYTHE", ready: true },
+      { host: true, you: true, loadout: loadout("YOU") },
+      { host: false, you: false, loadout: loadout("FRIEND") },
     ];
     const shown = (online: NonNullable<Parameters<typeof renderer.multiplayer>[0]["online"]>) => {
       controls.length = 0;
       renderer.multiplayer({
         id: "multiplayer",
+        mode: "ENDLESS",
         runSummary: "ENDLESS · NORMAL · SWORD",
         local: { joined: 0, joining: false },
         online,
@@ -1084,18 +1093,75 @@ describe("legacy screen renderer registry", () => {
       { type: "navigate.back", enabled: undefined },
     ]);
     const room = { code: "ABCD-EFGH-JKLM", copied: false, players };
-    expect(shown({ ...room, phase: "ready", host: true }).filter(({ type }) => type.startsWith("multi"))).toEqual([
+    // In a room the choice gives way to the room: its invite link, LEAVE ROOM and the host's START.
+    expect(shown({ ...room, phase: "ready", host: true, connection: { pingMs: 42, delayTicks: 2 } })).toEqual([
       { type: "multiplayer.copy", enabled: undefined },
-      { type: "multiplayer.start", enabled: true },
       { type: "multiplayer.leave", enabled: undefined },
+      { type: "multiplayer.start", enabled: true },
     ]);
     expect(shown({ ...room, phase: "waiting", host: true }).find(({ type }) => type === "multiplayer.start")).toEqual({
       type: "multiplayer.start",
       enabled: false,
     });
-    expect(shown({ ...room, phase: "ready", host: false }).filter(({ type }) => type.startsWith("multi"))).toEqual([
+    // A friend who joined may pass the link on and leave, but the host starts the run.
+    expect(shown({ ...room, phase: "ready", host: false })).toEqual([
+      { type: "multiplayer.copy", enabled: undefined },
       { type: "multiplayer.leave", enabled: undefined },
+      { type: "multiplayer.start", enabled: false },
     ]);
+    // An empty seat is drawn as a place to fill, not as a player.
+    expect(
+      shown({
+        ...room,
+        phase: "waiting",
+        host: true,
+        players: [players[0] ?? { host: true, you: true }, { host: false, you: false }],
+      }),
+    ).toContainEqual({ type: "multiplayer.start", enabled: false });
+  });
+
+  it("shows each player's profile name, title and banner on their room card", () => {
+    const controls: ScreenControl[] = [];
+    const rectangles: number[][] = [];
+    const context = { ...createRenderContext(controls), canvas: canvasStub(rectangles) };
+    const names = vi.spyOn(context.ui, "displayText");
+    const copy = vi.spyOn(context.ui, "textBox");
+    const loadout = {
+      weapon: "SWORD",
+      weaponGlyph: "†",
+      ranks: 3,
+      totalRanks: 92,
+      cosmetics: 2,
+    };
+    createScreenRenderers(context).multiplayer({
+      id: "multiplayer",
+      mode: "ENDLESS",
+      runSummary: "ENDLESS · NORMAL · SWORD",
+      local: { joined: 0, joining: false },
+      online: {
+        phase: "ready",
+        host: true,
+        copied: false,
+        code: "ABCD-EFGH-JKLM",
+        players: [
+          {
+            host: true,
+            you: true,
+            loadout: {
+              ...loadout,
+              name: "RIN",
+              title: "Root Collector",
+              banner: { colors: ["#123456", "#abcdef"], pattern: "split" },
+            },
+          },
+          { host: false, you: false, loadout: { ...loadout, name: "KAI" } },
+        ],
+      },
+    });
+    expect(names.mock.calls.map(([, text]) => text)).toEqual(expect.arrayContaining(["RIN", "KAI"]));
+    expect(copy.mock.calls.map(([, text]) => text)).toContain("Root Collector");
+    // A split banner is two halves of one band across the top of the wearer's card; the other card has none.
+    expect(rectangles.filter(([, , , h]) => h === 8)).toHaveLength(2);
   });
 
   it("shows rank segments in the grid and details and anchors the purchase across selections", () => {

@@ -138,6 +138,8 @@ export interface WeaponDrillMove {
 export interface WeaponDefinition {
   id: WeaponId;
   name: string;
+  /** The weapon's mark wherever it stands for the weapon in a small square (a player's card in an online room). */
+  glyph: string;
   model: WeaponModel;
   playstyle: string;
   description: string;
@@ -199,6 +201,7 @@ const WEAPONS: readonly WeaponDefinition[] = [
   {
     id: "sword",
     name: "Sword",
+    glyph: "†",
     model: "sword",
     playstyle: "Control, parries, and deliberate reversals.",
     description:
@@ -260,6 +263,7 @@ const WEAPONS: readonly WeaponDefinition[] = [
   {
     id: "hammer",
     name: "Hammer",
+    glyph: "⚒",
     model: "hammer",
     playstyle: "Impact, control, and destruction.",
     description: "Slow and devastating. Committed hits build Break, while Meteor throws erupt into seismic shockwaves.",
@@ -330,6 +334,7 @@ const WEAPONS: readonly WeaponDefinition[] = [
   {
     id: "greatsword",
     name: "Greatsword",
+    glyph: "⚔",
     model: "greatsword",
     playstyle: "Formation cleaving and committed routes.",
     description:
@@ -397,6 +402,7 @@ const WEAPONS: readonly WeaponDefinition[] = [
   {
     id: "chainblade",
     name: "Chainblade",
+    glyph: "⛓",
     model: "chainblade",
     playstyle: "Crowd control through physical reach and sling momentum.",
     description:
@@ -457,6 +463,7 @@ const WEAPONS: readonly WeaponDefinition[] = [
   {
     id: "riftlock",
     name: "Riftlock",
+    glyph: "◎",
     model: "riftlock",
     playstyle: "Ranged pressure, recoil routes, and bayonet recovery.",
     description:

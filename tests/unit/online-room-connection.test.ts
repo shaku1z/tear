@@ -112,6 +112,9 @@ describe("a teammate's loadout", () => {
       player: { weapon: "hammer", metaRanks: {} },
       look: { playerName: "Your friend", cosmetics: {} },
     });
+    // The host's difficulty is the run's, shown in the room; one that is not a difficulty id is left out.
+    expect(readTeammate({ ...sent, difficulty: "hard" })?.difficulty).toBe("hard");
+    expect(readTeammate({ ...sent, difficulty: "<b>HARD</b>" })).not.toHaveProperty("difficulty");
     expect(readTeammate({ ...sent, weapon: "spoon" })).toBeNull();
     expect(readTeammate({ ...sent, metaRanks: { tough: -1 } })).toBeNull();
     expect(

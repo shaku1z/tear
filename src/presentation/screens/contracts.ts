@@ -180,17 +180,34 @@ export interface SetupScreenView {
   readonly coop?: Readonly<{ joined: number; joining: boolean }>;
 }
 /** A player in an online room: their own pick, as the room last heard it. */
+/** One seat of an online room. */
 export interface MultiplayerPlayerView {
-  readonly label: string;
-  readonly weapon: string;
-  readonly detail?: string;
-  readonly ready: boolean;
+  /** Player 1 made the room and starts the run. */
+  readonly host: boolean;
+  /** This device's player. */
+  readonly you: boolean;
+  /** What the player brings, once their game has sent it; absent while the seat is empty. */
+  readonly loadout?: Readonly<{
+    name: string;
+    /** The title cosmetic they wear, if any. */
+    title?: string;
+    /** The banner cosmetic they wear, if any, drawn as the Profile screen draws it. */
+    banner?: Readonly<{ colors: readonly string[]; pattern: "flat" | "split" | "stripe" }>;
+    weapon: string;
+    weaponGlyph: string;
+    /** Permanent shop ranks owned, out of every rank the shop sells. */
+    ranks: number;
+    totalRanks: number;
+    cosmetics: number;
+  }>;
 }
 /** Where the online room is: no room, opening one, waiting for the friend, or both players in. */
 export type MultiplayerRoomPhase = "idle" | "connecting" | "waiting" | "ready";
 export type OnlineRoomView = NonNullable<MultiplayerScreenView["online"]>;
 export interface MultiplayerScreenView {
   readonly id: "multiplayer";
+  /** The mode both kinds of multiplayer start: "ENDLESS". */
+  readonly mode: string;
   /** The run both modes start: "ENDLESS · NORMAL · SWORD". */
   readonly runSummary: string;
   readonly local: Readonly<{ joined: number; joining: boolean }>;
@@ -202,9 +219,12 @@ export interface MultiplayerScreenView {
     /** True when this player made the room (they start the run). */
     readonly host: boolean;
     readonly copied: boolean;
+    /** Player 1 then player 2. */
     readonly players: readonly MultiplayerPlayerView[];
-    /** Ping and input delay once measured. */
-    readonly connection?: string;
+    /** The run's difficulty, which the host chose; absent until the host's game has sent it. */
+    readonly difficulty?: string;
+    /** Round trip and input delay once measured. */
+    readonly connection?: Readonly<{ pingMs: number; delayTicks: number }>;
     /** What went wrong, or what the room is waiting for. */
     readonly message?: string;
   }>;

@@ -46,6 +46,7 @@ import { departRunPlayer } from "../../gameplay/runtime/tear-world-context";
 import { createLiveBrowserRuntime } from "./browser-runtime";
 import { loadoutOf } from "../../domain/cosmetics";
 import { COSMETIC_CATALOG } from "../../gameplay/progression/cosmetic-catalog";
+import { resolveCosmeticStyles } from "../../presentation/cosmetic-styles";
 import type { GameRuntimeDependencies } from "./game-runtime-dependencies";
 import type { GameBlade, GamePlayer, GameRun } from "../../gameplay/runtime/game-runtime-state";
 import { createLiveProductionWorld } from "./production-world";
@@ -230,11 +231,23 @@ export function startLiveGame(
           browserWindow,
           build: [dependencies.build.target, __TEAR_BUILD_MODE__, __TEAR_BUILD_SOURCE_FINGERPRINT__].join(":"),
           look: ownLook,
-          shopItems: dependencies.SHOP.length,
+          shopRanks: dependencies.SHOP.reduce((total, item) => total + item.maxLevel, 0),
           tick: () => combatHost.simulationRuntime.scheduler.tick,
           terminal: () => RUN_LIFECYCLE.snapshot().phase === "terminated",
           prepare: replayProduction.ensure,
-          weaponName: (id) => getWeapon(id).name.toUpperCase(),
+          weapon: (id) => {
+            const weapon = getWeapon(id);
+            return { name: weapon.name.toUpperCase(), glyph: weapon.glyph };
+          },
+          difficultyName: (id) =>
+            (dependencies.CONFIG.difficulties.find((entry) => entry.id === id)?.label ?? id).toUpperCase(),
+          identity: (cosmetics) => {
+            const { title, banner } = resolveCosmeticStyles(COSMETIC_CATALOG, cosmetics, true);
+            return {
+              ...(title.worn ? { title: title.text } : {}),
+              ...(banner.worn ? { banner: { colors: banner.colors, pattern: banner.pattern } } : {}),
+            };
+          },
           showRoom: () => {
             if (APP.canTransition("multiplayer")) navigation.setScreen("multiplayer");
           },
