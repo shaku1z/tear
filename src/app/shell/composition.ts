@@ -3,7 +3,7 @@ import { createLiveTutorialCompletionPersistence } from "../progress/tutorial-co
 import { createLivePracticeEncounterPersistence } from "../progress/practice-encounter-persistence";
 import { createLegacySynthFacade } from "../../audio/legacy-synth";
 import { createBrowserAudioContextHandoff } from "../../audio/audio-context-handoff";
-import { setMusicProgressFacts } from "../../audio/music/music-source";
+import { setMusicPlaylistSongs, setMusicProgressFacts } from "../../audio/music/music-source";
 import { A11Y, CONFIG, GFX, OVERSCAN, REMOTE, SAFE, THEME } from "../../config/game-config";
 import {
   aabbOverlap,
@@ -344,6 +344,7 @@ export function composeTearApplication(options: TearCompositionOptions): void {
   });
   // The music pick and the Radio hear only songs this player has found.
   setMusicProgressFacts(() => PROFILE.facts());
+  setMusicPlaylistSongs((id) => PROFILE.musicPlaylists().find((list) => list.id === id)?.songIds ?? null);
   const GAMEPLAY_EVENTS = new TearGameplayEventBus(() => Input.semantic.lastSealedTick);
   // What the build keeps and the player's choice about statistics. A statistic is sent only when the build
   // sends them, the player has not turned them off, and the player has seen the first-run notice.

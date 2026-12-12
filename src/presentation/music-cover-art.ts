@@ -32,6 +32,8 @@ const PAINTINGS: ReadonlyMap<string, readonly (readonly [size: number, url: stri
 })();
 
 /** Whether a stage has a painting. */
+export const musicCoverIds = (): readonly string[] => [...PAINTINGS.keys()];
+
 export const hasCoverPainting = (stageId: string): boolean => (PAINTINGS.get(stageId)?.length ?? 0) > 0;
 
 /** A stage's cover: its hue and glyph, and its painting when it has one. */

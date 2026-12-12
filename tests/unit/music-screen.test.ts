@@ -124,6 +124,17 @@ describe("the MUSIC screen view", () => {
     expect(bosses?.layout === "rows" && home.stages.length).toBeTruthy();
   });
 
+  it("opens an ordered playlist and offers only found tracks that are not already in it", () => {
+    const source = {
+      playlists: [{ id: "my-mix", name: "My Mix", songIds: ["shopkeeper", "fillet"], coverId: null }],
+    };
+    const result = view("collection:playlist:my-mix", source);
+    expect(result.page).toBe("playlists");
+    expect(result.activePlaylist?.songs.map((song) => song.id)).toEqual(["shopkeeper", "fillet"]);
+    expect(result.playlistAvailable).toEqual([]);
+    expect(result.back).toEqual({ type: "navigate", to: "music", tab: "playlists" });
+  });
+
   it("opens Home by default, a collection's page with BACK one level up, Songs and Settings", () => {
     expect(view()).toMatchObject({ page: "home", collection: null, back: { type: "navigate.back" } });
     expect(view().rail.map((entry) => [entry.id, entry.selected])).toEqual([

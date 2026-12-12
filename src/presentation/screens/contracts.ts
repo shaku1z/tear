@@ -460,7 +460,13 @@ export interface MusicChannelView {
   readonly picked: boolean;
 }
 /** Home (shelves), the Radio, a collection's page (Songs is the whole soundtrack's) or the playback settings. */
-export type MusicPage = "home" | "radio" | "collection" | "settings";
+export type MusicPage = "home" | "radio" | "collection" | "settings" | "playlists";
+export interface MusicPlaylistView {
+  readonly id: string;
+  readonly title: string;
+  readonly cover: MusicCoverView;
+  readonly songs: readonly MusicSongView[];
+}
 export interface MusicScreenView {
   readonly id: "music";
   readonly page: MusicPage;
@@ -476,6 +482,10 @@ export interface MusicScreenView {
   readonly collection: MusicCollectionView | null;
   /** The channels the player can tune to, for the Radio page. */
   readonly radio: readonly MusicChannelView[];
+  readonly playlists?: readonly MusicPlaylistView[];
+  readonly activePlaylist?: MusicPlaylistView;
+  readonly playlistAvailable?: readonly MusicSongView[];
+  readonly deletingPlaylist?: string;
   /** Where BACK (and controller B) goes: up one level, then out to the menu. */
   readonly back: ScreenAction;
   /** What is sounding now, for the transport; null before anything has played. */

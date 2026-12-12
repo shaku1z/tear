@@ -68,6 +68,10 @@ export function getMusicSource(): MusicSource {
   return picked;
 }
 
+export function refreshMusicSource(): void {
+  for (const listener of listeners) listener();
+}
+
 export function onMusicSourceChange(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
@@ -78,6 +82,13 @@ export function musicUnlocked(unlock: MusicUnlock, facts: ProgressFacts | null):
   if (unlock.type === "unreadable") return false;
   // Before saved progress is known, only songs that need nothing count as found.
   return facts === null ? unlock.type === "default" : conditionMet(unlock, facts);
+}
+
+let playlistSongs: RadioListener["playlist"] = () => null;
+
+export function setMusicPlaylistSongs(provider: RadioListener["playlist"]): void {
+  playlistSongs = provider;
+  refreshMusicSource();
 }
 
 let progressFacts: (() => ProgressFacts) | null = null;
@@ -96,8 +107,7 @@ export function musicListener(library: Pick<MusicLibrary, "songs">): RadioListen
       const song = library.songs.find((entry) => entry.id === songId);
       return song !== undefined && musicUnlocked(song.unlock, facts);
     },
-    // Playlists arrive with the Playlist screen; until then a playlist rule hides its channel.
-    playlist: () => null,
+    playlist: playlistSongs,
   };
 }
 

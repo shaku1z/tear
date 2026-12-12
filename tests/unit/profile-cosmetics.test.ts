@@ -80,7 +80,7 @@ describe("profile envelope: the version 4 cosmetics ledger", () => {
         extensions: { keep: true },
       },
     });
-    expect(PROFILE_ENVELOPE_VERSION).toBe(5);
+    expect(PROFILE_ENVELOPE_VERSION).toBe(6);
   });
 
   it("gives a legacy save an empty ledger and drops malformed cosmetics from a current one", () => {
@@ -293,5 +293,41 @@ describe("buying and equipping through the profile store", () => {
     profile.merge({ cosmetics: { v: 1, owned: { a: 80, b: 80 }, loadouts: {} } });
     expect(profile.shardBalance()).toBe(0);
     expect(await profile.buyCosmetic("title_wanderer")).toBe("insufficient");
+  });
+});
+
+describe("profile music playlists", () => {
+  const original = { id: "my-list", name: "My List", songIds: ["fillet", "shopkeeper"], coverId: "grounds" };
+
+  it("keeps whole edits, order, and cover across reload and profile merge", () => {
+    const local = open();
+    local.profile.setMusicPlaylist(original);
+    expect(open(local.storage).profile.musicPlaylists()).toEqual([original]);
+
+    const other = open(memory(), { now: 2000 });
+    const edited = { ...original, name: "Replay Mix", songIds: ["shopkeeper", "fillet"], coverId: null };
+    other.profile.setMusicPlaylist(edited);
+    local.profile.merge(saved(other.storage).profile);
+    expect(local.profile.musicPlaylists()).toEqual([edited]);
+    local.profile.merge({ musicPlaylists: [{ id: original.id, playlist: original, at: 1000 }] });
+    expect(local.profile.musicPlaylists()).toEqual([edited]);
+  });
+
+  it("keeps a deletion when an offline device sends an older copy", () => {
+    const local = open();
+    local.profile.setMusicPlaylist(original);
+    const before = saved(local.storage).profile;
+    local.profile.deleteMusicPlaylist(original.id);
+    local.profile.merge(before);
+    expect(local.profile.musicPlaylists()).toEqual([]);
+    expect(open(local.storage).profile.musicPlaylists()).toEqual([]);
+  });
+
+  it("migrates old profiles to an empty list and drops malformed edits", () => {
+    const old = migrateProfileEnvelope({ schema: "tear.profile", schemaVersion: 5, profile: {} });
+    expect(old.ok && old.value.profile.musicPlaylists).toEqual([]);
+    const store = open();
+    store.profile.merge({ musicPlaylists: [{ id: "my-list", at: 12, playlist: { id: "my-list", name: 1 } }] });
+    expect(store.profile.musicPlaylists()).toEqual([]);
   });
 });

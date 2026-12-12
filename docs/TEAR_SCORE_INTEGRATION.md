@@ -75,3 +75,10 @@ The tool encodes every listed size and writes the row; the painting itself
 stays outside the repository. `tests/unit/music-covers.test.ts` then checks
 that the files match the row byte for byte, the row names a real stage and the
 cover stays under its limit. No code changes for a new cover.
+
+## Music playlists
+
+A profile stores a playlist’s name, ordered tracks, and cover as one edit. The
+latest edit for each playlist wins independently during a profile merge.
+Deleting a playlist retains its deletion marker so an older device cannot
+restore it. Older profiles start with an empty My Mix.

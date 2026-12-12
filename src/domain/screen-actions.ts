@@ -79,6 +79,12 @@ export type ScreenAction =
   | { readonly type: "settings.activate"; readonly key: string }
   | { readonly type: "settings.reset" }
   /** Preview one song; `queue` is the collection it was started from, for ◀◀/▶▶. */
+  | {
+      readonly type: "music.editPlaylist";
+      readonly op: "create" | "rename" | "delete" | "cover" | "add" | "remove" | "up" | "down";
+      readonly id?: string;
+      readonly songId?: string;
+    }
   | { readonly type: "music.preview"; readonly id: string; readonly queue?: readonly string[] }
   | { readonly type: "music.step"; readonly delta: 1 | -1 }
   | { readonly type: "music.stopPreview" }

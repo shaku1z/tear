@@ -171,6 +171,9 @@ export function createLiveScreenActionBindings(ports: ScreenActionBindingPorts) 
     "settings.reset": () => {
       ports.resetSettings();
     },
+    "music.editPlaylist": (action) => {
+      ports.settings.editPlaylist(action);
+    },
     "music.preview": (action) => {
       setMusicPreview(action.id, action.queue);
     },
