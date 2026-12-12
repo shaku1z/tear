@@ -1,7 +1,7 @@
 {
   "format": "tear-music-covers",
   "version": 1,
-  "note": "Stage covers for the MUSIC screen, one row per stage. Add or replace one with `pnpm music:cover add <stageId> <painting.png> --description <text> --licence <text>`; it encodes every size below and writes the row. Sources stay with their owner (the repository is public); only the encoded files are kept here. A stage with no row keeps its hue cover.",
+  "note": "Stage covers for the MUSIC screen, one row per cover. Add or replace one with `pnpm music:cover add <coverId> <painting.png> --description <text> --licence <text>`; it encodes every size below and writes the row. Sources stay with their owner (the repository is public); only the encoded files are kept here. A stage with no row keeps its hue cover.",
   "encoding": {
     "format": "webp",
     "quality": 80,
@@ -15,7 +15,7 @@
   "maxBytesPerCover": 250000,
   "covers": [
     {
-      "stageId": "grounds",
+      "coverId": "grounds",
       "description": "A grey stone colonnade in morning light, a seedling in the paving.",
       "origin": "owner-supplied",
       "licence": "The owner's original work. Owner, 2026-11-17: \"the images are originals, license isn't an issue\".",
@@ -39,7 +39,7 @@
       ]
     },
     {
-      "stageId": "undercroft",
+      "coverId": "undercroft",
       "description": "Gears, belts and catwalks under a foundry's grey haze.",
       "origin": "owner-supplied",
       "licence": "The owner's original work. Owner, 2026-11-17: \"the images are originals, license isn't an issue\".",
@@ -63,7 +63,7 @@
       ]
     },
     {
-      "stageId": "crimson-fields",
+      "coverId": "crimson-fields",
       "description": "Torn red banners over a stepped altar at sunset.",
       "origin": "owner-supplied",
       "licence": "The owner's original work. Owner, 2026-11-17: \"the images are originals, license isn't an issue\".",
@@ -87,7 +87,7 @@
       ]
     },
     {
-      "stageId": "verdant-sanctum",
+      "coverId": "verdant-sanctum",
       "description": "Flooded arches wound through with green roots and white lilies.",
       "origin": "owner-supplied",
       "licence": "The owner's original work. Owner, 2026-11-17: \"the images are originals, license isn't an issue\".",
@@ -111,7 +111,7 @@
       ]
     },
     {
-      "stageId": "voidspire",
+      "coverId": "voidspire",
       "description": "Violet slabs floating over a mirrored plain.",
       "origin": "owner-supplied",
       "licence": "The owner's original work. Owner, 2026-11-17: \"the images are originals, license isn't an issue\".",
@@ -135,7 +135,7 @@
       ]
     },
     {
-      "stageId": "tear",
+      "coverId": "tear",
       "description": "A cyan vortex of shards in the dark.",
       "origin": "owner-supplied",
       "licence": "The owner's original work. Owner, 2026-11-17: \"the images are originals, license isn't an issue\".",
@@ -155,6 +155,78 @@
           "size": 768,
           "bytes": 89998,
           "sha256": "98a2728c81baf164e76ea34a0b8c15a7d6cb43f269240896370e6e5ed715c280"
+        }
+      ]
+    },
+    {
+      "coverId": "the-unfastening",
+      "description": "The Unfastening track cover from the owner game art set",
+      "origin": "owner-supplied",
+      "licence": "Owner-supplied game cover art",
+      "source": {
+        "bytes": 5668671,
+        "sha256": "5b08051764528dc766ba7fac692d6beccb7c2492a6e0abcdffa5e2557a49e9a7"
+      },
+      "files": [
+        {
+          "file": "the-unfastening-512.webp",
+          "size": 512,
+          "bytes": 37678,
+          "sha256": "fbd0c030f75525a0af24fe04e57661350a3a07bbcd202d97cf8559890f9cae0a"
+        },
+        {
+          "file": "the-unfastening-768.webp",
+          "size": 768,
+          "bytes": 89268,
+          "sha256": "818cdcd8688422305a84d0b8398f503fb4ffd147dfc255cf5d2434ed65727e70"
+        }
+      ]
+    },
+    {
+      "coverId": "one-of-us-should",
+      "description": "One of Us Should track cover from the owner game art set",
+      "origin": "owner-supplied",
+      "licence": "Owner-supplied game cover art",
+      "source": {
+        "bytes": 6579957,
+        "sha256": "49a151fb195e83b64ca20c610bd2267db2bb91f313a6ab68d99457190609ecfa"
+      },
+      "files": [
+        {
+          "file": "one-of-us-should-512.webp",
+          "size": 512,
+          "bytes": 47932,
+          "sha256": "7731e78c18e5c7e390f3d5595aae1483498d87337bdd53cc1a39a99a1f46f967"
+        },
+        {
+          "file": "one-of-us-should-768.webp",
+          "size": 768,
+          "bytes": 119424,
+          "sha256": "2e41214655f49b0891a9fc16af36119dc14e3d10e52a88fae9057757e271884e"
+        }
+      ]
+    },
+    {
+      "coverId": "pale-traverse",
+      "description": "The Pale stage painting from the approved stage cover set",
+      "origin": "owner-supplied",
+      "licence": "Owner-supplied game cover art",
+      "source": {
+        "bytes": 6316095,
+        "sha256": "d3f23d4b5fc0b9c5cd153006c3e6517eba9911e351ac602f9da4f293140b0c9a"
+      },
+      "files": [
+        {
+          "file": "pale-traverse-512.webp",
+          "size": 512,
+          "bytes": 45820,
+          "sha256": "a5e24c96329d9c30df0849d279d384743c9416bccb400166eac3f84cae044e61"
+        },
+        {
+          "file": "pale-traverse-768.webp",
+          "size": 768,
+          "bytes": 105244,
+          "sha256": "550ea7ac73e4b6db2463e24eb52c89c021a23d094e5611e54ee81fc6e7bfae49"
         }
       ]
     }

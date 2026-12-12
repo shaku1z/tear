@@ -9,6 +9,8 @@ export interface MusicLibrarySong {
   readonly tags: readonly string[];
   /** `calm` or `intense`; absent in catalogs from before the Radio. */
   readonly mood?: string;
+  readonly stage?: string;
+  readonly cover?: string;
   /** What the player must have done to hear it (`musicUnlocked` answers it). */
   readonly unlock: MusicUnlock;
   /** Length of one loop, in seconds, from the song's cue; absent when the cue is missing. */
@@ -42,7 +44,7 @@ export function buildMusicLibrary(
 ): MusicLibrary {
   return Object.freeze({
     songs: Object.freeze(
-      catalog.works.map(({ id, title, tags, mood, unlock }) => {
+      catalog.works.map(({ id, title, tags, mood, stage, cover, unlock }) => {
         const length = seconds[id];
         return Object.freeze({
           id,
@@ -50,6 +52,8 @@ export function buildMusicLibrary(
           tags: Object.freeze([...tags]),
           unlock,
           ...(mood === undefined ? {} : { mood }),
+          ...(typeof stage === "string" ? { stage } : {}),
+          ...(typeof cover === "string" ? { cover } : {}),
           ...(length === undefined ? {} : { seconds: length }),
         });
       }),

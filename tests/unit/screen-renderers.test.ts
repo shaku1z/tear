@@ -752,7 +752,7 @@ describe("legacy screen renderer registry", () => {
       (c) => c.action.type === "navigate" && c.action.to === "music" && c.action.tab === "home",
     );
     expect(toHome).toHaveLength(3);
-    const queue = ["looking-out", "reflection-of-the-bladeless"];
+    const queue = ["looking-out", "bladeless", "steady", "troubleshooting", "reflection-of-the-bladeless"];
     expect(controls.find((control) => control.label === "▶  PLAY")?.action).toEqual({
       type: "music.preview",
       id: "looking-out",

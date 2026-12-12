@@ -1,10 +1,10 @@
 // Adds or replaces one MUSIC cover: encodes a stage painting at every size the manifest lists,
-// writes the files and the stage's row in src/presentation/assets/music-covers/covers.json, and
+// writes the files and the cover's row in src/presentation/assets/music-covers/covers.json, and
 // refuses a cover over the manifest's per-cover byte limit. The painting itself stays where it is.
 //
-//   pnpm music:cover add <stageId> <painting.png> --description <text> --licence <text>
+//   pnpm music:cover add <coverId> <painting.png> --description <text> --licence <text>
 //
-// tests/unit/music-covers.test.ts then checks the row names a real stage and matches its files.
+// tests/unit/music-covers.test.ts then checks the row names a cover and matches its files.
 import { createHash } from "node:crypto";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
@@ -13,19 +13,19 @@ import { parseArgs } from "node:util";
 import sharp from "sharp";
 
 export const COVERS_DIR = join(dirname(fileURLToPath(import.meta.url)), "../src/presentation/assets/music-covers");
-const STAGE_ID = /^[a-z][a-z-]*$/u;
+const COVER_ID = /^[a-z][a-z-]*$/u;
 
 const sha256 = (buffer) => createHash("sha256").update(buffer).digest("hex");
 
-export const coverFileName = (stageId, size) => `${stageId}-${String(size)}.webp`;
+export const coverFileName = (coverId, size) => `${coverId}-${String(size)}.webp`;
 
 /** Encodes `source` at every manifest size: [{ file, size, bytes, sha256, data }]. */
-export async function encodeCover(manifest, stageId, source) {
+export async function encodeCover(manifest, coverId, source) {
   const { quality, effort } = manifest.encoding;
   return Promise.all(
     manifest.sizes.map(async (size) => {
       const data = await sharp(source).resize(size, size, { fit: "cover" }).webp({ quality, effort }).toBuffer();
-      return { file: coverFileName(stageId, size), size, bytes: data.length, sha256: sha256(data), data };
+      return { file: coverFileName(coverId, size), size, bytes: data.length, sha256: sha256(data), data };
     }),
   );
 }
@@ -34,30 +34,30 @@ export async function encodeCover(manifest, stageId, source) {
 export const coverBytes = (row) => row.files.reduce((sum, file) => sum + file.bytes, 0);
 
 /**
- * The manifest with this stage's row added or replaced (rows stay in their order; a new one goes
+ * The manifest with this cover's row added or replaced (rows stay in their order; a new one goes
  * last). Refuses a row over the per-cover limit, so the total grows with the stages, never by edits.
  */
 export function withCover(manifest, row) {
   const bytes = coverBytes(row);
   if (bytes > manifest.maxBytesPerCover)
     throw new Error(
-      `${row.stageId}'s files total ${String(bytes)} bytes, over the per-cover limit of ${String(manifest.maxBytesPerCover)}`,
+      `${row.coverId}'s files total ${String(bytes)} bytes, over the per-cover limit of ${String(manifest.maxBytesPerCover)}`,
     );
-  const covers = manifest.covers.some((cover) => cover.stageId === row.stageId)
-    ? manifest.covers.map((cover) => (cover.stageId === row.stageId ? row : cover))
+  const covers = manifest.covers.some((cover) => cover.coverId === row.coverId)
+    ? manifest.covers.map((cover) => (cover.coverId === row.coverId ? row : cover))
     : [...manifest.covers, row];
   return { ...manifest, covers };
 }
 
-export async function addCover(stageId, painting, { description, licence }, dir = COVERS_DIR) {
-  if (!STAGE_ID.test(stageId)) throw new Error(`"${stageId}" is not a stage id`);
+export async function addCover(coverId, painting, { description, licence }, dir = COVERS_DIR) {
+  if (!COVER_ID.test(coverId)) throw new Error(`"${coverId}" is not a cover id`);
   if (!description || !licence) throw new Error("--description and --licence are both required");
   const manifestPath = join(dir, "covers.json");
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
   const source = readFileSync(painting);
-  const files = await encodeCover(manifest, stageId, source);
+  const files = await encodeCover(manifest, coverId, source);
   const row = {
-    stageId,
+    coverId,
     description,
     origin: "owner-supplied",
     licence,
@@ -65,12 +65,12 @@ export async function addCover(stageId, painting, { description, licence }, dir 
     files: files.map(({ file, size, bytes, sha256: hash }) => ({ file, size, bytes, sha256: hash })),
   };
   const next = withCover(manifest, row);
-  const old = manifest.covers.find((cover) => cover.stageId === stageId);
+  const old = manifest.covers.find((cover) => cover.coverId === coverId);
   for (const file of old?.files ?? []) rmSync(join(dir, file.file), { force: true });
   for (const file of files) writeFileSync(join(dir, file.file), file.data);
   writeFileSync(manifestPath, `${JSON.stringify(next, null, 2)}\n`);
   for (const file of files) console.log(`${file.file}  ${String(file.bytes)} bytes`);
-  console.log(`${old ? "replaced" : "added"} ${stageId} from ${basename(painting)}`);
+  console.log(`${old ? "replaced" : "added"} ${coverId} from ${basename(painting)}`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
@@ -78,12 +78,12 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     allowPositionals: true,
     options: { description: { type: "string" }, licence: { type: "string" } },
   });
-  const [command, stageId, painting] = positionals;
-  if (command !== "add" || !stageId || !painting) {
-    console.error("usage: pnpm music:cover add <stageId> <painting.png> --description <text> --licence <text>");
+  const [command, coverId, painting] = positionals;
+  if (command !== "add" || !coverId || !painting) {
+    console.error("usage: pnpm music:cover add <coverId> <painting.png> --description <text> --licence <text>");
     process.exit(2);
   }
-  addCover(stageId, painting, values).catch((error) => {
+  addCover(coverId, painting, values).catch((error) => {
     console.error(error instanceof Error ? error.message : error);
     process.exit(1);
   });

@@ -16,8 +16,8 @@ const { catalog } = require("../public/audio/music.json");
 const TITLES = catalog.works.map((work) => work.title);
 const OPENED = "The Voidspire";
 const FIRST = catalog.works.find((work) => work.id === "looking-out");
-const NEXT = catalog.works.find((work) => work.id === "reflection-of-the-bladeless");
-assert.ok(FIRST && NEXT, "the catalog keeps the two Voidspire songs this journey plays");
+const NEXT = catalog.works.find((work) => work.id === "bladeless");
+assert.ok(FIRST && NEXT, "the catalog keeps the Voidspire songs this journey plays");
 
 async function capture(page, name) {
   if (!process.env.TEAR_VISUAL_DIR) return;
