@@ -520,9 +520,11 @@ export function createDraftRenderers(context: ScreenRenderContext) {
     return actions;
   }
 
-  /** A reward screen's title, naming the player choosing when a team plays. */
-  const whose = (view: Readonly<{ player?: number }>, title: string): string =>
-    view.player === undefined ? title : `PLAYER ${String(view.player)} · ${title}`;
+  /** A reward screen's title, naming the player choosing when a team plays and the seconds left online. */
+  const whose = (view: Readonly<{ player?: number; timer?: number }>, title: string): string => {
+    const named = view.player === undefined ? title : `PLAYER ${String(view.player)} · ${title}`;
+    return view.timer === undefined ? named : `${named} · ${String(view.timer)} S`;
+  };
 
   function draft(view: DraftScreenView): void {
     const t = ui.t;

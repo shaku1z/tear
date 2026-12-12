@@ -84,6 +84,8 @@ export interface RunScreenServices {
   readonly dependencies: Dependencies;
   readonly reward: UpgradeRewardRuntime;
   readonly onlineReward?: ((decision: RewardDecision) => boolean) | undefined;
+  /** Online, the whole seconds left on this player's reward before a card is taken for them. */
+  readonly rewardSeconds?: () => number | undefined;
   readonly renderers: ScreenRenderers;
   readonly categories: () => AbilityCategories;
   readonly fallbackCategory: () => AbilityCategory;
@@ -132,7 +134,11 @@ export function createLiveRunScreenAdapters(state: RunScreenState, services: Run
   /** The player whose reward is on screen: in a team, the one choosing now. */
   const chooserPlayer = (): GamePlayer => state.players()[reward.chooser()] ?? requireWorldPlayer(state);
   /** In a team, the choosing player's number (counting from 1) for the screen's title. */
-  const whose = (): { player?: number } => (state.players().length > 1 ? { player: reward.chooser() + 1 } : {});
+  const whose = (): { player?: number; timer?: number } => {
+    if (state.players().length <= 1) return {};
+    const timer = services.rewardSeconds?.();
+    return { player: reward.chooser() + 1, ...(timer === undefined ? {} : { timer }) };
+  };
   const presentUpgrade = (upgrade: RewardChoice): UpgradePresentationSource => ({
     id: upgrade.id,
     name: upgrade.name,

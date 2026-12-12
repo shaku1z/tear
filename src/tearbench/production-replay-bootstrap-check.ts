@@ -1,5 +1,5 @@
 import { isRecord } from "../domain/records";
-import { RUN_RANDOM_STREAM_NAMES } from "../simulation/run-random";
+import { RUN_RANDOM_STREAM_NAMES, type RunRandomStreamsSnapshot } from "../simulation/run-random";
 import type { ProductionReplayBootstrap } from "../gameplay/snapshot/snapshot-contract";
 
 /** Checks an untrusted checkpoint bootstrap (build identity, random streams, frame policy) and returns a frozen copy. */
@@ -28,6 +28,8 @@ export function requireProductionReplayBootstrap(value: unknown): ProductionRepl
   > = {};
   for (const name of RUN_RANDOM_STREAM_NAMES) {
     const stream = value.rng[name];
+    // The second player's draft stream is in a snapshot only once it has been drawn from (`RunRandomStreamsSnapshot`).
+    if (name === "draft-player-2" && stream === undefined) continue;
     if (
       !isRecord(stream) ||
       stream.algorithm !== "mulberry32" ||
@@ -59,7 +61,7 @@ export function requireProductionReplayBootstrap(value: unknown): ProductionRepl
       contentHash: build.contentHash as string,
       configHash: build.configHash as string,
     }),
-    rng: Object.freeze(streams),
+    rng: Object.freeze(streams) as RunRandomStreamsSnapshot,
     ...(policy === undefined
       ? {}
       : {

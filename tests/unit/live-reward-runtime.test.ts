@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createRewardRuntime, createTeamRewardRuntime } from "../../src/gameplay/run/reward-runtime";
+import { createRewardRuntime, createTeamRewardRuntime, rewardPicks } from "../../src/gameplay/run/reward-runtime";
 
 describe("live reward runtime", () => {
   it("owns controller replacement and persists draft transitions through its ports", () => {
@@ -98,5 +98,65 @@ describe("live reward runtime", () => {
     expect(runtime.tierUpCount()).toBe(0);
     runtime.selectDraft(0);
     expect(runtime.snapshot()).toBeNull();
+  });
+
+  it("online, shows each device its own player's reward at once, offered apart from the teammate's", () => {
+    const run = { mode: "endless" as const, wave: 3, specialBlock: -1, specialsOffered: 2, reservedUpgrade: null };
+    const seat = () => ({
+      mods: { draftRerolls: 0, tier: {}, expandedDraft: false, reservePick: false, owned: {} },
+      applyUpgrade: vi.fn(),
+      tierUp: vi.fn(),
+      rewardEffect: vi.fn(),
+    });
+    const team = (pool: readonly string[]) => {
+      const setScreen = vi.fn();
+      const startNextWave = vi.fn();
+      const seats = [seat(), seat()];
+      const runtime = createTeamRewardRuntime<{ id: string }>({
+        run: () => run,
+        seats: () => seats,
+        ownSeat: () => 1,
+        roll: (_slot, request) =>
+          pool
+            .filter((id) => !request.excludeIds.includes(id))
+            .slice(0, request.count)
+            .map((id) => ({ id })),
+        tierChoices: () => [],
+        transitionPorts: {
+          emitLoadout: vi.fn(),
+          consumeInput: vi.fn(),
+          resetUi: vi.fn(),
+          setScreen,
+          startNextWave,
+          requestPointer: vi.fn(),
+        },
+      });
+      runtime.openDraft();
+      const offer = (slot: number) =>
+        runtime
+          .seat(slot)
+          ?.snapshot()
+          ?.choices.map(({ id }) => id);
+      return { runtime, setScreen, startNextWave, offer };
+    };
+    const { runtime, setScreen, startNextWave, offer } = team(["a", "b", "c", "d", "e", "f"]);
+    expect([offer(0), offer(1)]).toEqual([
+      ["a", "b", "c"],
+      ["d", "e", "f"],
+    ]);
+    // This device drives and shows player 2's reward, open at the same time as player 1's.
+    expect(runtime.chooser()).toBe(1);
+    expect(runtime.snapshot()).toEqual(runtime.seat(1)?.snapshot());
+    expect(rewardPicks(runtime.snapshot())).toEqual([0, 1, 2].map((index) => ({ kind: "draft", index })));
+    // The teammate picks first: this player's draft stays, and the wave waits for them.
+    runtime.seat(0)?.selectDraft(0);
+    expect(setScreen).toHaveBeenLastCalledWith("draft");
+    expect(startNextWave).not.toHaveBeenCalled();
+    runtime.selectDraft(2);
+    expect(setScreen).toHaveBeenLastCalledWith("playing");
+    expect(startNextWave).toHaveBeenCalledOnce();
+    expect(rewardPicks(runtime.snapshot())).toEqual([]);
+    // Too few cards to offer apart: the second player is offered from the whole pool.
+    expect(team(["a", "b", "c", "d"]).offer(1)).toEqual(["a", "b", "c"]);
   });
 });

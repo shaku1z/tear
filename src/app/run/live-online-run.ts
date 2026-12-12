@@ -29,7 +29,10 @@ interface LiveOnlineRunOptions {
   readonly start: (choices: RunStartChoices) => void;
   readonly stop: (reason: string) => void;
   readonly applyReward: (seat: Seat, action: GameAction) => boolean;
-  readonly chooser: () => number;
+  /** The reward screen a player has open ("draft", "reserve" or "tierup"), or "playing" once they have picked. */
+  readonly rewardScreen: (seat: Seat) => string;
+  /** Makes a valid pick for this device's player, whose time ran out, as if they had made it. */
+  readonly pickForMe: () => void;
   readonly depart: (seat: Seat) => void;
   /** The weapon's name players see. */
   readonly weaponName: (id: string) => string;
@@ -72,6 +75,10 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
   /** When the run started holding for the teammate's input, or null while it is not. */
   let waitingSince: number | null = null;
   const STALL_NOTICE_MS = 500;
+  /** How long a player has on each reward screen before a card is taken for them. */
+  const REWARD_LIMIT_MS = 20_000;
+  /** This player's open reward screen and when it opened, or null while none is open. */
+  let rewardOpen: { screen: string; since: number } | null = null;
   const grouped = (code: string): string =>
     code
       .toUpperCase()
@@ -93,6 +100,7 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
     lockstep = null;
     finishTick = null;
     rewards.length = 0;
+    rewardOpen = null;
     room = null;
     waitingSince = null;
   }
@@ -161,6 +169,18 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
       onError: abort,
     });
     connection = next;
+  }
+
+  /** Each reward screen of this player's gets its own 20 seconds; at zero the game picks for them. */
+  function timeRewards(seat: Seat): void {
+    const screen = options.rewardScreen(seat);
+    const now = browserWindow.performance.now();
+    if (screen === "playing") rewardOpen = null;
+    else if (rewardOpen?.screen !== screen) rewardOpen = { screen, since: now };
+    else if (now - rewardOpen.since >= REWARD_LIMIT_MS) {
+      rewardOpen = { screen, since: now };
+      options.pickForMe();
+    }
   }
 
   function depart(local: Seat): void {
@@ -237,6 +257,7 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
     get teamNotice(): string | undefined {
       if (!lockstep || finishTick !== null) return undefined;
       if (lockstep.remoteLeaveTick !== null) return "YOUR TEAMMATE LEFT · PLAYING ON";
+      if (options.rewardScreen(peerSeat(lockstep.seat)) !== "playing") return "YOUR TEAMMATE IS CHOOSING A REWARD…";
       const stalled = waitingSince !== null && browserWindow.performance.now() - waitingSince >= STALL_NOTICE_MS;
       return stalled ? "WAITING FOR YOUR TEAMMATE…" : undefined;
     },
@@ -271,8 +292,11 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
             .map((entry) => entry.command),
         );
       }
+      // While the teammate's reward is open the run holds here, so their pick applies on this tick on both
+      // devices and the next wave starts together; input delay would otherwise let this side run ahead.
+      const choosing = options.rewardScreen(peerSeat(current.seat)) !== "playing";
       // Sending can synchronously end the room if the socket closes or backs up.
-      const ready = lockstep === current && current.canStep(tick);
+      const ready = !choosing && lockstep === current && current.canStep(tick);
       if (ready || lockstep !== current) waitingSince = null;
       else waitingSince ??= browserWindow.performance.now();
       return ready;
@@ -288,8 +312,14 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
       if (final || tick % REPLAY_CHECKPOINT_TICKS === 0) lockstep.sentHash(tick, hash(), final);
       if (final) finishTick = tick;
     },
+    /** Whole seconds left on this player's open reward, or undefined when none is open. */
+    get rewardSeconds(): number | undefined {
+      if (!rewardOpen) return undefined;
+      const left = REWARD_LIMIT_MS - (browserWindow.performance.now() - rewardOpen.since);
+      return Math.max(0, Math.ceil(left / 1000));
+    },
     reward(action: GameAction): void {
-      if (lockstep?.seat !== options.chooser()) return;
+      if (!lockstep || options.rewardScreen(lockstep.seat) === "playing") return;
       const tick = options.tick();
       if (options.applyReward(lockstep.seat, action)) connection?.sendReward(tick, action);
     },
@@ -310,8 +340,11 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
         leave();
         return;
       }
-      const chooser = options.chooser();
-      if (lockstep.remoteLeaveTick !== null && chooser >= 0 && !departed) depart(lockstep.seat);
+      // A teammate who leaves while their reward is open leaves the run there: the next wave need not wait.
+      const peer = peerSeat(lockstep.seat);
+      if (lockstep.remoteLeaveTick !== null && options.rewardScreen(peer) !== "playing" && !departed)
+        depart(lockstep.seat);
+      timeRewards(lockstep.seat);
     },
   };
 }

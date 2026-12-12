@@ -1,3 +1,4 @@
+import { draftStreamOf } from "../../simulation/run-random";
 import type { KeptReplay } from "../replay/live-replay-production";
 import type { LiveReplayTapSeams } from "../replay/live-replay-tap-slot";
 import { createLiveRace } from "../replay/race-composition";
@@ -19,10 +20,11 @@ import { SettingsController } from "../screens/settings-controller";
 export interface LiveSessionServicesOptions {
   readonly dependencies: GameRuntimeDependencies;
   /**
-   * This device's player when it is not the first (the second seat of an online room): coins go to this
-   * profile, so they grow with this player's own Fortune. The first player otherwise.
+   * This device's player in an online room, where each device has one; undefined when every player plays here.
+   * Online, coins go to this profile, so they grow with this player's own Fortune, and the reward screen is this
+   * player's own, open at the same time as the teammate's.
    */
-  readonly ownPlayer?: () => GamePlayer | undefined;
+  readonly ownSeat?: () => number | undefined;
   readonly replayTap: Pick<LiveReplayTapSeams, "decision">;
   readonly run: () => GameRun;
   readonly player: () => GamePlayer;
@@ -65,7 +67,10 @@ export function createLiveSessionServices(options: LiveSessionServicesOptions) {
   });
   const economy = createLiveEconomyRuntime({
     run: options.run,
-    playerMods: () => (options.ownPlayer?.() ?? options.player()).mods,
+    playerMods: () => {
+      const seat = options.ownSeat?.();
+      return (seat === undefined ? undefined : options.state().players()[seat])?.mods ?? options.player().mods;
+    },
     remoteCoinMultiplier: () => d.REMOTE.coinMult,
     meta: d.META,
     shop: d.SHOP,
@@ -87,6 +92,7 @@ export function createLiveSessionServices(options: LiveSessionServicesOptions) {
       options.replayTap.decision(decision, before, slot);
     },
     run: options.run,
+    ...(options.ownSeat === undefined ? {} : { ownSeat: options.ownSeat }),
     seats: () =>
       options
         .state()
@@ -114,7 +120,7 @@ export function createLiveSessionServices(options: LiveSessionServicesOptions) {
     roll: (slot, request) =>
       as(slot, () =>
         d.rollUpgrades(request.count, options.player().mods, {
-          random: d.GAME_RANDOM_STREAMS.stream("draft"),
+          random: d.GAME_RANDOM_STREAMS.stream(draftStreamOf(slot)),
           forceSpecial: request.forceSpecial,
           excludeIds: request.excludeIds,
         }),

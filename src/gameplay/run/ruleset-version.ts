@@ -44,9 +44,14 @@
  * prologue and the boss outros left play for the Codex (plans/active/CINEMATICS_OVERHAUL.md, PR 7).
  * v29: the Adventure finale plays in the world on the simulation tick: the players cut the anchors with their
  * blades, stand through the restoration and read the epilogue card, which a throw ends; no scene stops play
- * (plans/active/CINEMATICS_OVERHAUL.md, PR 8).
+ * (plans/active/CINEMATICS_OVERHAUL.md, PR 8). v30: each player of a team rolls their wave rewards from their own
+ * stream (`draftStreamOf`), and a player's first offer of a wave leaves out the cards offered to the players
+ * before them (plans/active/MULTIPLAYER_PLAN.md, step 3b, PR S4).
  */
-export const CURRENT_RULESET_VERSION = "tear-rules-six-biome-verdant-r3-pale-preview-v29";
+export const CURRENT_RULESET_VERSION = "tear-rules-six-biome-verdant-r3-pale-preview-v30";
+
+/** The identity while a team's players rolled their rewards from one shared stream; historical replays only. */
+export const SIX_BIOME_PALE_PREVIEW_V29_RULESET_VERSION = "tear-rules-six-biome-verdant-r3-pale-preview-v29";
 
 /** The identity while the Adventure finale played as a scene; historical replays only. */
 export const SIX_BIOME_PALE_PREVIEW_V28_RULESET_VERSION = "tear-rules-six-biome-verdant-r3-pale-preview-v28";
@@ -231,8 +236,12 @@ export const RULESET_STEPS: readonly RulesetStep[] = Object.freeze(
       change: "an Adventure chapter began opening with its card while the player plays",
     },
     {
-      version: CURRENT_RULESET_VERSION,
+      version: SIX_BIOME_PALE_PREVIEW_V29_RULESET_VERSION,
       change: "the Adventure finale began playing in the world while the players play",
+    },
+    {
+      version: CURRENT_RULESET_VERSION,
+      change: "each player of a team began drawing their own rewards",
     },
   ].map((step) => Object.freeze(step)),
 );

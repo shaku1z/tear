@@ -31,6 +31,7 @@ describe("live world context", () => {
           "enemy-ai": { state: 3 },
           spawn: { state: 4 },
           draft: { state: 5 },
+          "draft-player-2": { state: 9 },
           boss: { state: 6 },
           world: { state: 7 },
           cosmetic: { state: 8 },

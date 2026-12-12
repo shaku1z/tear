@@ -1,3 +1,4 @@
+import { draftStreamOf } from "../../../simulation/run-random";
 import { WEAPONS } from "../../../gameplay/weapons";
 import { activePlayerCount, departRunPlayer } from "../../../gameplay/runtime/tear-world-context";
 import type { EnemyKind } from "../../../gameplay/run/content-director";
@@ -372,7 +373,7 @@ export function createProductionWaveRewardRuntime(
     roll: (slot, request) =>
       asPlayer(world.state, slot, () =>
         rollUpgrades(request.count, ownMods(), {
-          random: random.streams.stream("draft"),
+          random: random.streams.stream(draftStreamOf(slot)),
           forceSpecial: request.forceSpecial,
           excludeIds: request.excludeIds,
         }),

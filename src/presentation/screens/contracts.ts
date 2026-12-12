@@ -562,6 +562,8 @@ export interface DraftCardView extends CardView {
 export interface DraftScreenView {
   /** In a team, the player choosing now, counting from 1; absent for one player. */
   readonly player?: number;
+  /** Online, the whole seconds left before a card is taken for the player; absent when there is no limit. */
+  readonly timer?: number;
   readonly onboarding?: string;
   readonly id: "draft";
   readonly wave: number;
@@ -571,12 +573,16 @@ export interface DraftScreenView {
 export interface ReserveScreenView {
   /** In a team, the player choosing now, counting from 1; absent for one player. */
   readonly player?: number;
+  /** Online, the whole seconds left before a card is taken for the player; absent when there is no limit. */
+  readonly timer?: number;
   readonly id: "reserve";
   readonly cards: readonly DraftCardView[];
 }
 export interface TierUpScreenView {
   /** In a team, the player choosing now, counting from 1; absent for one player. */
   readonly player?: number;
+  /** Online, the whole seconds left before a card is taken for the player; absent when there is no limit. */
+  readonly timer?: number;
   readonly id: "tierup";
   readonly cards: readonly DraftCardView[];
   readonly canScrollUp?: boolean;

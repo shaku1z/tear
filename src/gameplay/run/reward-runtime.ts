@@ -90,6 +90,22 @@ export function executeRewardTransition<TChoice extends RewardChoice>(
 export type RewardDecision =
   Readonly<{ kind: "draft" | "reserve" | "tier"; index: number }> | Readonly<{ kind: "reroll" }>;
 
+/**
+ * Every pick a player may make on their open reward, rerolls aside: a card of their draft or reserve, or a
+ * tier-up. None when no reward is open. When a player's time runs out online, the game makes one of these for them.
+ */
+export function rewardPicks(
+  snapshot: Pick<RewardSelectionSnapshot<RewardChoice>, "phase" | "choices" | "reserveChoices"> | null,
+): readonly RewardDecision[] {
+  if (snapshot === null) return [];
+  const each = (kind: "draft" | "reserve" | "tier", cards: readonly unknown[]) =>
+    cards.map((_, index): RewardDecision => ({ kind, index }));
+  if (snapshot.phase === "draft") return each("draft", snapshot.choices);
+  if (snapshot.phase === "reserve") return each("reserve", snapshot.reserveChoices);
+  if (snapshot.phase === "tierup") return each("tier", snapshot.choices);
+  return [];
+}
+
 export interface RewardRuntime<TChoice extends RewardChoice> {
   readonly decide: (decision: RewardDecision) => void;
   readonly selection: RewardSelectionController<TChoice> | null;
@@ -223,7 +239,13 @@ export interface TeamRewardOptions<TChoice extends RewardChoice> {
   readonly run: () => TeamRewardRun<TChoice>;
   /** Every player of the run, in slot order. */
   readonly seats: () => readonly RewardSeat<TChoice>[];
+  /** Rolls a player's draft from that player's own random stream (`draftStreamOf`). */
   readonly roll: (slot: number, request: Parameters<DraftRoller<TChoice>>[0]) => readonly TChoice[];
+  /**
+   * The player this device shows and drives, when each player picks on their own device at once (online);
+   * undefined when the players share one screen and pick in turn (local co-op).
+   */
+  readonly ownSeat?: () => number | undefined;
   /** The tier-ups a player may take after a boss; none gives them a draft instead. */
   readonly tierChoices: (slot: number) => readonly TChoice[];
   readonly transitionPorts: Omit<RewardTransitionPorts<TChoice>, "applyUpgrade" | "tierUp" | "rewardEffect">;
@@ -294,7 +316,14 @@ export function createTeamRewardRuntime<TChoice extends RewardChoice>(
   const runtimes: RewardRuntime<TChoice>[] = [];
   let screens: RewardScreen[] = [];
   let waiting = 0;
-  const teamScreen = (): RewardScreen => screens.find((screen) => screen !== "playing") ?? "playing";
+  /** While a wave's rewards open: each player's first offer leaves out what the players before them were offered. */
+  let opening = false;
+  /** Online, this device's player's own screen; on a shared screen, the first player still choosing. */
+  const teamScreen = (): RewardScreen => {
+    const own = options.ownSeat?.();
+    if (own !== undefined) return screens[own] ?? "playing";
+    return screens.find((screen) => screen !== "playing") ?? "playing";
+  };
   const completed = (): void => {
     waiting -= 1;
     if (waiting <= 0) ports.startNextWave();
@@ -313,7 +342,7 @@ export function createTeamRewardRuntime<TChoice extends RewardChoice>(
         : { observeDecision: (decision, before) => options.observeDecision?.(slot, decision, before) }),
       run: () => seatRun(options.run(), slot),
       playerMods: () => player(slot).mods,
-      roll: (request) => options.roll(slot, request),
+      roll: (request) => (opening ? rollApart(slot, request) : options.roll(slot, request)),
       transitionPorts: {
         ...ports,
         applyUpgrade: (choice) => {
@@ -332,6 +361,20 @@ export function createTeamRewardRuntime<TChoice extends RewardChoice>(
         startNextWave: completed,
       },
     }));
+  /**
+   * A player's first offer of a wave without the cards the players before them were offered, so a team never
+   * sees the same draft; when that leaves too few cards, the full pool. Only the opening offers depend on each
+   * other: they open in slot order on every device, while picks and rerolls may apply in either order.
+   */
+  const rollApart = (slot: number, request: Parameters<DraftRoller<TChoice>>[0]): readonly TChoice[] => {
+    const offered = runtimes.slice(0, slot).flatMap((runtime) => {
+      const before = runtime.snapshot();
+      return before?.phase === "draft" ? before.choices.map(({ id }) => id) : [];
+    });
+    if (offered.length === 0) return options.roll(slot, request);
+    const apart = options.roll(slot, { ...request, excludeIds: [...request.excludeIds, ...offered] });
+    return apart.length >= request.count ? apart : options.roll(slot, request);
+  };
   const seat = (slot: number): RewardRuntime<TChoice> | undefined =>
     playerAvailable(options.seats()[slot]) ? runtimeOf(slot) : undefined;
   /** The first player's reward, which is the run's own: it exists before a run has players, as a menu reads it. */
@@ -341,15 +384,24 @@ export function createTeamRewardRuntime<TChoice extends RewardChoice>(
     const seats = options.seats();
     screens = Array.from({ length: seats.length }, () => "playing");
     waiting = seats.filter(playerAvailable).length;
-    seats.forEach((member, slot) => {
-      if (!playerAvailable(member)) return;
-      const choices = tier ? options.tierChoices(slot) : [];
-      if (choices.length > 0) runtimeOf(slot).openTier(choices);
-      else runtimeOf(slot).openDraft();
-    });
+    opening = true;
+    try {
+      seats.forEach((member, slot) => {
+        if (!playerAvailable(member)) return;
+        const choices = tier ? options.tierChoices(slot) : [];
+        if (choices.length > 0) runtimeOf(slot).openTier(choices);
+        else runtimeOf(slot).openDraft();
+      });
+    } finally {
+      opening = false;
+    }
   };
-  /** Picks happen in turn: the run's screen and its controls are the first open reward's (PR 6b). */
+  /**
+   * Whose reward the screen's controls drive: online, this device's player, always; on a shared screen picks
+   * happen in turn, and it is the first open reward's (PR 6b).
+   */
   const chooser = (): number =>
+    options.ownSeat?.() ??
     Math.max(
       0,
       screens.findIndex((screen) => screen !== "playing"),
