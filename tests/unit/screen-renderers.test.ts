@@ -1063,7 +1063,7 @@ describe("legacy screen renderer registry", () => {
       { label: "YOU", weapon: "SWORD", ready: true },
       { label: "FRIEND", weapon: "SCYTHE", ready: true },
     ];
-    const shown = (online: Parameters<typeof renderer.multiplayer>[0]["online"]) => {
+    const shown = (online: NonNullable<Parameters<typeof renderer.multiplayer>[0]["online"]>) => {
       controls.length = 0;
       renderer.multiplayer({
         id: "multiplayer",
