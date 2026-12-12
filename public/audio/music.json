@@ -24,10 +24,8 @@
      "melodic",
      "neo-soul"
     ],
-    "stations": [
-     "still",
-     "archive"
-    ],
+    "mood": "calm",
+    "cover": "one-of-us-should",
     "unlock": {
      "type": "default"
     },
@@ -110,10 +108,8 @@
      "neo-soul",
      "menu"
     ],
-    "stations": [
-     "still",
-     "archive"
-    ],
+    "mood": "calm",
+    "cover": "the-unfastening",
     "unlock": {
      "type": "default"
     },
@@ -206,11 +202,8 @@
      "electronic",
      "dark"
     ],
-    "stations": [
-     "descent",
-     "voidcast",
-     "archive"
-    ],
+    "mood": "intense",
+    "stage": "the-tear",
     "unlock": {
      "type": "boss-defeat",
      "bossId": "source"
@@ -303,11 +296,8 @@
      "percussive",
      "boss"
     ],
-    "stations": [
-     "cutline",
-     "descent",
-     "archive"
-    ],
+    "mood": "intense",
+    "stage": "the-crimson-fields",
     "unlock": {
      "type": "boss-defeat",
      "bossId": "aldric"
@@ -400,10 +390,8 @@
      "vocal",
      "melodic"
     ],
-    "stations": [
-     "still",
-     "archive"
-    ],
+    "mood": "calm",
+    "stage": "the-grounds",
     "unlock": {
      "type": "biome-enter",
      "biome": "The Grounds"
@@ -485,10 +473,8 @@
      "melodic",
      "guitar"
     ],
-    "stations": [
-     "still",
-     "archive"
-    ],
+    "mood": "calm",
+    "stage": "the-undercroft",
     "unlock": {
      "type": "biome-enter",
      "biome": "The Undercroft"
@@ -581,11 +567,8 @@
      "dark",
      "nocturnal"
     ],
-    "stations": [
-     "voidcast",
-     "descent",
-     "archive"
-    ],
+    "mood": "calm",
+    "stage": "the-voidspire",
     "unlock": {
      "type": "biome-enter",
      "biome": "The Voidspire"
@@ -665,12 +648,8 @@
      "dark",
      "kinetic"
     ],
-    "stations": [
-     "voidcast",
-     "descent",
-     "cutline",
-     "archive"
-    ],
+    "mood": "intense",
+    "stage": "the-voidspire",
     "unlock": {
      "type": "boss-defeat",
      "bossId": "echo"
@@ -750,11 +729,8 @@
      "dark",
      "nocturnal"
     ],
-    "stations": [
-     "voidcast",
-     "still",
-     "archive"
-    ],
+    "mood": "intense",
+    "stage": "the-voidspire",
     "unlock": {
      "type": "biome-enter",
      "biome": "The Voidspire"
@@ -834,11 +810,8 @@
      "calm",
      "nocturnal"
     ],
-    "stations": [
-     "voidcast",
-     "still",
-     "archive"
-    ],
+    "mood": "calm",
+    "stage": "the-voidspire",
     "unlock": {
      "type": "biome-enter",
      "biome": "The Voidspire"
@@ -917,11 +890,8 @@
      "kinetic",
      "combat"
     ],
-    "stations": [
-     "voidcast",
-     "cutline",
-     "archive"
-    ],
+    "mood": "intense",
+    "stage": "the-voidspire",
     "unlock": {
      "type": "biome-enter",
      "biome": "The Voidspire"
@@ -1002,10 +972,8 @@
      "melodic",
      "groove"
     ],
-    "stations": [
-     "still",
-     "archive"
-    ],
+    "mood": "calm",
+    "stage": "the-verdant-sanctum",
     "unlock": {
      "type": "biome-enter",
      "biome": "The Verdant Sanctum"
@@ -1087,11 +1055,8 @@
      "kinetic",
      "nocturnal"
     ],
-    "stations": [
-     "cutline",
-     "descent",
-     "archive"
-    ],
+    "mood": "intense",
+    "stage": "the-verdant-sanctum",
     "unlock": {
      "type": "boss-defeat",
      "bossId": "rootbound"
@@ -1174,10 +1139,8 @@
      "melodic",
      "calm"
     ],
-    "stations": [
-     "still",
-     "archive"
-    ],
+    "mood": "calm",
+    "stage": "the-verdant-sanctum",
     "unlock": {
      "type": "boss-defeat",
      "bossId": "rootbound"
@@ -1224,7 +1187,7 @@
       "contexts": [
        "gameplay"
       ],
-      "vocals": false,
+      "vocals": true,
       "openingIntro": true,
       "roles": [
        "rhythm",
@@ -1249,175 +1212,49 @@
     "barQuantized": true
    }
   ],
-  "stations": [
+  "radio": {
+   "songSeconds": 120,
+   "note": "A channel plays each song for about this long, rounded to whole loops, then crossfades on a bar line."
+  },
+  "channels": [
    {
-    "id": "descent",
-    "name": "DESCENT",
-    "description": "Canonical Tear score. Story-first.",
-    "selection": {
-     "mode": "weighted-shuffle",
-     "repeatProtection": 4
-    },
-    "filters": {
+    "id": "all-songs",
+    "name": "All songs",
+    "description": "Every song you have found, shuffled.",
+    "rule": {}
+   },
+   {
+    "id": "calm",
+    "name": "Calm",
+    "description": "The gentle songs.",
+    "rule": {
+     "mood": "calm"
+    }
+   },
+   {
+    "id": "intense",
+    "name": "Intense",
+    "description": "The fast, heavy songs.",
+    "rule": {
+     "mood": "intense"
+    }
+   },
+   {
+    "id": "bosses",
+    "name": "Bosses",
+    "description": "The boss themes.",
+    "rule": {
      "tagsAny": [
-      "boss",
-      "dark",
-      "nocturnal"
-     ],
-     "adaptiveRequiredDuringGameplay": true
-    },
-    "contextRules": {
-     "menu": [
-      "menu-edit",
-      "adaptive-game"
-     ],
-     "gameplay": [
-      "adaptive-game"
-     ],
-     "boss": [
-      "final-phase",
-      "adaptive-game"
+      "boss"
      ]
     }
    },
    {
-    "id": "cutline",
-    "name": "CUTLINE",
-    "description": "Momentum, pressure, impact.",
-    "selection": {
-     "mode": "weighted-shuffle",
-     "repeatProtection": 4
-    },
-    "filters": {
-     "tagsAny": [
-      "combat",
-      "kinetic",
-      "percussive"
-     ],
-     "adaptiveRequiredDuringGameplay": true
-    },
-    "contextRules": {
-     "menu": [
-      "menu-edit",
-      "adaptive-game"
-     ],
-     "gameplay": [
-      "adaptive-game"
-     ],
-     "boss": [
-      "final-phase",
-      "adaptive-game"
-     ]
-    }
-   },
-   {
-    "id": "still",
-    "name": "STILL",
-    "description": "Calm and melodic.",
-    "selection": {
-     "mode": "weighted-shuffle",
-     "repeatProtection": 3
-    },
-    "filters": {
-     "tagsAny": [
-      "calm",
-      "neo-soul",
-      "guitar",
-      "bright"
-     ],
-     "adaptiveRequiredDuringGameplay": true
-    },
-    "contextRules": {
-     "menu": [
-      "menu-edit",
-      "adaptive-game"
-     ],
-     "gameplay": [
-      "adaptive-game"
-     ],
-     "boss": [
-      "adaptive-game"
-     ]
-    }
-   },
-   {
-    "id": "echo",
-    "name": "ECHO",
-    "description": "Alternate and experimental versions.",
-    "selection": {
-     "mode": "weighted-shuffle",
-     "repeatProtection": 3
-    },
-    "filters": {
-     "tagsAny": [
-      "experimental",
-      "remix"
-     ],
-     "adaptiveRequiredDuringGameplay": true
-    },
-    "contextRules": {
-     "menu": [
-      "adaptive-game"
-     ],
-     "gameplay": [
-      "adaptive-game"
-     ],
-     "boss": [
-      "adaptive-game"
-     ]
-    }
-   },
-   {
-    "id": "archive",
-    "name": "THE ARCHIVE",
-    "description": "Linear soundtrack programming.",
-    "selection": {
-     "mode": "sequential",
-     "repeatProtection": 0
-    },
-    "filters": {
-     "tagsAny": [],
-     "adaptiveRequiredDuringGameplay": false
-    },
-    "contextRules": {
-     "menu": [
-      "canonical-ost",
-      "instrumental"
-     ],
-     "gameplay": [
-      "canonical-ost"
-     ],
-     "boss": [
-      "canonical-ost"
-     ]
-    }
-   },
-   {
-    "id": "voidcast",
-    "name": "VOIDCAST",
-    "description": "Dark ambient and atmospheric.",
-    "selection": {
-     "mode": "weighted-shuffle",
-     "repeatProtection": 3
-    },
-    "filters": {
-     "tagsAny": [
-      "dark",
-      "nocturnal",
-      "ambient"
-     ],
-     "adaptiveRequiredDuringGameplay": true
-    },
-    "contextRules": {
-     "menu": [
-      "adaptive-game"
-     ],
-     "gameplay": [
-      "adaptive-game"
-     ],
-     "boss": [
-      "adaptive-game"
-     ]
+    "id": "my-mix",
+    "name": "My mix",
+    "description": "The songs you star.",
+    "rule": {
+     "starred": true
     }
    }
   ]
