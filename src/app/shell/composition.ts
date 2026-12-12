@@ -3,7 +3,7 @@ import { createLiveTutorialCompletionPersistence } from "../progress/tutorial-co
 import { createLivePracticeEncounterPersistence } from "../progress/practice-encounter-persistence";
 import { createLegacySynthFacade } from "../../audio/legacy-synth";
 import { createBrowserAudioContextHandoff } from "../../audio/audio-context-handoff";
-import { setMusicPlaylistSongs, setMusicProgressFacts } from "../../audio/music/music-source";
+import { refreshMusicSource, setMusicPlaylistSongs, setMusicProgressFacts } from "../../audio/music/music-source";
 import { A11Y, CONFIG, GFX, OVERSCAN, REMOTE, SAFE, THEME } from "../../config/game-config";
 import {
   aabbOverlap,
@@ -370,6 +370,9 @@ export function composeTearApplication(options: TearCompositionOptions): void {
         choice: statisticsChoice,
         noticeAcknowledged: () => privacyNotice?.acknowledged() ?? false,
       }),
+  });
+  Cloud.onChange(() => {
+    refreshMusicSource();
   });
   const { META, SHOP } = createMetaProgression<UpgradeDefinition, UpgradeApplyContext & ProgressionApplyContext>({
     store: CG.store,

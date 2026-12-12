@@ -113,8 +113,11 @@ export function migrateProfileEnvelope(input: unknown, nowMs = 0): MigrationResu
       ? validateJsonObject(storedTutorialProgress(normalizeTutorialProgress(profile.value.tutorialProgress)))
       : null;
   if (tutorialProgress && !tutorialProgress.ok) return invalid(tutorialProgress.error);
-  const playlists = validateJsonObject({ musicPlaylists: mergeMusicPlaylistEdits(withReceipts.musicPlaylists) });
-  if (!playlists.ok) return invalid(playlists.error);
+  const playlists =
+    withReceipts.musicPlaylists === undefined
+      ? null
+      : validateJsonObject({ musicPlaylists: mergeMusicPlaylistEdits(withReceipts.musicPlaylists) });
+  if (playlists && !playlists.ok) return invalid(playlists.error);
   const extensions = extensionFields(isEnvelope ? source : {}, KNOWN_FIELDS);
   if (!extensions.ok) return invalid(extensions.error);
   return {
@@ -128,7 +131,7 @@ export function migrateProfileEnvelope(input: unknown, nowMs = 0): MigrationResu
       writerId: safeString(source.writerId, "legacy"),
       profile: {
         ...withReceipts,
-        ...playlists.value,
+        ...(playlists ? playlists.value : {}),
         ...(cosmetics ? { cosmetics: cosmetics.value } : {}),
         ...(gauntletBest ? { gauntletBest: gauntletBest.value } : {}),
         ...(tutorialProgress ? { tutorialProgress: tutorialProgress.value } : {}),

@@ -325,7 +325,10 @@ describe("profile music playlists", () => {
 
   it("migrates old profiles to an empty list and drops malformed edits", () => {
     const old = migrateProfileEnvelope({ schema: "tear.profile", schemaVersion: 5, profile: {} });
-    expect(old.ok && old.value.profile.musicPlaylists).toEqual([]);
+    expect(old.ok).toBe(true);
+    expect(
+      open(memory({ tear_profile_v2: JSON.stringify(old.ok ? old.value : null) })).profile.musicPlaylists(),
+    ).toEqual([]);
     const store = open();
     store.profile.merge({ musicPlaylists: [{ id: "my-list", at: 12, playlist: { id: "my-list", name: 1 } }] });
     expect(store.profile.musicPlaylists()).toEqual([]);
