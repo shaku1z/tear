@@ -11,6 +11,11 @@ const NAME_ENTRY_COPY: Readonly<Record<NameSubject, { firstTitle: string; title:
     title: "CHANGE NAME",
     subtitle: "how you appear on leaderboards & replays",
   },
+  playlist: {
+    firstTitle: "NAME THIS PLAYLIST",
+    title: "NAME THIS PLAYLIST",
+    subtitle: "choose a name for your playlist",
+  },
   loadout: { firstTitle: "NAME THIS LOADOUT", title: "NAME THIS LOADOUT", subtitle: "a name only you see" },
 };
 type SettingsRow = SettingsScreenView["sections"][number]["rows"][number];

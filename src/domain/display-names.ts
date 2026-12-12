@@ -20,7 +20,7 @@ export const MIN_PLAYER_NAME = 3;
 export const MAX_PLAYER_NAME = 16;
 
 /** Whose name a name entry sets: the screen's title and copy follow it. */
-export type NameSubject = "player" | "loadout";
+export type NameSubject = "player" | "loadout" | "playlist";
 
 /** One thing the name-entry screen can name, with its limits and what saving does. */
 export interface NameTarget {

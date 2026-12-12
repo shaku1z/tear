@@ -148,6 +148,37 @@ const wantTouch = args.includes("--touch") || !args.includes("--desktop");
     const seen = await collectTitles(page, desktop);
     assert.deepEqual([...seen].sort(), [...TITLES].sort(), "the found song titles are listed");
     assert.equal(catalog.works.length, 14);
+    await clickLabel("Playlists", "music");
+    await clickLabel("My Mix", "music");
+    await waitText(page, "Add tracks");
+    await clickLabel("+ ADD", "music");
+    await waitText(page, "×");
+    await clickLabel("+ ADD", "music");
+    await clickLabel("NEXT COVER", "music");
+    await clickLabel("Radio", "music");
+    await waitText(page, "My mix");
+    await capture(page, "desktop-my-mix-radio");
+    await clickLabel("Playlists", "music");
+    await clickLabel("My Mix", "music");
+    await waitText(page, "Fillet");
+    await clickLabel("↓", "music");
+    await page.waitForFunction(
+      () => {
+        const songs = window.__TEAR_JOURNEY_FRAME__.texts.map((entry) => entry.text);
+        const shopkeeper = songs.findIndex((entry) => entry.startsWith("Shopkeeper"));
+        return shopkeeper >= 0 && songs.indexOf("Fillet") > shopkeeper;
+      },
+      undefined,
+      { timeout: STATE_WAIT_MS },
+    );
+    await clickLabel("▶  PLAY", "music");
+    await waitText(page, "■  STOP");
+    await page.waitForFunction(
+      () => window.__TEAR_JOURNEY_FRAME__.texts.filter((entry) => entry.text.startsWith("Shopkeeper")).length >= 2,
+      undefined,
+      { timeout: STATE_WAIT_MS },
+    );
+    await capture(page, "desktop-my-mix");
     await clickLabel("Settings", "music");
     await waitText(page, "Soundtrack behavior");
     await capture(page, "desktop-settings");

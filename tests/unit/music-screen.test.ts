@@ -155,6 +155,18 @@ describe("the MUSIC screen view", () => {
     expect(bosses?.layout === "rows" && home.stages.length).toBeTruthy();
   });
 
+  it("opens an ordered playlist and offers only found tracks that are not already in it", () => {
+    setMusicProgressFacts(() => progressFacts({ stats: {}, ach: {} }));
+    const source = {
+      playlists: [{ id: "my-mix", name: "My Mix", songIds: ["shopkeeper", "fillet"], coverId: null }],
+    };
+    const result = view("collection:playlist:my-mix", source);
+    expect(result.page).toBe("playlists");
+    expect(result.activePlaylist?.songs.map((song) => song.id)).toEqual(["shopkeeper", "fillet"]);
+    expect(result.playlistAvailable).toEqual([]);
+    expect(result.back).toEqual({ type: "navigate", to: "music", tab: "playlists" });
+  });
+
   it("files a track under its stated stage and loads an explicit cover by ID", () => {
     const withCovers = buildMusicLibrary(
       parseMusicCatalog({

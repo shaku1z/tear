@@ -1,3 +1,5 @@
+import { createMusicPlaylistController } from "./music-playlist-controller";
+import type { ScreenAction } from "../../domain/screen-actions";
 import type { GameRuntimeDependencies } from "../shell/game-runtime-dependencies";
 import type { createLiveScreenRenderers } from "../../presentation/screens/live-screen-renderers";
 import type { AppScreen } from "../../domain/screen-catalog";
@@ -59,6 +61,7 @@ export interface SettingsRenameAdapters {
   readonly renderMusic: () => void;
   readonly selectSettingsTab: (id: string) => void;
   readonly selectMusicPage: (page: string) => void;
+  readonly editPlaylist: (action: Extract<ScreenAction, { type: "music.editPlaylist" }>) => void;
   readonly pickMusic: (value: string) => void;
   readonly stepSetting: (key: string, direction: number) => void;
   readonly toggleSetting: (key: string) => void;
@@ -288,6 +291,21 @@ export function createLiveSettingsRenameAdaptersRuntime(services: SettingsRename
       ...(snapshot.error ? { message: snapshot.error } : {}),
     });
   };
+  const selectMusicPage = (page: string): void => {
+    if (page.startsWith("collection:") && !musicPage.startsWith("collection:")) musicOpenedFrom = musicPage;
+    if (page !== musicPage) {
+      services.setScroll(0);
+      playlists.resetDelete();
+    }
+    musicPage = page;
+  };
+  const playlists = createMusicPlaylistController(
+    d.PROFILE,
+    (target) => {
+      rename.beginNaming(target);
+    },
+    selectMusicPage,
+  );
   // The MUSIC screen measures and clamps its own scroll, at every density.
   const renderMusic = (): void => {
     services.renderers.music(
@@ -299,6 +317,8 @@ export function createLiveSettingsRenameAdaptersRuntime(services: SettingsRename
         page: musicPage,
         openedFrom: musicOpenedFrom,
         queue: getMusicQueue(),
+        playlists: playlists.lists(),
+        deletingPlaylist: playlists.deleting(),
         now: performance.now(),
       }),
     );
@@ -312,12 +332,8 @@ export function createLiveSettingsRenameAdaptersRuntime(services: SettingsRename
       services.setScroll(0);
       listenFor(null);
     },
-    selectMusicPage: (page) => {
-      // A collection remembers the page it was opened from, so BACK goes up one level.
-      if (page.startsWith("collection:") && !musicPage.startsWith("collection:")) musicOpenedFrom = musicPage;
-      if (page !== musicPage) services.setScroll(0);
-      musicPage = page;
-    },
+    selectMusicPage,
+    editPlaylist: playlists.edit,
     pickMusic: (value) => {
       services.settingsController.choose("menuMusic", value, musicPickChoices(getMusicLibrary()));
     },

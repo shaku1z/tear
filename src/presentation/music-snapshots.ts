@@ -2,6 +2,7 @@ import type {
   MusicChannelView,
   MusicCoverView,
   MusicPage,
+  MusicPlaylistView,
   MusicScreenView,
   MusicSongView,
   SettingRowView,
@@ -28,6 +29,7 @@ import {
   splitCover,
 } from "./music-collections";
 import { hasCoverPainting, stageCover } from "./music-cover-art";
+import type { MusicPlaylist } from "../domain/music-playlists";
 
 const musicModeNotes: Readonly<Record<string, string>> = {
   adaptive: "LAYERS FOLLOW THE FIGHT",
@@ -126,6 +128,8 @@ function songArt(stage: ReturnType<typeof songStage>, cover: string | undefined)
 
 export interface MusicScreenSource {
   readonly settings: MusicPlaybackSettings;
+  readonly playlists?: readonly MusicPlaylist[];
+  readonly deletingPlaylist?: string;
   readonly library: MusicLibrary | null;
   readonly nowPlaying: Readonly<{
     workId: string;
@@ -150,6 +154,7 @@ const RAIL: readonly (readonly [string, string])[] = [
   ["home", "Home"],
   ["radio", "Radio"],
   ["songs", "Songs"],
+  ["playlists", "Playlists"],
   ["settings", "Settings"],
 ];
 
@@ -214,6 +219,21 @@ export function buildMusicScreenView(source: MusicScreenSource): MusicScreenView
   const playing = songs.find((song) => song.playing) ?? null;
   const requested = source.page ?? "home";
   const openedId = requested.startsWith("collection:") ? requested.slice("collection:".length) : null;
+  const byId = new Map(songs.map((song) => [song.id, song]));
+  const playlists: MusicPlaylistView[] | undefined = source.playlists?.map((list) => {
+    const members = list.songIds.flatMap((id) => {
+      const song = byId.get(id);
+      return song && found(id) ? [song] : [];
+    });
+    const cover =
+      list.coverId && hasCoverPainting(list.coverId)
+        ? { hues: [], glyph: "♪", art: [list.coverId] }
+        : splitCover(members, "♪");
+    return { id: list.id, title: list.name, cover, songs: members };
+  });
+  const activePlaylist = openedId?.startsWith("playlist:")
+    ? playlists?.find((list) => list.id === openedId.slice("playlist:".length))
+    : undefined;
   const opened = collections
     ? openedId !== null
       ? findMusicCollection(collections, openedId)
@@ -222,15 +242,22 @@ export function buildMusicScreenView(source: MusicScreenSource): MusicScreenView
         : null
     : null;
   const radio = radioChannels(library, songs, heardSource(parseMusicSource(source.settings.menuMusic), library));
-  const page: MusicPage = opened
-    ? "collection"
-    : requested === "settings"
-      ? "settings"
-      : requested === "radio" && radio.length > 0
-        ? "radio"
-        : "home";
+  const page: MusicPage =
+    activePlaylist || (playlists && requested === "playlists")
+      ? "playlists"
+      : opened
+        ? "collection"
+        : requested === "settings"
+          ? "settings"
+          : requested === "radio" && radio.length > 0
+            ? "radio"
+            : "home";
   const railTab = openedId !== null ? "" : page === "home" ? "home" : requested;
-  const back = openedId !== null ? musicTab(source.openedFrom ?? "home") : ({ type: "navigate.back" } as const);
+  const back = activePlaylist
+    ? musicTab("playlists")
+    : openedId !== null
+      ? musicTab(source.openedFrom ?? "home")
+      : ({ type: "navigate.back" } as const);
   const seconds = playing?.seconds ?? null;
   const since = nowPlaying.since ?? 0;
   const progress =
@@ -241,16 +268,28 @@ export function buildMusicScreenView(source: MusicScreenSource): MusicScreenView
     page,
     title: MUSIC_SCREEN_TITLE,
     // No channel to tune to, no Radio entry: the rail never offers an empty page.
-    rail: RAIL.filter(([id]) => id !== "radio" || radio.length > 0).map(([id, label]) => ({
+    rail: RAIL.filter(
+      ([id]) => (id !== "radio" || radio.length > 0) && (id !== "playlists" || playlists !== undefined),
+    ).map(([id, label]) => ({
       id,
       label,
-      selected: id === railTab,
+      selected: id === railTab || (id === "playlists" && page === "playlists"),
     })),
     stages: collections?.stages ?? [],
     shelves: collections ? buildMusicShelves(collections, playing) : [],
     soundtrack: collections?.all ?? null,
     collection: opened,
     radio,
+    ...(playlists === undefined ? {} : { playlists }),
+    ...(activePlaylist === undefined
+      ? {}
+      : {
+          activePlaylist,
+          playlistAvailable: songs.filter(
+            (song) => found(song.id) && !activePlaylist.songs.some((entry) => entry.id === song.id),
+          ),
+        }),
+    ...(source.deletingPlaylist === undefined ? {} : { deletingPlaylist: source.deletingPlaylist }),
     back,
     nowPlaying:
       nowPlaying.workId && !songs.some((song) => song.id === nowPlaying.workId && song.unlockHint !== undefined)
