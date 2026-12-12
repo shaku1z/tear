@@ -35,4 +35,26 @@ describe("named run randomness", () => {
     streams.restore(checkpoint);
     expect([samples(streams, "enemy-ai"), samples(streams, "boss")]).toEqual(expected);
   });
+
+  it("keeps the second player's draft stream out of a snapshot until it is drawn from", () => {
+    const streams = new RunRandomStreams();
+    streams.reset("run-7");
+    const fresh = streams.snapshot();
+    // One player's run keeps the snapshot it had before the stream existed, and the stream still starts the same.
+    expect(fresh).not.toHaveProperty("draft-player-2");
+    const firstOffer = samples(streams, "draft-player-2");
+    const drawn = streams.snapshot();
+    expect(drawn).toHaveProperty("draft-player-2");
+    const next = samples(streams, "draft-player-2");
+
+    const other = new RunRandomStreams();
+    other.reset("another-run");
+    other.restore(fresh);
+    expect(samples(other, "draft-player-2")).toEqual(firstOffer);
+    other.restore(drawn);
+    expect(samples(other, "draft-player-2")).toEqual(next);
+    // The two players' draft streams differ.
+    other.restore(fresh);
+    expect(samples(other, "draft")).not.toEqual(firstOffer);
+  });
 });

@@ -32,7 +32,7 @@ import { createLiveRunAbandonment } from "../run/live-run-abandonment";
 import type { createLiveOnlineRun, PlayerLook } from "../run/live-online-run";
 import { configuredRoomRelay, invitedRoom } from "../../online/relay-url";
 import { rewardDecisionAction, routeRewardAction } from "../world/detached/action-routing";
-import type { RewardDecision } from "../../gameplay/run/reward-runtime";
+import { rewardPicks, type RewardDecision } from "../../gameplay/run/reward-runtime";
 import { assembleLiveRunOrchestration } from "../run/live-run-orchestration-assembly";
 import { createLiveReviveCountdownState } from "../run/revive-countdown-state";
 import { liveTutorialCoachFrame } from "../training/tutorial-coach-frame";
@@ -140,7 +140,7 @@ export function startLiveGame(
   }
   const sessionServices = createLiveSessionServices({
     dependencies,
-    ownPlayer: () => (online?.seat === undefined ? undefined : hostState.players()[online.seat]),
+    ownSeat: () => online?.seat,
     replayTap,
     run: liveRun,
     player: livePlayer,
@@ -250,11 +250,12 @@ export function startLiveGame(
             if (!APP.canTransition("menu") && APP.canTransition("playing")) navigation.setScreen("playing");
             if (APP.canTransition("menu")) navigation.setScreen("menu");
           },
-          chooser: () => {
-            const screen = navigation.screen();
-            return screen === "draft" || screen === "reserve" || screen === "tierup"
-              ? sessionServices.reward.chooser()
-              : -1;
+          rewardScreen: (seat) => sessionServices.reward.seatScreen(seat),
+          pickForMe: () => {
+            // Time ran out: one of this player's valid picks, made as if they had chosen it.
+            const picks = rewardPicks(sessionServices.reward.snapshot());
+            const pick = picks[Math.floor(Math.random() * picks.length)];
+            if (pick) onlineReward(pick);
           },
           depart: (slot) => {
             if (!departRunPlayer(hostState.players(), slot)) return;
@@ -264,7 +265,7 @@ export function startLiveGame(
           applyReward: (slot, action) => {
             const reward = sessionServices.reward;
             const seat = reward.seat(slot);
-            if (!seat || reward.chooser() !== slot) return false;
+            if (!seat || reward.seatScreen(slot) === "playing") return false;
             return routeRewardAction(
               {
                 screen: () => reward.seatScreen(slot),
@@ -617,6 +618,7 @@ export function startLiveGame(
     onlineSeat: () => online?.seat,
     teamNotice: () => online?.teamNotice,
     onlineReward,
+    rewardSeconds: () => online?.rewardSeconds,
     abandonRun: (reason) => {
       online?.leave();
       runAbandonment.abandon(reason);

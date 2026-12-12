@@ -55,6 +55,8 @@ export interface LiveInterfaceAssemblyOptions {
   /** An online run's line on the HUD: waiting for the teammate, or they left. */
   readonly teamNotice?: () => string | undefined;
   readonly onlineReward?: ((decision: RewardDecision) => boolean) | undefined;
+  /** Online, the whole seconds left on this player's reward (`RunScreenServices.rewardSeconds`). */
+  readonly rewardSeconds?: () => number | undefined;
   readonly persistentEffects: () => boolean;
   readonly currentOutcome: () => RunResultInfo;
   readonly run: () => GameRun;
@@ -275,6 +277,7 @@ export function assembleLiveInterface(options: LiveInterfaceAssemblyOptions) {
           dependencies,
           reward: rewardRuntime,
           onlineReward: options.onlineReward,
+          ...(options.rewardSeconds === undefined ? {} : { rewardSeconds: options.rewardSeconds }),
           formatTime: fmtTime,
           clamp,
           trickColor,
