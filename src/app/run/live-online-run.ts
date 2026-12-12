@@ -38,8 +38,8 @@ interface LiveOnlineRunOptions {
   readonly weapon: (id: string) => Readonly<{ name: string; glyph: string }>;
   /** The difficulty's name players see. */
   readonly difficultyName: (id: string) => string;
-  /** The text of the title cosmetic a look wears, if it wears one. */
-  readonly titleOf: (cosmetics: Loadout) => string | undefined;
+  /** The profile identity a look wears: its title's text and its banner, each only if worn. */
+  readonly identity: (cosmetics: Loadout) => Pick<NonNullable<MultiplayerPlayerView["loadout"]>, "title" | "banner">;
   /** Every permanent rank the shop sells, for each player's "ranks owned" count. */
   readonly shopRanks: number;
   /** Opens the Multiplayer screen (an invite link). */
@@ -199,13 +199,14 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
     const base = { host: seat === 0, you: seat === state.seat };
     if (!teammate) return base;
     const weapon = options.weapon(teammate.player.weapon);
-    const title = options.titleOf(teammate.look.cosmetics);
+    const { title, banner } = options.identity(teammate.look.cosmetics);
     const ranks = Object.values(teammate.player.metaRanks ?? {}).reduce((sum, rank) => sum + Math.max(0, rank), 0);
     return {
       ...base,
       loadout: {
         name: teammate.look.playerName.toUpperCase(),
         ...(title === undefined ? {} : { title }),
+        ...(banner === undefined ? {} : { banner }),
         weapon: weapon.name,
         weaponGlyph: weapon.glyph,
         ranks: Math.min(ranks, options.shopRanks),

@@ -241,9 +241,12 @@ export function startLiveGame(
           },
           difficultyName: (id) =>
             (dependencies.CONFIG.difficulties.find((entry) => entry.id === id)?.label ?? id).toUpperCase(),
-          titleOf: (cosmetics) => {
-            const title = resolveCosmeticStyles(COSMETIC_CATALOG, cosmetics, true).title;
-            return title.worn ? title.text : undefined;
+          identity: (cosmetics) => {
+            const { title, banner } = resolveCosmeticStyles(COSMETIC_CATALOG, cosmetics, true);
+            return {
+              ...(title.worn ? { title: title.text } : {}),
+              ...(banner.worn ? { banner: { colors: banner.colors, pattern: banner.pattern } } : {}),
+            };
           },
           showRoom: () => {
             if (APP.canTransition("multiplayer")) navigation.setScreen("multiplayer");

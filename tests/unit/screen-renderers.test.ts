@@ -1120,6 +1120,50 @@ describe("legacy screen renderer registry", () => {
     ).toContainEqual({ type: "multiplayer.start", enabled: false });
   });
 
+  it("shows each player's profile name, title and banner on their room card", () => {
+    const controls: ScreenControl[] = [];
+    const rectangles: number[][] = [];
+    const context = { ...createRenderContext(controls), canvas: canvasStub(rectangles) };
+    const names = vi.spyOn(context.ui, "displayText");
+    const copy = vi.spyOn(context.ui, "textBox");
+    const loadout = {
+      weapon: "SWORD",
+      weaponGlyph: "†",
+      ranks: 3,
+      totalRanks: 92,
+      cosmetics: 2,
+    };
+    createScreenRenderers(context).multiplayer({
+      id: "multiplayer",
+      mode: "ENDLESS",
+      runSummary: "ENDLESS · NORMAL · SWORD",
+      local: { joined: 0, joining: false },
+      online: {
+        phase: "ready",
+        host: true,
+        copied: false,
+        code: "ABCD-EFGH-JKLM",
+        players: [
+          {
+            host: true,
+            you: true,
+            loadout: {
+              ...loadout,
+              name: "RIN",
+              title: "Root Collector",
+              banner: { colors: ["#123456", "#abcdef"], pattern: "split" },
+            },
+          },
+          { host: false, you: false, loadout: { ...loadout, name: "KAI" } },
+        ],
+      },
+    });
+    expect(names.mock.calls.map(([, text]) => text)).toEqual(expect.arrayContaining(["RIN", "KAI"]));
+    expect(copy.mock.calls.map(([, text]) => text)).toContain("Root Collector");
+    // A split banner is two halves of one band across the top of the wearer's card; the other card has none.
+    expect(rectangles.filter(([, , , h]) => h === 8)).toHaveLength(2);
+  });
+
   it("shows rank segments in the grid and details and anchors the purchase across selections", () => {
     const controls: ScreenControl[] = [];
     const context = createRenderContext(controls);

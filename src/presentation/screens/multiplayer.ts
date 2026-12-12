@@ -1,4 +1,5 @@
 import { SCREEN_CATALOG } from "../../domain/screen-catalog";
+import { drawBannerBand, drawProfileName } from "../cosmetic-banner";
 import { PLAYER_SEAT_COLORS } from "../entities/player-renderer";
 import { floatingSheetRect } from "../shop-layout";
 import type { Rect } from "../ui-contracts";
@@ -289,6 +290,8 @@ export function createMultiplayerRenderer(context: ScreenRenderContext) {
     const ink = ui.readable(color);
     browseSurface(context, rect, color, false, 0.05);
     ui.accentStrip(canvas, rect.x, rect.y, rect.w, ink, 4);
+    // The wearer's banner under the seat's strip, as the Profile screen draws it.
+    if (loadout.banner) drawBannerBand(canvas, loadout.banner, rect.x, rect.y + 4, rect.w, 8);
     const pad = 20;
     const icon = 72;
     const iconRect = { x: rect.x + pad, y: rect.y + pad + 4, w: icon, h: icon };
@@ -297,9 +300,8 @@ export function createMultiplayerRenderer(context: ScreenRenderContext) {
     const textX = iconRect.x + icon + 18;
     const textW = rect.x + rect.w - pad - textX;
     ui.tag(canvas, role, textX, rect.y + 40, ui.t.color.muted, "left", type.micro);
-    ui.textBox(canvas, loadout.name, textX, rect.y + 70, textW, { size: type.h2, bold: true, maxLines: 1 });
-    if (loadout.title)
-      ui.textBox(canvas, loadout.title, textX, rect.y + 94, textW, { size: type.caption, color: ink, maxLines: 1 });
+    // Name and title as the Profile screen sets them.
+    drawProfileName(context, textX, rect.y + 30, textW, loadout.name, loadout.title);
     const rowsX = rect.x + pad;
     const rowsW = rect.w - pad * 2;
     ui.divider(canvas, rowsX, rect.y + 116, rowsW, 0.14);

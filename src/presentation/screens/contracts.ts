@@ -191,6 +191,8 @@ export interface MultiplayerPlayerView {
     name: string;
     /** The title cosmetic they wear, if any. */
     title?: string;
+    /** The banner cosmetic they wear, if any, drawn as the Profile screen draws it. */
+    banner?: Readonly<{ colors: readonly string[]; pattern: "flat" | "split" | "stripe" }>;
     weapon: string;
     weaponGlyph: string;
     /** Permanent shop ranks owned, out of every rank the shop sells. */
