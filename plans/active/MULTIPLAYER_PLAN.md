@@ -326,7 +326,7 @@ This comes before rollback and before any new mode.
   Tear, online play at full speed in any window, their own loadout in the match, and their own reward
   screen with a timer.
 - **Done when:**
-  - [ ] Two real browser windows play online Endless at 120 ticks a second with either window maximized,
+  - [x] Two real browser windows play online Endless at 120 ticks a second with either window maximized,
     fullscreen or resized during the match (PR S1, S2).
   - [x] Nothing on the Endless setup overlaps at any supported window size (PR S2's browser check).
   - [x] A match's records re-play with each player's own weapon, permanent upgrades and cosmetics (PR S3).
