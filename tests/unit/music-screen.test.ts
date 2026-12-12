@@ -89,7 +89,7 @@ describe("the MUSIC screen view", () => {
     expect(home.nowPlaying).toEqual({
       title: "Fillet",
       where: "Menu",
-      art: null,
+      art: { art: ["one-of-us-should"], glyph: "♪", hues: [] },
       previewing: false,
       channel: null,
       progress: null,
@@ -109,9 +109,7 @@ describe("the MUSIC screen view", () => {
     ]);
     // A stage's page holds its gameplay songs, then its boss song.
     const voidspire = home.stages.find((stage) => stage.id === "stage:the-voidspire");
-    const expectedVoidspire = library.songs.some((song) => song.stage === "the-voidspire")
-      ? ["looking-out", "bladeless", "steady", "troubleshooting", "reflection-of-the-bladeless"]
-      : ["looking-out", "reflection-of-the-bladeless"];
+    const expectedVoidspire = ["looking-out", "bladeless", "steady", "troubleshooting", "reflection-of-the-bladeless"];
     expect(voidspire?.songs.map((song) => song.id)).toEqual(expectedVoidspire);
     expect(voidspire?.seconds).toBe(expectedVoidspire.reduce((total, id) => total + (seconds[id] ?? 0), 0));
     expect(home.shelves.map((shelf) => shelf.layout)).toEqual(["feature", "tiles", "rows", "rows"]);

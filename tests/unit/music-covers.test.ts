@@ -1,5 +1,5 @@
 // MUSIC covers: covers.json is their one owner. Its files match it byte for byte at every size it
-// lists, each cover stays inside the per-cover limit and belongs to a real stage; covers ask for a
+// lists, each cover stays inside the per-cover limit and belongs to a stage or a catalog track; covers ask for a
 // painting only where a row exists, retry a failed one when MUSIC reopens and report what each
 // frame showed; and the add tool keeps the manifest whole.
 import { createHash } from "node:crypto";
@@ -10,6 +10,8 @@ import { coverBytes, coverFileName, COVERS_DIR, withCover } from "../../scripts/
 import { AppStateController } from "../../src/app/interface/app-state-controller";
 import { createLiveScreenNavigation } from "../../src/app/interface/live-screen-navigation";
 import { createSurfaceAvailability } from "../../src/domain/surface-availability";
+import { catalog } from "../../public/audio/music.json";
+import { parseMusicCatalog } from "../../src/audio/music/catalog";
 import { AUTHORED_STAGES } from "../../src/gameplay/stages";
 import manifest from "../../src/presentation/assets/music-covers/covers.json";
 import { buildMusicCollections } from "../../src/presentation/music-collections";
@@ -48,6 +50,12 @@ describe("music cover files", () => {
 
   it("give each cover at most one row, at every listed size, with where it came from", () => {
     const rows = manifest.covers.map((cover) => cover.coverId);
+    const trackCovers = parseMusicCatalog(catalog).works.flatMap((work) =>
+      work.cover === undefined ? [] : [work.cover],
+    );
+    const referenced = new Set<string>([...AUTHORED_STAGES.map((stage) => stage.id), ...trackCovers]);
+    expect(rows).toEqual(expect.arrayContaining(trackCovers));
+    expect(rows.every((id) => referenced.has(id))).toBe(true);
     expect(new Set(rows).size).toBe(rows.length);
     for (const cover of manifest.covers) {
       expect(cover.coverId).toMatch(/^[a-z][a-z-]*$/u);
