@@ -1,7 +1,7 @@
+import { SCREEN_CATALOG } from "../domain/screen-catalog";
+
 /** Desktop Shop geometry shared by the live backdrop, snapshot scroll extent and renderer. */
 export const SHOP_BROWSER = Object.freeze({
-  width: 1260,
-  height: 680,
   inset: 38,
   slotPitch: 78,
   slotGap: 8,
@@ -15,10 +15,19 @@ export const SHOP_BROWSER = Object.freeze({
   footerGap: 14,
 });
 
-export function shopSheetRect(width: number, height: number) {
-  const w = Math.min(SHOP_BROWSER.width, width - 80);
-  const h = Math.min(SHOP_BROWSER.height, height - 80);
+/**
+ * A floating sheet (`ScreenFacts.floatingSheet`): its size, centred, kept 40 px inside the window on every side.
+ */
+export function floatingSheetRect(size: Readonly<{ width: number; height: number }>, width: number, height: number) {
+  const w = Math.min(size.width, width - 80);
+  const h = Math.min(size.height, height - 80);
   return { x: (width - w) / 2, y: (height - h) / 2, w, h };
+}
+
+const SHOP_SHEET = SCREEN_CATALOG.shop.floatingSheet ?? { width: 1260, height: 680 };
+
+export function shopSheetRect(width: number, height: number) {
+  return floatingSheetRect(SHOP_SHEET, width, height);
 }
 
 export function shopBrowserLayout(width: number, height: number, buttonHeight: number, tab = "upgrades") {

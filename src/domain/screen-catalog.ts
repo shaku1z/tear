@@ -48,6 +48,11 @@ export interface ScreenFacts<Screen extends string = string> {
   readonly pointerSettle?: true;
   /** Drawn on the paper sheet, so the controller toast sits in the sheet footer. */
   readonly sheet?: true;
+  /**
+   * On desktop the sheet floats at this size (smaller where the window is) over a lightly veiled backdrop, instead
+   * of the full-height page sheet. Touch layouts keep the page sheet.
+   */
+  readonly floatingSheet?: Readonly<{ width: number; height: number }>;
   /** The shared scroll resets when the screen is entered. */
   readonly resetScrollOnEnter?: true;
   /** The screens this one may transition to. "every-other-screen" is the rename overlay's return edge. */
@@ -86,6 +91,7 @@ const CATALOG = {
     frame: "menu",
     density: "compact",
     sheet: true,
+    floatingSheet: { width: 1120, height: 600 },
     transitions: ["setup", "menu", "playing", "rename"],
   },
   playing: {
@@ -194,6 +200,7 @@ const CATALOG = {
     frame: "menu",
     density: "phone",
     sheet: true,
+    floatingSheet: { width: 1260, height: 680 },
     resetScrollOnEnter: true,
     transitions: ["menu", "rename"],
   },
@@ -268,5 +275,6 @@ export const screenNeedsHoldArming = (screen: string): boolean => screenFacts(sc
 export const screenNeedsPointerSettle = (screen: string): boolean => screenFacts(screen)?.pointerSettle === true;
 
 export const isSheetScreen = (screen: string): boolean => screenFacts(screen)?.sheet === true;
+export const screenFloatingSheet = (screen: string): ScreenFacts["floatingSheet"] => screenFacts(screen)?.floatingSheet;
 
 export const screenResetsScrollOnEnter = (screen: string): boolean => screenFacts(screen)?.resetScrollOnEnter === true;

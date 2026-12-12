@@ -34,18 +34,25 @@ interface LiveOnlineRunOptions {
   /** Makes a valid pick for this device's player, whose time ran out, as if they had made it. */
   readonly pickForMe: () => void;
   readonly depart: (seat: Seat) => void;
-  /** The weapon's name players see. */
-  readonly weaponName: (id: string) => string;
-  /** How many shop items there are, for the room's loadout line. */
-  readonly shopItems: number;
+  /** The weapon's name and glyph players see. */
+  readonly weapon: (id: string) => Readonly<{ name: string; glyph: string }>;
+  /** The difficulty's name players see. */
+  readonly difficultyName: (id: string) => string;
+  /** The text of the title cosmetic a look wears, if it wears one. */
+  readonly titleOf: (cosmetics: Loadout) => string | undefined;
+  /** Every permanent rank the shop sells, for each player's "ranks owned" count. */
+  readonly shopRanks: number;
   /** Opens the Multiplayer screen (an invite link). */
   readonly showRoom: () => void;
 }
 
 /** Who a player is and what they wear. */
 export type PlayerLook = Readonly<{ playerName: string; cosmetics: Loadout }>;
-/** What a player brings to an online run: their start (weapon, META ranks, restored trail) and their look. */
-type Teammate = Readonly<{ player: OtherRunPlayer; look: PlayerLook }>;
+/**
+ * What a player brings to an online run: their start (weapon, META ranks, restored trail), their look, and the
+ * difficulty they set, which is the run's when they made the room.
+ */
+type Teammate = Readonly<{ player: OtherRunPlayer; look: PlayerLook; difficulty?: string }>;
 
 type RoomView = NonNullable<MultiplayerScreenView["online"]>;
 interface RoomState {
@@ -56,7 +63,7 @@ interface RoomState {
   copied: boolean;
   own: Teammate;
   peer?: Teammate;
-  connection?: string;
+  connection?: Readonly<{ pingMs: number; delayTicks: number }>;
   message?: string;
 }
 
@@ -116,15 +123,15 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
     departed = false;
     problem = undefined;
     const invite = seat === 0 ? roomInvite(url(), code).href : undefined;
-    const { weapon, metaRanks, restoredTrail } = options.choices();
-    const own: Teammate = { player: { weapon, metaRanks, restoredTrail }, look: options.look() };
+    const { weapon, metaRanks, restoredTrail, difficulty } = options.choices();
+    const own: Teammate = { player: { weapon, metaRanks, restoredTrail }, look: options.look(), difficulty };
     room = { phase: "connecting", seat, code, copied: false, own, ...(invite === undefined ? {} : { invite }) };
     const next = new RoomConnection({
       relay,
       seat,
       code,
       build: options.build,
-      loadout: { ...own.player, ...own.look },
+      loadout: { ...own.player, ...own.look, difficulty },
       ticksPerSecond: REPLAY_CHECKPOINT_TICKS,
       onOpen: () => {
         if (room) room.phase = "waiting";
@@ -138,9 +145,7 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
         if (!room) return;
         room.phase = "ready";
         room.peer = peer;
-        room.connection = `${String(Math.round(roundTripMs))} MS PING · ${String(delay)} TICKS INPUT DELAY`;
-        room.message =
-          seat === 0 ? "Your friend is in. Start when you are ready." : "Waiting for your friend to start.";
+        room.connection = { pingMs: Math.round(roundTripMs), delayTicks: delay };
       },
       onStart: (payload, ready) => {
         void options
@@ -188,27 +193,32 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
     options.depart(peerSeat(local));
   }
 
-  /** One player's row: their weapon, and the upgrades and cosmetics they bring. */
-  function row(
-    label: string,
-    teammate: Teammate | undefined,
-  ): Omit<MultiplayerPlayerView, "label"> & { label: string } {
-    if (!teammate) return { label, weapon: "—", ready: false };
-    const ranks = Object.values(teammate.player.metaRanks ?? {}).filter((rank) => rank > 0).length;
-    const worn = Object.keys(teammate.look.cosmetics).length;
-    const detail = [
-      ranks === 0 ? "NO UPGRADES" : `${String(ranks)} OF ${String(options.shopItems)} UPGRADES`,
-      ...(worn === 0 ? [] : [`${String(worn)} COSMETIC${worn === 1 ? "" : "S"}`]),
-    ].join(" · ");
-    return { label, weapon: options.weaponName(teammate.player.weapon), detail, ready: true };
+  /** One seat's card: who sits there and what they bring, once their game has sent it. */
+  function card(state: RoomState, seat: Seat): MultiplayerPlayerView {
+    const teammate = seat === state.seat ? state.own : state.peer;
+    const base = { host: seat === 0, you: seat === state.seat };
+    if (!teammate) return base;
+    const weapon = options.weapon(teammate.player.weapon);
+    const title = options.titleOf(teammate.look.cosmetics);
+    const ranks = Object.values(teammate.player.metaRanks ?? {}).reduce((sum, rank) => sum + Math.max(0, rank), 0);
+    return {
+      ...base,
+      loadout: {
+        name: teammate.look.playerName.toUpperCase(),
+        ...(title === undefined ? {} : { title }),
+        weapon: weapon.name,
+        weaponGlyph: weapon.glyph,
+        ranks: Math.min(ranks, options.shopRanks),
+        totalRanks: options.shopRanks,
+        cosmetics: Object.keys(teammate.look.cosmetics).length,
+      },
+    };
   }
 
-  function players(state: RoomState): MultiplayerPlayerView[] {
-    // Player 1 made the room; each side sees itself as YOU and the other by their name.
-    const name = (seat: Seat) =>
-      seat === state.seat ? "YOU" : (state.peer?.look.playerName.toUpperCase() ?? "YOUR FRIEND");
-    const of = (seat: Seat) => (seat === state.seat ? state.own : state.peer);
-    return [row(`${name(0)} · PLAYER 1`, of(0)), row(`${name(1)} · PLAYER 2`, of(1))];
+  /** The run's difficulty is the host's: this player's own when they made the room, else the one the host sent. */
+  function difficultyOf(state: RoomState): { difficulty?: string } {
+    const difficulty = state.seat === 0 ? state.own.difficulty : state.peer?.difficulty;
+    return difficulty === undefined ? {} : { difficulty: options.difficultyName(difficulty) };
   }
 
   return {
@@ -220,20 +230,11 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
         code: grouped(room.code),
         host: room.seat === 0,
         copied: room.copied,
-        players: players(room),
+        players: [card(room, 0), card(room, 1)],
+        ...difficultyOf(room),
         ...(room.connection === undefined ? {} : { connection: room.connection }),
-        ...(room.message === undefined
-          ? room.phase === "ready"
-            ? {}
-            : {
-                message:
-                  room.phase === "connecting"
-                    ? "Opening the room…"
-                    : room.seat === 0
-                      ? "Send the code or link to your friend."
-                      : "Joining…",
-              }
-          : { message: room.message }),
+        // The room's status and seats say where it is; a message is only for what happened (a friend left).
+        ...(room.message === undefined ? {} : { message: room.message }),
       };
     },
     host(): void {
@@ -354,9 +355,13 @@ export function readTeammate(value: unknown): Teammate | null {
   if (!isRecord(value)) return null;
   try {
     const name = typeof value.playerName === "string" ? value.playerName.trim().slice(0, 24) : "";
+    // A game before the room showed the host's difficulty sends none; the room then shows it as the host's choice.
+    const difficulty =
+      typeof value.difficulty === "string" && /^[a-z0-9-]{1,32}$/.test(value.difficulty) ? value.difficulty : undefined;
     return {
       player: readOtherPlayer({ ...value, metaRanks: value.metaRanks ?? {} }, "loadout"),
       look: { playerName: name || "Your friend", cosmetics: readCosmetics(value.cosmetics ?? {}, "loadout.cosmetics") },
+      ...(difficulty === undefined ? {} : { difficulty }),
     };
   } catch {
     return null;
