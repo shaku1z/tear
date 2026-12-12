@@ -34,7 +34,11 @@ export const openCollection = (id: string): ScreenAction => ({
 export const playSong = (song: MusicSongView, queue: readonly MusicSongView[]): ScreenAction =>
   song.previewing
     ? { type: "music.stopPreview" }
-    : { type: "music.preview", id: song.id, queue: queue.map((s) => s.id) };
+    : {
+        type: "music.preview",
+        id: song.id,
+        queue: queue.filter((entry) => entry.unlockHint === undefined).map((entry) => entry.id),
+      };
 
 export const songCount = (count: number): string => `${String(count)} ${count === 1 ? "song" : "songs"}`;
 
@@ -49,6 +53,14 @@ export function songRow(
   const { canvas, ui } = context,
     t = ui.t,
     lit = song.previewing || song.playing;
+  if (song.unlockHint !== undefined) {
+    ui.textBox(canvas, song.unlockHint, box.x, box.y + box.h / 2 + t.type.label * 0.35, box.w, {
+      size: t.type.label,
+      color: t.color.muted,
+      maxLines: 2,
+    });
+    return;
+  }
   if (lit) highlight(context, box.x - t.space.sm, box.y + 1, box.w + t.space.sm * 2, box.h - 2);
   let x = box.x;
   const middle = box.y + box.h / 2 + Math.round(t.type.label * 0.35);

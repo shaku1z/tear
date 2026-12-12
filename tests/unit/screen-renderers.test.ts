@@ -744,7 +744,8 @@ describe("legacy screen renderer registry", () => {
     expect(types()).toContainEqual({ type: "navigate.back" });
     for (const control of controls) expect(control.y + control.h).toBeLessThanOrEqual(900);
 
-    // A stage's page: the crumb back, PLAY over the stage's songs, one row per song with that queue.
+    // Only the unlocked biome tracks are playable on the stage page.
+    setMusicProgressFacts(() => progressFacts({ stats: { _biomes: { "The Voidspire": 1 } }, ach: {} }));
     controls.length = 0;
     createScreenRenderers(context).music(view("collection:stage:the-voidspire"));
     // The crumb, the rail's Home and BACK all lead up to Home.
@@ -752,13 +753,14 @@ describe("legacy screen renderer registry", () => {
       (c) => c.action.type === "navigate" && c.action.to === "music" && c.action.tab === "home",
     );
     expect(toHome).toHaveLength(3);
-    const queue = ["looking-out", "bladeless", "steady", "troubleshooting", "reflection-of-the-bladeless"];
+    const queue = ["looking-out", "bladeless", "steady", "troubleshooting"];
     expect(controls.find((control) => control.label === "▶  PLAY")?.action).toEqual({
       type: "music.preview",
       id: "looking-out",
       queue,
     });
-    expect(types()).toContainEqual({ type: "music.preview", id: "reflection-of-the-bladeless", queue });
+    expect(types()).not.toContainEqual({ type: "music.preview", id: "reflection-of-the-bladeless", queue });
+    setMusicProgressFacts(null);
 
     // Songs scrolls its whole list; the scroll is clamped to it.
     controls.length = 0;

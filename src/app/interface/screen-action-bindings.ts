@@ -11,8 +11,9 @@ import type { ScreenAction } from "../../presentation/screens/contracts";
 import type { RunExitScreen } from "../../domain/screen-actions";
 import { equipCosmetic } from "../../domain/cosmetics";
 import { createLoadout, switchLoadout } from "../../domain/cosmetic-loadouts";
+import { getMusicLibrary } from "../../audio/music/library";
 import { setMusicPreview, stepMusicPreview } from "../../audio/music/preview";
-import { requestNextSong } from "../../audio/music/music-source";
+import { musicListener, requestNextSong } from "../../audio/music/music-source";
 
 export interface ScreenActionBindingPorts {
   readonly setScreen: (screen: AppScreen) => void;
@@ -175,7 +176,10 @@ export function createLiveScreenActionBindings(ports: ScreenActionBindingPorts) 
       ports.settings.editPlaylist(action);
     },
     "music.preview": (action) => {
-      setMusicPreview(action.id, action.queue);
+      const library = getMusicLibrary();
+      if (!library) return;
+      const { found } = musicListener(library);
+      if (found(action.id)) setMusicPreview(action.id, action.queue?.filter(found));
     },
     "music.step": (action) => {
       stepMusicPreview(action.delta);

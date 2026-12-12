@@ -421,6 +421,7 @@ export type MusicCoverView = Readonly<{
 }> | null;
 /** One song wherever the MUSIC screen shows it: a track row, a shelf row or the transport. */
 export interface MusicSongView {
+  readonly unlockHint?: string;
   readonly id: string;
   readonly number: number;
   readonly title: string;

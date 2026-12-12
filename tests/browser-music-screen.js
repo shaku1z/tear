@@ -13,7 +13,11 @@ const { catalog } = require("../public/audio/music.json");
  * returns. The same walk runs again on a touch phone in landscape, where the compact layout shows. Screenshots go to
  * TEAR_VISUAL_DIR when it is set. Home and a stage page each wait until the game reports every painting drawn.
  */
-const TITLES = catalog.works.map((work) => work.title);
+const PROFILE = { tear_profile: JSON.stringify({ stats: { _biomes: { "The Voidspire": 1 } } }) };
+const TITLES = catalog.works
+  .filter(({ unlock }) => unlock.type === "default" || unlock.biome === "The Voidspire")
+  .map((work) => work.title);
+const LOCKED_BOSS_TITLE = catalog.works.find(({ id }) => id === "the-source").title;
 const OPENED = "The Voidspire";
 const FIRST = catalog.works.find((work) => work.id === "looking-out");
 const NEXT = catalog.works.find((work) => work.id === "bladeless");
@@ -112,7 +116,7 @@ const wantDesktop = args.includes("--desktop") || !args.includes("--touch");
 const wantTouch = args.includes("--touch") || !args.includes("--desktop");
 
 (wantDesktop ? withJourney : async () => undefined)(
-  { name: "music screen journey", recordFrames: true, viewport: desktop },
+  { name: "music screen journey", recordFrames: true, viewport: desktop, storage: PROFILE },
   async ({ page, waitScreen, clickLabel }) => {
     await startAudio(page);
     await openMusic(page, clickLabel);
@@ -138,10 +142,12 @@ const wantTouch = args.includes("--touch") || !args.includes("--desktop");
     await waitText(page, "Stages");
     await clickLabel("Songs", "music");
     await waitText(page, "TEAR: BLADE");
+    await waitText(page, "Reach The Grounds");
+    assert.ok(!(await frameTexts(page)).includes(LOCKED_BOSS_TITLE), "the locked boss title stays hidden");
     await capture(page, "desktop-songs");
     const seen = await collectTitles(page, desktop);
-    assert.deepEqual([...seen].sort(), [...TITLES].sort(), "every catalogued song is listed");
-    assert.equal(TITLES.length, 14);
+    assert.deepEqual([...seen].sort(), [...TITLES].sort(), "the found song titles are listed");
+    assert.equal(catalog.works.length, 14);
     await clickLabel("Playlists", "music");
     await clickLabel("My Mix", "music");
     await waitText(page, "Add tracks");
@@ -194,6 +200,7 @@ const wantTouch = args.includes("--touch") || !args.includes("--desktop");
         viewport: phone,
         deviceScaleFactor: 3,
         touch: true,
+        storage: PROFILE,
       },
       async ({ page, waitScreen, clickLabel }) => {
         await startAudio(page);
@@ -220,7 +227,7 @@ const wantTouch = args.includes("--touch") || !args.includes("--desktop");
         await capture(page, "phone-songs");
         const seen = await collectTitles(page, phone);
         await capture(page, "phone-songs-end");
-        assert.deepEqual([...seen].sort(), [...TITLES].sort(), "every catalogued song is listed at phone size");
+        assert.deepEqual([...seen].sort(), [...TITLES].sort(), "every found song title is listed at phone size");
         await page.keyboard.press("Escape");
         await waitScreen("menu");
       },

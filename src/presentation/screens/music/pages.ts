@@ -23,7 +23,7 @@ export function collectionBlocks(
     t = ui.t;
   const cover = m.compact ? 72 : 180,
     playH = m.compact ? t.metric.minTarget : t.metric.btnH;
-  const first = collection.songs[0];
+  const first = collection.songs.find((song) => song.unlockHint === undefined);
   const previewing = collection.songs.some((song) => song.previewing);
   const play: ScreenAction | null = previewing
     ? { type: "music.stopPreview" }

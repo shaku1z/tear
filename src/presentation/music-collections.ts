@@ -68,7 +68,7 @@ export function splitCover(songs: readonly MusicSongView[], glyph: string): Musi
     const painting = song.art?.art?.[0];
     if (painting && !art.includes(painting)) art.push(painting);
   }
-  if (hues.length === 0) return null;
+  if (hues.length === 0 && art.length === 0) return null;
   return art.length === 0 ? { hues: hues.slice(0, 4), glyph } : { hues: hues.slice(0, 4), glyph, art: art.slice(0, 4) };
 }
 
@@ -138,7 +138,7 @@ export function findMusicCollection(collections: MusicCollections, id: string): 
  * between runs. Empty collections drop out; the whole soundtrack is the page's last row.
  */
 export function buildMusicShelves(collections: MusicCollections, playing: MusicSongView | null): MusicShelfView[] {
-  const queue = collections.all.songs.map((song) => song.id);
+  const queue = collections.all.songs.filter((song) => song.unlockHint === undefined).map((song) => song.id);
   const shelves: MusicShelfView[] = [{ layout: "feature", heading: "Now playing", song: playing, queue }];
   if (collections.stages.length > 0)
     shelves.push({ layout: "tiles", heading: "Stages", collections: collections.stages });

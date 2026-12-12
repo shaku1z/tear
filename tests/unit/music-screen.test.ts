@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { catalog, routing } from "../../public/audio/music.json";
 import { validateMusicRoutingManifest } from "../../src/audio/music/music-routing-validate";
 import type { MusicRoutingManifest } from "../../src/audio/music/music-routing-types";
@@ -26,6 +26,7 @@ const songs = catalog.works.map((work) => ({ id: work.id, title: work.title }));
 
 afterEach(() => {
   setMusicPreview(null);
+  setMusicProgressFacts(null);
 });
 
 describe("where a song plays", () => {
@@ -75,6 +76,35 @@ const view = (page?: string, extra: Partial<Parameters<typeof buildMusicScreenVi
   });
 
 describe("the MUSIC screen view", () => {
+  beforeEach(() => {
+    setMusicProgressFacts(() => ({
+      biomeEntered: () => true,
+      bossDefeated: () => true,
+      stat: () => 0,
+      achievementUnlocked: () => false,
+    }));
+  });
+
+  it("shows only the shared unlock hints and queues only found tracks", () => {
+    setMusicProgressFacts(() => progressFacts({ stats: {}, ach: {} }));
+    const locked = view("songs");
+    for (const [id, unlockHint] of [
+      ["looking-out", "Reach The Voidspire"],
+      ["nocturnal-urgency", "Defeat The Rootbound"],
+    ]) {
+      expect(locked.songs.find((song) => song.id === id)).toMatchObject({
+        unlockHint,
+        title: "",
+        where: "",
+        art: null,
+        seconds: null,
+        previewing: false,
+      });
+    }
+    expect(locked.songs.find((song) => song.id === "fillet")?.title).toBe("Fillet");
+    expect(locked.start?.queue).toEqual(["fillet", "shopkeeper"]);
+  });
+
   it("lists every catalogued song in catalog order, with its art, loop length and state", () => {
     const home = view();
     expect(home.title).toBe(MUSIC_SCREEN_TITLE);
@@ -126,6 +156,7 @@ describe("the MUSIC screen view", () => {
   });
 
   it("opens an ordered playlist and offers only found tracks that are not already in it", () => {
+    setMusicProgressFacts(() => progressFacts({ stats: {}, ach: {} }));
     const source = {
       playlists: [{ id: "my-mix", name: "My Mix", songIds: ["shopkeeper", "fillet"], coverId: null }],
     };
