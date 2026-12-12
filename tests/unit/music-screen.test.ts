@@ -128,6 +128,7 @@ describe("the MUSIC screen view", () => {
     expect(view()).toMatchObject({ page: "home", collection: null, back: { type: "navigate.back" } });
     expect(view().rail.map((entry) => [entry.id, entry.selected])).toEqual([
       ["home", true],
+      ["radio", false],
       ["songs", false],
       ["settings", false],
     ]);
@@ -145,8 +146,10 @@ describe("the MUSIC screen view", () => {
 
   it("offers the Radio only when the player can tune to a channel, and names the channel playing", () => {
     // No channel in the catalog: no Radio entry, and the Radio page is Home.
-    expect(view("radio")).toMatchObject({ page: "home", radio: [] });
-    expect(view().rail.some((entry) => entry.id === "radio")).toBe(false);
+    const withoutRadio = { ...library, radio: { ...library.radio, channels: [] } };
+    const empty = view("radio", { library: withoutRadio });
+    expect(empty).toMatchObject({ page: "home", radio: [] });
+    expect(empty.rail.some((entry) => entry.id === "radio")).toBe(false);
 
     setMusicProgressFacts(() => progressFacts({ stats: {}, ach: {} }));
     const radioLibrary = publishMusicLibrary(parseMusicCatalog({ ...catalog, ...TEST_CHANNELS }), published, seconds);
