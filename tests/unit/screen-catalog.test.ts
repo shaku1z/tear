@@ -113,7 +113,17 @@ describe("screen catalog", () => {
       new Set(["shop", "codex", "profile", "achievements", "leaderboards", "music", "pgmenu", "pglab"]),
     );
     expect(new Set(listed(isSheetScreen))).toEqual(
-      new Set(["setup", "multiplayer", "shop", "codex", "profile", "achievements", "leaderboards", "settings", "music"]),
+      new Set([
+        "setup",
+        "multiplayer",
+        "shop",
+        "codex",
+        "profile",
+        "achievements",
+        "leaderboards",
+        "settings",
+        "music",
+      ]),
     );
     expect(new Set(listed(screenResetsScrollOnEnter))).toEqual(new Set(["shop", "draft", "reserve", "tierup"]));
     expect(listed((screen) => SCREEN_CATALOG[screen as AppScreen].channel === "engineering")).toEqual([]);
