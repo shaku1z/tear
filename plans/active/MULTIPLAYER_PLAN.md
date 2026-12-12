@@ -287,6 +287,46 @@ One working session does them in order. Each step is one or a few pull requests.
     30-minute run at 150 ms ping with 2% packet loss ends with no hash mismatch.
   - [ ] The owner has played online co-op with a friend and said whether it feels right.
 
+### 3b. Online stabilization (owner playtest, 2026-12-12)
+
+The owner played step 3 and found it not yet playable: online froze in a normal-sized or fullscreen
+window, the room was an HTML dialog unlike the rest of Tear, INVITE A FRIEND sat on top of DRILLS, only the
+guest's weapon crossed the network, and one shared reward screen let either player pick for the other.
+This comes before rollback and before any new mode.
+
+- **Steady speed in any window (PR S1):** found by playing two real Chrome windows through the local
+  relay. The fixed-step clock dropped the time a tick spent waiting for the teammate's input, so whenever
+  either window drew below the tick rate (120) both players' runs slowed: 64 ticks a second with one
+  window maximized at 99 fps, and lower as a larger window's frame rate falls. The clock now keeps that
+  time (up to its catch-up limit) and catches up when the input arrives: 120 ticks a second with one
+  window at 50 fps. Solo never waits for input, so it is unchanged.
+- **One MULTIPLAYER control (PR S2):** CO-OP and INVITE A FRIEND become one MULTIPLAYER control on the
+  Endless setup, in CO-OP's place, so nothing overlaps DRILLS. It opens a Multiplayer screen drawn with
+  the game's own components over the living background, with **Local** (join a controller, as CO-OP did)
+  and **Online** (the room). The online room shows both players, their weapons and loadouts, whether each
+  is ready, the code and link to copy, the ping and input delay, and connection problems. The HTML dialog
+  goes. During play, a "waiting for teammate" line shows while the run holds for the other player.
+- **Each player's own loadout (PR S3):** the room exchanges each player's start loadout: weapon,
+  permanent upgrades, equipped cosmetics. The run's start choices carry it per player, as `otherPlayers`
+  already carries the weapon, so a replay of the match re-plays with both loadouts. Rewards each player
+  earns follow their own modifiers. No second progression store.
+- **Own reward screens online (PR S4):** online, each player sees only their own draft, at the same time
+  as their teammate, with a 20-second timer that picks a random valid choice when it runs out. The next
+  wave starts as soon as both have chosen. Each player's draft is rolled from their own stream, so the two
+  drafts differ. Rerolls, reserves, special evolutions and per-player eligibility stay as they are. Local
+  co-op keeps one screen at a time, since both players share it.
+- **Players see:** a MULTIPLAYER control on the Endless setup, a Multiplayer screen like the rest of
+  Tear, online play at full speed in any window, their own loadout in the match, and their own reward
+  screen with a timer.
+- **Done when:**
+  - [ ] Two real browser windows play online Endless at 120 ticks a second with either window maximized,
+    fullscreen or resized during the match (PR S1, S2).
+  - [ ] Nothing on the Endless setup overlaps at any supported window size (PR S2's browser check).
+  - [ ] A match's records re-play with each player's own weapon, permanent upgrades and cosmetics (PR S3).
+  - [ ] Online, both players choose their own rewards at once, and a timed-out pick is a valid choice
+    both machines agree on (PR S4).
+  - [ ] The owner plays it with a friend and says whether it feels right.
+
 ### 4. Rollback
 
 - **Complete save and restore:** every tick's whole world can be saved and restored, proved by failure
@@ -358,3 +398,5 @@ comes back as its own plan once co-op and Duel are played.
 - 2026-12-11 Step 2 acceptance: verify all 25 ordered weapon pairings, including matching weapons;
   preserve the active controller when a second connects; confirm local play with keyboard and controller.
   Score, combo and the end-of-run coin award stay shared. A per-player results breakdown is a follow-up.
+- 2026-12-12 Step 3b, online stabilization, added after the owner's playtest. S1: the clock keeps the time a tick waits for
+  the teammate's input, so a large or fullscreen window no longer slows the match.

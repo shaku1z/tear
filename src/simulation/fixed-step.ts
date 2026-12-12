@@ -40,11 +40,15 @@ export class FixedStepScheduler {
    * next tick (it left the playing screen part-way through a frame): the scheduler stops there, does not
    * count that tick and drops the whole ticks still owed, so the tick count is the number of ticks
    * simulated and a re-simulation that steps one tick at a time numbers them the same.
+   * `waiting(tick)` true says the tick is only waiting for input that has not arrived yet (an online
+   * teammate's): the owed time is kept, up to the catch-up limit, so the run catches up once it arrives
+   * instead of losing the time and slowing down for both players.
    */
   advance(
     elapsedMilliseconds: number,
     step: (seconds: number, tick: number) => void,
     canStep: (tick: number) => boolean = () => true,
+    waiting: (tick: number) => boolean = () => false,
   ): FrameAdvance {
     if (!Number.isFinite(elapsedMilliseconds) || elapsedMilliseconds < 0) {
       throw new RangeError("elapsedMilliseconds must be finite and non-negative");
@@ -57,7 +61,9 @@ export class FixedStepScheduler {
     let steps = 0;
     while (this.#accumulatorSteps + 1e-9 >= 1 && steps < this.maxCatchUpSteps) {
       if (!canStep(this.#tick + 1)) {
-        this.#accumulatorSteps = Math.max(0, this.#accumulatorSteps - Math.floor(this.#accumulatorSteps + 1e-9));
+        this.#accumulatorSteps = waiting(this.#tick + 1)
+          ? Math.min(this.#accumulatorSteps, this.maxCatchUpSteps)
+          : Math.max(0, this.#accumulatorSteps - Math.floor(this.#accumulatorSteps + 1e-9));
         break;
       }
       this.#accumulatorSteps = Math.max(0, this.#accumulatorSteps - 1);
