@@ -160,6 +160,7 @@ function createPlayer(dependencies: PlayerDependencies) {
      * unchanged; `reviveT` is how far the revive has come.
      */
     declare down?: boolean;
+    declare departed?: boolean;
     declare reviveT?: number;
 
     constructor(x: number, y: number, tuning: PlayerTuning, slot = 0) {
@@ -241,7 +242,13 @@ function createPlayer(dependencies: PlayerDependencies) {
     //   cinematicProtected — a lock (not a timer) held while a blocking scene runs
     //   cinematicGraceT    — a short visible safety window after the scene ends
     get invulnerable(): boolean {
-      return this.iframe > 0 || this.cinematicProtected || this.cinematicGraceT > 0 || this.down === true;
+      return (
+        this.iframe > 0 ||
+        this.cinematicProtected ||
+        this.cinematicGraceT > 0 ||
+        this.down === true ||
+        this.departed === true
+      );
     }
     // count down the safety/hit timers WITHOUT running physics — used while a
     // blocking cinematic freezes the world, so a pre-scene hit iframe still expires

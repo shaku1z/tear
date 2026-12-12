@@ -6,6 +6,7 @@
     "config": ["src/config/**"],
     "simulation": ["src/simulation/**"],
     "input": ["src/input/**"],
+    "online": ["src/online/**"],
     "gameplay": ["src/gameplay/**"],
     "replay": ["src/replay/**"],
     "audio": ["src/audio/**"],
@@ -29,6 +30,7 @@
     "config": { "domain": "any" },
     "simulation": { "domain": "any" },
     "input": { "domain": "any", "simulation": "any" },
+    "online": { "domain": "any", "input": "any" },
     "gameplay": { "domain": "any", "simulation": "any", "config": "type", "input": "type" },
     "replay": { "domain": "any", "simulation": "any", "gameplay": "any", "input": "any", "config": "type" },
     "audio": { "domain": "any", "persistence": "any" },
@@ -51,7 +53,7 @@
     "app": {
       "domain": "any", "config": "any", "simulation": "any", "input": "any", "gameplay": "any", "replay": "any", "audio": "any",
       "persistence": "any", "platform": "any", "presentation": "any", "game-reference": "any", "diagnostics": "any",
-      "agents": "any", "tearbench": "any", "detached-world": "any"
+      "agents": "any", "tearbench": "any", "detached-world": "any", "online": "any"
     },
     "detached-world": {
       "domain": "any", "config": "any", "simulation": "any", "input": "any", "gameplay": "any", "presentation": "any",

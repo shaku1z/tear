@@ -244,6 +244,8 @@ jobs:
   # Builds every target once. The browser shards test these exact files: the release build in the
   # artifact the deploy workflows publish, and the other builds beside it, each verified by hash.
   build:
+    env:
+      VITE_ONLINE_RELAY_URL: ${{ vars.VITE_ONLINE_RELAY_URL }}
     needs: scope
     if: needs.scope.outputs.docs_only == 'false'
     runs-on: ubuntu-latest

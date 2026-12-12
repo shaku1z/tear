@@ -13,11 +13,15 @@ export interface TargetPlayer {
   readonly y: number;
   /** Down in co-op: no enemy takes them while a teammate stands. */
   readonly down?: boolean;
+  readonly departed?: boolean;
 }
 
 /** Whether `player` may be taken as a target: standing, or everyone is down. */
 function targetable(players: readonly TargetPlayer[], player: TargetPlayer): boolean {
-  return player.down !== true || players.every((other) => other.down === true);
+  return (
+    player.departed !== true &&
+    (player.down !== true || players.every((other) => other.down === true || other.departed === true))
+  );
 }
 
 /** What the rule reads of an enemy: where it is, whom it has and whether a move is live. */

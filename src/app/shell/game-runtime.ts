@@ -28,6 +28,10 @@ import { createLiveReplayPractice } from "../replay/live-practice";
 import { createTearRunScreenFactPublisher } from "../../gameplay/runtime/gameplay-event-publishers";
 import { subscribeLiveGameplayEventFanOut } from "../run/live-gameplay-event-fanout";
 import { createLiveRunAbandonment } from "../run/live-run-abandonment";
+import type { createLiveOnlineRun } from "../run/live-online-run";
+import { configuredRoomRelay, invitedRoom } from "../../online/relay-url";
+import { rewardDecisionAction, routeRewardAction } from "../world/detached/action-routing";
+import type { RewardDecision } from "../../gameplay/run/reward-runtime";
 import { assembleLiveRunOrchestration } from "../run/live-run-orchestration-assembly";
 import { createLiveReviveCountdownState } from "../run/revive-countdown-state";
 import { liveTutorialCoachFrame } from "../training/tutorial-coach-frame";
@@ -37,6 +41,7 @@ import { bindBiomeActors } from "../../gameplay/environment/biome-actors/bind-bi
 import { playerActorIds } from "../../gameplay/environment/biome-actors/actor-entities";
 import { countCanonicalStateCost } from "../world/canonical-state-cost";
 import { createLiveInputAuthorityState } from "../world/input-authority-state";
+import { departRunPlayer } from "../../gameplay/runtime/tear-world-context";
 import { createLiveBrowserRuntime } from "./browser-runtime";
 import { loadoutOf } from "../../domain/cosmetics";
 import { COSMETIC_CATALOG } from "../../gameplay/progression/cosmetic-catalog";
@@ -117,8 +122,10 @@ export function startLiveGame(
     return preserveLazyValue(hostState.player());
   }
   const interfaceInteraction = createLiveInterfaceInteractionState();
+  let online: ReturnType<typeof createLiveOnlineRun> | undefined;
   const sessionServices = createLiveSessionServices({
     dependencies,
+    teamCoinMagnet: () => online?.coinMagnetRank,
     replayTap,
     run: liveRun,
     player: livePlayer,
@@ -198,6 +205,72 @@ export function startLiveGame(
       void replayProduction.runEnded(() => replayRunTotals(run), keep);
     },
   });
+  const relay = configuredRoomRelay();
+  let onlineLoading: Promise<ReturnType<typeof createLiveOnlineRun>> | undefined;
+  const loadOnline = () => {
+    if (!relay) return;
+    return (onlineLoading ??= import("../run/live-online-run").then(({ createLiveOnlineRun: create }) => {
+      online = create(
+        {
+          browserDocument,
+          browserWindow,
+          build: [dependencies.build.target, __TEAR_BUILD_MODE__, __TEAR_BUILD_SOURCE_FINGERPRINT__].join(":"),
+          weapon: () => session.selectedWeapon(),
+          tick: () => combatHost.simulationRuntime.scheduler.tick,
+          terminal: () => RUN_LIFECYCLE.snapshot().phase === "terminated",
+          prepare: replayProduction.ensure,
+          choices: () => runControllers.resolveStart("endless", session.selectedDifficulty()),
+          start: (choices) => {
+            COOP_SEATS.setJoining(false);
+            COOP_SEATS.leave();
+            runControllers.api.startRun("endless", choices.difficulty, choices);
+          },
+          stop: (reason) => {
+            runAbandonment.abandon(reason);
+            if (CINEMA.active) CINEMA.cancel("online-room-ended");
+            if (!APP.canTransition("menu") && APP.canTransition("playing")) navigation.setScreen("playing");
+            if (APP.canTransition("menu")) navigation.setScreen("menu");
+          },
+          chooser: () => {
+            const screen = navigation.screen();
+            return screen === "draft" || screen === "reserve" || screen === "tierup"
+              ? sessionServices.reward.chooser()
+              : -1;
+          },
+          depart: (slot) => {
+            if (!departRunPlayer(hostState.players(), slot)) return;
+            replayTap.boundaryAction?.({ type: "player-left" }, slot);
+            sessionServices.reward.depart(slot);
+          },
+          applyReward: (slot, action) => {
+            const reward = sessionServices.reward;
+            const seat = reward.seat(slot);
+            if (!seat || reward.chooser() !== slot) return false;
+            return routeRewardAction(
+              {
+                screen: () => reward.seatScreen(slot),
+                reward: seat.snapshot,
+                chooseUpgrade: seat.selectDraft,
+                chooseReserve: seat.selectReserve,
+                chooseTier: seat.selectTier,
+                rerollDraft: seat.reroll,
+              },
+              action,
+            );
+          },
+        },
+        relay,
+      );
+      return online;
+    }));
+  };
+  const onlineReward = (decision: RewardDecision): boolean => {
+    if (!online?.active) return false;
+    const before = sessionServices.reward.snapshot();
+    const action = before === null ? undefined : rewardDecisionAction(decision, before);
+    if (action) online.reward(action);
+    return true;
+  };
   // One world owns the transient records read by combat, State Setup, and diagnostics.
   const { transient } = worldContext;
   const CINEMA = worldContext.cinema;
@@ -235,6 +308,7 @@ export function startLiveGame(
   });
   const orchestration = assembleLiveRunOrchestration({
     dependencies,
+    onlineRun: () => online?.seat !== undefined,
     replayRecorder: replayProduction,
     world,
     session,
@@ -336,8 +410,11 @@ export function startLiveGame(
     blade: liveBlade,
     replayTap,
     stateHash: () => combatHost.authoritativeStep.lastResult?.stateHash ?? "",
+    online: () => online,
+    stepSeconds: () => combatHost.simulationRuntime.stepSeconds,
   });
   const coordinatorContext = {
+    onlinePlaying: () => online?.active === true,
     applicationFrame: (seconds, confirm, cinemaActive) => {
       replayTap.frame(combatHost.simulationRuntime.scheduler.tick, seconds, confirm, cinemaActive);
     },
@@ -452,7 +529,7 @@ export function startLiveGame(
     if (__TEAR_TEST_BUILD__) DIAG.count("environmentCleanupSets");
     return new Set([
       stageRuntime.current.id,
-      ...playerActorIds(hostState.players().length),
+      ...playerActorIds(hostState.players().length, (slot) => hostState.players()[slot]?.departed !== true),
       ...hostState.enemies().map((enemy) => combatRuntime.id(enemy, "enemy")),
       ...hostState.projectiles().map((projectile) => combatRuntime.id(projectile, "projectile")),
     ]);
@@ -493,7 +570,17 @@ export function startLiveGame(
     reviveCountdown,
     hudFeedback,
     launchReplayPractice: replayPractice.launch,
+    inviteFriend: relay
+      ? () => {
+          void loadOnline()?.then((room) => {
+            room.open();
+          });
+        }
+      : undefined,
+    onlineSeat: () => online?.seat,
+    onlineReward,
     abandonRun: (reason) => {
+      online?.leave();
       runAbandonment.abandon(reason);
     },
     persistentEffects,
@@ -530,9 +617,15 @@ export function startLiveGame(
   };
   installLiveTearBenchBridgeWhenRequested(testBuildHookSources);
   installLiveBossDebugWhenEnabled(testBuildHookSources);
+  if (relay && invitedRoom(new URL(browserWindow.location.href))) {
+    void loadOnline()?.then((room) => {
+      room.checkInvite();
+    });
+  }
   let firstFrameDrawn = false;
   frameDriver.start(({ deltaSeconds, intervalSeconds }) => {
     combatHost.frameCoordinator.run(deltaSeconds, intervalSeconds);
+    online?.update();
     if (!firstFrameDrawn) {
       firstFrameDrawn = true;
       dismissBootScreen(browserDocument);

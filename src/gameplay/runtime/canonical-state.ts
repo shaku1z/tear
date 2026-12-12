@@ -45,6 +45,7 @@ export const PLAYER_STATUS_FIELDS = Object.freeze([
   // Down and the revive's progress (co-op only, so a solo player never has them).
   "down",
   "reviveT",
+  "departed",
 ] as const);
 export type EnemyStatusField = (typeof ENEMY_STATUS_FIELDS)[number];
 export type PlayerStatusField = (typeof PLAYER_STATUS_FIELDS)[number];

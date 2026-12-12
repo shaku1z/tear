@@ -108,6 +108,7 @@ export function installReplayTapInspector(
       runStarted: time("runStarted", tap.runStarted),
       frame: time("frame", tap.frame),
       decision: time("decision", tap.decision),
+      ...(tap.boundaryAction ? { boundaryAction: time("boundaryAction", tap.boundaryAction) } : {}),
       sealed: time("sealed", tap.sealed),
       stepped: time("stepped", tap.stepped),
       observe: time("observe", tap.observe),

@@ -119,7 +119,7 @@ export function buildSetupSnapshot(input: {
   readonly bosses: readonly BossChoiceSource[];
   readonly bounties?: readonly BountyChoiceSource[];
   /** Co-op seats, when the selected mode lets players join. */
-  readonly coop?: Readonly<{ joined: number; joining: boolean }>;
+  readonly coop?: Readonly<{ joined: number; joining: boolean; online?: boolean }>;
   readonly surfaces: Surfaces;
   readonly best: BestSetupSource;
   readonly formatTime: (seconds: number) => string;

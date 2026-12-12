@@ -51,9 +51,13 @@ export class LiveRunStartController {
     this.#port = port;
   }
 
-  start(mode: RunMode, difficulty: RunDifficulty): RunSession {
+  resolveStart(mode: RunMode, difficulty: RunDifficulty): RunStartChoices {
+    return this.#port.resolveStart(mode, difficulty);
+  }
+
+  start(mode: RunMode, difficulty: RunDifficulty, agreed?: RunStartChoices): RunSession {
     this.#port.replaceActiveRun();
-    const start = this.#port.resolveStart(mode, difficulty);
+    const start = agreed ?? this.resolveStart(mode, difficulty);
     this.#port.openReplayRecord(start);
     const blueprint = this.#port.initializeWorld(start);
     this.#port.resetAuthoritativeClocks();

@@ -86,6 +86,9 @@ export function createLiveReplayTap(header: Readonly<{ build: ReplayBuild; look:
       const command = rewardDecisionAction(decision, before);
       if (open !== null && command !== undefined) open.pending.push({ command, player });
     },
+    boundaryAction(command: GameAction, player: number): void {
+      open?.pending.push({ command, player });
+    },
     sealed(tick: number, actions: readonly CommandEnvelope<GameAction>[]): void {
       if (open === null) return;
       const run = open;

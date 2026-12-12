@@ -56,7 +56,7 @@ function script(tick: number): readonly Readonly<{ player: number; action: GameA
   return actions;
 }
 
-function recordCoopRun(start = START): ReplayRecord {
+function recordCoopRun(start = START, departed?: number): ReplayRecord {
   const world = createDetachedReplayWorld();
   const recorder = createReplayRecorder({
     ruleset: CURRENT_RULESET_VERSION,
@@ -70,7 +70,11 @@ function recordCoopRun(start = START): ReplayRecord {
   let hash = (): string => "";
   try {
     for (let tick = 1; tick <= TICKS; tick += 1) {
-      const actions = script(tick).map(({ player, action }): ReplayAction => {
+      const source =
+        departed !== undefined && tick === 61
+          ? [{ player: departed, action: { type: "player-left" } } satisfies { player: number; action: GameAction }]
+          : script(tick).filter(({ player }) => tick <= 61 || player !== departed);
+      const actions = source.map(({ player, action }): ReplayAction => {
         const normalized = normalizeGameAction(action);
         if (!normalized.ok) throw new TypeError(normalized.reason);
         id += 1;
@@ -121,6 +125,12 @@ describe("a two-player Endless run", () => {
       expect(verifyReplay(record, createDetachedReplayWorld())).toEqual({ status: "verified", tick: TICKS });
     },
   );
+
+  it.each([0, 1])("replays the survivor after seat %i leaves", (departed) => {
+    const record = readBack(recordCoopRun(START, departed));
+    expect(record.run.actions.some(({ command }) => command.type === "player-left")).toBe(true);
+    expect(verifyReplay(record, createDetachedReplayWorld())).toEqual({ status: "verified", tick: TICKS });
+  });
 
   it("gives each player's actions to that player only", () => {
     const record = recordCoopRun();

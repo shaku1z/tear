@@ -13,15 +13,21 @@ export function bladeActorId(index: number): string {
 }
 
 /** Every player's and blade's id, for a world of `count` players. */
-export function playerActorIds(count: number): readonly string[] {
+export function playerActorIds(count: number, isPresent: (index: number) => boolean = () => true): readonly string[] {
   const ids: string[] = [];
-  for (let index = 0; index < Math.max(1, count); index += 1) ids.push(playerActorId(index), bladeActorId(index));
+  for (let index = 0; index < Math.max(1, count); index += 1) {
+    if (isPresent(index)) ids.push(playerActorId(index), bladeActorId(index));
+  }
   return ids;
 }
 
 /** The player an enemy acts on, from its recorded target; the first player while the world has one. */
-export function enemyTarget<P>(players: readonly P[], enemy: Readonly<{ targetPlayer?: number }>): P | undefined {
-  return players[enemy.targetPlayer ?? 0] ?? players[0];
+export function enemyTarget<P extends { departed?: boolean }>(
+  players: readonly P[],
+  enemy: Readonly<{ targetPlayer?: number }>,
+): P | undefined {
+  const target = players[enemy.targetPlayer ?? 0];
+  return target && target.departed !== true ? target : players.find((player) => player.departed !== true);
 }
 
 /**
@@ -29,6 +35,7 @@ export function enemyTarget<P>(players: readonly P[], enemy: Readonly<{ targetPl
  * the production replay world pass their own entities; both satisfy these shapes structurally.
  */
 export interface BiomeActorPlayer {
+  readonly departed?: boolean;
   x: number;
   y: number;
   vx: number;

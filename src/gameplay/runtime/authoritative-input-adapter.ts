@@ -9,6 +9,7 @@ interface LiveInputPlayer extends BladePlayerPort {
   aiInput?: PlayerInputPort;
   /** A down player (co-op) acts on nothing: their actions wait until they are revived. */
   readonly down?: boolean;
+  readonly departed?: boolean;
   readonly tuning: Readonly<{ blade: Readonly<{ aimRadius: number }> }>;
 }
 interface LiveInputBlade {
@@ -63,7 +64,8 @@ export function createLiveAuthoritativeInputAdapter(
       if (blade === undefined) throw new Error(`player ${String(index)} has no blade`);
       const input = inputs.of(index);
       const radius = player.tuning.blade.aimRadius;
-      if (player.down === true) {
+      if (player.departed === true) input.reset();
+      if (player.down === true || player.departed === true) {
         // The blade rests in the hand. The player's actions still reach their input state, so a revived
         // player moves and aims as they are holding the controls then.
         player.aiInput = DOWN_INPUT;

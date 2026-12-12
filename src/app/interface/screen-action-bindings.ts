@@ -22,6 +22,7 @@ export interface ScreenActionBindingPorts {
   readonly setSetupSelection: (kind: "mode" | "difficulty" | "weapon" | "boss", id: string) => void;
   /** Co-op on the setup screen (`setup.coop`). */
   readonly toggleCoop: () => void;
+  readonly inviteFriend?: () => void;
   readonly startSelectedRun: () => void;
   readonly startRun: (mode: RunMode, difficulty: RunDifficulty) => void;
   /** Records that the player left the tutorial on purpose. */
@@ -95,6 +96,9 @@ export function createLiveScreenActionBindings(ports: ScreenActionBindingPorts) 
     },
     "setup.coop": () => {
       ports.toggleCoop();
+    },
+    "setup.invite": () => {
+      ports.inviteFriend?.();
     },
     "setup.start": () => {
       ports.startSelectedRun();

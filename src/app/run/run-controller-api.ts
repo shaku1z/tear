@@ -1,7 +1,9 @@
 import type { RunDifficulty, RunMode } from "../../gameplay/run/session";
+import type { RunStartChoices } from "../../gameplay/run/run-start-choices";
 
 interface RunStartController<TRun> {
-  start(mode: RunMode, difficulty: RunDifficulty): TRun;
+  start(mode: RunMode, difficulty: RunDifficulty, agreed?: RunStartChoices): TRun;
+  resolveStart?(mode: RunMode, difficulty: RunDifficulty): RunStartChoices;
 }
 interface WaveController {
   startNextWave(): void;
@@ -26,7 +28,7 @@ interface StageController {
 }
 
 export interface LiveRunControllerApi<TRun, TReplay, TPrepared> {
-  readonly startRun: (mode: RunMode, difficulty: RunDifficulty) => TRun;
+  readonly startRun: (mode: RunMode, difficulty: RunDifficulty, agreed?: RunStartChoices) => TRun;
   readonly startNextWave: () => void;
   readonly activatePreparedWave: () => void;
   readonly updateWave: (dt: number) => void;
@@ -50,8 +52,8 @@ export class LiveRunControllerRegistry<TRun, TReplay, TPrepared> {
   #stage: StageController | null = null;
 
   readonly api: LiveRunControllerApi<TRun, TReplay, TPrepared> = Object.freeze({
-    startRun: (mode: RunMode, difficulty: RunDifficulty) =>
-      this.#required(this.#runStart, "run start").start(mode, difficulty),
+    startRun: (mode: RunMode, difficulty: RunDifficulty, agreed?: RunStartChoices) =>
+      this.#required(this.#runStart, "run start").start(mode, difficulty, agreed),
     startNextWave: () => {
       this.#required(this.#wave, "wave").startNextWave();
     },
@@ -83,6 +85,12 @@ export class LiveRunControllerRegistry<TRun, TReplay, TPrepared> {
       this.#required(this.#stage, "stage").load(index);
     },
   });
+
+  resolveStart(mode: RunMode, difficulty: RunDifficulty): RunStartChoices {
+    const choices = this.#runStart?.resolveStart?.(mode, difficulty);
+    if (!choices) throw new Error("Run start choices are not installed");
+    return choices;
+  }
 
   installRunStart(controller: RunStartController<TRun>): void {
     this.#runStart = controller;
