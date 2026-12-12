@@ -1,3 +1,4 @@
+import { getWeapon } from "../../gameplay/weapons";
 import type { TearWorldConfiguration } from "../../gameplay/runtime/tear-world-configuration";
 import { tracksAchievements } from "../../gameplay/progression/achievement-runtime";
 import { dismissBootScreen } from "../../platform/browser-boot-screen";
@@ -212,13 +213,16 @@ export function startLiveGame(
     return (onlineLoading ??= import("../run/live-online-run").then(({ createLiveOnlineRun: create }) => {
       online = create(
         {
-          browserDocument,
           browserWindow,
           build: [dependencies.build.target, __TEAR_BUILD_MODE__, __TEAR_BUILD_SOURCE_FINGERPRINT__].join(":"),
           weapon: () => session.selectedWeapon(),
           tick: () => combatHost.simulationRuntime.scheduler.tick,
           terminal: () => RUN_LIFECYCLE.snapshot().phase === "terminated",
           prepare: replayProduction.ensure,
+          weaponName: (id) => getWeapon(id).name.toUpperCase(),
+          showRoom: () => {
+            if (APP.canTransition("multiplayer")) navigation.setScreen("multiplayer");
+          },
           choices: () => runControllers.resolveStart("endless", session.selectedDifficulty()),
           start: (choices) => {
             COOP_SEATS.setJoining(false);
@@ -570,14 +574,32 @@ export function startLiveGame(
     reviveCountdown,
     hudFeedback,
     launchReplayPractice: replayPractice.launch,
-    inviteFriend: relay
-      ? () => {
-          void loadOnline()?.then((room) => {
-            room.open();
-          });
+    multiplayer: relay
+      ? {
+          view: () => online?.view() ?? { phase: "idle", host: false, copied: false, players: [] },
+          host: () => {
+            void loadOnline()?.then((room) => {
+              room.host();
+            });
+          },
+          join: (code) => {
+            void loadOnline()?.then((room) => {
+              room.join(code);
+            });
+          },
+          copy: () => {
+            online?.copy();
+          },
+          start: () => {
+            online?.start();
+          },
+          leave: () => {
+            online?.leave();
+          },
         }
       : undefined,
     onlineSeat: () => online?.seat,
+    teamNotice: () => online?.teamNotice,
     onlineReward,
     abandonRun: (reason) => {
       online?.leave();

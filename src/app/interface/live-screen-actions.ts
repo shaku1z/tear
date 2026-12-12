@@ -12,6 +12,7 @@ import {
 } from "./interface-composition";
 import type { LiveInterfaceInteractionState } from "./interface-interaction-state";
 import type { LiveScreenNavigation } from "./live-screen-navigation";
+import type { MultiplayerRoomPorts } from "./screen-action-bindings";
 
 export interface LiveScreenActionsOptions {
   readonly dependencies: GameRuntimeDependencies;
@@ -26,7 +27,7 @@ export interface LiveScreenActionsOptions {
   readonly run: () => GameRun;
   /** The browser pointer-lock request, not the input-authority-owned one. */
   readonly requestPointerLock: () => void;
-  readonly inviteFriend?: (() => void) | undefined;
+  readonly multiplayer?: MultiplayerRoomPorts | undefined;
 }
 
 /** The semantic action table that menu, setup, profile and replay screens dispatch into. */
@@ -60,7 +61,7 @@ export function createLiveScreenActions(
       else if (kind === "weapon") session.setSelectedWeapon(id);
       else if (kind === "boss") session.setSelectedBoss(id);
     },
-    ...(options.inviteFriend ? { inviteFriend: options.inviteFriend } : {}),
+    ...(options.multiplayer ? { multiplayer: options.multiplayer } : {}),
     startSelectedRun: () => {
       startRunWithPreflight(session.selectedMode(), session.selectedDifficulty());
     },

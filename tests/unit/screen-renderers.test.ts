@@ -680,6 +680,7 @@ describe("legacy screen renderer registry", () => {
       "gameover",
       "leaderboards",
       "menu",
+      "multiplayer",
       "music",
       "paused",
       "pglab",
@@ -1039,13 +1040,62 @@ describe("legacy screen renderer registry", () => {
     expect(controls.filter((control) => control.action.type === "setup.selectBoss")).toHaveLength(2);
     const geometry = () =>
       controls
-        .filter(({ label }) => ["START", "DRILLS", "CO-OP"].includes(label))
+        .filter(({ label }) => ["START", "DRILLS", "MULTIPLAYER"].includes(label))
         .map(({ x, y, w, h }) => ({ x, y, w, h }));
     const initial = geometry();
     expect(initial).toHaveLength(3);
+    const overlaps = (a: (typeof initial)[number], b: (typeof initial)[number]) =>
+      a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+    expect(initial.flatMap((a, i) => initial.slice(i + 1).filter((b) => overlaps(a, b)))).toEqual([]);
+    expect(controls.find(({ label }) => label === "MULTIPLAYER")?.action).toEqual({
+      type: "navigate",
+      to: "multiplayer",
+    });
     controls.length = 0;
     renderer.setup({ ...view, startSummary: "ENDLESS · ONE-HIT · GREATSWORD" });
     expect(geometry()).toEqual(initial);
+  });
+
+  it("offers local and online play on the Multiplayer screen and lets only the host start a room", () => {
+    const controls: ScreenControl[] = [];
+    const renderer = createScreenRenderers(createRenderContext(controls));
+    const players = [
+      { label: "YOU", weapon: "SWORD", ready: true },
+      { label: "FRIEND", weapon: "SCYTHE", ready: true },
+    ];
+    const shown = (online: NonNullable<Parameters<typeof renderer.multiplayer>[0]["online"]>) => {
+      controls.length = 0;
+      renderer.multiplayer({
+        id: "multiplayer",
+        runSummary: "ENDLESS · NORMAL · SWORD",
+        local: { joined: 0, joining: false },
+        online,
+      });
+      for (const [i, a] of controls.entries())
+        for (const b of controls.slice(i + 1))
+          expect(a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h).toBe(false);
+      return controls.map(({ action, enabled }) => ({ type: action.type, enabled }));
+    };
+    expect(shown({ phase: "idle", host: false, copied: false, players: [] })).toEqual([
+      { type: "setup.coop", enabled: undefined },
+      { type: "setup.start", enabled: false },
+      { type: "multiplayer.host", enabled: undefined },
+      { type: "multiplayer.join", enabled: undefined },
+      { type: "navigate.back", enabled: undefined },
+    ]);
+    const room = { code: "ABCD-EFGH-JKLM", copied: false, players };
+    expect(shown({ ...room, phase: "ready", host: true }).filter(({ type }) => type.startsWith("multi"))).toEqual([
+      { type: "multiplayer.copy", enabled: undefined },
+      { type: "multiplayer.start", enabled: true },
+      { type: "multiplayer.leave", enabled: undefined },
+    ]);
+    expect(shown({ ...room, phase: "waiting", host: true }).find(({ type }) => type === "multiplayer.start")).toEqual({
+      type: "multiplayer.start",
+      enabled: false,
+    });
+    expect(shown({ ...room, phase: "ready", host: false }).filter(({ type }) => type.startsWith("multi"))).toEqual([
+      { type: "multiplayer.leave", enabled: undefined },
+    ]);
   });
 
   it("shows rank segments in the grid and details and anchors the purchase across selections", () => {

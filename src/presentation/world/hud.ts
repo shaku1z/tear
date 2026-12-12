@@ -161,8 +161,19 @@ export function createHudRenderer(context: WorldRenderContext) {
     for (const [index, line] of abilityLines.entries())
       ui.text(canvas, line, x, abilityY + index * lineH, type.micro, "left", t.alpha.soft);
     const teamY = abilityY + abilityLines.length * lineH + t.space.sm;
-    for (const [index, mate] of (snapshot.teammates ?? []).entries())
+    const mates = snapshot.teammates ?? [];
+    for (const [index, mate] of mates.entries())
       teammate(mate, x, teamY + index * (pip.h + t.space.sm), Math.round(barW / 2), pip.h);
+    if (snapshot.teamNotice)
+      ui.tag(
+        canvas,
+        snapshot.teamNotice,
+        x,
+        teamY + mates.length * (pip.h + t.space.sm) + pip.h,
+        t.color.accent,
+        "left",
+        type.micro,
+      );
   }
 
   /** Another player's line: their number in their colour, their health, and their weapon, or DOWN and the revive. */

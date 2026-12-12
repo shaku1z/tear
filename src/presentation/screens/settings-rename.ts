@@ -5,7 +5,9 @@ import { MIN_PLAYER_NAME, type NameSubject } from "../../domain/display-names";
 
 export const SETTINGS_LIST_TOP = 214;
 /** The name-entry screen's title and line for each thing it names. */
-const NAME_ENTRY_COPY: Readonly<Record<NameSubject, { firstTitle: string; title: string; subtitle: string }>> = {
+const NAME_ENTRY_COPY: Readonly<
+  Record<NameSubject, { firstTitle: string; title: string; subtitle: string; placeholder?: string; rule?: string }>
+> = {
   player: {
     firstTitle: "CHOOSE YOUR NAME",
     title: "CHANGE NAME",
@@ -17,6 +19,13 @@ const NAME_ENTRY_COPY: Readonly<Record<NameSubject, { firstTitle: string; title:
     subtitle: "choose a name for your playlist",
   },
   loadout: { firstTitle: "NAME THIS LOADOUT", title: "NAME THIS LOADOUT", subtitle: "a name only you see" },
+  room: {
+    firstTitle: "JOIN A ROOM",
+    title: "JOIN A ROOM",
+    subtitle: "enter the code your friend sent you",
+    placeholder: "TYPE THE CODE",
+    rule: "12 letters and numbers · dashes are fine",
+  },
 };
 type SettingsRow = SettingsScreenView["sections"][number]["rows"][number];
 
@@ -200,7 +209,7 @@ export function createSettingsRenameRenderers(context: ScreenRenderContext) {
     if (!view.value) {
       ui.text(
         canvas,
-        "TYPE A NAME",
+        copy.placeholder ?? "TYPE A NAME",
         field.x + field.inset,
         field.y + field.h / 2 + 9,
         ui.t.type.lead,
@@ -221,7 +230,8 @@ export function createSettingsRenameRenderers(context: ScreenRenderContext) {
     else {
       ui.text(
         canvas,
-        `${String(view.minLength ?? MIN_PLAYER_NAME)}–${String(view.maxLength)} characters · letters, numbers, spaces, _ -`,
+        copy.rule ??
+          `${String(view.minLength ?? MIN_PLAYER_NAME)}–${String(view.maxLength)} characters · letters, numbers, spaces, _ -`,
         width / 2,
         404,
         ui.t.type.caption,

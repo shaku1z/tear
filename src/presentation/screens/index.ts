@@ -8,6 +8,7 @@ import { createPlaygroundRenderers } from "./playground";
 import { createProfileAchievementRenderers } from "./profile-achievements";
 import { createSettingsRenameRenderers } from "./settings-rename";
 import { createMusicRenderers } from "./music";
+import { createMultiplayerRenderer } from "./multiplayer";
 
 export type * from "./contracts";
 
@@ -29,6 +30,7 @@ export function createScreenRenderers(context: ScreenRenderContext): ScreenRende
   return {
     menu: menuSetup.menu,
     setup: menuSetup.setup,
+    multiplayer: createMultiplayerRenderer(context),
     playing: () => {
       /* World rendering remains owned by the gameplay frame. */
     },

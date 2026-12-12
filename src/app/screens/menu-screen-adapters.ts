@@ -1,3 +1,4 @@
+import type { OnlineRoomView } from "../../presentation/screens/contracts";
 import type { GameRuntimeDependencies } from "../shell/game-runtime-dependencies";
 import type { createLiveScreenRenderers } from "../../presentation/screens/live-screen-renderers";
 import type { BrowserGamepad } from "../../input/browser-input-contracts";
@@ -49,6 +50,8 @@ export interface MenuScreenServices {
   readonly formatTime: (seconds: number) => string;
   readonly clamp: (value: number, minimum: number, maximum: number) => number;
   readonly checkAchievements: () => void;
+  /** The online room the Multiplayer screen shows; absent when this build has no room relay. */
+  readonly onlineRoom?: () => OnlineRoomView;
 }
 
 /** What the Shop's SHARDS tab and its tab row can ask for. */
@@ -68,6 +71,7 @@ export interface ShopShardsPort {
 export interface LiveMenuScreenAdapters extends ShopShardsPort {
   readonly renderMenu: () => void;
   readonly renderSetup: () => void;
+  readonly renderMultiplayer: () => void;
   readonly renderShop: () => void;
   readonly buyShopItem: (id: string) => void;
   /** The player left the Shop: a question it was asking is withdrawn. */

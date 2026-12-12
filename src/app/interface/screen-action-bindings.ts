@@ -15,6 +15,17 @@ import { getMusicLibrary } from "../../audio/music/library";
 import { setMusicPreview, stepMusicPreview } from "../../audio/music/preview";
 import { musicListener, requestNextSong } from "../../audio/music/music-source";
 
+export interface MultiplayerRoomPorts {
+  readonly host: () => void;
+  readonly join: (code: string) => void;
+  readonly copy: () => void;
+  readonly start: () => void;
+  readonly leave: () => void;
+}
+
+/** Room codes are 12 characters; dashes between groups of four are allowed. */
+const ROOM_CODE_ENTRY = Object.freeze({ minLength: 12, maxLength: 14 });
+
 export interface ScreenActionBindingPorts {
   readonly setScreen: (screen: AppScreen) => void;
   /** Returns to the screen the current one was opened from. */
@@ -23,7 +34,8 @@ export interface ScreenActionBindingPorts {
   readonly setSetupSelection: (kind: "mode" | "difficulty" | "weapon" | "boss", id: string) => void;
   /** Co-op on the setup screen (`setup.coop`). */
   readonly toggleCoop: () => void;
-  readonly inviteFriend?: () => void;
+  /** The online room on the Multiplayer screen; absent when this build has no room relay. */
+  readonly multiplayer?: MultiplayerRoomPorts;
   readonly startSelectedRun: () => void;
   readonly startRun: (mode: RunMode, difficulty: RunDifficulty) => void;
   /** Records that the player left the tutorial on purpose. */
@@ -98,8 +110,29 @@ export function createLiveScreenActionBindings(ports: ScreenActionBindingPorts) 
     "setup.coop": () => {
       ports.toggleCoop();
     },
-    "setup.invite": () => {
-      ports.inviteFriend?.();
+    "multiplayer.host": () => {
+      ports.multiplayer?.host();
+    },
+    "multiplayer.join": () => {
+      const room = ports.multiplayer;
+      if (!room) return;
+      ports.settings.beginNaming({
+        subject: "room",
+        initial: "",
+        ...ROOM_CODE_ENTRY,
+        commit: (code) => {
+          room.join(code);
+        },
+      });
+    },
+    "multiplayer.copy": () => {
+      ports.multiplayer?.copy();
+    },
+    "multiplayer.start": () => {
+      ports.multiplayer?.start();
+    },
+    "multiplayer.leave": () => {
+      ports.multiplayer?.leave();
     },
     "setup.start": () => {
       ports.startSelectedRun();

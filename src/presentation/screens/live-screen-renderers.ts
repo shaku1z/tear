@@ -1,6 +1,7 @@
 import type {
   AchievementsScreenView,
   CodexScreenView,
+  MultiplayerScreenView,
   LeaderboardsScreenView,
   MusicScreenView,
   ScreenRendererTable,
@@ -117,6 +118,10 @@ function createColdScreenBoundary(context: ScreenRenderContext): ColdScreenRende
   }
 
   return Object.freeze({
+    multiplayer(view: MultiplayerScreenView) {
+      if (renderers) renderers.multiplayer(view);
+      else loadingFrame();
+    },
     codex(view: CodexScreenView) {
       if (renderers) renderers.codex(view);
       else loadingFrame();

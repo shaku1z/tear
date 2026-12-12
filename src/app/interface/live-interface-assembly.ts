@@ -1,3 +1,5 @@
+import type { MultiplayerRoomPorts } from "./screen-action-bindings";
+import type { OnlineRoomView } from "../../presentation/screens/contracts";
 import { NO_POINTER } from "../../domain/pointer-ownership";
 import { blendHex as blendCol, easeOut as ez } from "../../presentation/world/primitives";
 import type { LiveCampaignTrainingAssembly } from "../campaign/live-campaign-training-assembly";
@@ -47,8 +49,11 @@ export interface LiveInterfaceAssemblyOptions {
   readonly hudFeedback: LiveHudFeedbackState;
   readonly launchReplayPractice: (child: ReplayPracticeChild) => ReplayPracticeLaunchResult;
   readonly abandonRun: (reason: string) => void;
-  readonly inviteFriend?: (() => void) | undefined;
+  /** The online room: its actions and what the Multiplayer screen shows of it. */
+  readonly multiplayer?: (MultiplayerRoomPorts & Readonly<{ view: () => OnlineRoomView }>) | undefined;
   readonly onlineSeat?: () => number | undefined;
+  /** An online run's line on the HUD: waiting for the teammate, or they left. */
+  readonly teamNotice?: () => string | undefined;
   readonly onlineReward?: ((decision: RewardDecision) => boolean) | undefined;
   readonly persistentEffects: () => boolean;
   readonly currentOutcome: () => RunResultInfo;
@@ -137,7 +142,7 @@ export function assembleLiveInterface(options: LiveInterfaceAssemblyOptions) {
     interaction: interfaceInteraction,
     run: liveRun,
     requestPointerLock: requestLock,
-    inviteFriend: options.inviteFriend,
+    multiplayer: options.multiplayer,
   });
   const interfaceComposition = createLiveInterfaceComposition(
     {
@@ -315,6 +320,7 @@ export function assembleLiveInterface(options: LiveInterfaceAssemblyOptions) {
           formatTime: fmtTime,
           clamp,
           checkAchievements: achCheck,
+          ...(options.multiplayer ? { onlineRoom: options.multiplayer.view } : {}),
         },
         playground: { renderMenu: renderPgMenu, renderLab: renderPgLab },
       },
@@ -420,6 +426,7 @@ export function assembleLiveInterface(options: LiveInterfaceAssemblyOptions) {
         bossIntro: () => hostState.bossIntro(),
         hud: hudFeedback.snapshot,
         hudClockSeconds: hudFeedback.clockSeconds,
+        ...(options.teamNotice ? { teamNotice: options.teamNotice } : {}),
         advanceHud: hudFeedback.advance,
       },
       worldServices: {
@@ -454,6 +461,7 @@ export function assembleLiveInterface(options: LiveInterfaceAssemblyOptions) {
   navigation.bind({
     cancelPendingReplayOpen: replayAdapters.cancelPendingOpen,
     leaveShop: screenComposition.leaveShop,
+    ...(options.multiplayer ? { leaveRoom: options.multiplayer.leave } : {}),
   });
   return interfaceComposition;
 }

@@ -48,6 +48,10 @@ export function createLiveMenuScreenAdaptersRuntime(
       if (cold) cold.renderSetup();
       else ensureCold();
     },
+    renderMultiplayer(): void {
+      if (cold) cold.renderMultiplayer();
+      else ensureCold();
+    },
     renderShop(): void {
       if (cold) cold.renderShop();
       else ensureCold();

@@ -35,6 +35,8 @@ export interface WorldIndicatorState {
   readonly hud: () => Readonly<{ lagHp: number; multiplier: number; multiplierPop: number }>;
   readonly hudClockSeconds: () => number;
   readonly deltaSeconds: () => number;
+  /** An online run's team line (live play only). */
+  readonly teamNotice?: () => string | undefined;
 }
 
 export interface WorldIndicatorStyle {
@@ -101,6 +103,7 @@ export function createWorldIndicators(
             ],
       ),
       reviveSeconds: REVIVE.seconds,
+      teamNotice: state.teamNotice?.(),
       run: { ...run, owned: player.mods.owned },
       ...(boss ? { boss } : {}),
       ...(intro ? { bossIntro: { boss: intro.boss, delay: intro.delay, elapsed: intro.t, duration: intro.dur } } : {}),
