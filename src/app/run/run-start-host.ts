@@ -1,7 +1,6 @@
+import type { Loadout } from "../../domain/cosmetic-types";
 import type { MusicDirector } from "../../audio/music-director";
-import { loadoutOf } from "../../domain/cosmetics";
 import { snapshotProgress, type ProgressSource } from "../../domain/progress-facts";
-import { COSMETIC_CATALOG } from "../../gameplay/progression/cosmetic-catalog";
 import { admittedMusicProgress } from "../../audio/music/run-progress";
 import type { GameRuntimeDependencies } from "../shell/game-runtime-dependencies";
 import type { GameBlade, GamePlayer, GameRun } from "../../gameplay/runtime/game-runtime-state";
@@ -33,6 +32,11 @@ interface RunStartHostContext extends Omit<RunStartWorldContext, "dependencies" 
   /** RACE on the replay screen: a race starts from the raced record's choices and is marked once started. */
   readonly race?: Pick<LiveRace, "start" | "started" | "active">;
   readonly createRunSeed?: () => number;
+  /**
+   * What the player at `index` wears: the profile's own loadout for the local player, an online teammate's from
+   * their room; undefined draws the default look (a local second player).
+   */
+  readonly playerLook: (index: number) => Loadout | undefined;
   /** The HUD feedback a new run clears; presentation only. */
   readonly hud?: Readonly<{ restore(value: undefined): void }>;
   readonly install: (controller: InstalledRunStartController) => void;
@@ -103,8 +107,9 @@ export function createLiveRunStartHost(context: RunStartHostContext): LiveRunSta
           /* optional audio backend */
         }
       },
-      dressBlade: (blade) => {
-        COSMETICS.wear(blade, loadoutOf(COSMETIC_CATALOG, PROFILE.cosmetics()));
+      dressBlade: (blade, index) => {
+        const look = context.playerLook(index);
+        if (look !== undefined) COSMETICS.wear(blade, look);
       },
       resetTransient: () => {
         context.hud?.restore(undefined);

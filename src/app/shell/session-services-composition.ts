@@ -18,7 +18,11 @@ import { SettingsController } from "../screens/settings-controller";
 
 export interface LiveSessionServicesOptions {
   readonly dependencies: GameRuntimeDependencies;
-  readonly teamCoinMagnet?: () => number | undefined;
+  /**
+   * This device's player when it is not the first (the second seat of an online room): coins go to this
+   * profile, so they grow with this player's own Fortune. The first player otherwise.
+   */
+  readonly ownPlayer?: () => GamePlayer | undefined;
   readonly replayTap: Pick<LiveReplayTapSeams, "decision">;
   readonly run: () => GameRun;
   readonly player: () => GamePlayer;
@@ -61,9 +65,8 @@ export function createLiveSessionServices(options: LiveSessionServicesOptions) {
   });
   const economy = createLiveEconomyRuntime({
     run: options.run,
-    playerMods: () => options.player().mods,
+    playerMods: () => (options.ownPlayer?.() ?? options.player()).mods,
     remoteCoinMultiplier: () => d.REMOTE.coinMult,
-    coinMagnetLevel: () => options.teamCoinMagnet?.() ?? d.META.level("greed"),
     meta: d.META,
     shop: d.SHOP,
     shopId: (item) => item.id,

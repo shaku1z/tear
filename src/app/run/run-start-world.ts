@@ -84,8 +84,8 @@ export interface RunStartWorldContext {
     beforeReset?(): void;
     /** After the configuration returns to base, with the run's weapon. */
     configured?(weaponId: string): void;
-    /** After the blade is built and before it is installed. */
-    dressBlade?(blade: GameBlade): void;
+    /** After a player's blade is built and before it is installed; `index` is the player's place in the run. */
+    dressBlade?(blade: GameBlade, index: number): void;
     /** With the transient feel reset. */
     resetTransient?(): void;
     /** After the world reset. */
@@ -135,11 +135,13 @@ export function createRunStartWorldPort(context: RunStartWorldContext): RunStart
       const first = { x: context.width * 0.5, y: CONFIG.world.groundY - 60 };
       const { player, blade } = startRunPlayer(players, 0, first, plan, start.weapon);
       blade.restoredTrail = start.restoredTrail;
-      context.hooks?.dressBlade?.(blade);
+      context.hooks?.dressBlade?.(blade, 0);
       state.setPlayer(player);
       state.setBlade(blade);
       (start.otherPlayers ?? []).forEach((other, index) => {
         const joined = startRunPlayer(players, index + 1, first, plan, other.weapon);
+        joined.blade.restoredTrail = other.restoredTrail === true;
+        context.hooks?.dressBlade?.(joined.blade, index + 1);
         state.addPlayer(joined.player, joined.blade);
       });
       state.setEnemies([]);
@@ -231,12 +233,20 @@ export function createRunStartWorldPort(context: RunStartWorldContext): RunStart
     applyMetaProgression: (start) => {
       const run = requireRun(state);
       if (!tutorialUsesBaselineLoadout(run.mode) && context.baselinePractice?.() !== true) {
-        applyMetaRanks(SHOP, start.metaRanks, {
-          config: CONFIG,
-          tuning: requireValue(state.player(), "player").tuning,
-          player: requireValue(state.player(), "player"),
-          blade: requireValue(state.blade(), "blade"),
-          mods: requireValue(state.player(), "player").mods,
+        // Each player starts with their own ranks: the first from the start, the others from their own entry
+        // (an online teammate's progress; a local second player has none and keeps the baseline loadout).
+        const ranks = [start.metaRanks, ...(start.otherPlayers ?? []).map((other) => other.metaRanks)];
+        const blades = state.blades();
+        state.players().forEach((player, index) => {
+          const own = ranks[index];
+          if (own === undefined) return;
+          applyMetaRanks(SHOP, own, {
+            config: CONFIG,
+            tuning: player.tuning,
+            player,
+            blade: requireValue(blades[index], "blade"),
+            mods: player.mods,
+          });
         });
       }
       context.resetRewards();

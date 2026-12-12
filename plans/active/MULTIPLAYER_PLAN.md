@@ -310,6 +310,9 @@ This comes before rollback and before any new mode.
   permanent upgrades, equipped cosmetics. The run's start choices carry it per player, as `otherPlayers`
   already carries the weapon, so a replay of the match re-plays with both loadouts. Rewards each player
   earns follow their own modifiers. No second progression store.
+  Done in S3: a teammate's ranks and restored trail travel in `otherPlayers` (a local second player has
+  none and keeps the baseline loadout, as before); every player's look is in the record's `look`; each
+  device's coins grow with its own player's Coin Magnet and Fortune.
 - **Own reward screens online (PR S4):** online, each player sees only their own draft, at the same time
   as their teammate, with a 20-second timer that picks a random valid choice when it runs out. The next
   wave starts as soon as both have chosen. Each player's draft is rolled from their own stream, so the two

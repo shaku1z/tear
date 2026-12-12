@@ -9,7 +9,7 @@ const ROOM_SILENCE_LIMIT_MS = 20_000;
 const MAX_BUFFERED_BYTES = MAX_WIRE_LENGTH * 16;
 
 export interface RoomReady {
-  readonly peerWeapon: string;
+  readonly peerLoadout: Readonly<Record<string, unknown>>;
   readonly roundTripMs: number;
   readonly delay: number;
 }
@@ -18,7 +18,8 @@ export interface RoomConnectionOptions {
   readonly seat: Seat;
   readonly code: string;
   readonly build: string;
-  readonly weapon: string;
+  /** What this player brings to the run, sent to the other player as it is. */
+  readonly loadout: Readonly<Record<string, unknown>>;
   readonly ticksPerSecond: number;
   readonly onOpen: () => void;
   readonly onReady: (ready: RoomReady) => void;
@@ -35,7 +36,7 @@ export class RoomConnection {
   #lastMessageAt = 0;
   #closed = false;
   #paired = false;
-  #peerWeapon: string | null = null;
+  #peerLoadout: Readonly<Record<string, unknown>> | null = null;
   #peerDelay = 0;
   #delay = 0;
   #roundTripMs = 0;
@@ -103,7 +104,7 @@ export class RoomConnection {
         this.#timeout = setTimeout(() => {
           this.#fail("Could not measure the connection.");
         }, PROBE_LIMIT_MS);
-        this.#send({ type: "hello", build: this.options.build, weapon: this.options.weapon });
+        this.#send({ type: "hello", build: this.options.build, loadout: this.options.loadout });
         this.#sendProbe();
         break;
       case "hello":
@@ -111,7 +112,7 @@ export class RoomConnection {
           this.#fail("Both players need the same build. Refresh the game and try the invite again.");
           break;
         }
-        this.#peerWeapon = message.weapon;
+        this.#peerLoadout = message.loadout;
         this.#announceReady();
         break;
       case "probe":
@@ -128,7 +129,7 @@ export class RoomConnection {
         if (
           this.options.seat !== 1 ||
           this.#lockstep ||
-          !this.#peerWeapon ||
+          !this.#peerLoadout ||
           !this.#delay ||
           message.delay !== Math.max(this.#delay, this.#peerDelay)
         ) {
@@ -187,7 +188,7 @@ export class RoomConnection {
   }
 
   #announceReady(): void {
-    if (!this.#peerWeapon || !this.#delay || !this.#peerDelay) return;
+    if (!this.#peerLoadout || !this.#delay || !this.#peerDelay) return;
     this.#clearTimeout();
     this.#idleProbe ??= setInterval(() => {
       // Input counts as activity. Probe between waves or when an open relay stops delivering messages.
@@ -196,7 +197,7 @@ export class RoomConnection {
       else if (idle >= IDLE_PROBE_MS) this.#send({ type: "probe", id: this.#probe });
     }, IDLE_PROBE_MS);
     this.options.onReady({
-      peerWeapon: this.#peerWeapon,
+      peerLoadout: this.#peerLoadout,
       roundTripMs: this.#roundTripMs,
       delay: Math.max(this.#delay, this.#peerDelay),
     });

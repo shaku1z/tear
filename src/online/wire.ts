@@ -13,7 +13,8 @@ const roomCodePattern = new RegExp(`^[${ROOM_ALPHABET}]{${String(ROOM_CODE_LENGT
 
 export type Seat = 0 | 1;
 export type PeerMessage =
-  | { readonly type: "hello"; readonly build: string; readonly weapon: string }
+  /** `loadout` is what the player brings to the run; the receiving game reads it (`readTeammateLoadout`). */
+  | { readonly type: "hello"; readonly build: string; readonly loadout: Readonly<Record<string, unknown>> }
   | { readonly type: "probe" | "echo"; readonly id: number }
   | { readonly type: "timing"; readonly delay: number }
   | { readonly type: "start"; readonly delay: number; readonly choices: unknown }
@@ -54,8 +55,8 @@ export function readRoomMessage(text: unknown): RoomMessage | null {
     case "peer-left":
       return { type: value.type };
     case "hello":
-      return shortString(value.build, 160) && shortString(value.weapon, 32)
-        ? { type: "hello", build: value.build, weapon: value.weapon }
+      return shortString(value.build, 160) && isRecord(value.loadout)
+        ? { type: "hello", build: value.build, loadout: value.loadout }
         : null;
     case "probe":
     case "echo":

@@ -18,7 +18,9 @@ const choices = {} as RunStartChoices;
 const run = { score: 10, wave: 2, time: 30 };
 const record = { look: { recordedAt: "2026-11-21T00:00:00Z" } } as unknown as ReplayRecord;
 
-function harness(options: Readonly<{ put?: ReplayRecordPut; open?: "ok" | "blocked"; frameThrows?: boolean }> = {}) {
+function harness(
+  options: Readonly<{ put?: ReplayRecordPut; open?: "ok" | "blocked"; frameThrows?: boolean; teammate?: boolean }> = {},
+) {
   const puts: ReplayRecord[] = [];
   const store: ReplayRecordStore = {
     put: (value) => {
@@ -60,8 +62,12 @@ function harness(options: Readonly<{ put?: ReplayRecordPut; open?: "ok" | "block
     slot,
     recorder,
     build: { version: "0.1.0", revision: "test", target: "standalone" },
-    playerName: () => "Player",
-    cosmetics: () => ({ trail: "trail_dusk", spark: "spark_glacier" }),
+    look: (index: number) =>
+      index === 0
+        ? { playerName: "Player", cosmetics: { trail: "trail_dusk", spark: "spark_glacier" } }
+        : index === 1 && options.teammate === true
+          ? { playerName: "Friend", cosmetics: { trail: "trail_ember" } }
+          : undefined,
     now: () => "2026-11-21T00:00:00Z",
     indexedDb: () => null,
   });
@@ -81,6 +87,17 @@ describe("the production live replay recorder", () => {
         recordedAt: "2026-11-21T00:00:00Z",
       },
     ]);
+  });
+
+  it("records an online teammate's look and leaves a local second player's out", async () => {
+    const online = harness({ teammate: true });
+    await online.recorder.ensure();
+    online.production.runStarted({ ...choices, otherPlayers: [{ weapon: choices.weapon }] });
+    expect(online.looks[0]?.otherPlayers).toEqual([{ playerName: "Friend", cosmetics: { trail: "trail_ember" } }]);
+    const local = harness();
+    await local.recorder.ensure();
+    local.production.runStarted({ ...choices, otherPlayers: [{ weapon: choices.weapon }] });
+    expect(local.looks[0]).not.toHaveProperty("otherPlayers");
   });
 
   it("counts a run that starts before the recorder loads and records the next one", async () => {

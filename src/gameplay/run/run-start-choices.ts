@@ -31,8 +31,21 @@ export interface RunStartChoices {
   readonly achievementSnapshot: readonly string[];
   /** Whether the blade wears the restored trail reward. */
   readonly restoredTrail: boolean;
-  /** Each player after the first, in player order, with the weapon they start with. Absent in solo. */
-  readonly otherPlayers?: readonly Readonly<{ weapon: WeaponId }>[];
+  /** Each player after the first, in player order. Absent in solo. */
+  readonly otherPlayers?: readonly OtherRunPlayer[];
+}
+
+/**
+ * A player after the first. An online teammate brings their own progress: their META ranks and restored trail.
+ * A local second player shares the first player's profile and starts from the baseline loadout, so both are
+ * absent for them.
+ */
+export interface OtherRunPlayer {
+  readonly weapon: WeaponId;
+  /** META ranks this player starts with, by shop id; absent for the baseline loadout. */
+  readonly metaRanks?: Readonly<Record<string, number>>;
+  /** Whether this player's blade wears the restored trail reward; absent for false. */
+  readonly restoredTrail?: boolean;
 }
 
 /** True for a run seed the run start accepts: a non-zero unsigned 32-bit integer. */
@@ -70,8 +83,8 @@ export interface ScenarioRunStart {
   readonly weaponId?: string;
   readonly difficulty?: RunDifficulty;
   readonly firstBoss?: string;
-  /** Each player after the first, with the weapon they start with. Absent in solo. */
-  readonly otherPlayers?: readonly Readonly<{ weapon: string }>[];
+  /** Each player after the first, with the weapon they start with and any progress of their own. Absent in solo. */
+  readonly otherPlayers?: readonly (Omit<OtherRunPlayer, "weapon"> & Readonly<{ weapon: string }>)[];
   readonly saved?: SavedRunStart;
 }
 
@@ -95,7 +108,13 @@ export function scenarioRunStartChoices(scenario: ScenarioRunStart): RunStartCho
       ? {}
       : {
           otherPlayers: Object.freeze(
-            scenario.otherPlayers.map((other) => Object.freeze({ weapon: migrateWeaponSelection(other.weapon) })),
+            scenario.otherPlayers.map((other) =>
+              Object.freeze({
+                weapon: migrateWeaponSelection(other.weapon),
+                ...(other.metaRanks === undefined ? {} : { metaRanks: Object.freeze({ ...other.metaRanks }) }),
+                ...(other.restoredTrail === true ? { restoredTrail: true } : {}),
+              }),
+            ),
           ),
         }),
   });
