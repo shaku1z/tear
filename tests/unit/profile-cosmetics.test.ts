@@ -7,6 +7,7 @@ import { equipCosmetic, normalizeCosmeticState } from "../../src/domain/cosmetic
 import type { CosmeticChange } from "../../src/domain/cosmetic-types";
 import { dailyReceiptId } from "../../src/domain/reward-receipts";
 import { createProfileStore, type ProfileStore } from "../../src/persistence/profile-store";
+import { PROFILE_ENVELOPE_KEY } from "../../src/persistence/saved-profile";
 
 /** In-memory storage with the acknowledged channel the live platform provides. */
 function memory(initial: Record<string, string> = {}, acknowledged = true) {
@@ -327,7 +328,7 @@ describe("profile music playlists", () => {
     const old = migrateProfileEnvelope({ schema: "tear.profile", schemaVersion: 5, profile: {} });
     expect(old.ok).toBe(true);
     expect(
-      open(memory({ tear_profile_v2: JSON.stringify(old.ok ? old.value : null) })).profile.musicPlaylists(),
+      open(memory({ [PROFILE_ENVELOPE_KEY]: JSON.stringify(old.ok ? old.value : null) })).profile.musicPlaylists(),
     ).toEqual([]);
     const store = open();
     store.profile.merge({ musicPlaylists: [{ id: "my-list", at: 12, playlist: { id: "my-list", name: 1 } }] });
