@@ -6,7 +6,7 @@ export interface CoverFile {
   readonly sha256: string;
 }
 export interface CoverRow {
-  readonly stageId: string;
+  readonly coverId: string;
   readonly files: readonly CoverFile[];
 }
 export interface CoverManifest<Row extends CoverRow = CoverRow> {
@@ -15,11 +15,11 @@ export interface CoverManifest<Row extends CoverRow = CoverRow> {
 }
 
 export declare const COVERS_DIR: string;
-export declare function coverFileName(stageId: string, size: number): string;
+export declare function coverFileName(coverId: string, size: number): string;
 export declare function coverBytes(row: CoverRow): number;
 export declare function encodeCover(
   manifest: Readonly<{ sizes: readonly number[]; encoding: Readonly<{ quality: number; effort: number }> }>,
-  stageId: string,
+  coverId: string,
   source: Uint8Array,
 ): Promise<(CoverFile & { readonly data: Uint8Array })[]>;
 export declare function withCover<Row extends CoverRow, Manifest extends CoverManifest<Row>>(
@@ -27,7 +27,7 @@ export declare function withCover<Row extends CoverRow, Manifest extends CoverMa
   row: Row,
 ): Manifest;
 export declare function addCover(
-  stageId: string,
+  coverId: string,
   painting: string,
   options: Readonly<{ description?: string; licence?: string }>,
   dir?: string,

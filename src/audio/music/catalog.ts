@@ -78,6 +78,8 @@ export interface MusicWork {
   readonly unlock: MusicUnlock;
   /** `calm` or `intense`; the Radio's mood channels select by it. Absent in older catalogs. */
   readonly mood?: string;
+  readonly stage?: string;
+  readonly cover?: string;
   readonly rights: MusicRights;
   readonly versions: Readonly<Record<string, MusicVersion>>;
 }
