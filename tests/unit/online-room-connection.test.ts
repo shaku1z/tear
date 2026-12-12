@@ -71,7 +71,10 @@ describe("room availability", () => {
     });
     socket.dispatchEvent(new Event("open"));
     socket.receive({ type: "paired" });
-    socket.receive({ type: "hello", build: "same-build", loadout: { weapon: "hammer" } });
+    // The hello keeps the weapon field a relay deployed before loadouts checks, with the loadout beside it.
+    const hello = socket.send.mock.calls.map(([text]) => readRoomMessage(text)).find((sent) => sent?.type === "hello");
+    expect(hello).toEqual({ type: "hello", build: "same-build", weapon: "sword", loadout: { weapon: "sword" } });
+    socket.receive({ type: "hello", build: "same-build", weapon: "hammer" });
     socket.receive({ type: "timing", delay: 4 });
     vi.advanceTimersByTime(250);
     expect(onReady).toHaveBeenCalledOnce();

@@ -104,7 +104,12 @@ export class RoomConnection {
         this.#timeout = setTimeout(() => {
           this.#fail("Could not measure the connection.");
         }, PROBE_LIMIT_MS);
-        this.#send({ type: "hello", build: this.options.build, loadout: this.options.loadout });
+        this.#send({
+          type: "hello",
+          build: this.options.build,
+          weapon: String(this.options.loadout.weapon),
+          loadout: this.options.loadout,
+        });
         this.#sendProbe();
         break;
       case "hello":
@@ -112,7 +117,7 @@ export class RoomConnection {
           this.#fail("Both players need the same build. Refresh the game and try the invite again.");
           break;
         }
-        this.#peerLoadout = message.loadout;
+        this.#peerLoadout = { ...message.loadout, weapon: message.weapon };
         this.#announceReady();
         break;
       case "probe":
