@@ -99,6 +99,8 @@ function sealedActionsForTick(input: FixedSimulationTickInput, tick: number): re
 function fixedSimulationLifecycle(input: FixedSimulationTickInput): TearSimulationAdvanceLifecycle {
   return {
     shouldStep: (tick) => input.state() === "playing" && input.canStep?.(tick) !== false,
+    // Still on the playing screen, so only the online teammate's input held the tick back.
+    waitsForInput: () => input.state() === "playing",
     beforeStep: (tick) => {
       input.beforeStep?.(tick);
     },
