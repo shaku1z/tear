@@ -165,6 +165,13 @@ const wantTouch = args.includes("--touch") || !args.includes("--desktop");
       undefined,
       { timeout: STATE_WAIT_MS },
     );
+    await clickLabel("▶  PLAY", "music");
+    await waitText(page, "■  STOP");
+    await page.waitForFunction(
+      () => window.__TEAR_JOURNEY_FRAME__.texts.filter((entry) => entry.text.startsWith("Shopkeeper")).length >= 2,
+      undefined,
+      { timeout: STATE_WAIT_MS },
+    );
     await capture(page, "desktop-my-mix");
     await clickLabel("Settings", "music");
     await waitText(page, "Soundtrack behavior");

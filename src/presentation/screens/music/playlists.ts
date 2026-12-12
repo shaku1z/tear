@@ -1,7 +1,7 @@
 import type { MusicPlaylistView, MusicScreenView, ScreenAction, ScreenRenderContext } from "../contracts";
 import type { ScrollBlock } from "../compact-page";
 import { drawCover } from "./draw";
-import { openCollection, songRow, type MusicMetrics } from "./shelf";
+import { openCollection, playSong, songRow, type MusicMetrics } from "./shelf";
 
 type Edit = Extract<ScreenAction, { type: "music.editPlaylist" }>;
 type Button = Readonly<{ label: string; action: ScreenAction; enabled?: boolean }>;
@@ -69,6 +69,14 @@ export function playlistBlocks(context: ScreenRenderContext, m: MusicMetrics, vi
     ];
 
   const tools: Button[] = [{ label: "NEXT COVER", action: edit("cover") }];
+  const first = list.songs[0];
+  if (first) {
+    const previewing = list.songs.some((song) => song.previewing);
+    tools.unshift({
+      label: previewing ? "■  STOP" : "▶  PLAY",
+      action: previewing ? { type: "music.stopPreview" } : playSong(first, list.songs),
+    });
+  }
   if (list.id !== "my-mix") {
     tools.push(
       { label: "RENAME", action: edit("rename") },
