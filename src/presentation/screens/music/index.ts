@@ -3,6 +3,7 @@ import { createCompactPage, type CompactPage, type ScrollBlock } from "../compac
 import { pageFooter, pageLayout } from "../screen-primitives";
 import { collectionBlocks, radioBlocks, settingsBlocks } from "./pages";
 import { homeBlocks, openCollection, type MusicMetrics } from "./shelf";
+import { playlistBlocks } from "./playlists";
 import { drawTransport } from "./transport";
 
 const musicPage = (tab: string): ScreenAction => ({ type: "navigate", to: "music", tab });
@@ -29,6 +30,7 @@ export function createMusicRenderers(context: ScreenRenderContext) {
 
   function pageBlocks(view: MusicScreenView, m: MusicMetrics): readonly ScrollBlock[] {
     if (view.page === "settings") return settingsBlocks(context, m, view.playback);
+    if (view.page === "playlists") return playlistBlocks(context, m, view);
     if (view.page === "radio") return radioBlocks(context, m, view.radio);
     if (view.page === "collection" && view.collection)
       return collectionBlocks(context, m, view.collection, m.compact ? null : crumb(view));

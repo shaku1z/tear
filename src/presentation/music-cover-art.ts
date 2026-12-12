@@ -31,6 +31,8 @@ const PAINTINGS: ReadonlyMap<string, readonly (readonly [size: number, url: stri
   return byId;
 })();
 
+export const musicCoverIds = (): readonly string[] => [...PAINTINGS.keys()];
+
 /** Whether a cover has a painting. */
 export const hasCoverPainting = (coverId: string): boolean => (PAINTINGS.get(coverId)?.length ?? 0) > 0;
 

@@ -77,3 +77,10 @@ pnpm music:cover add <coverId> <painting.png> --description "<what it shows>" --
 The tool encodes each listed size and writes the row. The source stays outside
 the repository. `tests/unit/music-covers.test.ts` checks the files against the
 manifest and enforces the per-cover size limit.
+
+## Music playlists
+
+A profile stores a playlist’s name, ordered tracks, and cover as one edit. The
+latest edit for each playlist wins independently during a profile merge.
+Deleting a playlist retains its deletion marker so an older device cannot
+restore it. Older profiles start with an empty My Mix.

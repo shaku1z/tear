@@ -1,3 +1,4 @@
+import { mergeMusicPlaylistEdits } from "../domain/music-playlists";
 import { normalizeCosmeticState } from "../domain/cosmetics";
 import { normalizeGauntletBests } from "../domain/gauntlet-records";
 import { normalizeTutorialProgress, storedTutorialProgress } from "../domain/tutorial-progress";
@@ -14,7 +15,7 @@ import {
 } from "./json";
 import { invalid, unsupportedVersion, type MigrationResult } from "./result";
 
-export const PROFILE_ENVELOPE_VERSION = 5;
+export const PROFILE_ENVELOPE_VERSION = 6;
 /** Version 4 added the cosmetics ledger. */
 const COSMETICS_VERSION = 4;
 /** Version 5 pays daily challenges through receipts in the achievement outbox (`migrateDailyClaims`). */
@@ -112,6 +113,11 @@ export function migrateProfileEnvelope(input: unknown, nowMs = 0): MigrationResu
       ? validateJsonObject(storedTutorialProgress(normalizeTutorialProgress(profile.value.tutorialProgress)))
       : null;
   if (tutorialProgress && !tutorialProgress.ok) return invalid(tutorialProgress.error);
+  const playlists =
+    withReceipts.musicPlaylists === undefined
+      ? null
+      : validateJsonObject({ musicPlaylists: mergeMusicPlaylistEdits(withReceipts.musicPlaylists) });
+  if (playlists && !playlists.ok) return invalid(playlists.error);
   const extensions = extensionFields(isEnvelope ? source : {}, KNOWN_FIELDS);
   if (!extensions.ok) return invalid(extensions.error);
   return {
@@ -125,6 +131,7 @@ export function migrateProfileEnvelope(input: unknown, nowMs = 0): MigrationResu
       writerId: safeString(source.writerId, "legacy"),
       profile: {
         ...withReceipts,
+        ...(playlists ? playlists.value : {}),
         ...(cosmetics ? { cosmetics: cosmetics.value } : {}),
         ...(gauntletBest ? { gauntletBest: gauntletBest.value } : {}),
         ...(tutorialProgress ? { tutorialProgress: tutorialProgress.value } : {}),

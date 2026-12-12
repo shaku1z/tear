@@ -1,3 +1,4 @@
+import { mergeMusicPlaylistEdits, type MusicPlaylist } from "../domain/music-playlists";
 import type { CosmeticCatalog, CosmeticChange, CosmeticState } from "../domain/cosmetic-types";
 import {
   claimableGrants,
@@ -103,6 +104,9 @@ export interface ProfileStore {
   shardsClaimable(receiptId: string): boolean;
   /** Validated cosmetic ownership and equipped slots. */
   cosmetics(): CosmeticState;
+  musicPlaylists(): readonly MusicPlaylist[];
+  setMusicPlaylist(playlist: MusicPlaylist): void;
+  deleteMusicPlaylist(id: string): void;
   /** The fastest Gauntlet clear on this difficulty, or null before the first. */
   gauntletBest(difficulty: string): GauntletClear | null;
   /** Keeps a Gauntlet clear when it beats the best on its difficulty; true when it does. */
@@ -185,6 +189,7 @@ const RECEIPT_OWNED_FIELDS = new Set([
   "weaponsWon",
   "advDiffs",
   "cosmetics",
+  "musicPlaylists",
   "gauntletBest",
   "tutorialProgress",
 ]);
@@ -239,6 +244,8 @@ export function createProfileStore(options: ProfileStoreOptions): ProfileStore {
       target.username = source.username;
       target.usernameSetAt = finiteOrZero(source.usernameSetAt);
     }
+    if (source.musicPlaylists !== undefined)
+      target.musicPlaylists = mergeMusicPlaylistEdits(target.musicPlaylists, source.musicPlaylists);
     if (source.cosmetics !== undefined || target.cosmetics !== undefined)
       target.cosmetics = mergeCosmeticStates(
         normalizeCosmeticState(target.cosmetics),
@@ -545,6 +552,28 @@ export function createProfileStore(options: ProfileStoreOptions): ProfileStore {
     },
     cosmetics() {
       return normalizeCosmeticState(this.data.cosmetics);
+    },
+    musicPlaylists() {
+      return mergeMusicPlaylistEdits(this.data.musicPlaylists).flatMap(({ playlist }) => (playlist ? [playlist] : []));
+    },
+    setMusicPlaylist(playlist) {
+      const edits = mergeMusicPlaylistEdits(this.data.musicPlaylists);
+      const prior = edits.find((entry) => entry.id === playlist.id);
+      const next = mergeMusicPlaylistEdits(edits, [
+        { id: playlist.id, at: Math.max(now(), (prior?.at ?? 0) + 1), playlist },
+      ]);
+      this.data.musicPlaylists = next;
+      this.save();
+    },
+    deleteMusicPlaylist(id) {
+      if (id === "my-mix") return;
+      const edits = mergeMusicPlaylistEdits(this.data.musicPlaylists);
+      const prior = edits.find((entry) => entry.id === id);
+      if (!prior?.playlist) return;
+      this.data.musicPlaylists = mergeMusicPlaylistEdits(edits, [
+        { id, at: Math.max(now(), prior.at + 1), playlist: null },
+      ]);
+      this.save();
     },
     gauntletBest(difficulty) {
       return ownValue(normalizeGauntletBests(this.data.gauntletBest), difficulty) ?? null;
