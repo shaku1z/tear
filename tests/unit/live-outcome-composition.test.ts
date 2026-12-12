@@ -115,7 +115,7 @@ describe("live outcome composition pending-finale persistence", () => {
     expect(order).toEqual(["cleanup", "environment", "start"]);
   });
 
-  it("passes every outcome persistence operation through composition-owned adapters", () => {
+  it.each([false, true])("keeps local outcome persistence with an online room set to %s", async (online) => {
     const persist = vi.fn();
     const saveProfile = vi.fn();
     const clear = vi.fn();
@@ -125,19 +125,23 @@ describe("live outcome composition pending-finale persistence", () => {
     const achievementCheck = vi.fn();
     const push = vi.fn();
     const logEvent = vi.fn();
+    const submitScore = vi.fn().mockResolvedValue(true);
     const finishRecording = vi.fn();
+    const executeVictory = vi.fn();
     createLiveOutcomeComposition({
       dependencies: {
         GAMEPLAY_EVENTS: {},
         pendingFinalePersistence: { persist, saveProfile, clear, pending },
         outcomeDefeatProgressPersistence: { record: recordDefeatProgress },
         DAILY: { bump: dailyBump },
-        Cloud: { push, logEvent },
+        Cloud: { push, logEvent, submitScore },
       } as never,
+      onlineRun: () => online,
       run: () => ({}),
       achievementCheck,
       economyTelemetry: () => ({}),
       finishRecording,
+      executeVictory,
     } as never);
 
     const context = captured.context as unknown as {
@@ -146,12 +150,22 @@ describe("live outcome composition pending-finale persistence", () => {
       readonly clearPendingFinale: () => void;
       readonly pendingFinale: () => unknown;
       readonly recordDefeatProgress: (run: object, earned: number) => void;
+      readonly submitScore: (board: object, score: object) => Promise<boolean>;
+      readonly executeVictoryIntents: (intents: readonly object[]) => void;
+      readonly pushCloud: () => void;
     };
     const record = { weapon: "sword" };
     context.persistPendingFinale(record);
     context.saveProfile();
     context.clearPendingFinale();
     context.recordDefeatProgress({ runTime: 19.8 }, 12);
+    context.pushCloud();
+    const board = { kind: "score", mode: "endless", difficulty: "normal" };
+    const score = { score: 30, wave: 1, time: 19.8 };
+    expect(await context.submitScore(board, score)).toBe(!online);
+    const profile = { type: "profile-add", stat: "runs", value: 1 };
+    const cloud = { type: "cloud-log", payload: {} };
+    context.executeVictoryIntents([profile, cloud]);
 
     expect(persist).toHaveBeenCalledWith(record);
     expect(saveProfile).toHaveBeenCalledOnce();
@@ -161,8 +175,10 @@ describe("live outcome composition pending-finale persistence", () => {
     expect(recordDefeatProgress).toHaveBeenCalledWith({ runTime: 19.8 });
     expect(dailyBump).toHaveBeenCalledWith("runs", 1);
     expect(achievementCheck).toHaveBeenCalledOnce();
-    expect(push).toHaveBeenCalledOnce();
-    expect(logEvent).toHaveBeenCalledOnce();
+    expect(push).toHaveBeenCalledTimes(online ? 0 : 2);
+    expect(logEvent).toHaveBeenCalledTimes(online ? 0 : 1);
+    expect(submitScore).toHaveBeenCalledTimes(online ? 0 : 1);
+    expect(executeVictory).toHaveBeenCalledWith(online ? [profile] : [profile, cloud]);
     expect(finishRecording).toHaveBeenCalledWith(false);
   });
 

@@ -308,6 +308,7 @@ export function startLiveGame(
   });
   const orchestration = assembleLiveRunOrchestration({
     dependencies,
+    onlineRun: () => online?.seat !== undefined,
     replayRecorder: replayProduction,
     world,
     session,

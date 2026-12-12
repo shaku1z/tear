@@ -50,6 +50,7 @@ type WeaponRuntime = ReturnType<typeof createLiveWeaponRuntime<GameEnemy>>;
 
 export interface LiveRunOrchestrationOptions {
   readonly runStarted?: (start: RunStartChoices) => void;
+  readonly onlineRun?: () => boolean;
   /** The run's replay record (src/app/replay/live-replay-production.ts): ended, kept and named shared. */
   readonly replays: Pick<LiveReplayProduction, "runEnded" | "shared">;
   readonly observeTerminal?: (outcome: "defeat" | "victory") => void;
@@ -275,6 +276,7 @@ export function createLiveRunOrchestration(options: LiveRunOrchestrationOptions)
   });
   createLiveOutcomeComposition({
     ...(options.observeTerminal === undefined ? {} : { observeTerminal: options.observeTerminal }),
+    ...(options.onlineRun === undefined ? {} : { onlineRun: options.onlineRun }),
     replays: options.replays,
     dependencies: d,
     lifecycle: options.lifecycle,

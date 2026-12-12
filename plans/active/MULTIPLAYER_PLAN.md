@@ -55,6 +55,9 @@ requirement, keep online play disabled until a compatible free setup is availabl
 show that rooms are unavailable and let players try again later. Solo and local co-op remain
 available. Check the budget again before enabling another online mode.
 
+Online match results save rewards and replays on each device. They leave automatic cloud
+leaderboards, replay uploads, profile pushes and run telemetry out of the match.
+
 The existing SQLite-backed Cloudflare room relay fits Workers Free for an invite-only pilot.
 WebSockets work across networks with a reachable HTTPS endpoint. Direct WebRTC with free STUN
 could save relay traffic, but still needs signaling and cannot connect every pair of networks without

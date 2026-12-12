@@ -18,6 +18,7 @@ import { createLiveRunOrchestration } from "./run-orchestration-composition";
 
 export interface LiveRunOrchestrationAssemblyOptions {
   readonly dependencies: GameRuntimeDependencies;
+  readonly onlineRun: () => boolean;
   readonly world: LiveWorldComposition;
   readonly session: LiveWorldSessionState;
   readonly services: LiveSessionServices;
@@ -63,6 +64,7 @@ export function assembleLiveRunOrchestration(options: LiveRunOrchestrationAssemb
   const { outcomeChronology } = options.journals;
   return createLiveRunOrchestration({
     dependencies,
+    onlineRun: options.onlineRun,
     entities: worldEntities,
     state: hostState,
     lifecycle: RUN_LIFECYCLE,

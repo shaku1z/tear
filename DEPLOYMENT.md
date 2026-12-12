@@ -80,6 +80,8 @@ Cloudflare retains deployment versions. Roll back through the Cloudflare dashboa
 The relay is a separate Worker on **Workers Free**. Its rooms use SQLite-backed Durable Objects and
 hibernating WebSockets. It keeps no database records and needs no separate account for players or
 additional services. Workers Free caps usage, and Durable Object operations can fail at that cap.
+Online match results save rewards and replays locally, with no automatic Firebase writes from the
+match result.
 Keep the relay on the Free plan with no payment method, paid add-ons, automatic upgrades or billable
 fallbacks. [Workers limits](https://developers.cloudflare.com/workers/platform/limits/),
 [Durable Objects pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/),
