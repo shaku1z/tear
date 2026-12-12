@@ -36,6 +36,7 @@ export const CANONICAL_ACTIVE_PLAN_PATHS = Object.freeze([
   "plans/active/VERDANT_PALE_REBUILD.md",
   "plans/active/REMOVE_OVERBUILT_REMAINING.md",
   "plans/active/TICK_RATE_SINGLE_SOURCE.md",
+  "plans/active/AUDIO_REFINEMENT.md",
   "plans/active/MULTIPLAYER_PLAN.md",
 ]);
 
