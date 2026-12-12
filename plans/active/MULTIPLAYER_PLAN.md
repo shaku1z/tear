@@ -325,7 +325,7 @@ This comes before rollback and before any new mode.
   - [ ] Two real browser windows play online Endless at 120 ticks a second with either window maximized,
     fullscreen or resized during the match (PR S1, S2).
   - [ ] Nothing on the Endless setup overlaps at any supported window size (PR S2's browser check).
-  - [ ] A match's records re-play with each player's own weapon, permanent upgrades and cosmetics (PR S3).
+  - [x] A match's records re-play with each player's own weapon, permanent upgrades and cosmetics (PR S3).
   - [ ] Online, both players choose their own rewards at once, and a timed-out pick is a valid choice
     both machines agree on (PR S4).
   - [ ] The owner plays it with a friend and says whether it feels right.
