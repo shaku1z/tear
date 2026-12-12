@@ -30,6 +30,8 @@
     "prefixes": [
       "src/gameplay/entities/player.ts",
       "src/input/",
+      "src/online/",
+      "src/app/run/live-online-run.ts",
       "src/gameplay/stages.ts"
     ],
     "scenarios": [
@@ -89,7 +91,8 @@
       "src/domain/leaderboards.ts",
       "src/platform/",
       "wrangler.jsonc",
-      "wrangler.preview.jsonc"
+      "wrangler.preview.jsonc",
+      "wrangler.online.jsonc"
     ],
     "scenarios": [
       "boot-start-run"

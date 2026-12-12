@@ -19,6 +19,7 @@ export type GameAction =
   | Readonly<{ type: "jump"; phase: InputPhase }>
   | Readonly<{ type: "dash"; x: number; y: number }>
   | Readonly<{ type: "interact" }>
+  | Readonly<{ type: "player-left" }>
   | Readonly<{ type: "pause" }>
   /** Control is handed back to the player (a resume or restart): the held blade re-seats along the aim. */
   | Readonly<{ type: "resume" }>
@@ -113,6 +114,7 @@ export function normalizeGameAction(candidate: unknown): GameActionNormalization
         : success({ type: candidate.type, choiceId });
     }
     case "interact":
+    case "player-left":
     case "pause":
     case "resume":
     case "confirm":

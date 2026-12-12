@@ -84,6 +84,8 @@ export interface LiveOpeningPhaseHost {
   readonly world: OpeningWorld;
   /** The acting player: the one `eachPlayer` is stepping, else the first. */
   readonly player: LivePlayer;
+  /** Stable roster, including seats that left the run. */
+  players?(): readonly LivePlayer[];
   /** The acting player's blade. */
   readonly blade: LiveBlade;
   readonly run: LiveRun;
@@ -253,7 +255,9 @@ export function runLiveOpeningPhase(host: LiveOpeningPhaseHost, dt: number): Liv
 }
 
 /** Every player, in player order. */
-function everyPlayer(host: LiveOpeningPhaseHost): LivePlayer[] {
+function everyPlayer(host: LiveOpeningPhaseHost): readonly LivePlayer[] {
+  const roster = host.players?.();
+  if (roster) return roster;
   const players: LivePlayer[] = [];
   host.eachPlayer(() => {
     players.push(host.player);
@@ -268,8 +272,8 @@ function everyPlayer(host: LiveOpeningPhaseHost): LivePlayer[] {
 function stepPlayers(host: LiveOpeningPhaseHost, dt: number): FinaleStepInput | null {
   // Read before the prelude starts, as solo play always has.
   const overrun: number[] = [];
-  host.eachPlayer(() => {
-    overrun.push(host.overrunMovementMultiplier());
+  host.eachPlayer((slot) => {
+    overrun[slot] = host.overrunMovementMultiplier();
   });
   const prelude = stepCombatPrelude({
     dt,
@@ -305,8 +309,9 @@ function stepPlayers(host: LiveOpeningPhaseHost, dt: number): FinaleStepInput | 
     activateThrowSecondary: host.activateThrowSecondary,
   });
   if (prelude.blocked) return null;
+  let movedIndex = 0;
   host.eachPlayer((index) => {
-    const moved = prelude.players[index];
+    const moved = prelude.players[movedIndex++];
     if (moved === undefined) throw new Error(`player ${String(index)} has no prelude result`);
     if (moved.linkBreakReason) host.linkBroken(moved.linkBreakReason);
     runSecondary(host, dt, moved.previousBladeState, moved.wasReturning, !!moved.linkBreakReason);

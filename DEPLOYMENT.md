@@ -75,6 +75,85 @@ If a domain is ever detached: in the Cloudflare dashboard open Workers & Pages, 
 
 Cloudflare retains deployment versions. Roll back through the Cloudflare dashboard or the current Wrangler versions/deployments commands after confirming the desired version. A source rollback should still be made as a normal Git revert so the repository remains the canonical release history.
 
+## Online Endless relay
+
+The relay is a separate Worker on **Workers Free**. Its rooms use SQLite-backed Durable Objects and
+hibernating WebSockets. It keeps no database records and needs no separate account for players or
+additional services. Workers Free caps usage, and Durable Object operations can fail at that cap.
+Online match results save rewards and replays locally, with no automatic Firebase writes from the
+match result.
+Keep the relay on the Free plan with no payment method, paid add-ons, automatic upgrades or billable
+fallbacks. [Workers limits](https://developers.cloudflare.com/workers/platform/limits/),
+[Durable Objects pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/),
+[WebSocket hibernation](https://developers.cloudflare.com/durable-objects/best-practices/websockets/).
+
+At 120 ticks per second, one room receives up to 240 input messages per second during play. At 20
+incoming messages per metered Durable Object request, that is about 21,600 requests for 30 minutes
+of continuous play, plus setup and state checks. The 100,000-request daily budget is shared across
+the account. A dedicated account can fit roughly four such rooms a day at that rate, before other
+traffic. The separate 13,000 GB-s daily allowance covers about 29 cumulative active room hours at
+128 MB per room. Allowances reset at 00:00 UTC. These figures describe an invite-only pilot budget,
+with availability dependent on traffic. Browser origin checks restrict which game sites can join,
+and a private invite code identifies each room. Share the invite with the intended teammate.
+
+If the provider refuses a connection, the lobby offers a manual retry. A socket that stops forwarding
+messages closes after a short timeout and the game uses its normal interrupted-run replay path.
+Solo and local co-op work without the relay. If the free plan or its limits stop meeting the plan's
+`$0` requirement, disable the relay and remove `VITE_ONLINE_RELAY_URL` before the next build.
+
+### Provision the hosted relay
+
+1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), create or select a dedicated account
+   for the relay. In **Workers & Pages**, verify its plan is **Workers Free**. Verify in **Billing**
+   that there is no payment method or paid service for the account. Stop if the account requires a
+   paid plan or billing authorization.
+2. Set up the account's default Workers HTTPS subdomain in **Workers & Pages**. Use a neutral
+   public alias since the address is visible to clients. Copy that account's ID from the dashboard.
+   The relay config enables this endpoint and leaves per-version preview addresses off. The
+   game site's production and preview configurations are separate.
+3. From the approved checkout with dependencies installed, sign in with Wrangler, select the
+   verified Free account by ID, and dry-run the preview configuration. Replace the placeholder
+   locally. Leave the ID and endpoint out of tracked text.
+
+   ```powershell
+   pnpm exec wrangler login
+   $env:CLOUDFLARE_ACCOUNT_ID = "<verified-free-account-id>"
+   pnpm exec wrangler deploy --config wrangler.online.jsonc --var "ALLOWED_ORIGINS:https://preview.tearblade.com" --dry-run
+   ```
+
+4. Run the same command without `--dry-run` to publish only the relay. In **Workers & Pages**,
+   open **tear-endless-relay** and copy its HTTPS URL from the Worker overview. The deployment
+   supplies the preview site's exact origin in place of the loopback defaults.
+5. In [the game's GitHub repository](https://github.com/shaku1z/tear), go to **Settings** →
+   **Secrets and variables** → **Actions** → **Variables**. Create the repository variable
+   `VITE_ONLINE_RELAY_URL` with the copied HTTPS origin, with no path. This is a public endpoint
+   used by the browser. After protected merge, use the ensuing green **Validate** run on
+   `main` with **Rehearse Cloudflare Release** to publish to game preview. Preview and production
+   use the same artifact. Keep this build on preview for acceptance. Before a separately approved
+   production rollout, redeploy the same relay with `ALLOWED_ORIGINS` set to both exact origins,
+   `https://preview.tearblade.com,https://tearblade.com`.
+6. On two separate machines, open the same game preview. The host selects **Play** → **Endless**
+   → **Invite a friend** → **Create room**. The friend opens the link and selects **Join room**.
+   Start and finish the run. Each player downloads their record from **Profile** → **Replays**.
+   Verify both exports locally against each other and report how input feels before a rollout.
+
+### Verify locally
+
+For local verification, use two terminals from the game repository.
+
+```powershell
+pnpm exec wrangler dev --local --config wrangler.online.jsonc --ip 127.0.0.1 --port 8787
+```
+
+```powershell
+$env:VITE_ONLINE_RELAY_URL = "ws://127.0.0.1:8787"
+pnpm dev --host 127.0.0.1 --port 5173 --strictPort
+```
+
+For the built game, use the same variable with `pnpm build:test:standalone` or
+`pnpm build:standalone` and serve that artifact on port 4173. The local relay config permits those
+loopback game origins.
+
 ## Standalone data services
 
 Firebase remains a standalone platform adapter for identity, leaderboards and shared replays. Its public web configuration is bundled only as non-secret client configuration; authorization continues to be enforced through Firebase Auth and Firestore rules. Cloudflare hosts the generated game files and does not replace those game services in this redesign.

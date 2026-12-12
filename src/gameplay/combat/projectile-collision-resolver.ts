@@ -27,8 +27,10 @@ function projectilePatch(projectileId: EntityId, patch: ProjectilePatch): Combat
 type Box = Readonly<{ x: number; y: number; hw: number; hh: number }>;
 
 /** The first player, in player order, whose body a shot of radius `r` at (x, y) overlaps; -1 when none. */
-function playerTouched(players: readonly Box[], x: number, y: number, r: number): number {
-  return players.findIndex((player) => aabbOverlap(x, y, r, r, player.x, player.y, player.hw, player.hh));
+function playerTouched(players: readonly (Box & { departed?: boolean })[], x: number, y: number, r: number): number {
+  return players.findIndex(
+    (player) => player.departed !== true && aabbOverlap(x, y, r, r, player.x, player.y, player.hw, player.hh),
+  );
 }
 
 export interface ProjectileCollisionInput {
@@ -290,7 +292,7 @@ export interface CurveResolutionInput {
   readonly projectiles: readonly ProjectileState[];
   /** The shooters: a shot turns toward the player its shooter targets. */
   readonly actors: readonly Pick<CombatActorState, "id" | "targetPlayer">[];
-  readonly players: readonly Pick<ProjectilePlayerState, "x" | "y">[];
+  readonly players: readonly Pick<ProjectilePlayerState, "departed" | "x" | "y">[];
   readonly dt: number;
   readonly defaultSpeed: number;
   readonly enemyShotColor: string;
@@ -300,7 +302,7 @@ export interface CurveResolutionInput {
 function curveTarget(projectile: ProjectileState, input: CurveResolutionInput): number {
   const source = sourceId(projectile);
   const held = input.actors.find((actor) => actor.id === source)?.targetPlayer;
-  if (held !== undefined && held < input.players.length) return held;
+  if (held !== undefined && input.players[held] && input.players[held].departed !== true) return held;
   return nearestPlayer(input.players, projectile.x, projectile.y);
 }
 
@@ -338,7 +340,7 @@ export function resolveProjectileCurves(input: CurveResolutionInput): readonly C
 export interface SpecialProjectileInput {
   readonly projectiles: readonly ProjectileState[];
   readonly actors: readonly CombatActorState[];
-  readonly players: readonly Pick<ProjectilePlayerState, "x" | "y" | "hw" | "hh">[];
+  readonly players: readonly Pick<ProjectilePlayerState, "departed" | "x" | "y" | "hw" | "hh">[];
   readonly dt: number;
   readonly tuning: SpecialProjectileTuning;
   readonly achievementTracking: boolean;
@@ -376,7 +378,7 @@ export function planBombExplosion(
   deflected: boolean,
   source: EntityId | null,
   actors: readonly CombatActorState[],
-  players: readonly Pick<ProjectilePlayerState, "x" | "y" | "hw">[],
+  players: readonly Pick<ProjectilePlayerState, "departed" | "x" | "y" | "hw">[],
   tuning: SpecialProjectileTuning,
   achievementTracking: boolean,
 ): readonly CombatEntityIntent[] {
@@ -400,7 +402,7 @@ export function planBombExplosion(
     });
   } else
     players.forEach((player, index) => {
-      if (distance(player.x, player.y, x, y) > tuning.blastRadius + player.hw) return;
+      if (player.departed === true || distance(player.x, player.y, x, y) > tuning.blastRadius + player.hw) return;
       intents.push(
         toPlayer(index, [
           {
@@ -421,7 +423,7 @@ export function planBombExplosion(
 
 export function planBomberDeathExplosion(
   bomber: CombatActorState,
-  players: readonly Pick<ProjectilePlayerState, "x" | "y" | "hw">[],
+  players: readonly Pick<ProjectilePlayerState, "departed" | "x" | "y" | "hw">[],
   tuning: SpecialProjectileTuning,
   achievementTracking: boolean,
 ): readonly CombatEntityIntent[] {
@@ -442,7 +444,8 @@ export function planBomberDeathExplosion(
     },
   ];
   players.forEach((player, index) => {
-    if (distance(player.x, player.y, bomber.x, bomber.y) > tuning.blastRadius + player.hw) return;
+    if (player.departed === true || distance(player.x, player.y, bomber.x, bomber.y) > tuning.blastRadius + player.hw)
+      return;
     intents.push(
       toPlayer(index, [
         {
@@ -544,7 +547,9 @@ export function resolveSpecialProjectiles(input: SpecialProjectileInput): Specia
         projectile.armed &&
         !projectile.deflected &&
         input.players.some(
-          (player) => distance(player.x, player.y, projectile.x, resolvedY) < projectile.r + input.tuning.mineTrigger,
+          (player) =>
+            player.departed !== true &&
+            distance(player.x, player.y, projectile.x, resolvedY) < projectile.r + input.tuning.mineTrigger,
         )
       ) {
         intents.push(

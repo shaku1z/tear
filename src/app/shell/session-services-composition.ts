@@ -18,6 +18,7 @@ import { SettingsController } from "../screens/settings-controller";
 
 export interface LiveSessionServicesOptions {
   readonly dependencies: GameRuntimeDependencies;
+  readonly teamCoinMagnet?: () => number | undefined;
   readonly replayTap: Pick<LiveReplayTapSeams, "decision">;
   readonly run: () => GameRun;
   readonly player: () => GamePlayer;
@@ -62,6 +63,7 @@ export function createLiveSessionServices(options: LiveSessionServicesOptions) {
     run: options.run,
     playerMods: () => options.player().mods,
     remoteCoinMultiplier: () => d.REMOTE.coinMult,
+    coinMagnetLevel: () => options.teamCoinMagnet?.() ?? d.META.level("greed"),
     meta: d.META,
     shop: d.SHOP,
     shopId: (item) => item.id,
@@ -86,7 +88,8 @@ export function createLiveSessionServices(options: LiveSessionServicesOptions) {
       options
         .state()
         .players()
-        .map((_, slot) => ({
+        .map((member, slot) => ({
+          departed: member.departed === true,
           get mods() {
             return as(slot, () => options.player().mods);
           },

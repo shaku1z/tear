@@ -96,6 +96,7 @@ export interface RuntimeFrameCoordinatorOptions {
   readonly diagnostics: RuntimeFrameDiagnostics;
   readonly entityCounts: () => Readonly<{ enemies: number; projectiles: number; effects: number }>;
   /** Sees each application frame's already chosen inputs on the playing screen (the replay record's frames). */
+  readonly onlinePlaying?: () => boolean;
   readonly applicationFrame?: (seconds: number, confirm: CinemaInputState, cinemaActive: boolean) => void;
 }
 
@@ -149,6 +150,7 @@ export class RuntimeFrameCoordinator {
         this.#padWasConnected &&
         !pad.connected &&
         this.#options.state() === "playing" &&
+        !this.#options.onlinePlaying?.() &&
         this.#options.autoPauseDisconnect()
       )
         this.#pause();
@@ -173,7 +175,7 @@ export class RuntimeFrameCoordinator {
         click: !!input.takeClick() || input.tJump,
       });
     }
-    if (this.#options.state() === "playing") {
+    if (this.#options.state() === "playing" && !this.#options.onlinePlaying?.()) {
       this.#options.applicationFrame?.(deltaSeconds, confirm, cinema.active);
       if (cinema.active) {
         cinema.update(deltaSeconds, confirm);
@@ -192,7 +194,11 @@ export class RuntimeFrameCoordinator {
     const touch = input.touchActive();
     const lostScreen = screenLoss({ ...away, captureLost: this.#wasPointerLocked && !input.locked, touch });
     const portraitGate = touch && canvas.clientHeight > canvas.clientWidth;
-    if (input.pausePressed() || input.escapePressed() || lostScreen !== null || portraitGate) {
+    if (
+      input.pausePressed() ||
+      input.escapePressed() ||
+      (!this.#options.onlinePlaying?.() && (lostScreen !== null || portraitGate))
+    ) {
       this.#consume(...keyCodes("pause"), "Escape");
       this.#pause();
       return 0;

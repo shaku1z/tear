@@ -3,6 +3,7 @@ import { createVerdantEnvironmentFeature } from "../verdant-environment-feature"
 import { playerActorId } from "./actor-entities";
 
 export interface BloomWellEntity {
+  readonly departed?: boolean;
   x: number;
   y: number;
   vx: number;
@@ -28,28 +29,34 @@ export function bindLiveBloomWellActors(
   environment.addFeature(createVerdantEnvironmentFeature());
   environment.setFeatureActorSource("verdant", "bloom-well", () => {
     // Every player first, in player order, then the enemies.
-    const actors: BloomWellActor[] = players().map((hero, index) => ({
-      id: playerActorId(index),
-      kind: "player",
-      get x() {
-        return hero.x;
-      },
-      get y() {
-        return hero.y;
-      },
-      get vx() {
-        return hero.vx;
-      },
-      set vx(value: number) {
-        hero.vx = value;
-      },
-      get vy() {
-        return hero.vy;
-      },
-      set vy(value: number) {
-        hero.vy = value;
-      },
-    }));
+    const actors: BloomWellActor[] = players().flatMap((hero, index) =>
+      hero.departed === true
+        ? []
+        : [
+            {
+              id: playerActorId(index),
+              kind: "player",
+              get x() {
+                return hero.x;
+              },
+              get y() {
+                return hero.y;
+              },
+              get vx() {
+                return hero.vx;
+              },
+              set vx(value: number) {
+                hero.vx = value;
+              },
+              get vy() {
+                return hero.vy;
+              },
+              set vy(value: number) {
+                hero.vy = value;
+              },
+            },
+          ],
+    );
     for (const enemy of enemies())
       actors.push({
         id: actorId(enemy),

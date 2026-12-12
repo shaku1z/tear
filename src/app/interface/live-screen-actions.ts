@@ -26,6 +26,7 @@ export interface LiveScreenActionsOptions {
   readonly run: () => GameRun;
   /** The browser pointer-lock request, not the input-authority-owned one. */
   readonly requestPointerLock: () => void;
+  readonly inviteFriend?: (() => void) | undefined;
 }
 
 /** The semantic action table that menu, setup, profile and replay screens dispatch into. */
@@ -59,6 +60,7 @@ export function createLiveScreenActions(
       else if (kind === "weapon") session.setSelectedWeapon(id);
       else if (kind === "boss") session.setSelectedBoss(id);
     },
+    ...(options.inviteFriend ? { inviteFriend: options.inviteFriend } : {}),
     startSelectedRun: () => {
       startRunWithPreflight(session.selectedMode(), session.selectedDifficulty());
     },

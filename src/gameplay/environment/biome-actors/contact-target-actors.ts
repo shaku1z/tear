@@ -14,20 +14,24 @@ export function bindLiveContactTargets(
   actorId: (enemy: BiomeActorEnemy) => string,
 ): void {
   environment.setContactTargets((): readonly EnvironmentContactTarget[] =>
-    players().map((target, index) =>
-      Object.freeze({
-        id: playerActorId(index),
-        x: target.x,
-        y: target.y,
-        hw: target.hw,
-        hh: target.hh,
-        invulnerable: target.invulnerable,
-        hazardDamageMultiplier: target.hazardDmgMult,
-        takeDamage: (damage: number, sourceX: number, ownerId: string | null) => {
-          const owner = ownerId === null ? undefined : enemies().find((enemy) => actorId(enemy) === ownerId);
-          if (owner !== undefined) target.takeDamage(damage, sourceX, owner as never);
-        },
-      }),
+    players().flatMap((target, index) =>
+      target.departed === true
+        ? []
+        : [
+            Object.freeze({
+              id: playerActorId(index),
+              x: target.x,
+              y: target.y,
+              hw: target.hw,
+              hh: target.hh,
+              invulnerable: target.invulnerable,
+              hazardDamageMultiplier: target.hazardDmgMult,
+              takeDamage: (damage: number, sourceX: number, ownerId: string | null) => {
+                const owner = ownerId === null ? undefined : enemies().find((enemy) => actorId(enemy) === ownerId);
+                if (owner !== undefined) target.takeDamage(damage, sourceX, owner as never);
+              },
+            }),
+          ],
     ),
   );
 }

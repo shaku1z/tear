@@ -19,7 +19,8 @@ import { createRunStartWorldPort, type RunStartWorldContext } from "./run-start-
 import type { LiveRace } from "../replay/race-composition";
 
 interface InstalledRunStartController {
-  start(mode: RunMode, difficulty: RunDifficulty): GameRun;
+  start(mode: RunMode, difficulty: RunDifficulty, agreed?: RunStartChoices): GameRun;
+  resolveStart(mode: RunMode, difficulty: RunDifficulty): RunStartChoices;
 }
 
 interface RunStartHostContext extends Omit<RunStartWorldContext, "dependencies" | "hooks"> {
@@ -358,8 +359,11 @@ export function createLiveRunStartHost(context: RunStartHostContext): LiveRunSta
   // Every start path (setup, restart, retry, challenge codes) passes here, so an
   // engineering mode can never start in a release build.
   context.install({
-    start(mode, difficulty) {
-      controller.start(admittedRunMode(mode, dependencies.surfaces), difficulty);
+    resolveStart(mode, difficulty) {
+      return controller.resolveStart(admittedRunMode(mode, dependencies.surfaces), difficulty);
+    },
+    start(mode, difficulty, agreed) {
+      controller.start(admittedRunMode(mode, dependencies.surfaces), difficulty, agreed);
       return requireRun(state);
     },
   });

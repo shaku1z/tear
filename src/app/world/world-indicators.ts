@@ -86,17 +86,20 @@ export function createWorldIndicators(
     const blades = state.blades();
     return buildHudSnapshot({
       player,
-      teammates: state
-        .players()
-        .slice(1)
-        .map((mate, index) => ({
-          slot: index + 1,
-          hp: mate.hp,
-          maxHp: mate.maxHp,
-          ...(mate.down === undefined ? {} : { down: mate.down }),
-          ...(mate.reviveT === undefined ? {} : { reviveT: mate.reviveT }),
-          weapon: getWeapon(blades[index + 1]?.weapon?.id ?? "").name,
-        })),
+      teammates: state.players().flatMap((mate, index) =>
+        mate === player || mate.departed === true
+          ? []
+          : [
+              {
+                slot: index,
+                hp: mate.hp,
+                maxHp: mate.maxHp,
+                ...(mate.down === undefined ? {} : { down: mate.down }),
+                ...(mate.reviveT === undefined ? {} : { reviveT: mate.reviveT }),
+                weapon: getWeapon(blades[index]?.weapon?.id ?? "").name,
+              },
+            ],
+      ),
       reviveSeconds: REVIVE.seconds,
       run: { ...run, owned: player.mods.owned },
       ...(boss ? { boss } : {}),

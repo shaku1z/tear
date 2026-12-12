@@ -420,13 +420,14 @@ export function createLiveWorldPresentationAdapters(
       drawPlayer: () => {
         if (actorsIncluded) drawRaceGhost();
         if (player === undefined) return;
-        for (const each of state.players()) each.draw(canvas);
+        for (const each of state.players()) if (each.departed !== true) each.draw(canvas);
       },
       drawBlade: () => {
         if (blade === undefined || bladeHolder === undefined) return;
         const holders = state.players();
         state.blades().forEach((each, slot) => {
           const holder = holders[slot];
+          if (holder?.departed === true) return;
           if (holder !== undefined) each.draw(canvas, holder);
         });
       },

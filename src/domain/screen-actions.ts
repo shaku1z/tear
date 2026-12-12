@@ -23,6 +23,7 @@ export type ScreenAction =
   | { readonly type: "setup.start" }
   /** Co-op on the setup screen: open joining, close it keeping who joined, or let every joined player leave. */
   | { readonly type: "setup.coop" }
+  | { readonly type: "setup.invite" }
   | { readonly type: "codex.selectTab"; readonly id: string }
   | { readonly type: "codex.selectFilter"; readonly id: string }
   | { readonly type: "codex.cycleSort" }

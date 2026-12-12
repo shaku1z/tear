@@ -25,6 +25,7 @@ import {
 } from "../replay/live-replay-production";
 
 export interface LiveOutcomeCompositionOptions {
+  readonly onlineRun?: () => boolean;
   readonly observeTerminal?: (outcome: "defeat" | "victory") => void;
   /** The run's replay record (src/app/replay/live-replay-production.ts): ended here, published and named. */
   readonly replays: Pick<LiveReplayProduction, "runEnded" | "shared">;
@@ -71,6 +72,7 @@ export function createLiveOutcomeComposition(options: LiveOutcomeCompositionOpti
   const d = options.dependencies;
   const active = options.run;
   const practicing = () => options.practiceSession?.active() != null || active().race !== undefined;
+  const publishesToCloud = () => options.onlineRun?.() !== true;
   const publishTerminal = createTearTerminalRunFactPublisher(
     d.GAMEPLAY_EVENTS,
     () => options.lifecycle.snapshot().sessionId,
@@ -97,7 +99,7 @@ export function createLiveOutcomeComposition(options: LiveOutcomeCompositionOpti
         if (end === ends) options.setLastReplay(replay);
       });
     },
-    submitScore: (board, score) => d.Cloud.submitScore(board, score),
+    submitScore: (board, score) => (publishesToCloud() ? d.Cloud.submitScore(board, score) : Promise.resolve(false)),
     publishReplay: (kept, board) => shareReplay(d.Cloud, kept.record, board),
     linkReplay: (board, shareId) => {
       void d.Cloud.linkReplay(board, shareId);
@@ -143,17 +145,19 @@ export function createLiveOutcomeComposition(options: LiveOutcomeCompositionOpti
       d.outcomeDefeatProgressPersistence.record(run);
       d.DAILY.bump("runs", 1);
       options.achievementCheck();
-      void d.Cloud.push();
-      d.Cloud.logEvent("run_end", {
-        mode: run.mode,
-        diff: run.diff,
-        wave: run.wave,
-        score: run.score,
-        time: Math.round(run.runTime),
-        peak: run.wavePeak,
-        died: true,
-        ...options.economyTelemetry(earned),
-      });
+      if (publishesToCloud()) {
+        void d.Cloud.push();
+        d.Cloud.logEvent("run_end", {
+          mode: run.mode,
+          diff: run.diff,
+          wave: run.wave,
+          score: run.score,
+          time: Math.round(run.runTime),
+          peak: run.wavePeak,
+          died: true,
+          ...options.economyTelemetry(earned),
+        });
+      }
       options.finishRecording(false);
     },
     finishRecording(won) {
@@ -163,7 +167,8 @@ export function createLiveOutcomeComposition(options: LiveOutcomeCompositionOpti
       if (run.mode !== "tutorial" && run.race !== undefined) options.finishRecording(won);
     },
     executeVictoryIntents: (intents) => {
-      if (!practicing()) options.executeVictory(intents);
+      if (practicing()) return;
+      options.executeVictory(publishesToCloud() ? intents : intents.filter((intent) => intent.type !== "cloud-log"));
     },
     persistPendingFinale: (record) => {
       if (!practicing()) d.pendingFinalePersistence.persist(record);
@@ -175,7 +180,7 @@ export function createLiveOutcomeComposition(options: LiveOutcomeCompositionOpti
       if (!practicing()) d.pendingFinalePersistence.clear();
     },
     pushCloud: () => {
-      if (!practicing()) void d.Cloud.push();
+      if (!practicing() && publishesToCloud()) void d.Cloud.push();
     },
     present(outcome, result) {
       options.setOutcome(result);

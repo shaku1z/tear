@@ -1,4 +1,5 @@
 import type { TearWorldConfiguration } from "./tear-world-configuration";
+import { isRecord } from "../../domain/records";
 import { createEnvironmentRuntime } from "../environment/environment-runtime";
 import type { EnvironmentRuntimeState } from "../environment/environment-contracts";
 import { recordCredit } from "../combat/player-targeting";
@@ -66,17 +67,40 @@ type AnyWorldState = TearWorldState<
   unknown
 >;
 
+interface RunSeat {
+  departed?: boolean;
+  down?: boolean;
+  reviveT?: number;
+}
+
+export function activePlayerCount(players: readonly RunSeat[]): number {
+  return players.reduce((count, player) => count + Number(player.departed !== true), 0);
+}
+
+/** The numbered seat stays available for credit from damage already in flight. */
+export function departRunPlayer(players: readonly RunSeat[], slot: number): boolean {
+  const player = players[slot];
+  if (!player || player.departed || activePlayerCount(players) < 2) return false;
+  player.departed = true;
+  delete player.reviveT;
+  const remaining = players.find((candidate) => candidate.departed !== true);
+  if (remaining?.down === true) delete remaining.down;
+  return true;
+}
+
 /**
- * Runs `step` once for each player in order, with that player acting, so the code inside reads that
+ * Runs `step` once for each active player in order, with that player acting, so the code inside reads that
  * player's `player()` and `blade()`. The first player acts again afterwards, even if `step` throws.
  */
 export function forEachPlayer(
   state: Pick<AnyWorldState, "players" | "setActingPlayer" | "enemies">,
   step: (index: number) => void,
 ): void {
-  const count = state.players().length;
+  const players = state.players();
   try {
-    for (let index = 0; index < Math.max(1, count); index += 1) {
+    for (let index = 0; index < Math.max(1, players.length); index += 1) {
+      const player = players[index];
+      if (isRecord(player) && player.departed === true) continue;
       state.setActingPlayer(index);
       creditDeaths(state, index, () => {
         step(index);

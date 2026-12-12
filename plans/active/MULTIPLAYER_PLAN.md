@@ -30,8 +30,8 @@ Multiplayer is the same run with two players' actions. Each player's machine run
 only actions cross the network.
 
 - **No game server and no second simulation.** No server runs the game, and no world state is streamed.
-  The one online service is a relay. It holds a room and passes actions between the players without
-  reading them.
+  The one online service is a relay. It holds a room, checks the wire format and forwards the players'
+  actions and synchronization messages without running the simulation.
 - **Honest play:** both machines run the same game and compare the state hash every second. A modified
   game disagrees, and the match stops. Ranked play, which is not planned, would add a referee that
   re-runs a finished match's record, as replay verify does today.
@@ -45,6 +45,24 @@ the state. Tear can. A server would add a second place the game runs, cost money
 the local player feel worse. The inside-the-game work is the same either way, and this plan keeps all
 of it: one world with several players, each player's own weapon settings, hits and kills credited to
 whoever made them, enemies choosing a target player, and projectiles knowing whose they are.
+
+## Permanent multiplayer hosting constraint
+
+Multiplayer infrastructure must cost $0 for every mode and deployment. Use only services with hard
+free limits. Subscriptions, paid servers or APIs, usage-based charges, automatic upgrades and
+billable fallbacks are outside this plan. If a service can start charging or ceases to meet this
+requirement, keep online play disabled until a compatible free setup is available. At free capacity,
+show that rooms are unavailable and let players try again later. Solo and local co-op remain
+available. Check the budget again before enabling another online mode.
+
+Online match results save rewards and replays on each device. They leave automatic cloud
+leaderboards, replay uploads, profile pushes and run telemetry out of the match.
+
+The existing SQLite-backed Cloudflare room relay fits Workers Free for an invite-only pilot.
+WebSockets work across networks with a reachable HTTPS endpoint. Direct WebRTC with free STUN
+could save relay traffic, but still needs signaling and cannot connect every pair of networks without
+TURN. Metered TURN is outside the constraint. Rollback and Duel may reuse the room transport
+subject to the same capacity and acceptance checks. See [relay setup and capacity](../../DEPLOYMENT.md#online-endless-relay).
 
 ## What the code has today (verified 2026-12-03 on main `0005ad0f`)
 
@@ -251,14 +269,17 @@ One working session does them in order. Each step is one or a few pull requests.
 ### 3. Online co-op
 
 - **Room:** one player makes a room and sends a link; the friend opens it and joins.
-- **Relay:** a WebSocket relay on Cloudflare, one Durable Object per room. It passes actions only.
-  Setting it up is the owner's, as is any cost.
+- **Relay:** a WebSocket relay on Workers Free, one SQLite-backed Durable Object per room. It
+  passes room messages and hibernates when idle. The owner verifies the account's free plan before
+  approving hosted use.
 - **Lockstep:** each tick waits for both players' actions. Input delay is set from the measured ping and
   shown on screen.
 - **Hash checks:** the players swap the state hash every second. If they differ, the match ends with a
   clear message, and both records are kept.
 - **Same build:** both players run the same build, or the game says to refresh.
 - **Leaving:** a player who leaves is out from an agreed tick, and the other plays on alone.
+- **Availability:** an unavailable room returns players to the lobby. If a paired room stops
+  responding, the game stops the online run through its existing replay-saving path.
 - **Players see:** Co-op gets **Invite a friend**, with a link and a short code.
 - **Done when:**
   - [ ] Two machines play a full Endless run, and both records re-play to the same final hash.
@@ -316,8 +337,8 @@ comes back as its own plan once co-op and Duel are played.
 - **Changes:** `src/gameplay`, `src/simulation`, `src/domain`, `src/replay`, `src/app`, `src/presentation`,
   a new `src/online/`, their tests, and this plan.
 - **Does not change:** the tick rate (120), solo behaviour, the replay record's meaning for solo runs,
-  Firebase rules or data, or production hosting. The relay is the one new service, and the owner sets it
-  up.
+  Firebase rules or data, or production hosting. The relay is the one new service and follows the
+  permanent $0 hosting constraint.
 
 ## Checks
 

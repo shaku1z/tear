@@ -91,6 +91,7 @@ export interface LiveCombatEntity {
 }
 
 export interface LiveCombatPlayer {
+  readonly departed?: boolean;
   x: number;
   y: number;
   hw: number;
@@ -467,7 +468,9 @@ export class CombatEntityRuntime {
       walls,
       wallRequests,
       nextWallSequence: this.#nextWallSequence,
-      players: this.#hooks.players().map((player) => ({ x: player.x, y: player.y, hh: player.hh })),
+      players: this.#hooks
+        .players()
+        .map((player) => ({ departed: player.departed === true, x: player.x, y: player.y, hh: player.hh })),
       tuning,
     });
     this.#nextWallSequence = result.nextWallSequence;
@@ -503,6 +506,7 @@ export class CombatEntityRuntime {
       planBossZoneCollision(
         this.actorSnapshots(objects),
         this.#hooks.players().map((player) => ({
+          departed: player.departed === true,
           x: player.x,
           y: player.y,
           hw: player.hw,
@@ -528,6 +532,7 @@ export class CombatEntityRuntime {
           projectiles: this.projectileSnapshots(objects),
           actors,
           players: players.map((player) => ({
+            departed: player.departed === true,
             x: player.x,
             y: player.y,
             hw: player.hw,
@@ -550,7 +555,7 @@ export class CombatEntityRuntime {
         resolveProjectileCurves({
           projectiles: this.projectileSnapshots(objects),
           actors: this.actorSnapshots(objects),
-          players: players.map((player) => ({ x: player.x, y: player.y })),
+          players: players.map((player) => ({ departed: player.departed === true, x: player.x, y: player.y })),
           dt,
           defaultSpeed: tuning.projectileSpeed,
           enemyShotColor: tuning.enemyShotColor,
@@ -571,7 +576,13 @@ export class CombatEntityRuntime {
       const result = resolveSpecialProjectiles({
         projectiles: this.projectileSnapshots(objects),
         actors,
-        players: players.map((player) => ({ x: player.x, y: player.y, hw: player.hw, hh: player.hh })),
+        players: players.map((player) => ({
+          departed: player.departed === true,
+          x: player.x,
+          y: player.y,
+          hw: player.hw,
+          hh: player.hh,
+        })),
         dt,
         tuning,
         achievementTracking: tuning.achievementTracking,
@@ -595,7 +606,7 @@ export class CombatEntityRuntime {
         this.execute(
           planBomberDeathExplosion(
             bomber,
-            players.map((player) => ({ x: player.x, y: player.y, hw: player.hw })),
+            players.map((player) => ({ departed: player.departed === true, x: player.x, y: player.y, hw: player.hw })),
             tuning,
             tuning.achievementTracking,
           ),

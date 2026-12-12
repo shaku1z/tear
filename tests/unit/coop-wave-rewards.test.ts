@@ -101,6 +101,21 @@ describe("a team's wave reward", () => {
     expect(runtime.reward.seatScreen(1)).toBe("draft");
   });
 
+  it.each([0, 1])("releases a departed seat %i from the pending reward", (leaving) => {
+    const { replay, runtime, run } = clearedFirstWave(2);
+    const remaining = leaving === 0 ? 1 : 0;
+    const wave = run.wave;
+    const offer = runtime.reward.seat(remaining)?.snapshot()?.choices[0];
+    if (!offer) throw new Error("Missing reward for the remaining seat");
+    expect(runtime.routeAction({ type: "player-left" }, leaving)).toBe(true);
+    expect(runtime.reward.seat(leaving)).toBeUndefined();
+    expect(runtime.reward.chooser()).toBe(remaining);
+    expect(replay.world.state.players()[leaving]?.departed).toBe(true);
+    expect(runtime.routeAction({ type: "draft-choice", choiceId: offer.id }, remaining)).toBe(true);
+    expect(runtime.screen()).toBe("playing");
+    expect(run.wave).toBe(wave + 1);
+  });
+
   it("is one player's reward exactly as before for a run of one", () => {
     const { runtime, run, owned } = clearedFirstWave(1);
     const wave = run.wave;

@@ -102,7 +102,8 @@ export function bindLiveRootbinderActors(
   actorId: (enemy: RootableEnemy) => string,
 ): void {
   environment.addFeature(createVerdantEnvironmentFeature());
-  const snarePlayers = (): readonly RootSnarePlayer[] => players().map(snarePlayer);
+  const snarePlayers = (): readonly RootSnarePlayer[] =>
+    players().flatMap((player, index) => (player.departed === true ? [] : [snarePlayer(player, index)]));
   environment.setFeatureActorSource("verdant", "players", snarePlayers);
   environment.setFeatureActorSource("verdant", "rootbinder", () => {
     const values = enemies();
@@ -113,9 +114,10 @@ export function bindLiveRootbinderActors(
       return [];
     }
     const allies = values.map((enemy) => ({ enemy, port: ally(enemy, actorId(enemy)) }));
-    const everyPlayer = snarePlayers();
+    const everyPlayer = players();
     return rooting.map((enemy): RootbinderEnvironmentActor => {
-      const target = enemyTarget(everyPlayer, enemy);
+      const marked = enemyTarget(everyPlayer, enemy);
+      const target = marked === undefined ? undefined : snarePlayer(marked, everyPlayer.indexOf(marked));
       return {
         id: actorId(enemy),
         get x() {

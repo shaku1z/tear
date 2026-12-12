@@ -177,7 +177,7 @@ export interface SetupScreenView {
   readonly bossChoices?: readonly ChoiceView[];
   readonly bounties?: readonly Readonly<{ label: string; detail: string; done: boolean }>[];
   /** Co-op for the selected mode: how many players joined after the first, and whether joining is open. */
-  readonly coop?: Readonly<{ joined: number; joining: boolean }>;
+  readonly coop?: Readonly<{ joined: number; joining: boolean; online?: boolean }>;
 }
 export interface PlayingScreenView {
   readonly id: "playing";

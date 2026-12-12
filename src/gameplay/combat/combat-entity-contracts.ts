@@ -162,6 +162,7 @@ export interface BossZoneState {
 }
 
 export interface BossZonePlayerState {
+  readonly departed?: boolean;
   readonly x: number;
   readonly y: number;
   readonly hw: number;
@@ -248,6 +249,7 @@ export interface ProjectilePatch {
 }
 
 export interface ProjectilePlayerState {
+  readonly departed?: boolean;
   readonly x: number;
   readonly y: number;
   readonly hw: number;

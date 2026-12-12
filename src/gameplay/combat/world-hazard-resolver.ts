@@ -24,7 +24,7 @@ export interface ResolveWorldHazardsInput {
   readonly wallRequests: readonly WallRequestState[];
   readonly nextWallSequence: number;
   /** Every player, in player order: each one is slowed by the zones they stand in. */
-  readonly players: readonly Readonly<{ x: number; y: number; hh: number }>[];
+  readonly players: readonly Readonly<{ x: number; y: number; hh: number; departed?: boolean }>[];
   readonly tuning: WorldHazardTuning;
 }
 
@@ -74,6 +74,7 @@ export function resolveWorldHazards(input: ResolveWorldHazardsInput): WorldHazar
   }
 
   const playerSlowMultipliers = input.players.map((player, index) => {
+    if (player.departed === true) return 1;
     let multiplier = 1;
     const feet = player.y + player.hh;
     for (const zone of slowZones) {
@@ -107,7 +108,7 @@ export function planBossZoneCollision(
   const boss = actors.find((actor) => actor.isBoss && actor.zones !== undefined && actor.zones.length > 0);
   if (boss === undefined) return [];
   return players.flatMap((player, index) => {
-    const hit = planBossZoneHit(boss, player, tuning);
+    const hit = player.departed === true ? [] : planBossZoneHit(boss, player, tuning);
     return hit.length === 0 ? [] : [toPlayer(index, hit)];
   });
 }
