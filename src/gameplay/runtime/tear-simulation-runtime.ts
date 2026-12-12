@@ -44,6 +44,8 @@ export type TearSimulationActionsForTick = (tick: number) => readonly CommandEnv
 export interface TearSimulationAdvanceLifecycle {
   /** Returning false consumes the scheduler tick without mutating simulation state. */
   shouldStep?(tick: number): boolean;
+  /** After shouldStep refused: true when the tick only waits for input still on its way, so its time is kept. */
+  waitsForInput?(tick: number): boolean;
   /** Runs immediately before command capture/application for an executed tick. */
   beforeStep?(tick: number): void;
   /** Immutable copies of the actual canonical command batch, before one-shot inputs are consumed. */
@@ -160,6 +162,7 @@ export class TearSimulationRuntime<State> {
         this.#executeTick(tick, seconds, actionsForTick, lifecycle, true);
       },
       (tick) => lifecycle.shouldStep?.(tick) !== false,
+      (tick) => lifecycle.waitsForInput?.(tick) === true,
     );
   }
 
