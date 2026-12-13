@@ -3,7 +3,7 @@ import { coverPainting } from "../../music-cover-art";
 import { createLayerCache } from "../../layer-cache";
 import { css, type SheetPalette } from "./palette";
 import type { SheetMotion } from "./motion";
-import { hovered, roundRect, say, type Tone } from "./style";
+import { hovered, roundRect, say, toneOf, type Tone } from "./style";
 
 export type Box = Readonly<{ x: number; y: number; w: number; h: number }>;
 
@@ -29,8 +29,11 @@ const SHEET_CORNER = 0;
 /** Room around the sheet for its shadow (blur 48, offset 18). */
 const SURFACE_SHADOW = 72;
 
-/** The sheet's painted surface: the page shown and, while a page change blends palettes, the one before. */
-const surfaces = createLayerCache(2);
+/**
+ * The sheet's layers: under and over the painting, and the painting, for the page shown and, while
+ * a page change blends palettes, the one before.
+ */
+const surfaces = createLayerCache(6);
 
 /**
  * The floating sheet every menu screen sits on (the owner's direction from the MUSIC screen,
@@ -42,74 +45,89 @@ export function createSheetFrame(context: ScreenRenderContext, motion: SheetMoti
   const { ui } = context;
 
   /**
-   * The surface, painted once into a layer and copied each frame; painted again only when the page,
-   * its palette or the painting's slow drift (in whole pixels) changes.
+   * The surface: a soft shadow, the palette's gradient, the drifting painting and a hairline edge,
+   * as three layers each painted once. The shadow and gradient sit under the painting; the veil,
+   * the accent light and the edge over it. The painting is its own layer, scaled once, and slides
+   * under the sheet's edges at its exact drift each frame.
    */
   function surface(sheet: Box, palette: SheetPalette, paintingId: string | undefined): void {
-    const radius = SHEET_CORNER;
-    const painting = paintingId === undefined || !palette.dark ? null : coverPainting(paintingId, 1),
-      wide = sheet.w * 1.25,
-      wave = context.reducedMotion ? 0 : Math.sin(context.time * 0.07) * 0.03,
-      drift = Math.round((wide - sheet.w) * wave),
-      key = [
-        "surface",
-        css(palette.top),
-        css(palette.bottom),
-        css(palette.accent),
-        String(palette.dark),
-        painting === null ? "" : `${paintingId ?? ""}@${String(painting.width)}`,
-        String(drift),
-        String(radius),
-      ].join("|");
+    const { canvas } = context,
+      radius = SHEET_CORNER,
+      painting = paintingId === undefined || !palette.dark ? null : coverPainting(paintingId, 1),
+      look = [css(palette.top), css(palette.bottom), css(palette.accent), String(palette.dark), String(radius)].join(
+        "|",
+      );
     surfaces.draw(
-      context.canvas,
-      key,
+      canvas,
+      `under|${look}`,
       sheet,
       context.pixelScale,
       (layer, w, h) => {
-        const scale = Math.max(1, context.pixelScale);
-        layer.save();
         layer.shadowColor = "rgba(8, 12, 16, 0.32)";
-        // Shadow sizes ignore the layer's scale, so they are given in device pixels.
-        layer.shadowBlur = 48 * scale;
-        layer.shadowOffsetY = 18 * scale;
+        // Shadow sizes are device pixels, as they were when the sheet was drawn straight onto the screen.
+        layer.shadowBlur = 48;
+        layer.shadowOffsetY = 18;
         roundRect(layer, 0, 0, w, h, radius);
         const fill = layer.createLinearGradient(0, 0, 0, h);
         fill.addColorStop(0, css(palette.top));
         fill.addColorStop(1, css(palette.bottom));
         layer.fillStyle = fill;
         layer.fill();
-        layer.shadowColor = "transparent";
-        layer.clip();
-        // The smallest painting stretched over the sheet: the upscale itself is the blur.
-        if (painting) {
-          const pw = w * 1.25,
-            ph = Math.max(h * 1.25, (pw * painting.height) / painting.width);
-          layer.globalAlpha = 0.55;
-          layer.imageSmoothingEnabled = true;
-          layer.drawImage(painting, -(pw - w) * 0.5 - drift, -(ph - h) * 0.4, pw, ph);
-          layer.globalAlpha = 1;
-          const veil = layer.createLinearGradient(0, 0, 0, h);
-          veil.addColorStop(0, css(palette.top, 0.62));
-          veil.addColorStop(0.55, css(palette.bottom, 0.82));
-          veil.addColorStop(1, css(palette.bottom, 0.94));
-          layer.fillStyle = veil;
-          layer.fillRect(0, 0, w, h);
-        }
-        // A low light from the top left, in the accent: the sheet reads lit rather than flat.
-        const glow = layer.createRadialGradient(0, 0, 0, 0, 0, w * 0.7);
-        glow.addColorStop(0, css(palette.accent, palette.dark ? 0.16 : 0.07));
-        glow.addColorStop(1, css(palette.accent, 0));
-        layer.fillStyle = glow;
-        layer.fillRect(0, 0, w, h);
-        layer.restore();
-        roundRect(layer, 0.5, 0.5, w - 1, h - 1, radius);
-        layer.strokeStyle = palette.dark ? "rgba(255,255,255,0.16)" : "rgba(255,255,255,0.7)";
-        layer.lineWidth = 1;
-        layer.stroke();
       },
       SURFACE_SHADOW,
     );
+    if (painting) {
+      const drift = context.reducedMotion ? 0 : Math.sin(context.time * 0.07) * 0.03,
+        w = sheet.w * 1.25,
+        h = Math.max(sheet.h * 1.25, (w * painting.height) / painting.width);
+      canvas.save();
+      roundRect(canvas, sheet.x, sheet.y, sheet.w, sheet.h, radius);
+      canvas.clip();
+      canvas.globalAlpha *= 0.55;
+      // The smallest painting stretched over the sheet: the upscale itself is the blur.
+      surfaces.draw(
+        canvas,
+        `painting|${paintingId ?? ""}@${String(painting.width)}`,
+        { x: sheet.x - (w - sheet.w) * (0.5 + drift), y: sheet.y - (h - sheet.h) * 0.4, w, h },
+        context.pixelScale,
+        (layer, lw, lh) => {
+          layer.imageSmoothingEnabled = true;
+          layer.drawImage(painting, 0, 0, lw, lh);
+        },
+      );
+      canvas.restore();
+    }
+    surfaces.draw(canvas, `over|${look}|${String(painting !== null)}`, sheet, context.pixelScale, (layer, w, h) => {
+      layer.save();
+      roundRect(layer, 0, 0, w, h, radius);
+      layer.clip();
+      if (painting) {
+        const veil = layer.createLinearGradient(0, 0, 0, h);
+        veil.addColorStop(0, css(palette.top, 0.62));
+        veil.addColorStop(0.55, css(palette.bottom, 0.82));
+        veil.addColorStop(1, css(palette.bottom, 0.94));
+        layer.fillStyle = veil;
+        layer.fillRect(0, 0, w, h);
+      }
+      // A low light from the top left, in the accent: the sheet reads lit rather than flat.
+      const glow = layer.createRadialGradient(0, 0, 0, 0, 0, w * 0.7);
+      glow.addColorStop(0, css(palette.accent, palette.dark ? 0.16 : 0.07));
+      glow.addColorStop(1, css(palette.accent, 0));
+      layer.fillStyle = glow;
+      layer.fillRect(0, 0, w, h);
+      layer.restore();
+      roundRect(layer, 0.5, 0.5, w - 1, h - 1, radius);
+      layer.strokeStyle = palette.dark ? "rgba(255,255,255,0.16)" : "rgba(255,255,255,0.7)";
+      layer.lineWidth = 1;
+      layer.stroke();
+    });
+    // Tear's own sheet marks, as on every page sheet: the top edge in the sheet's accent, the crosses.
+    ui.sheetMarks(canvas, sheet.x, sheet.y, sheet.w, sheet.h, css(palette.accent), toneOf(palette).ink);
+  }
+
+  /** The rail's box: clear of the sheet's crosses and foot rule. */
+  function railBox(sheet: Box): Box {
+    return { x: sheet.x + 18, y: sheet.y + 38, w: Math.round(sheet.w * 0.187), h: sheet.h - 76 };
   }
 
   function railEntry(entry: SheetRailEntry, box: Box, tone: Tone): void {
@@ -213,5 +231,5 @@ export function createSheetFrame(context: ScreenRenderContext, motion: SheetMoti
     return { transportH, transportY, back: button };
   }
 
-  return { surface, rail, footerBack };
+  return { surface, rail, railBox, footerBack };
 }

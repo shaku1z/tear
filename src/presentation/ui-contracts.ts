@@ -227,6 +227,16 @@ export interface UiRuntime {
   ): void;
   readable(color: string, ratio?: number): string;
   sheetRect(): Rect;
+  /** The sheet's signature top edge, registration crosses and foot rule. */
+  sheetMarks(
+    context: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    signature: string,
+    ink?: string,
+  ): void;
   fitText(
     context: CanvasRenderingContext2D,
     text: string,

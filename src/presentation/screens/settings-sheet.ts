@@ -38,7 +38,7 @@ const ROW_H = 60,
 export function createSettingsSheet(context: ScreenRenderContext) {
   const kit = createCompactPage(context),
     motion = createSheetMotion(),
-    { surface, rail, footerBack } = createSheetFrame(context, motion);
+    { surface, rail, railBox: sheetRailBox, footerBack } = createSheetFrame(context, motion);
 
   function stepper(row: SettingsRow, right: number, middle: number, tone: Tone, enqueue: (c: ScreenControl) => void) {
     const r = 19,
@@ -157,7 +157,7 @@ export function createSettingsSheet(context: ScreenRenderContext) {
       { settle, palette } = motion.frame(context, `settings:${view.tab}`, NEUTRAL_PALETTE),
       tone = toneOf(palette);
     surface(sheet, palette, undefined);
-    const railBox = { x: sheet.x + 18, y: sheet.y + 18, w: Math.round(sheet.w * 0.187), h: sheet.h - 36 };
+    const railBox = sheetRailBox(sheet);
     const entries: SheetRailEntry[] = view.tabs.map((tab) => ({
       id: tab.id,
       label: tab.label,

@@ -110,6 +110,9 @@ class TestUi implements ScreenUiPort {
   sheetRect(): Readonly<{ x: number; y: number; w: number; h: number }> {
     return { x: 180, y: 44, w: 1240, h: 820 };
   }
+  sheetMarks(): void {
+    // The marks draw nothing a renderer test reads.
+  }
   sheetFooter(): Readonly<{ y: number; h: number; backX: number }> {
     return { y: 44 + 820 - 48 - 12, h: 48, backX: 690 };
   }

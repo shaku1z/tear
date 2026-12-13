@@ -217,15 +217,39 @@ export function createUiLedger(dependencies: UiDependencies) {
       ctx.strokeStyle = "#0a0b10";
       ctx.lineWidth = 1;
       ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1); // hairline frame
-      ctx.globalAlpha = 1;
-      const signature = truthyOr(hue, () => this.t.color.accent);
+      ctx.restore();
+      this.sheetMarks(
+        ctx,
+        x,
+        y,
+        w,
+        h,
+        truthyOr(hue, () => this.t.color.accent),
+      );
+    },
+    /**
+     * What makes a sheet read as Tear's own: the signature top edge in the screen's hue, the
+     * registration crosses at the top left and bottom right, and a short hue rule at the foot.
+     * Drawn by the page sheet and the floating sheet alike; `ink` is the crosses' colour.
+     */
+    sheetMarks(
+      this: UiRuntime,
+      ctx: CanvasRenderingContext2D,
+      x: number,
+      y: number,
+      w: number,
+      h: number,
+      signature: string,
+      ink: string = this.ink,
+    ) {
+      ctx.save();
       ctx.fillStyle = signature; // signature top edge
       ctx.fillRect(x, y, w, 4);
       // Registration marks make the surface read like a deliberate field sheet,
       // not a generic translucent modal. They stay outside the content rhythm.
       const mark = 16;
       ctx.globalAlpha = 0.42;
-      ctx.strokeStyle = this.ink;
+      ctx.strokeStyle = ink;
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(x + mark, y + 14);

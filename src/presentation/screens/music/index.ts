@@ -80,7 +80,7 @@ export function createMusicRenderers(context: ScreenRenderContext) {
   const { ui } = context,
     kit = createCompactPage(context),
     motion = createSheetMotion(),
-    { surface, rail, footerBack: sheetBack } = createSheetFrame(context, motion);
+    { surface, rail, railBox: sheetRailBox, footerBack: sheetBack } = createSheetFrame(context, motion);
   const footerBack = (view: MusicScreenView, sheet: Box) => sheetBack(view.back, sheet);
 
   function pageBlocks(view: MusicScreenView, m: MusicMetrics): readonly ScrollBlock[] {
@@ -164,7 +164,7 @@ export function createMusicRenderers(context: ScreenRenderContext) {
     const { settle, palette } = motion.frame(context, key, shown ? coverPalette(shown.cover) : NEUTRAL_PALETTE);
     const tone = toneOf(palette);
     surface(sheet, palette, shown?.cover?.art?.[0]);
-    const railBox = { x: sheet.x + 18, y: sheet.y + 18, w: Math.round(sheet.w * 0.187), h: sheet.h - 36 };
+    const railBox = sheetRailBox(sheet);
     rail(railBox, tone, railEntries(view), GROUP_TITLES);
     const x = railBox.x + railBox.w + 26,
       right = sheet.x + sheet.w - 40,

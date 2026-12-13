@@ -37,10 +37,22 @@ const canMakeLayers = (): boolean => typeof OffscreenCanvas === "function" || ty
 const every = new Set<LayerCache>();
 
 /**
+ * Device pixels per drawing unit on `target` now: its transform's scale, so a layer matches the
+ * pixels it lands on whatever the window size. A target that cannot say (a test's fake canvas, a
+ * rotated or skewed transform) uses `fallback`.
+ */
+export function deviceScale(target: CanvasRenderingContext2D, fallback: number): number {
+  const transform = typeof target.getTransform === "function" ? target.getTransform() : undefined;
+  if (transform?.b === 0 && transform.c === 0 && transform.a > 0) return transform.a;
+  return fallback > 0 ? fallback : 1;
+}
+
+/**
  * Paint once, copy each frame. Canvas drawing that is cheap to issue but costly for the browser to
  * turn into pixels (a painting scaled to a box, a blurred shadow, gradients over a large sheet) is
- * painted into a bitmap at device size the first time its key is asked for. After that every frame
- * is one 1:1 copy. Holds at most `limit` layers, dropping the one used longest ago.
+ * painted into a bitmap the first time its key is asked for, at the resolution of the pixels it
+ * will cover. Every frame after that is one copy at one to one, so the copy is as sharp as painting
+ * it straight onto the screen. Holds at most `limit` layers, dropping the one used longest ago.
  */
 export function createLayerCache(limit: number): LayerCache {
   const held = new Map<string, SceneBitmap>();
@@ -54,13 +66,13 @@ export function createLayerCache(limit: number): LayerCache {
 
   const cache: LayerCache = {
     draw(target, key, box, pixelScale, paint, pad = 0) {
-      const scale = Math.max(1, pixelScale),
+      const scale = deviceScale(target, pixelScale),
         w = box.w + pad * 2,
         h = box.h + pad * 2;
       if (w <= 0 || h <= 0) return;
       const pw = Math.ceil(w * scale),
         ph = Math.ceil(h * scale),
-        full = `${key}|${String(pw)}x${String(ph)}`;
+        full = `${key}|${String(pw)}x${String(ph)}@${scale.toFixed(4)}`;
       let layer = held.get(full);
       if (layer === undefined) {
         const canvas = canMakeLayers() ? createSceneCanvas(pw, ph) : null,
@@ -73,7 +85,7 @@ export function createLayerCache(limit: number): LayerCache {
           target.restore();
           return;
         }
-        context.scale(pw / w, ph / h);
+        context.scale(scale, scale);
         context.translate(pad, pad);
         paint(context, box.w, box.h);
         layer = canvas;
@@ -84,7 +96,8 @@ export function createLayerCache(limit: number): LayerCache {
         }
       } else held.delete(full);
       held.set(full, layer);
-      target.drawImage(layer, box.x - pad, box.y - pad, w, h);
+      // Device pixel for device pixel: the copy is drawn at the layer's own size.
+      target.drawImage(layer, box.x - pad, box.y - pad, pw / scale, ph / scale);
     },
     clear() {
       for (const key of [...held.keys()]) drop(key);
@@ -123,51 +136,54 @@ export interface Raised {
   readonly stroke?: string;
 }
 
-/** Raised shapes on a page: about 40 tiles and cards, a few hover steps each. */
-const raisedLayers = createLayerCache(160);
+/** Shadows of raised shapes on a page: about 40 tiles and cards, a few blur sizes each. */
+const shadowLayers = createLayerCache(160);
+
+/** How far left a shadow's shape is drawn so that only its shadow lands in the layer. */
+const OUT_OF_SIGHT = 10_000;
 
 /**
- * Draws a raised shape from a layer painted once. A canvas shadow blur costs the browser a full
- * blur on every frame it is drawn, which cut the Music screen's frame rate in half on a machine
- * drawing without a GPU (CI, 2026-12-13). The blur is rounded to an even number of pixels and the
- * opacity to fiftieths, so a hover lift reuses a handful of layers.
+ * A raised shape, looking exactly as a canvas shadow under the shape draws it, without the browser
+ * blurring on every frame. A canvas shadow blur is a full blur each frame it is drawn, which cut
+ * the Music screen's frame rate in half on a machine drawing without a GPU (CI, 2026-12-13).
+ *
+ * The shadow alone is painted once into a layer, in full strength; each frame copies it at the
+ * shadow's opacity (a shadow's pixels scale with its colour's alpha, so this is exact) and offset,
+ * and then the shape itself is filled and stroked as a path, as before. Blur and offset are in
+ * device pixels, as canvas shadows are; the blur keys the layer to the nearest device pixel.
  */
 export function drawRaised(target: CanvasRenderingContext2D, box: LayerBox, pixelScale: number, raised: Raised): void {
-  const blur = Math.max(0, Math.round(raised.blur / 2) * 2),
-    offsetY = Math.round(raised.offsetY),
-    alpha = Math.round(raised.alpha * 50) / 50,
-    pad = blur + Math.abs(offsetY),
-    key = [
-      "raised",
-      String(raised.radius),
-      raised.fill,
-      raised.shadow,
-      String(alpha),
-      String(blur),
-      String(offsetY),
-      raised.stroke ?? "",
-    ].join("|");
-  raisedLayers.draw(
-    target,
-    key,
-    box,
-    pixelScale,
-    (layer, w, h) => {
-      layer.save();
-      layer.shadowColor = `rgba(${raised.shadow}, ${String(alpha)})`;
-      layer.shadowBlur = blur * Math.max(1, pixelScale);
-      layer.shadowOffsetY = offsetY * Math.max(1, pixelScale);
-      roundRect(layer, 0, 0, w, h, raised.radius);
-      layer.fillStyle = raised.fill;
-      layer.fill();
-      layer.restore();
-      if (raised.stroke !== undefined) {
-        roundRect(layer, 0.5, 0.5, w - 1, h - 1, raised.radius);
-        layer.strokeStyle = raised.stroke;
-        layer.lineWidth = 1;
-        layer.stroke();
-      }
-    },
-    pad,
-  );
+  const scale = deviceScale(target, pixelScale),
+    blur = Math.max(0, Math.round(raised.blur));
+  if (raised.alpha > 0) {
+    target.save();
+    target.globalAlpha *= Math.min(1, raised.alpha);
+    shadowLayers.draw(
+      target,
+      ["shadow", String(raised.radius), raised.shadow, String(blur)].join("|"),
+      { x: box.x, y: box.y + raised.offsetY / scale, w: box.w, h: box.h },
+      pixelScale,
+      (layer, w, h) => {
+        layer.shadowColor = `rgb(${raised.shadow})`;
+        layer.shadowBlur = blur;
+        layer.shadowOffsetX = OUT_OF_SIGHT * scale;
+        roundRect(layer, -OUT_OF_SIGHT, 0, w, h, raised.radius);
+        layer.fillStyle = "#000";
+        layer.fill();
+      },
+      Math.ceil(blur / scale) + 2,
+    );
+    target.restore();
+  }
+  target.save();
+  roundRect(target, box.x, box.y, box.w, box.h, raised.radius);
+  target.fillStyle = raised.fill;
+  target.fill();
+  if (raised.stroke !== undefined) {
+    roundRect(target, box.x + 0.5, box.y + 0.5, box.w - 1, box.h - 1, raised.radius);
+    target.strokeStyle = raised.stroke;
+    target.lineWidth = 1;
+    target.stroke();
+  }
+  target.restore();
 }

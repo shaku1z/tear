@@ -67,8 +67,7 @@ function art(context: ScreenRenderContext, view: MusicScreenView, box: Box, tone
     fill: css(tone.palette.bottom),
     shadow: tone.palette.accent.join(", "),
     alpha: view.nowPlaying ? 0.28 + breath * 0.14 : 0.16,
-    // The breath moves in steps of 4 px, so a slow pulse reuses a few painted layers.
-    blur: Math.round((box.w * (0.1 + breath * 0.04)) / 4) * 4,
+    blur: Math.round(box.w * (0.1 + breath * 0.04)),
     offsetY: Math.round(box.w * 0.04),
   });
   canvas.save();
