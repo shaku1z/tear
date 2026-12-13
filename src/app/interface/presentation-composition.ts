@@ -321,7 +321,7 @@ export function createLivePresentationFrameHost<
         vignette.addColorStop(1, "rgba(0,0,0,0.14)");
         context.fillStyle = vignette;
         context.fillRect(rectangle.x, rectangle.y, rectangle.w, rectangle.h);
-        if (screen !== "rename") {
+        if (screen !== "rename" && floating?.ownSurface !== true) {
           const sheet = floating ? floatingSheetRect(floating, services.width, services.height) : ui.sheetRect();
           ui.sheet(context, sheet.x, sheet.y, sheet.w, sheet.h, services.screenHue(screen));
         }

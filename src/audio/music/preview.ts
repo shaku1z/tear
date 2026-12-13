@@ -42,3 +42,15 @@ export function onMusicPreviewChange(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
+
+/** `ids` in a fresh order (Fisher–Yates over `random`, 0 ≤ value < 1): Shuffle's queue. */
+export function shuffledQueue(ids: readonly string[], random: () => number): string[] {
+  const order = [...ids];
+  for (let index = order.length - 1; index > 0; index -= 1) {
+    const other = Math.floor(random() * (index + 1));
+    const held = order[index] ?? "";
+    order[index] = order[other] ?? "";
+    order[other] = held;
+  }
+  return order;
+}

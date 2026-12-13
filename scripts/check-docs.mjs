@@ -38,6 +38,7 @@ export const CANONICAL_ACTIVE_PLAN_PATHS = Object.freeze([
   "plans/active/TICK_RATE_SINGLE_SOURCE.md",
   "plans/active/AUDIO_REFINEMENT.md",
   "plans/active/MULTIPLAYER_PLAN.md",
+  "plans/active/MUSIC_REDESIGN.md",
 ]);
 
 // Compatibility export for callers that need the canonical active-plan list.

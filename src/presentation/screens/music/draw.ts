@@ -1,6 +1,7 @@
 import type { MusicCoverView, ScreenRenderContext } from "../contracts";
 import { coverPainting, noteCoverDrawn } from "../../music-cover-art";
 import type { SceneBitmap } from "../../scenes/scene-renderer";
+import { roundRect } from "./style";
 
 /** Paper grey for locked covers (used from the lock PR on). */
 const LOCKED = "#c9c6cf";
@@ -95,38 +96,25 @@ function frame(canvas: CanvasRenderingContext2D, x: number, y: number, w: number
   canvas.restore();
 }
 
-/** A title over a muted note, vertically centred in a band of height `h`. */
-export function twoLines(
+/**
+ * `drawCover` with rounded corners and, with `zoom` above 1, the art scaled about its centre inside
+ * the same box (a card's slow drift and its lift under the pointer); the box itself never grows.
+ */
+export function drawRoundCover(
   context: ScreenRenderContext,
-  title: string,
-  note: string,
-  x: number,
-  y: number,
-  h: number,
-  w: number,
-  size: number,
-  color?: string,
+  cover: MusicCoverView,
+  box: Readonly<{ x: number; y: number; w: number; h: number }>,
+  radius: number,
+  zoom = 1,
+  driftX = 0,
 ): void {
-  const { canvas, ui } = context,
-    t = ui.t;
-  const baseline = note ? y + h / 2 - t.space.xs : y + h / 2 + Math.round(size * 0.35);
-  ui.textBox(canvas, title, x, baseline, w, { size, maxLines: 1, ...(color ? { color } : {}) });
-  if (!note) return;
-  const noteBox = { size: t.type.micro, color: color ?? t.color.muted, alpha: color ? 0.7 : 1, maxLines: 1 };
-  ui.textBox(canvas, note, x, baseline + t.space.xs + t.type.micro, w, noteBox);
-}
-
-/** The faint accent band behind the song that is playing or previewing. */
-export function highlight(context: ScreenRenderContext, x: number, y: number, w: number, h: number): void {
-  const { canvas, ui } = context;
+  const { canvas } = context,
+    { x, y, w, h } = box;
   canvas.save();
-  canvas.globalAlpha = 0.1;
-  canvas.fillStyle = ui.t.color.accent;
-  canvas.fillRect(x, y, w, h);
+  roundRect(canvas, x, y, w, h, radius);
+  canvas.clip();
+  const zw = w * zoom,
+    zh = h * zoom;
+  drawCover(context, cover, x - (zw - w) / 2 + driftX * w, y - (zh - h) / 2, zw, zh);
   canvas.restore();
-}
-
-export function textWidth(context: ScreenRenderContext, text: string, size: number, bold = true): number {
-  context.canvas.font = context.ui.font(size, bold);
-  return context.canvas.measureText(text).width;
 }

@@ -89,7 +89,13 @@ export type ScreenAction =
       readonly id?: string;
       readonly songId?: string;
     }
-  | { readonly type: "music.preview"; readonly id: string; readonly queue?: readonly string[] }
+  /** Preview a song; `queue` is what it was started from, for ◀◀/▶▶. `shuffle` plays the queue in a fresh random order instead. */
+  | {
+      readonly type: "music.preview";
+      readonly id: string;
+      readonly queue?: readonly string[];
+      readonly shuffle?: true;
+    }
   | { readonly type: "music.step"; readonly delta: 1 | -1 }
   | { readonly type: "music.stopPreview" }
   /** Make this the music pick (`default`, a song id or `channel:<id>`), as the Settings row would. */

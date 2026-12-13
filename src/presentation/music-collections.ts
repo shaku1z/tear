@@ -1,6 +1,8 @@
 import type {
+  MusicChannelView,
   MusicCollectionView,
   MusicCoverView,
+  MusicFeatureView,
   MusicPlaylistView,
   MusicShelfView,
   MusicSongView,
@@ -156,13 +158,46 @@ export function findMusicCollection(collections: MusicCollections, id: string): 
  * Home, top to bottom: what is playing now, the stages to open, the player's playlists that hold
  * songs, the boss themes and the songs between runs. Empty collections drop out; the whole soundtrack is the page's last row.
  */
+const foundIn = (collection: MusicCollectionView): readonly MusicSongView[] =>
+  collection.songs.filter((song) => song.unlockHint === undefined);
+
+/**
+ * Home's featured cards. The first is the stage of the song playing now (else the stage the player has
+ * found most of), named by up to three of its found songs; the second the Radio channel they picked (else
+ * the fullest one). A locked song never names a card, and a stage with nothing found is never featured.
+ */
+export function musicFeatures(
+  collections: MusicCollections,
+  playing: MusicSongView | null,
+  channels: readonly MusicChannelView[],
+): MusicFeatureView[] {
+  const features: MusicFeatureView[] = [];
+  const current = collections.stages.find((stage) => stage.songs.some((song) => song.id === playing?.id));
+  const fullest = [...collections.stages].sort((a, b) => foundIn(b).length - foundIn(a).length)[0];
+  const stage = current ?? fullest;
+  if (stage && foundIn(stage).length > 0)
+    features.push({
+      kind: "collection",
+      kicker: current ? "Playing from" : "Featured stage",
+      collection: stage,
+      line: foundIn(stage)
+        .slice(0, 3)
+        .map((song) => song.title)
+        .join(" · "),
+    });
+  const channel = channels.find((entry) => entry.picked) ?? [...channels].sort((a, b) => b.songs - a.songs)[0];
+  if (channel) features.push({ kind: "channel", kicker: channel.picked ? "Your Radio" : "Radio", channel });
+  return features;
+}
+
 export function buildMusicShelves(
   collections: MusicCollections,
   playing: MusicSongView | null,
   playlists: readonly MusicPlaylistView[] = [],
+  channels: readonly MusicChannelView[] = [],
 ): MusicShelfView[] {
-  const queue = collections.all.songs.filter((song) => song.unlockHint === undefined).map((song) => song.id);
-  const shelves: MusicShelfView[] = [{ layout: "feature", heading: "Now playing", song: playing, queue }];
+  const features = musicFeatures(collections, playing, channels);
+  const shelves: MusicShelfView[] = features.length > 0 ? [{ layout: "features", features }] : [];
   if (collections.stages.length > 0)
     shelves.push({ layout: "tiles", heading: "Stages", collections: collections.stages });
   const listening = playlists.filter((list) => list.songs.length > 0);

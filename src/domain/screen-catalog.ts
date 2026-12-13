@@ -50,9 +50,10 @@ export interface ScreenFacts<Screen extends string = string> {
   readonly sheet?: true;
   /**
    * On desktop the sheet floats at this size (smaller where the window is) over a lightly veiled backdrop, instead
-   * of the full-height page sheet. Touch layouts keep the page sheet.
+   * of the full-height page sheet. Touch layouts keep the page sheet. `ownSurface`: the screen paints the
+   * sheet's surface itself (MUSIC tints it from the artwork), so the shell draws only the veil.
    */
-  readonly floatingSheet?: Readonly<{ width: number; height: number }>;
+  readonly floatingSheet?: Readonly<{ width: number; height: number; ownSurface?: true }>;
   /** The shared scroll resets when the screen is entered. */
   readonly resetScrollOnEnter?: true;
   /** The screens this one may transition to. "every-other-screen" is the rename overlay's return edge. */
@@ -220,7 +221,15 @@ const CATALOG = {
     sheet: true,
     transitions: ["menu", "profile", "replay", "rename"],
   },
-  music: { channel: "release", frame: "menu", density: "phone", sheet: true, transitions: ["menu", "rename"] },
+  music: {
+    channel: "release",
+    frame: "menu",
+    density: "phone",
+    sheet: true,
+    // The approved reference sheet: 1437 x 789 at 1600 x 900, about a fifth of the live scene showing around it.
+    floatingSheet: { width: 1437, height: 789, ownSurface: true },
+    transitions: ["menu", "rename"],
+  },
   rename: { channel: "release", frame: "menu", density: "touch", transitions: "every-other-screen" },
   pgmenu: { channel: "release", frame: "world", density: "phone", transitions: ["playing", "pglab", "rename"] },
   pglab: { channel: "release", frame: "world", density: "phone", transitions: ["playing", "pgmenu", "rename"] },

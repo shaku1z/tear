@@ -1,0 +1,80 @@
+# Music redesign: library, soundtrack and Shards music
+
+## Authority metadata
+
+- **Owner:** Lead (the single working session)
+- **Status:** Active
+- **Closure condition:** Every "done when" line below holds, the owner has approved the Home, collection, Now Playing and Soundtrack pictures from a preview build, and `pnpm check:functional` passes from the final pull request.
+
+## Why
+
+The owner approved a new direction for the Music screen on 2026-12-13 (issue #460, design handoff in
+[docs/product/TEAR_MUSIC_DESIGN_HANDOFF.md](../../docs/product/TEAR_MUSIC_DESIGN_HANDOFF.md)): an
+artwork-led library like a modern music app, kept in Tear's identity over the live backdrop. Issue #460
+stays the functional brief: the player picks what plays on the menu and in each biome (a song, a playlist,
+a Radio channel or the original soundtrack), picks how it behaves (Adaptive, Full, Calm, Dynamic), and
+Shards can buy music. The owner's words: "This is not exclusively a visual redesign." and "I'm trusting
+you to add juice to this redesign"; the reference images are the floor, not the ceiling.
+
+**Players see:** one Music screen (no second screen or store). Home with two featured cards and the
+stages, album pages colored by their artwork, a mini-player that stays put across pages and opens into a
+full Now Playing view, a Soundtrack page that sets the music for the menu and each biome, and music in
+the Shards shop.
+
+## Failure modes (write these first)
+
+1. The look matches the pictures but uses invented art, meters or channels; caught by the renderer tests
+   reading only snapshot data and by review of the build pictures (no "Into the Void", no fake meters).
+2. A locked song leaks its title or art through a new surface (feature card, Now Playing, Up Next,
+   Assign list); caught by a snapshot test over every surface with a locked work.
+3. Motion that only works at 60 fps or ignores reduced motion; caught by renderer tests at
+   `reducedMotion: true` (every eased value at rest) and by a frame check in the browser journey.
+4. The mini-player restarts or loses its queue when the page changes; caught by a journey that previews,
+   moves through every page and checks the same song and position.
+5. An assignment stores a copied song list, so a playlist edit does not reach the biome; caught by a unit
+   test that edits the playlist after assigning it.
+6. An old save with `menuMusic` loses its pick; caught by a migration test over the old values.
+7. An authored boss, victory, defeat or first-run cue is overridden by an assignment; caught by a
+   resolution test over every protected route.
+8. A Shards music purchase charges twice, sells a cue that cannot play, or paywalls free listening;
+   caught by domain tests on purchase, ownership and the free canonical soundtrack.
+
+## Done when
+
+- [ ] Slice 1, look: the Music screen floats over the live backdrop on its own rounded surface with the
+      grouped rail (pages, YOUR GAME, YOUR LIBRARY), Home has two featured cards from real collections and
+      a stage row, album pages are tinted from their cover's hues, the mini-player is the same on every
+      page, and motion (page ease, palette crossfade, card lift, playing bars) rests at once under reduced
+      motion. Renderer tests pass and fail on main; pictures from a build are on the ledger.
+- [ ] Slice 2, Now Playing: the mini-player opens a full view with the art, Up Next from the real queue,
+      Mix & Layers from the cue's real roles and the engine's live tier, and Details from the catalog;
+      closing it keeps the page, scroll and playback.
+- [ ] Slice 3, Soundtrack: typed per-destination choices (source and behavior, each inherit or override)
+      for the menu and the seven biomes in the music settings, `menuMusic` migrated as the default, one
+      Assign to… flow from a song, playlist, stage or channel, reset one and all, protected cues keep
+      priority. `pnpm exec vitest run tests/unit/music-source.test.ts` covers resolution and migration.
+- [ ] Slice 4, Shards music: a found work can be bought once with Shards from the Shop, previewed there,
+      and assigned from there; the free soundtrack still plays everywhere. Prices are the owner's.
+- [ ] The owner has approved pictures of each slice from a preview build.
+
+## Scope
+
+- **Changes:** `src/presentation/screens/music/`, `src/presentation/music-*.ts`, the music parts of
+  `src/presentation/screens/contracts.ts`, `src/audio/music/`, the music settings in
+  `src/app/screens/settings-controller.ts`, music actions in `src/app/interface/screen-action-bindings.ts`,
+  the Shop's Shards music shelf, the music screen facts in `src/domain/screen-catalog.ts`, their tests.
+- **Does not change:** the published catalog `public/audio/music.json` and the tear-music repository
+  (owner authorization needed), the stem engine's mixing, simulation or multiplayer state, other screens'
+  look.
+
+## Checks
+
+- **While iterating:** `pnpm exec vitest run tests/unit/music-screen.test.ts tests/unit/screen-renderers.test.ts`,
+  `pnpm test:related <files>`.
+- **Before each pull request:** `pnpm format`, `pnpm typecheck`, `pnpm check:quick`,
+  `pnpm build:test:standalone` then `node tests/browser-music-screen.js`, per `.agents/skills/tear-change-gate`.
+- **Could not run here:** listening on real speakers and a real controller pass; the owner.
+
+## Log
+
+- 2026-12-13 Card written from the approved handoff (issue #460). #488 (playlists as album pages) merged first as the base.

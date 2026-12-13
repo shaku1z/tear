@@ -45,6 +45,7 @@ current paths and hashes until a separately authorized atomic migration.
 | [ENEMY_BOSS_PLAN.md](history/ENEMY_BOSS_PLAN.md) | Legacy-JS enemy/boss evidence only; future work requires a new typed audit and plan. |
 | [Menu redesign notes](product/TEAR_UNIFIED_UI_REDESIGN_AND_GOVERNANCE.md) and [visual concepts](product/TEAR_UI_VISUAL_REFERENCE.html) | Original December 2026 discussion references for Play and Shop. Illustrative art and proposed layouts. Current screen guidance lives in [VISUAL_DESIGN_DIRECTION.md](VISUAL_DESIGN_DIRECTION.md). |
 | [Shop refinement notes](product/TEAR_UI_REFINEMENT_HANDOFF.md), [interactive grid reference](product/TEAR_SHOP_GRID_REFERENCE.html) and [reference capture](product/TEAR_SHOP_GRID_PREVIEW.png) | Follow-up design references for the Shop grid. The reference uses sample prices, ranks and scenery. |
+| [Music design handoff](product/TEAR_MUSIC_DESIGN_HANDOFF.md), [interactive reference](product/TEAR_MUSIC_VISUAL_REFERENCE.html) and [concept screens](product/music-reference/01-home.jpg) | The approved direction for the Music screen (issue #460), built by [the Music redesign plan](../plans/active/MUSIC_REDESIGN.md). Its art, channels, meters and assignments are illustrative; the game uses the catalog. |
 
 ## Plan destinations
 

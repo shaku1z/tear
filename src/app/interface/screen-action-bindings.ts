@@ -12,7 +12,7 @@ import type { RunExitScreen } from "../../domain/screen-actions";
 import { equipCosmetic } from "../../domain/cosmetics";
 import { createLoadout, switchLoadout } from "../../domain/cosmetic-loadouts";
 import { getMusicLibrary } from "../../audio/music/library";
-import { setMusicPreview, stepMusicPreview } from "../../audio/music/preview";
+import { setMusicPreview, shuffledQueue, stepMusicPreview } from "../../audio/music/preview";
 import { musicListener, requestNextSong } from "../../audio/music/music-source";
 
 export interface MultiplayerRoomPorts {
@@ -229,7 +229,11 @@ export function createLiveScreenActionBindings(ports: ScreenActionBindingPorts) 
       const library = getMusicLibrary();
       if (!library) return;
       const { found } = musicListener(library);
-      if (found(action.id)) setMusicPreview(action.id, action.queue?.filter(found));
+      const queue = action.queue?.filter(found);
+      if (action.shuffle && queue && queue.length > 0) {
+        const order = shuffledQueue(queue, Math.random);
+        setMusicPreview(order[0] ?? null, order);
+      } else if (found(action.id)) setMusicPreview(action.id, queue);
     },
     "music.step": (action) => {
       stepMusicPreview(action.delta);

@@ -498,9 +498,16 @@ export interface MusicCollectionView {
   /** Sum of the songs' loop lengths. */
   readonly seconds: number;
 }
+/**
+ * One of Home's two featured cards: a collection (the stage of what is playing, else the stage the player
+ * has found most of) or a Radio channel. Both are real catalog entries, pictured by their own cover.
+ */
+export type MusicFeatureView =
+  | Readonly<{ kind: "collection"; kicker: string; collection: MusicCollectionView; line: string }>
+  | Readonly<{ kind: "channel"; kicker: string; channel: MusicChannelView }>;
 /** One Home shelf. Three layouts only; a new shelf is data. */
 export type MusicShelfView =
-  | Readonly<{ layout: "feature"; heading: string; song: MusicSongView | null; queue: readonly string[] }>
+  | Readonly<{ layout: "features"; features: readonly MusicFeatureView[] }>
   | Readonly<{ layout: "tiles"; heading: string; collections: readonly MusicCollectionView[]; open?: string }>
   | Readonly<{ layout: "rows"; heading: string; open: string; songs: readonly MusicSongView[] }>;
 /** One Radio channel the player can tune to: a catalog rule over the songs they have found. */
@@ -510,6 +517,8 @@ export interface MusicChannelView {
   readonly description: string;
   /** How many of its songs the player has found (never 0: an empty channel is not shown). */
   readonly songs: number;
+  /** The found songs it holds, in channel order: what Listen previews. */
+  readonly queue: readonly string[];
   readonly cover: MusicCoverView;
   /** It is the player's music pick, so it plays in menus and runs. */
   readonly picked: boolean;
@@ -520,12 +529,22 @@ export type MusicPage = "home" | "radio" | "collection" | "settings" | "playlist
 export interface MusicPlaylistView extends MusicCollectionView {
   readonly playlistId: string;
 }
+/**
+ * One rail line. `browse` are the pages (the phone's chip strip shows these and `game`), `game` the
+ * player's own settings, `library` their playlists and the collection open now; `action` when it is not
+ * a page of its own (New playlist).
+ */
+export interface MusicRailEntry extends ChoiceView {
+  readonly group: "browse" | "game" | "library";
+  readonly cover?: MusicCoverView;
+  readonly action?: ScreenAction;
+}
 export interface MusicScreenView {
   readonly id: "music";
   readonly page: MusicPage;
   readonly title: string;
   /** Rail (desktop) or chip strip (phone): Home · Radio · Songs · Settings, the current one selected; Radio only when a channel can be tuned to. */
-  readonly rail: readonly ChoiceView[];
+  readonly rail: readonly MusicRailEntry[];
   /** The stage collections, in campaign order, for the rail's Stages list. */
   readonly stages: readonly MusicCollectionView[];
   readonly shelves: readonly MusicShelfView[];
@@ -551,6 +570,8 @@ export interface MusicScreenView {
     channel: string | null;
     /** Position in the loop, 0..1; null when unknown. */
     progress: number | null;
+    /** Length of one loop in seconds; null when unknown. */
+    seconds: number | null;
   }> | null;
   /** ◀◀/▶▶ step through the queue the preview started from. */
   readonly canStep: boolean;

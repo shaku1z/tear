@@ -127,8 +127,8 @@ const wantTouch = args.includes("--touch") || !args.includes("--desktop");
     await waitText(page, "STAGE");
     await paintingsShown(page);
     await capture(page, "desktop-stage");
-    await clickLabel("▶  PLAY", "music");
-    await waitText(page, "■  STOP");
+    await clickLabel("▶  Play", "music");
+    await waitText(page, "■  Stop");
     await waitText(page, FIRST.title);
     await clickLabel("▶▶", "music");
     await page.waitForFunction(
@@ -154,7 +154,7 @@ const wantTouch = args.includes("--touch") || !args.includes("--desktop");
     await clickLabel("+", "music");
     await waitText(page, "×");
     await clickLabel("+", "music");
-    await clickLabel("COVER", "music");
+    await clickLabel("Cover", "music");
     await clickLabel("Radio", "music");
     await waitText(page, "My Mix");
     await capture(page, "desktop-my-mix-radio");
@@ -171,15 +171,15 @@ const wantTouch = args.includes("--touch") || !args.includes("--desktop");
       undefined,
       { timeout: STATE_WAIT_MS },
     );
-    await clickLabel("▶  PLAY", "music");
-    await waitText(page, "■  STOP");
+    await clickLabel("▶  Play", "music");
+    await waitText(page, "■  Stop");
     await page.waitForFunction(
       () => window.__TEAR_JOURNEY_FRAME__.texts.filter((entry) => entry.text.startsWith("Shopkeeper")).length >= 2,
       undefined,
       { timeout: STATE_WAIT_MS },
     );
     await capture(page, "desktop-my-mix");
-    await clickLabel("Settings", "music");
+    await clickLabel("Playback & mix", "music");
     await waitText(page, "Soundtrack behavior");
     await capture(page, "desktop-settings");
     await page.keyboard.press("Escape");
@@ -211,8 +211,8 @@ const wantTouch = args.includes("--touch") || !args.includes("--desktop");
         await waitText(page, "STAGE");
         await paintingsShown(page);
         await capture(page, "phone-stage");
-        await clickLabel("▶  PLAY", "music");
-        await waitText(page, "■  STOP");
+        await clickLabel("▶  Play", "music");
+        await waitText(page, "■  Stop");
         await clickLabel("▶▶", "music");
         await page.waitForFunction(
           (title) => window.__TEAR_JOURNEY_FRAME__.texts.filter((entry) => entry.text === title).length >= 2,
