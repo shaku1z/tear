@@ -148,6 +148,8 @@ export interface ReplayView {
   readonly wave?: string;
   readonly time?: string;
   readonly score?: string;
+  /** The run's colour: its difficulty's, washing its preview. */
+  readonly accent?: string;
 }
 export interface ProgressView {
   readonly label: string;

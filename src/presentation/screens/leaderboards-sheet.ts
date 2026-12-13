@@ -5,9 +5,10 @@ import { floatingSheetRect } from "../shop-layout";
 import { createSheetFrame, type SheetRailEntry } from "./sheet/frame";
 import { createSheetMotion, type SheetMotion } from "./sheet/motion";
 import { inkOn, paperFor } from "./sheet/palette";
-import { drawRaised, hovered, pill, roundRect, say, SHADE, toneOf, type Tone } from "./sheet/style";
+import { drawRaised, hovered, roundRect, say, SHADE, toneOf, type Tone } from "./sheet/style";
 import { accentChannels, channels, createPageClock, dealer, glint, halo, type Deal } from "./sheet/juice";
-import { createReplayCards, REPLAY_CARD_H } from "./sheet/replay-card";
+import { createReplayTiles, REPLAY_TILE_H } from "./sheet/replay-card";
+import { drawReplayPreview } from "./sheet/replay-preview";
 import { noticeBlock, type Notice } from "./sheet/notice";
 import { LEADERBOARD_HUE, leaderboardState } from "./leaderboard-states";
 
@@ -16,13 +17,16 @@ type PodiumEntry = NonNullable<LeaderboardsScreenView["podium"]>[number];
 const TAB_GLYPHS: Readonly<Record<string, string>> = { global: "◎", feed: "▶" };
 /** The podium's order across the page (second, first, third) and each place's height. */
 const PODIUM = [
-  { index: 1, h: 142, delay: 0.08 },
-  { index: 0, h: 166, delay: 0.3 },
-  { index: 2, h: 128, delay: 0.16 },
+  { index: 1, h: 252, delay: 0.08 },
+  { index: 0, h: 284, delay: 0.3 },
+  { index: 2, h: 236, delay: 0.16 },
 ] as const;
-const PODIUM_H = 192,
+/** Below a podium card's preview: its numeral, name and detail. */
+const PODIUM_FOOT = 92;
+const PODIUM_H = 318,
   PODIUM_GAP = 18,
-  ROW_H = 44,
+  ROW_H = 56,
+  MINI = { x: 58, w: 84, h: 44 } as const,
   ROW_STEP = 0.04;
 const DEFAULT_HEADINGS = Object.freeze({ count: "WAVE", time: "TIME", score: "SCORE" });
 
@@ -72,50 +76,63 @@ function createRankedBoard(context: ScreenRenderContext, motion: SheetMotion) {
     wash.addColorStop(1, `rgba(${rgb}, 0.02)`);
     canvas.fillStyle = wash;
     canvas.fillRect(x, top, w, h);
+    canvas.restore();
+    // The run itself is the card's hero: its preview fills the top and plays on click.
+    const preview = { x: x + 10, y: top + 10, w: w - 20, h: h - PODIUM_FOOT - 10 };
+    drawReplayPreview(context, preview, {
+      id: entry.replayId ?? `podium:${String(entry.rank)}`,
+      color: entry.color,
+      lift,
+      playable: entry.replayId !== undefined,
+      radius: 12,
+    });
+    if (entry.replayId)
+      view.enqueue({
+        x: preview.x,
+        y: y + 10,
+        w: preview.w,
+        h: preview.h,
+        label: `Watch ${entry.name}`,
+        action: { type: "leaderboards.watchReplay", id: entry.replayId },
+        hiddenBox: true,
+      });
+    // The medal: a band in its colour across the card's top edge.
+    canvas.save();
+    roundRect(canvas, x, top, w, h, 18);
+    canvas.clip();
     canvas.fillStyle = entry.color;
     canvas.fillRect(x, top, w, 6);
     canvas.restore();
-    const numeral = String(entry.rank);
-    say(context, numeral, x + 22, top + h - 30, { size: first ? 64 : 50, weight: 700, color: medal });
     if (first) {
-      say(context, "♛", x + w - 30, top + 42, { size: 26, color: medal, align: "center" });
+      // The crown sits on the card, bobbing, with glints.
+      const bob = context.reducedMotion ? 0 : Math.sin(context.time * 2) * 2,
+        cx = x + w / 2;
+      halo(canvas, cx, top - 4 + bob, 34, rgb, 0.4);
+      say(context, "♛", cx, top + 8 + bob, { size: 34, color: medal, align: "center" });
       if (!context.reducedMotion) {
-        glint(canvas, x + w - 16, top + 22, 6, "#ffffff", Math.max(0, Math.sin(context.time * 1.5)));
-        glint(canvas, x + w - 46, top + 30, 4, "#ffffff", Math.max(0, Math.sin(context.time * 1.5 + 2)));
+        glint(canvas, cx + 22, top - 14 + bob, 6, "#ffffff", Math.max(0, Math.sin(context.time * 1.5)));
+        glint(canvas, cx - 24, top - 8 + bob, 4, "#ffffff", Math.max(0, Math.sin(context.time * 1.5 + 2)));
       }
     }
+    const footY = top + h - PODIUM_FOOT;
+    say(context, String(entry.rank), x + 22, footY + (first ? 74 : 68), {
+      size: first ? 60 : 48,
+      weight: 700,
+      color: medal,
+    });
     const textX = x + (first ? 82 : 70),
-      textW = x + w - textX - (entry.replayId ? 60 : 18);
-    say(context, entry.name + (entry.mine === true ? " (you)" : ""), textX, top + h - 58, {
+      textW = x + w - textX - 18;
+    say(context, entry.name + (entry.mine === true ? " (you)" : ""), textX, footY + 46, {
       size: first ? 20 : 17,
       weight: 700,
       color: entry.mine === true ? tone.accent : tone.ink,
       max: textW,
     });
-    context.ui.textBox(canvas, entry.detail, textX, top + h - 36, textW, {
+    context.ui.textBox(canvas, entry.detail, textX, footY + 68, textW, {
       size: 12,
       maxLines: 1,
       alpha: 0.7,
     });
-    if (entry.replayId)
-      pill(
-        context,
-        (control) => {
-          view.enqueue({ ...control, y: y + h - 52 });
-        },
-        tone,
-        {
-          x: x + w - 14,
-          y: top + h - 52,
-          w: 40,
-          h: 36,
-          label: "▶",
-          action: { type: "leaderboards.watchReplay", id: entry.replayId },
-          kind: "solid",
-          size: 14,
-          align: "right",
-        },
-      );
     canvas.restore();
   }
 
@@ -123,8 +140,7 @@ function createRankedBoard(context: ScreenRenderContext, motion: SheetMotion) {
     const right = x + w;
     return {
       rank: x + 22,
-      player: x + 78,
-      watch: right - 400,
+      player: x + MINI.x + MINI.w + 18,
       wave: right - 300,
       time: right - 170,
       score: right - 24,
@@ -165,32 +181,35 @@ function createRankedBoard(context: ScreenRenderContext, motion: SheetMotion) {
       canvas.fillRect(x, top, 5, ROW_H);
       canvas.restore();
     }
-    const baseline = top + 28;
+    const baseline = top + 34;
     say(context, String(row.rank ?? index + 4), at.rank, baseline, { size: 15, weight: 700, color: tone.muted });
     say(context, row.title, at.player, baseline, {
       size: 16,
       weight: mine ? 700 : 500,
       color: mine ? tone.accent : tone.ink,
-      max: at.watch - at.player - 16,
+      max: at.wave - at.player - 60,
     });
+    // A mini preview of the run, played on click.
+    drawReplayPreview(
+      context,
+      { x: x + MINI.x, y: top + (ROW_H - MINI.h) / 2, w: MINI.w, h: MINI.h },
+      {
+        id: row.id,
+        color: tone.accent,
+        lift,
+        playable: row.available === true,
+      },
+    );
     if (row.available === true)
-      pill(
-        context,
-        (control) => {
-          view.enqueue({ ...control, y: y + 6 });
-        },
-        tone,
-        {
-          x: at.watch,
-          y: top + 6,
-          w: 46,
-          h: 32,
-          label: "▶",
-          action: { type: "leaderboards.watchReplay", id: row.id },
-          kind: "outline",
-          size: 12,
-        },
-      );
+      view.enqueue({
+        x: x + MINI.x,
+        y: y + (ROW_H - MINI.h) / 2,
+        w: MINI.w,
+        h: MINI.h,
+        label: `Watch ${row.title}`,
+        action: { type: "leaderboards.watchReplay", id: row.id },
+        hiddenBox: true,
+      });
     say(context, row.wave ?? "0", at.wave, baseline, { size: 15, color: tone.ink, align: "right" });
     say(context, row.time ?? "", at.time, baseline, { size: 15, color: tone.muted, align: "right" });
     say(context, row.score ?? "0", at.score, baseline, { size: 16, weight: 700, color: tone.ink, align: "right" });
@@ -291,41 +310,35 @@ export function createLeaderboardsSheet(context: ScreenRenderContext) {
     motion = createSheetMotion(),
     { surface, rail, railBox: sheetRailBox, footerBack } = createSheetFrame(context, motion),
     ranked = createRankedBoard(context, motion),
-    replayCard = createReplayCards(context, motion),
+    replayTile = createReplayTiles(context, motion),
     clock = createPageClock();
 
   function feed(view: LeaderboardsScreenView, x: number, w: number, tone: Tone, deal: Deal): ScrollBlock[] {
-    return view.rows.map((row, index) => ({
-      height: REPLAY_CARD_H,
-      draw: (y: number, scroll: ScrollView) => {
-        const { canvas } = context,
-          landed = deal(0.08 + Math.min(8, index) * 0.05),
-          color = row.badge ? inkOn(LEADERBOARD_HUE, tone.palette.bottom, tone.accent) : tone.accent;
-        canvas.save();
-        canvas.globalAlpha *= landed;
-        const top = replayCard(row, x, y, w, { tone, color, landed, reserve: 170, view: scroll });
-        pill(
-          context,
-          (control) => {
-            scroll.enqueue({ ...control, y: y + 22 });
-          },
-          tone,
-          {
-            x: x + w - 18,
-            y: top + 22,
-            w: 132,
-            h: 40,
-            label: "▶  WATCH",
-            action: { type: "leaderboards.watchReplay", id: row.id },
-            kind: "solid",
-            size: 13,
-            align: "right",
-            enabled: row.available === true,
-          },
-        );
-        canvas.restore();
-      },
-    }));
+    const gap = 18,
+      tileW = (w - gap) / 2,
+      blocks: ScrollBlock[] = [];
+    for (let start = 0; start < view.rows.length; start += 2) {
+      const pair = view.rows.slice(start, start + 2);
+      blocks.push({
+        height: REPLAY_TILE_H,
+        draw: (y: number, scroll: ScrollView) => {
+          pair.forEach((row, column) => {
+            const { canvas } = context,
+              index = start + column,
+              landed = deal(0.08 + Math.min(8, index) * 0.07),
+              color = row.accent ?? tone.accent,
+              badgeColor = inkOn(LEADERBOARD_HUE, tone.palette.bottom, tone.accent),
+              tx = x + column * (tileW + gap),
+              watch = { type: "leaderboards.watchReplay", id: row.id } as const;
+            canvas.save();
+            canvas.globalAlpha *= landed;
+            replayTile(row, tx, y, tileW, { tone, color, badgeColor, landed, view: scroll, watch });
+            canvas.restore();
+          });
+        },
+      });
+    }
+    return blocks;
   }
 
   function header(view: LeaderboardsScreenView, onFeed: boolean, x: number, right: number, top: number, tone: Tone) {
@@ -348,7 +361,7 @@ export function createLeaderboardsSheet(context: ScreenRenderContext) {
       : [board, difficulty]
           .filter((part) => part !== undefined)
           .map(titled)
-          .join("  ·  ");
+          .join(" · ");
     say(context, title || "Leaderboards", x, top + 96, {
       size: 40,
       weight: 700,

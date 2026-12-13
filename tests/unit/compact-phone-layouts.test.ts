@@ -1208,11 +1208,11 @@ describe("leaderboards: one screen definition at both densities", () => {
   it("offers the same actions on the desktop page and the phone page for every board state", () => {
     const phone = PHONES[0];
     const cases = [
-      { label: "ranked", view: rankedView, extent: rankedView.rows.length * 34 },
+      { label: "ranked", view: rankedView, extent: rankedView.rows.length * 60 },
       {
         label: "feed",
         view: { ...leaderboardBase, tab: "feed", status: "ready" as const, rows: replays },
-        extent: replays.length * 96,
+        extent: replays.length * 170,
       },
       {
         label: "signin",

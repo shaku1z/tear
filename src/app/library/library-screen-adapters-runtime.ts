@@ -234,8 +234,11 @@ export function createLiveLibraryScreenAdaptersRuntime(services: LibraryScreenSe
       return best === null ? null : { score: best.ticks };
     },
   };
-  const rowView = (row: LeaderboardRowSource, fallbackId?: string) =>
-    buildLeaderboardRow(row, d.CONFIG.modes, d.Cloud.user?.id, services.formatTime, fallbackId);
+  const rowView = (row: LeaderboardRowSource, fallbackId?: string) => ({
+    ...buildLeaderboardRow(row, d.CONFIG.modes, d.Cloud.user?.id, services.formatTime, fallbackId),
+    // The run's difficulty colours its preview.
+    ...(row.diff ? { accent: difficultyAccent(row.diff) } : {}),
+  });
   // ---- bestiary live instances (source bestiary(): one preview enemy per entry) ----
   const bestiaryPreview = createLiveBestiaryPreview(d);
 

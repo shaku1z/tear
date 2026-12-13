@@ -1825,11 +1825,13 @@ describe("legacy screen renderer registry", () => {
     const watches = controls.filter(({ action }) => action.type === "leaderboards.watchReplay");
     expect(scores).toHaveLength(3);
     expect(watches).toHaveLength(3);
-    // Each podium card's detail stops short of its watch button.
-    for (const [, text, x, , width] of scores) {
+    // Each podium card's preview is its watch control; the detail sits under it, within the card's width.
+    for (const [, text, x, y, width] of scores) {
       const rank = text.slice(-1),
         watch = watches.find(({ action }) => "id" in action && action.id === `r${rank}`);
-      expect(x + width).toBeLessThanOrEqual(watch?.x ?? 0);
+      expect(watch).toBeDefined();
+      expect(y).toBeGreaterThanOrEqual((watch?.y ?? 0) + (watch?.h ?? 0));
+      expect(x + width).toBeLessThanOrEqual((watch?.x ?? 0) + (watch?.w ?? 0) + 10);
     }
     renderer.replay({
       id: "replay",

@@ -26,11 +26,11 @@ export const REPLAY_ROW_ACTIONS = Object.freeze({
   slots: Object.freeze<
     Record<ReplayRowActionId, Readonly<{ x: number; y: number; w: number; h: number; label?: string }>>
   >({
-    watch: { x: 0, y: 22, w: 110, h: 40 },
-    pin: { x: 118, y: 22, w: 64, h: 40 },
-    share: { x: 190, y: 22, w: 100, h: 40 },
-    download: { x: 298, y: 22, w: 112, h: 40 },
-    delete: { x: 418, y: 22, w: 52, h: 40, label: "✕" },
+    watch: { x: 0, y: 44, w: 110, h: 40 },
+    pin: { x: 118, y: 44, w: 64, h: 40 },
+    share: { x: 190, y: 44, w: 100, h: 40 },
+    download: { x: 298, y: 44, w: 112, h: 40 },
+    delete: { x: 418, y: 44, w: 52, h: 40, label: "✕" },
   }),
 });
 
