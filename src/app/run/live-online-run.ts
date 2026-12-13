@@ -13,8 +13,8 @@ import {
 } from "../../replay/record";
 import type { OnlineLockstep } from "../../online/lockstep";
 import { RoomConnection } from "../../online/room-connection";
-import { invitedRoom, roomInvite } from "../../online/relay-url";
-import { createRoomCode, isCombatAction, normalizeRoomCode, type Seat } from "../../online/wire";
+import { invitedRoom, roomCodeIn, roomInvite } from "../../online/relay-url";
+import { createRoomCode, groupRoomCode, isCombatAction, type Seat } from "../../online/wire";
 import type { MultiplayerPlayerView, MultiplayerScreenView } from "../../presentation/screens/contracts";
 
 interface LiveOnlineRunOptions {
@@ -59,8 +59,8 @@ interface RoomState {
   phase: RoomView["phase"];
   seat: Seat;
   code: string;
-  invite?: string;
-  copied: boolean;
+  invite: string;
+  copied?: "link" | "code";
   own: Teammate;
   peer?: Teammate;
   connection?: Readonly<{ pingMs: number; delayTicks: number }>;
@@ -86,14 +86,9 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
   const REWARD_LIMIT_MS = 20_000;
   /** This player's open reward screen and when it opened, or null while none is open. */
   let rewardOpen: { screen: string; since: number } | null = null;
-  const grouped = (code: string): string =>
-    code
-      .toUpperCase()
-      .match(/.{1,4}/g)
-      ?.join("-") ?? code;
 
   function join(entry: string): void {
-    const code = normalizeRoomCode(entry);
+    const code = roomCodeIn(entry);
     if (code) connect(1, code);
     else {
       problem = "Check the code and try again.";
@@ -122,10 +117,11 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
     leave();
     departed = false;
     problem = undefined;
-    const invite = seat === 0 ? roomInvite(url(), code).href : undefined;
+    // Both players may pass the room on: the friend who joined copies the same link and code.
+    const invite = roomInvite(url(), code).href;
     const { weapon, metaRanks, restoredTrail, difficulty } = options.choices();
     const own: Teammate = { player: { weapon, metaRanks, restoredTrail }, look: options.look(), difficulty };
-    room = { phase: "connecting", seat, code, copied: false, own, ...(invite === undefined ? {} : { invite }) };
+    room = { phase: "connecting", seat, code, own, invite };
     const next = new RoomConnection({
       relay,
       seat,
@@ -224,13 +220,12 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
 
   return {
     view(): RoomView {
-      if (!room)
-        return { phase: "idle", host: false, copied: false, players: [], ...(problem ? { message: problem } : {}) };
+      if (!room) return { phase: "idle", host: false, players: [], ...(problem ? { message: problem } : {}) };
       return {
         phase: room.phase,
-        code: grouped(room.code),
+        code: groupRoomCode(room.code),
         host: room.seat === 0,
-        copied: room.copied,
+        ...(room.copied === undefined ? {} : { copied: room.copied }),
         players: [card(room, 0), card(room, 1)],
         ...difficultyOf(room),
         ...(room.connection === undefined ? {} : { connection: room.connection }),
@@ -242,12 +237,23 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
       connect(0, createRoomCode(browserWindow.crypto));
     },
     join,
-    copy(): void {
-      const invite = room?.invite;
-      if (!invite) return;
-      void browserWindow.navigator.clipboard.writeText(invite).then(() => {
-        if (room?.invite === invite) room.copied = true;
-      });
+    /** Copies the invite link to send, or the code to read out or type on another device. */
+    copy(what: "link" | "code"): void {
+      const current = room;
+      if (!current) return;
+      const text = what === "link" ? current.invite : groupRoomCode(current.code);
+      browserWindow.navigator.clipboard.writeText(text).then(
+        () => {
+          if (room === current) {
+            current.copied = what;
+            delete current.message;
+          }
+        },
+        () => {
+          // The page may not have clipboard access (an unfocused or embedded page): the code stays on screen.
+          if (room === current) current.message = "Could not copy. Read out the code instead.";
+        },
+      );
     },
     start(): void {
       if (room?.phase !== "ready" || room.seat !== 0 || !room.peer || !connection) return;
@@ -263,6 +269,11 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
       const stalled = waitingSince !== null && browserWindow.performance.now() - waitingSince >= STALL_NOTICE_MS;
       return stalled ? "WAITING FOR YOUR TEAMMATE…" : undefined;
     },
+    /**
+     * Joins the room an invite link in the address bar names, at start or when one is pasted into an open game.
+     * The caller waits until the player is somewhere the room screen can open, so a run is never left for it.
+     * A link to the room this game is already in only shows the room.
+     */
     checkInvite(): void {
       const current = url();
       const code = invitedRoom(current);
@@ -270,7 +281,7 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
       current.hash = "";
       browserWindow.history.replaceState(browserWindow.history.state, "", current);
       options.showRoom();
-      connect(1, code);
+      if (room?.code !== code) connect(1, code);
     },
     get seat() {
       return lockstep?.seat;
