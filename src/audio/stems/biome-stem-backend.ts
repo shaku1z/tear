@@ -208,7 +208,7 @@ export class BiomeStemBackend implements MusicBackend {
     if (cueId !== this.#active?.cueId) {
       // Entering or leaving the menu is a UI swap; keep it snappy.
       const menuSwap = this.#onShell || wasShell;
-      void this.#activate(cueId, menuSwap ? MENU_CROSSFADE_SECONDS : CROSSFADE_SECONDS, menuSwap ? 0 : QUANTIZE_BARS);
+      this.#switchTo(cueId, menuSwap ? MENU_CROSSFADE_SECONDS : CROSSFADE_SECONDS, menuSwap ? 0 : QUANTIZE_BARS);
     }
 
     // Pause always uses the plain adaptive reading, whatever the music mode is,
@@ -364,8 +364,8 @@ export class BiomeStemBackend implements MusicBackend {
   #reroute(): void {
     const next = this.#routeCueId(this.#lastBiomeId, this.#lastScene);
     if (next === this.#active?.cueId) return;
-    if (this.#onShell) void this.#activate(next, MENU_CROSSFADE_SECONDS);
-    else void this.#activate(next, CROSSFADE_SECONDS, QUANTIZE_BARS);
+    if (this.#onShell) this.#switchTo(next, MENU_CROSSFADE_SECONDS);
+    else this.#switchTo(next, CROSSFADE_SECONDS, QUANTIZE_BARS);
   }
 
   #openGain(): number {
@@ -460,6 +460,13 @@ export class BiomeStemBackend implements MusicBackend {
     });
   }
 
+  /** A cue switch nobody waits on: one that cannot load is reported, and the music playing carries on. */
+  #switchTo(cueId: string, fadeSeconds: number, quantizeBars = 0): void {
+    this.#activate(cueId, fadeSeconds, quantizeBars).catch((error: unknown) => {
+      console.warn(`music cue ${cueId} unavailable; the music playing carries on`, error);
+    });
+  }
+
   async #activate(
     cueId: string,
     fadeSeconds: number = CROSSFADE_SECONDS,
@@ -494,10 +501,20 @@ export class BiomeStemBackend implements MusicBackend {
       : [];
     const opening = loaded.manifest.openingIntro;
     const playOpening = opening !== undefined && !this.#introduced.has(cueId);
-    const [, openingBuffer] = await Promise.all([
-      player.load(loaded.manifest, backend, first.length > 0 ? { first } : {}),
-      playOpening ? this.#decode(loaded, opening.asset) : Promise.resolve(null),
-    ]);
+    let openingBuffer: AudioBuffer | null;
+    try {
+      [, openingBuffer] = await Promise.all([
+        player.load(loaded.manifest, backend, first.length > 0 ? { first } : {}),
+        playOpening ? this.#decode(loaded, opening.asset) : Promise.resolve(null),
+      ]);
+    } catch (error: unknown) {
+      // A cue that cannot load (a refused or dropped fetch) is let go and leaves what plays playing. It
+      // stays pending, so the snapshots that keep asking for it do not fetch it again; another cue asked
+      // for clears it. The first cue's failure reaches `initialize`, which hands over to the fallback.
+      player.unload();
+      cueGain.disconnect();
+      throw error;
+    }
     if (token !== this.#switchToken) {
       player.unload();
       cueGain.disconnect();

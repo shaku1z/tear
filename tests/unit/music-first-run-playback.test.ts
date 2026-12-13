@@ -4,6 +4,7 @@ import { parseMusicCatalog } from "../../src/audio/music/catalog";
 import { validateMusicRoutingManifest } from "../../src/audio/music/music-routing-validate";
 import { BiomeStemBackend } from "../../src/audio/stems/biome-stem-backend";
 import { dropWarmedStems } from "../../src/audio/stems/web-audio-backend";
+import { getNowPlaying } from "../../src/audio/music/now-playing";
 import {
   INTRO_SECONDS,
   cueRequested,
@@ -107,4 +108,37 @@ describe("warming the menu cue", () => {
     backend.warmFirstLayer(backend.menuCueId);
     expect(requested).toEqual([]);
   });
+});
+
+it("keeps the music playing when the next cue's stems cannot be fetched, and raises nothing", async () => {
+  const { backend } = await musicBackend();
+  await vi.waitFor(() => {
+    expect(getNowPlaying().workId).toBe("fillet");
+  });
+  const unhandled: unknown[] = [];
+  const note = (reason: unknown): void => {
+    unhandled.push(reason);
+  };
+  process.on("unhandledRejection", note);
+  // A browser refuses the Grounds stems (WebKit says "access control checks" for a fetch it drops).
+  const served = globalThis.fetch;
+  const refused = (url: string): boolean => url.includes("/slicing-life-1/");
+  vi.stubGlobal("fetch", (url: string, init?: RequestInit) =>
+    refused(url) ? (requested.push(url), Promise.reject(new TypeError("Load failed"))) : served(url, init),
+  );
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  backend.updateContext(snapshot("The Grounds", "combat"));
+  await vi.waitFor(() => {
+    expect(warn).toHaveBeenCalled();
+  });
+  await settle();
+  // Asking for it on every snapshot does not fetch it again and again.
+  const tries = requested.filter(refused).length;
+  backend.updateContext(snapshot("The Grounds", "combat"));
+  await settle();
+  expect(requested.filter(refused)).toHaveLength(tries);
+  process.off("unhandledRejection", note);
+  expect(unhandled).toEqual([]);
+  expect(getNowPlaying().workId).toBe("fillet");
+  await backend.dispose();
 });
