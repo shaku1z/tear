@@ -377,8 +377,10 @@ export function createLiveLibraryScreenAdaptersRuntime(services: LibraryScreenSe
     services.renderers.profile(result.view);
   };
   const renderAchievements = (): void => {
+    // One lookup table a frame: `ACH.list` filters the catalogue on every read.
+    const known = new Map(d.ACH.list.map((entry) => [entry.id, entry] as const));
     const findAchievement = (source: AchievementSource) => {
-      const match = d.ACH.list.find((entry) => entry.id === source.id);
+      const match = known.get(source.id);
       if (match === undefined) throw new Error(`Unknown achievement: ${source.id}`);
       return match;
     };
