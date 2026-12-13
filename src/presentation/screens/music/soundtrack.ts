@@ -230,7 +230,9 @@ export function drawAssign(
   fs: (size: number) => number,
 ): void {
   const w = Math.min(700, area.w - 48),
-    h = Math.min(640, area.h - 32),
+    column = Math.ceil(view.places.length / 2),
+    // Header, source, PLAY IN (two columns of 38), behavior and Assign: the sheet is as tall as these.
+    h = Math.min(104 + 72 + 36 + column * 38 + 34 + 40 + 28 + 46 + 32, area.h - 32),
     x = Math.round(area.x + (area.w - w) / 2),
     y = Math.round(area.y + (area.h - h) / 2 + (1 - rise) * 16),
     pad = 32,
@@ -286,8 +288,7 @@ export function drawAssign(
   };
   // PLAY IN: two columns, the default first.
   const placesY = sourceY + sourceH + 36,
-    lineH = 38,
-    column = Math.ceil(view.places.length / 2);
+    lineH = 38;
   label("PLAY IN", placesY - 10);
   view.places.forEach((place, index) => {
     const col = index < column ? 0 : 1,
