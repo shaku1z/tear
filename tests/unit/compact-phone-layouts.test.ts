@@ -878,7 +878,7 @@ describe("phone compositions (compact density)", () => {
       expect(top.controls.some((control) => control.label === "▶  Play")).toBe(true);
       setMusicProgressFacts(null);
       const settings = offered("settings");
-      for (const key of ["menuMusic", "musicMode"]) expect(settings.some((action) => action.key === key)).toBe(true);
+      for (const key of ["musicMode"]) expect(settings.some((action) => action.key === key)).toBe(true);
     });
 
     it(`lists every entry of each Drills tab uncut and reachable by scrolling at ${phone.name}`, () => {

@@ -1,5 +1,6 @@
 import type { LegacyAudioCompatibility } from "../../audio/legacy-live-audio";
 import { setMusicMode } from "../../audio/music-mode";
+import { MUSIC_BEHAVIORS, readSoundtrack, setSoundtrack, type Soundtrack } from "../../audio/music/soundtrack";
 import { musicSourceValue, parseMusicSource, setMusicSource } from "../../audio/music/music-source";
 import { applyKeyboardRemap, rebindKey, type RebindOutcome, type RebindableAction } from "../../domain/keyboard-remap";
 import { keyboardSettings, readKeyboardSettings, type KeyboardSettingsRead } from "../../persistence/keyboard-settings";
@@ -57,6 +58,11 @@ export interface GameSettings extends Record<string, unknown> {
    * (see `music-source.ts`). The key keeps its old name so existing saves carry over.
    */
   menuMusic: string;
+  /**
+   * What each place (the menu, a stage) sets for itself, over the default pick and `musicMode`
+   * (`soundtrack.ts`). Places that set nothing are absent, so an old save reads as "everywhere the default".
+   */
+  soundtrack: Soundtrack;
   /** The keyboard remap, versioned (`persistence/keyboard-settings.ts`). */
   keyboard: KeyboardSettingsRead["stored"];
 }
@@ -122,7 +128,7 @@ export interface SettingsControllerDependencies {
 
 const vibrationValues: readonly VibrationPreference[] = ["off", "low", "medium", "high"];
 /** Soundtrack behaviors, in the order the Playback & mix row cycles and Now Playing lists them. */
-export const MUSIC_MODE_VALUES: readonly MusicModePreference[] = ["adaptive", "full", "calm", "dynamic"];
+export const MUSIC_MODE_VALUES: readonly MusicModePreference[] = MUSIC_BEHAVIORS;
 const musicModeValues = MUSIC_MODE_VALUES;
 const glyphValues: readonly GlyphPreference[] = ["auto", "playstation", "xbox", "generic"];
 
@@ -162,6 +168,7 @@ function defaults(aimSensitivity: number): GameSettings {
     shareStatistics: true,
     musicMode: "adaptive",
     menuMusic: "default",
+    soundtrack: {},
     keyboard: keyboardSettings(),
   };
 }
@@ -255,6 +262,8 @@ export class SettingsController {
     // or channel from a later catalog) is kept and plays as the default until it can be heard.
     settings.menuMusic = musicSourceValue(parseMusicSource(settings.menuMusic));
     setMusicSource(settings.menuMusic);
+    settings.soundtrack = readSoundtrack(settings.soundtrack);
+    setSoundtrack(settings.soundtrack);
     this.dependencies.statistics.share = settings.shareStatistics;
     const keyboard = readKeyboardSettings(settings.keyboard);
     settings.keyboard = keyboard.stored;
@@ -355,6 +364,13 @@ export class SettingsController {
     this.apply();
     this.save();
     return true;
+  }
+
+  /** The soundtrack's settings changed together (the default pick, behavior, places), applied and saved once. */
+  setMusic(change: Partial<Pick<GameSettings, "menuMusic" | "musicMode" | "soundtrack">>): void {
+    Object.assign(this.settings, change);
+    this.apply();
+    this.save();
   }
 
   cycle(key: string, values: readonly string[]): boolean {

@@ -241,14 +241,17 @@ export function createLiveScreenActionBindings(ports: ScreenActionBindingPorts) 
     "music.stopPreview": () => {
       setMusicPreview(null);
     },
-    "music.pick": (action) => {
-      ports.settings.pickMusic(action.value);
-    },
     "music.next": () => {
       requestNextSong();
     },
     "music.player": (action) => {
       ports.settings.openMusicPlayer(action.tab);
+    },
+    "music.assign": (action) => {
+      ports.settings.assignMusic(action);
+    },
+    "music.soundtrackReset": (action) => {
+      ports.settings.resetSoundtrack(action.place);
     },
     "music.behavior": (action) => {
       ports.settings.chooseMusicBehavior(action.value);

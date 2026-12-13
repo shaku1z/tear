@@ -2,7 +2,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { progressFacts, type ProgressSource } from "../../src/domain/progress-facts";
 import { getNowPlaying } from "../../src/audio/music/now-playing";
 import { setMusicPreview } from "../../src/audio/music/preview";
-import { requestNextSong, setMusicProgressFacts, setMusicSource } from "../../src/audio/music/music-source";
+import {
+  requestNextSong,
+  setMusicPlaylists,
+  setMusicProgressFacts,
+  setMusicSource,
+} from "../../src/audio/music/music-source";
+import { getSoundtrack, setSoundtrack } from "../../src/audio/music/soundtrack";
 import { radioPlaySeconds } from "../../src/audio/music/radio";
 import { loopSeconds } from "../../src/audio/stems/tier";
 import type { BiomeStemBackend } from "../../src/audio/stems/biome-stem-backend";
@@ -176,5 +182,66 @@ describe("a Radio channel", () => {
       heard.push(playing());
     }
     expect(heard).toContain("spring");
+  });
+});
+
+describe("the soundtrack: a place's own choice over the default", () => {
+  afterEach(() => {
+    setSoundtrack({});
+    setMusicPlaylists(() => null);
+  });
+
+  it("plays a stage's own song there, the default elsewhere, and the boss's music over both", async () => {
+    hear({ stats: { _biomes: { [VERDANT]: 1 } }, ach: {} });
+    setMusicSource("shopkeeper");
+    setSoundtrack({ "the-verdant-sanctum": { source: "fillet" } });
+    const { backend } = await start();
+    await nowPlaying("shopkeeper");
+    backend.updateContext(snapshot(VERDANT, "combat"));
+    await nowPlaying("fillet");
+    backend.updateContext(snapshot(VERDANT, "boss", "rootbound"));
+    await nowPlaying("nocturnal-urgency");
+    backend.updateContext(snapshot("The Grounds", "combat"));
+    await nowPlaying("shopkeeper");
+  });
+
+  it("plays the original soundtrack where a place chose it, over a default pick", async () => {
+    hear(FRESH);
+    setMusicSource("shopkeeper");
+    setSoundtrack({ menu: { source: "default" } });
+    await start();
+    await nowPlaying("fillet");
+  });
+
+  it("plays a playlist's found songs as a round, named by the playlist", async () => {
+    hear(FRESH);
+    setMusicPlaylists((id) => (id === "mine" ? { name: "Mine", songIds: ["spring", "shopkeeper"] } : null));
+    setSoundtrack({ menu: { source: "playlist:mine" } });
+    await start();
+    // Spring is not found yet, so the round holds Shopkeeper alone.
+    await nowPlaying("shopkeeper");
+    expect(getNowPlaying().channelName).toBe("Mine");
+  });
+
+  it("keeps a choice the player cannot hear yet and plays the authored music meanwhile", async () => {
+    hear(FRESH);
+    setSoundtrack({ menu: { source: "spring" } });
+    await start();
+    await nowPlaying("fillet");
+    expect(getSoundtrack()).toEqual({ menu: { source: "spring" } });
+  });
+
+  it("lets a stage set its own behavior over the default", async () => {
+    hear({ stats: { _biomes: { [VERDANT]: 1 } }, ach: {} });
+    setSoundtrack({ "the-verdant-sanctum": { behavior: "full" } });
+    const { backend } = await start();
+    backend.updateContext(snapshot("The Grounds", "combat"));
+    await settle();
+    const grounds = getNowPlaying().tier;
+    backend.updateContext(snapshot(VERDANT, "combat"));
+    await vi.waitFor(() => {
+      expect(getNowPlaying().tier).toBe(4);
+    });
+    expect(grounds).toBeLessThan(4);
   });
 });

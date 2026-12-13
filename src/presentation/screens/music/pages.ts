@@ -289,8 +289,8 @@ export function collectionBlocks(
 
 /**
  * The Radio: one card per channel the player can tune to, three to a row (a list on a phone): the
- * channel's art, name and description, ▶ Listen (preview its songs here) and, apart from it, whether
- * the channel plays in Tear (the music pick: menus and runs). Listening never changes the pick.
+ * channel's art, name and description, ▶ Listen (preview its songs here) and, apart from it, Play in
+ * Tear, which opens Assign to soundtrack on the channel. Listening never changes what plays in Tear.
  */
 export function radioBlocks(
   context: ScreenRenderContext,
@@ -300,9 +300,11 @@ export function radioBlocks(
   const { tone } = m;
   const listen = (channel: MusicChannelView): ScreenAction | null =>
     channel.queue[0] ? { type: "music.preview", id: channel.queue[0], queue: channel.queue } : null;
+  // Where a channel plays is chosen in Assign to soundtrack, like any source.
   const pick = (channel: MusicChannelView): ScreenAction => ({
-    type: "music.pick",
-    value: channel.picked ? "default" : `channel:${channel.id}`,
+    type: "music.assign",
+    op: "open",
+    value: `channel:${channel.id}`,
   });
   const pickLabel = (channel: MusicChannelView): string => (channel.picked ? "✓  Plays in Tear" : "Play in Tear");
   const title = pageTitle(context, m, "Radio", songCount(channels.length).replace("song", "channel"));

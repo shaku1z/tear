@@ -35,13 +35,15 @@ export interface SettingsRenameAdapters {
   readonly selectSettingsTab: (id: string) => void;
   /** MUSIC page: "home", "radio", "songs", "settings" or "collection:<id>". */
   readonly selectMusicPage: (page: string) => void;
-  /** Make a music pick the player can make now (the Radio page's PLAY), saved like the Settings row. */
   readonly editPlaylist: (action: Extract<ScreenAction, { type: "music.editPlaylist" }>) => void;
-  readonly pickMusic: (value: string) => void;
   /** Open the full Now Playing view on a tab, or close it (null); the page under it is kept. */
   readonly openMusicPlayer: (tab: "next" | "layers" | "details" | null) => void;
   /** Set soundtrack behavior, saved like the Playback & mix row. */
   readonly chooseMusicBehavior: (value: string) => void;
+  /** Assign to soundtrack: open, edit, apply or close its draft. */
+  readonly assignMusic: (action: Extract<ScreenAction, { type: "music.assign" }>) => void;
+  /** Return one place, or every place (null), to the default soundtrack. */
+  readonly resetSoundtrack: (place: string | null) => void;
   readonly stepSetting: (key: string, direction: number) => void;
   readonly toggleSetting: (key: string) => void;
   readonly activateSetting: (key: string) => void;
@@ -138,11 +140,6 @@ export function createLiveSettingsRenameAdapters(services: SettingsRenameService
         value.editPlaylist(action);
       });
     },
-    pickMusic: (pick) => {
-      invoke((value) => {
-        value.pickMusic(pick);
-      });
-    },
     openMusicPlayer: (tab) => {
       invoke((value) => {
         value.openMusicPlayer(tab);
@@ -151,6 +148,16 @@ export function createLiveSettingsRenameAdapters(services: SettingsRenameService
     chooseMusicBehavior: (behavior) => {
       invoke((value) => {
         value.chooseMusicBehavior(behavior);
+      });
+    },
+    assignMusic: (action) => {
+      invoke((value) => {
+        value.assignMusic(action);
+      });
+    },
+    resetSoundtrack: (place) => {
+      invoke((value) => {
+        value.resetSoundtrack(place);
       });
     },
     beginRename: (firstRun, bypass = false) => {

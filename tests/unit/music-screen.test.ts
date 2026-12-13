@@ -125,7 +125,7 @@ describe("the MUSIC screen view", () => {
       progress: null,
       seconds: seconds.fillet,
     });
-    expect(home.playback.map((row) => row.key)).toEqual(["menuMusic", "musicMode"]);
+    expect(home.playback.map((row) => row.key)).toEqual(["musicMode"]);
   });
 
   it("builds the collections from the catalog and routing: stages in campaign order, bosses, menus", () => {
@@ -235,6 +235,7 @@ describe("the MUSIC screen view", () => {
       ["home", true],
       ["radio", false],
       ["songs", false],
+      ["soundtrack", false],
       ["settings", false],
     ]);
     const stage = view("collection:stage:the-voidspire", { openedFrom: "songs" });
@@ -268,6 +269,7 @@ describe("the MUSIC screen view", () => {
       ["home", false],
       ["radio", true],
       ["songs", false],
+      ["soundtrack", false],
       ["settings", false],
     ]);
     expect(onCalm.page).toBe("radio");

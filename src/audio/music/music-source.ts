@@ -1,7 +1,8 @@
 /**
- * What the player picked to hear: the game's own choice, one song, or a Radio channel. One saved
- * value (`settings.menuMusic`) and one store, read by both music slots: the menu slot and, during
- * runs, the gameplay slot (the boss, victory and defeat cues still take over). A MUSIC-screen
+ * What the player picked to hear: the game's own choice, one song, a Radio channel or a playlist. The
+ * default pick is one saved value (`settings.menuMusic`) and one store; a place (the menu, a stage) may
+ * set its own (`soundtrack.ts`). Both music slots read them: the menu slot and, during runs, the
+ * gameplay slot (the boss, victory and defeat cues still take over). A MUSIC-screen
  * preview is a temporary source on the menu slot (`preview.ts`).
  *
  * A pick the player cannot hear right now (a song they have not found, a channel hidden for them,
@@ -18,7 +19,9 @@ import { tunableChannels, type RadioChannel, type RadioListener, type TunableCha
 export type MusicSource =
   | { readonly kind: "default" }
   | { readonly kind: "song"; readonly workId: string }
-  | { readonly kind: "channel"; readonly channelId: string };
+  | { readonly kind: "channel"; readonly channelId: string }
+  /** One of the player's playlists, by its stable id: its found songs in a shuffled round, like a channel. */
+  | { readonly kind: "playlist"; readonly playlistId: string };
 
 export const DEFAULT_MUSIC_SOURCE: MusicSource = Object.freeze({ kind: "default" });
 
@@ -34,10 +37,15 @@ export function pickPlaysInRun(scene: MusicScene): boolean {
 }
 
 const CHANNEL_PREFIX = "channel:";
+const PLAYLIST_PREFIX = "playlist:";
 
-/** A saved value as a source: `default`, a song's id, or `channel:<id>`; anything else is the default. */
+/** A saved value as a source: `default`, a song's id, `channel:<id>` or `playlist:<id>`; anything else is the default. */
 export function parseMusicSource(value: unknown): MusicSource {
   if (typeof value !== "string" || value === "default") return DEFAULT_MUSIC_SOURCE;
+  if (value.startsWith(PLAYLIST_PREFIX)) {
+    const playlistId = value.slice(PLAYLIST_PREFIX.length);
+    return isMusicId(playlistId) ? Object.freeze({ kind: "playlist", playlistId }) : DEFAULT_MUSIC_SOURCE;
+  }
   if (value.startsWith(CHANNEL_PREFIX)) {
     const channelId = value.slice(CHANNEL_PREFIX.length);
     return isMusicId(channelId) ? Object.freeze({ kind: "channel", channelId }) : DEFAULT_MUSIC_SOURCE;
@@ -49,6 +57,7 @@ export function parseMusicSource(value: unknown): MusicSource {
 export function musicSourceValue(source: MusicSource): string {
   if (source.kind === "song") return source.workId;
   if (source.kind === "channel") return `${CHANNEL_PREFIX}${source.channelId}`;
+  if (source.kind === "playlist") return `${PLAYLIST_PREFIX}${source.playlistId}`;
   return "default";
 }
 
@@ -148,20 +157,40 @@ export function onNextSongRequest(listener: () => void): () => void {
   return () => nextSongListeners.delete(listener);
 }
 
-/** Every pick the player can make now, as saved values: the default, each channel, each song they have found. */
-export function musicPickChoices(library: Pick<MusicLibrary, "songs" | "radio"> | null): readonly string[] {
+/**
+ * Every pick the player can make now, as saved values: the default, each channel, each of `playlistIds`
+ * that holds a song they have found, each song they have found.
+ */
+export function musicPickChoices(
+  library: Pick<MusicLibrary, "songs" | "radio"> | null,
+  playlistIds: readonly string[] = [],
+): readonly string[] {
   if (library === null) return ["default"];
   const listener = musicListener(library);
   return [
     "default",
     ...playerChannels(library).map(({ channel }) => musicSourceValue({ kind: "channel", channelId: channel.id })),
+    ...playlistIds
+      .filter((playlistId) => playlistQueue(library, playlistId).length > 0)
+      .map((playlistId) => musicSourceValue({ kind: "playlist", playlistId })),
     ...library.songs.filter((song) => listener.found(song.id)).map((song) => song.id),
   ];
 }
+
+/** A playlist's songs the player has found, in its order; empty for a playlist they do not have. */
+export function playlistQueue(library: Pick<MusicLibrary, "songs">, playlistId: string): readonly string[] {
+  const { found } = musicListener(library);
+  return (findPlaylist(playlistId)?.songIds ?? []).filter(found);
+}
+
+/** A playlist's name, for what plays; null for one the player does not have. */
+export const playlistName = (playlistId: string): string | null => findPlaylist(playlistId)?.name ?? null;
 
 /** The pick as the player can hear it now; one they cannot is the default. */
 export function heardSource(source: MusicSource, library: Pick<MusicLibrary, "songs" | "radio"> | null): MusicSource {
   if (source.kind === "default" || library === null) return DEFAULT_MUSIC_SOURCE;
   if (source.kind === "song") return musicListener(library).found(source.workId) ? source : DEFAULT_MUSIC_SOURCE;
+  if (source.kind === "playlist")
+    return playlistQueue(library, source.playlistId).length > 0 ? source : DEFAULT_MUSIC_SOURCE;
   return playerChannels(library).some(({ channel }) => channel.id === source.channelId) ? source : DEFAULT_MUSIC_SOURCE;
 }
