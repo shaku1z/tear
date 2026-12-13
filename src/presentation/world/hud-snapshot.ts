@@ -1,5 +1,5 @@
 import { PLAYER_SEAT_COLORS } from "../entities/player-renderer";
-import type { HudSnapshot, TeammateHudSnapshot } from "./contracts";
+import type { HudSnapshot, TeammateHudSnapshot, TeamNotice } from "./contracts";
 
 export interface HudPlayerSource {
   readonly hp: number;
@@ -55,7 +55,7 @@ export interface HudSnapshotInput {
   readonly player: HudPlayerSource;
   /** The other players; empty or absent for one player. */
   readonly teammates?: readonly HudTeammateSource[];
-  readonly teamNotice?: string | undefined;
+  readonly teamNotice?: TeamNotice | undefined;
   /** Seconds a revive takes, for a down player's progress. */
   readonly reviveSeconds?: number;
   readonly run: HudRunSource;

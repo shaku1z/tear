@@ -249,6 +249,7 @@ export function startLiveGame(
               ...(banner.worn ? { banner: { colors: banner.colors, pattern: banner.pattern } } : {}),
             };
           },
+          paused: () => navigation.screen() === "paused",
           keepAwake: (on) => {
             dependencies.SFX.keepPlayingWhenHidden(on);
           },
@@ -639,6 +640,7 @@ export function startLiveGame(
     teamNotice: () => online?.teamNotice,
     onlineReward,
     rewardSeconds: () => online?.rewardSeconds,
+    onlineTeammate: () => online?.teammateName,
     abandonRun: (reason) => {
       online?.leave();
       runAbandonment.abandon(reason);

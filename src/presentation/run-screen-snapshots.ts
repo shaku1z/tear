@@ -240,12 +240,14 @@ export function buildRunProgressSnapshot(input: {
 
 export function buildPausedSnapshot(input: {
   readonly summary?: string;
+  readonly online?: PausedScreenView["online"];
   readonly abilities: readonly CardView[];
   readonly progress: readonly ProgressView[];
 }): PausedScreenView {
   return Object.freeze({
     id: "paused",
     ...(input.summary === undefined ? {} : { runSummary: input.summary }),
+    ...(input.online === undefined ? {} : { online: input.online }),
     abilities: input.abilities,
     progress: input.progress,
   });

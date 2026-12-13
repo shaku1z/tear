@@ -6,6 +6,7 @@ import type {
   WorldUiPort,
   RunHudSnapshot,
   TeammateHudSnapshot,
+  TeamNotice,
 } from "./contracts";
 import { clamp } from "./primitives";
 import { INTERFACE_ACCESSIBILITY } from "../../domain/interface-accessibility";
@@ -164,16 +165,40 @@ export function createHudRenderer(context: WorldRenderContext) {
     const mates = snapshot.teammates ?? [];
     for (const [index, mate] of mates.entries())
       teammate(mate, x, teamY + index * (pip.h + t.space.sm), Math.round(barW / 2), pip.h);
-    if (snapshot.teamNotice)
+    if (snapshot.teamNotice?.kind === "line")
       ui.tag(
         canvas,
-        snapshot.teamNotice,
+        snapshot.teamNotice.text,
         x,
         teamY + mates.length * (pip.h + t.space.sm) + pip.h,
         t.color.accent,
         "left",
         type.micro,
       );
+  }
+
+  /**
+   * The run is holding for the teammate: who, why and for how long, on a panel in the middle of the play area,
+   * so a game that stopped moving says so. The wave and stage banners keep their band above it.
+   */
+  function teamHold(hold: Extract<TeamNotice, { kind: "hold" }>): void {
+    const t = ui.t,
+      type = hudType(context);
+    const nameSize = type.title;
+    const width = Math.min(
+      context.width - t.space.xl * 2,
+      Math.max(measure(hold.name, nameSize, true), measure(hold.detail, type.body, false)) + t.space.xl * 2,
+    );
+    const height = t.space.lg * 2 + type.body + t.space.sm + nameSize + t.space.sm + type.body;
+    const x = Math.round((context.width - width) / 2),
+      y = Math.round((context.height - height) / 2);
+    ui.panel(canvas, x, y, width, height);
+    const cx = context.width / 2;
+    const labelY = y + t.space.lg + type.body;
+    const nameY = labelY + t.space.sm + nameSize;
+    ui.tag(canvas, hold.label, cx, labelY, ui.readable(t.color.accent), "center", type.body);
+    ui.tag(canvas, hold.name, cx, nameY, ui.ink, "center", nameSize);
+    ui.text(canvas, hold.detail, cx, nameY + t.space.sm + type.body, type.body, "center", t.alpha.soft);
   }
 
   /** Another player's line: their number in their colour, their health, and their weapon, or DOWN and the revive. */
@@ -399,6 +424,7 @@ export function createHudRenderer(context: WorldRenderContext) {
     if (run.mode !== "tutorial" && run.mode !== "playground") runGroup(run);
     if (run.multiplier > 1) multiplier(run);
     if (snapshot.boss) bossHeader(snapshot.boss);
+    if (snapshot.teamNotice?.kind === "hold") teamHold(snapshot.teamNotice);
     canvas.textAlign = "left";
   };
 }

@@ -14,7 +14,7 @@ import type { ArenaPlatform } from "../../gameplay/training/arena-rules";
 import type { AchievementToastController } from "../interface/achievement-toast-controller";
 import type { TouchOnboardingController } from "../training/touch-onboarding-controller";
 import type { WorldRendererRegistry } from "../../presentation/world";
-import type { WorldRect } from "../../presentation/world/contracts";
+import type { TeamNotice, WorldRect } from "../../presentation/world/contracts";
 import { formatEnemyLabel } from "../../presentation/world/entity-layer";
 import { renderWorldFrame, type WorldBounds, type WorldCamera } from "../../presentation/world/world-frame";
 import type { SceneDrawInput, SceneLibrary } from "../../presentation/scenes/scene-library";
@@ -91,8 +91,8 @@ export interface WorldPresentationState {
   readonly bossIntro: () => { boss: GameEnemy; t: number; dur: number; delay: number } | null;
   readonly hud: () => Readonly<{ lagHp: number; multiplier: number; multiplierPop: number }>;
   readonly hudClockSeconds: () => number;
-  /** An online run's team line. */
-  readonly teamNotice?: () => string | undefined;
+  /** An online run's word about the teammate. */
+  readonly teamNotice?: () => TeamNotice | undefined;
   readonly advanceHud: (input: Readonly<{ hpFraction: number; multiplier: number; deltaSeconds: number }>) => void;
 }
 

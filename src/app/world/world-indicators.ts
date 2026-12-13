@@ -2,6 +2,7 @@ import type { GameBlade, GameEnemy, GamePlayer, GameRun } from "../../gameplay/r
 import type { WorldRendererRegistry } from "../../presentation/world";
 import type { UpgradePresentationSource } from "../../presentation/run-screen-snapshots";
 import { buildHudSnapshot } from "../../presentation/world/hud-snapshot";
+import type { TeamNotice } from "../../presentation/world/contracts";
 import {
   buildReticleSnapshot,
   buildStageBannerSnapshot,
@@ -35,8 +36,8 @@ export interface WorldIndicatorState {
   readonly hud: () => Readonly<{ lagHp: number; multiplier: number; multiplierPop: number }>;
   readonly hudClockSeconds: () => number;
   readonly deltaSeconds: () => number;
-  /** An online run's team line (live play only). */
-  readonly teamNotice?: () => string | undefined;
+  /** An online run's word about the teammate (live play only). */
+  readonly teamNotice?: () => TeamNotice | undefined;
 }
 
 export interface WorldIndicatorStyle {
