@@ -216,7 +216,15 @@ const CATALOG = {
     sheet: true,
     transitions: ["menu", "setup", "achievements", "replay", "rename"],
   },
-  achievements: { channel: "release", frame: "menu", density: "phone", sheet: true, transitions: ["menu", "rename"] },
+  achievements: {
+    channel: "release",
+    frame: "menu",
+    density: "phone",
+    sheet: true,
+    // The floating sheet MUSIC set out (the menu screens redesign, step 3).
+    floatingSheet: { width: 1437, height: 820, ownSurface: true },
+    transitions: ["menu", "rename"],
+  },
   leaderboards: {
     channel: "release",
     frame: "menu",

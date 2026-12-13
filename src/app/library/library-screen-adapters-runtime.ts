@@ -403,12 +403,11 @@ export function createLiveLibraryScreenAdaptersRuntime(services: LibraryScreenSe
         done: d.DAILY.isDone(challenge),
         reward: "◆ +" + String(challenge.shards),
       })),
-      height: services.height,
-      scroll: services.scroll(),
       time: services.time(),
       mutedColor: d.UI.t.color.muted,
     });
-    clampScroll(result.maximumScroll);
+    // The page measures its cards and clamps the scroll to them.
+    if (services.scroll() < 0) services.setScroll(0);
     services.renderers.achievements(result.view);
   };
   const renderLeaderboards = (): void => {

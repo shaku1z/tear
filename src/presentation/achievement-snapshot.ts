@@ -17,7 +17,6 @@ export interface AchievementRaritySource {
 }
 export interface AchievementSnapshotResult {
   readonly view: AchievementsScreenView;
-  readonly maximumScroll: number;
 }
 
 export function buildAchievementSnapshot(input: {
@@ -35,15 +34,11 @@ export function buildAchievementSnapshot(input: {
   readonly shards: number;
   readonly resetsIn: string;
   readonly dailies: readonly DailyChallengeView[];
-  readonly height: number;
-  readonly scroll: number;
   readonly time: number;
   readonly mutedColor: string;
 }): AchievementSnapshotResult {
   const all = input.achievements,
     list = input.filter === "all" ? all : all.filter((entry) => entry.cat === input.filter);
-  const maximumScroll = Math.max(0, Math.ceil(list.length / 2) * 124 - (input.height - 386 - 110));
-  const scroll = Math.max(0, Math.min(maximumScroll, input.scroll));
   const categories = ["all", ...Object.keys(input.categories)].map((id) => {
     const members = id === "all" ? all : all.filter((entry) => entry.cat === id);
     return {
@@ -55,6 +50,7 @@ export function buildAchievementSnapshot(input: {
         "/" +
         String(members.length),
       selected: id === input.filter,
+      glyph: id === "all" ? "★" : input.categories[id]?.icon,
     };
   });
   const nextUp = all
@@ -95,8 +91,6 @@ export function buildAchievementSnapshot(input: {
         ...(unlocked ? { footer: "EARNED" } : {}),
       };
     }),
-    canScrollUp: scroll > 0,
-    canScrollDown: scroll < maximumScroll,
   };
-  return Object.freeze({ view: Object.freeze(view), maximumScroll });
+  return Object.freeze({ view: Object.freeze(view) });
 }
