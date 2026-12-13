@@ -3,7 +3,7 @@
 ## Authority metadata
 
 - **Owner:** Lead (the single working session)
-- **Status:** Active
+- **Status:** Completed
 - **Closure condition:** Every "done when" line below holds, the owner has approved the Home, collection, Now Playing and Soundtrack pictures from a preview build, and `pnpm check:functional` passes from the final pull request.
 
 ## Why
@@ -41,12 +41,12 @@ the Shards shop.
 
 ## Done when
 
-- [ ] Slice 1, look: the Music screen floats over the live backdrop on its own rounded surface with the
+- [x] Slice 1, look: the Music screen floats over the live backdrop on its own rounded surface with the
       grouped rail (pages, YOUR GAME, YOUR LIBRARY), Home has two featured cards from real collections and
       a stage row, album pages are tinted from their cover's hues, the mini-player is the same on every
       page, and motion (page ease, palette crossfade, card lift, playing bars) rests at once under reduced
       motion. Renderer tests pass and fail on main; pictures from a build are on the ledger.
-- [ ] Slice 2, Now Playing: the mini-player opens a full view with the art, Up Next from the real queue,
+- [x] Slice 2, Now Playing: the mini-player opens a full view with the art, Up Next from the real queue,
       Mix & Layers from the cue's real roles and the engine's live tier, and Details from the catalog;
       closing it keeps the page, scroll and playback.
 - [x] Slice 3, Soundtrack: typed per-destination choices (source and behavior, each inherit or override)
@@ -54,14 +54,15 @@ the Shards shop.
       on a place's page or a source's page with no pop-up (a tap saves), reset one and all (Reset all asks
       once), protected cues keep priority. `pnpm exec vitest run tests/unit/music-soundtrack.test.ts tests/unit/music-source-playback.test.ts`
       covers resolution and migration.
-- [ ] Slice 4, Shards music: a found song that can play is bought once for 150 Shards (owner,
+- [x] Slice 4, Shards music: a found song that can play is bought once for 150 Shards (owner,
       2026-12-13; the `song` row of the Shards price list) from the MUSIC shelf of the Shop's SHARDS
       tab, previewed there, and given a place from there. Owning a song lets a place have it as its own,
       alone or in a playlist given to a place (only owned songs play there). Free: listening, the Radio,
       playlists, the original soundtrack, the default source and each place's behavior.
       `pnpm exec vitest run tests/unit/music-ownership.test.ts` covers price, no double charge, the place
       rule and the pages.
-- [ ] The owner has approved pictures of each slice from a preview build.
+- [x] The owner has approved pictures of each slice (2026-12-13, in chat: "i've seen it all"; the pictures came from
+      seeded builds with no debug overlay), and preview serves the finished screen (d779fb73).
 
 ## Scope
 
@@ -88,3 +89,4 @@ the Shards shop.
 - 2026-12-13 Slice 2 merged (#492). Slice 3, Soundtrack, on `codex/music-soundtrack`: `settings.soundtrack` holds only what a place sets (source, behavior, each on its own), so an old save reads as "everywhere the default" and `menuMusic` stays the default source with no migration step. The places are the menu and the published stages (`STAGES`), so the Pale Traverse gets a row when it is published, not before. A playlist is a source by reference (`playlist:<id>`): editing it reaches every place it plays in. Assign replaces the Radio's "Play in Tear" pick and the Playback & mix "Music" row, which edited the same default from a second screen; the tests that cover resolution moved to `music-soundtrack.test.ts` and `music-source-playback.test.ts`.
 - 2026-12-13 Slice 3 merged (#493); pictures approved. Its polish, on `codex/music-soundtrack-flow`, replaces the Assign sheet (a pop-up that stepped through every source with ‹ › and waited for Apply) with two pages under Soundtrack: a place's page (how it plays, then every source grouped, the pick checked) and a source's page (the default and every place, ticked where it plays). A tap saves at once and the menu's music changes as it does; ▶ Listen plays the pick; Reset all asks once; a deleted playlist returns its places to the default; the Radio, a playlist and a song show when they already play in Tear.
 - 2026-12-13 Pictures of #495 approved. Slice 4, Shards music, on `codex/music-shards`; the owner chose 150 Shards a song and the free/paid line above. A bought song is an entry in the Shards ownership record (`song_<work id>`), so the record, the balance and the cloud merge are the ones cosmetics use and nothing can be charged twice; no new store. A place whose own song is not owned plays the default pick and says so; a playlist given to a place plays its owned songs; a pick not found yet still plays the original, as before.
+- 2026-12-13 Slice 4 merged (#496). The owner approved every slice's pictures and asked for the other menu screens to follow Music's standard, with Tear's original type leading; that work, including bringing Music's type back toward Tear's mono, is [the menu screens redesign](../active/MENU_SCREENS_REDESIGN.md). Plan closed.
