@@ -379,6 +379,7 @@ export function createLiveLibraryScreenAdaptersRuntime(services: LibraryScreenSe
   const renderAchievements = (): void => {
     // One lookup table a frame: `ACH.list` filters the catalogue on every read.
     const known = new Map(d.ACH.list.map((entry) => [entry.id, entry] as const));
+    const facts = d.PROFILE.facts();
     const findAchievement = (source: AchievementSource) => {
       const match = known.get(source.id);
       if (match === undefined) throw new Error(`Unknown achievement: ${source.id}`);
@@ -391,8 +392,8 @@ export function createLiveLibraryScreenAdaptersRuntime(services: LibraryScreenSe
       rarities: d.ACH.RARITY,
       commonRarity: d.ACH.RARITY.common,
       unlocked: (id) => d.PROFILE.unlocked(id),
-      progress: (achievement) => d.ACH.progress(findAchievement(achievement)),
-      progressText: (achievement) => d.ACH.progressText(findAchievement(achievement)),
+      progress: (achievement) => d.ACH.progress(findAchievement(achievement), facts),
+      progressText: (achievement) => d.ACH.progressText(findAchievement(achievement), facts),
       shardsFor: (achievement) => d.ACH.shardsFor(findAchievement(achievement)),
       coinsFor: (achievement) => d.ACH.coinsFor(findAchievement(achievement)),
       unlockedCount: d.PROFILE.unlockedCount(),
