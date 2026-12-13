@@ -6,8 +6,18 @@ type Frame = Extract<PeerMessage, { type: "frame" }>;
 type Hash = Extract<PeerMessage, { type: "hash" }>;
 const EMPTY: readonly GameAction[] = [];
 
+/** The slowest display rate a game is expected to draw at: input leaves once per drawn frame. */
+const SLOWEST_FRAME_RATE = 60;
+
+/**
+ * Ticks between capturing input and stepping it: the one-way trip, plus one drawn frame (a game sends the
+ * input of every tick it drew in that frame together, so a tick's input can leave a frame late), plus one tick
+ * for jitter. Less than that, and the other game holds a frame or two many times a second.
+ */
 export function inputDelayTicks(roundTripMs: number, ticksPerSecond: number): number {
-  return Math.max(2, Math.min(MAX_DELAY_TICKS, Math.ceil((roundTripMs * ticksPerSecond) / 2000) + 1));
+  const oneWay = Math.ceil((roundTripMs * ticksPerSecond) / 2000);
+  const frame = Math.ceil(ticksPerSecond / SLOWEST_FRAME_RATE);
+  return Math.max(2, Math.min(MAX_DELAY_TICKS, oneWay + frame + 1));
 }
 
 /** Numbered input from two peers, independent of either browser's render clock. */

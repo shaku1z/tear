@@ -250,6 +250,9 @@ export function startLiveGame(
             };
           },
           paused: () => navigation.screen() === "paused",
+          keepAwake: (on) => {
+            dependencies.SFX.keepPlayingWhenHidden(on);
+          },
           showRoom: () => {
             if (APP.canTransition("multiplayer")) navigation.setScreen("multiplayer");
           },
