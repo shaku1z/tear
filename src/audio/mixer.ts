@@ -104,6 +104,7 @@ export class HierarchicalAudioMixer {
   readonly #sfxBuses: Record<SfxRoute, GainNodePort>;
   #settings: AudioMixerSettings;
   #disposed = false;
+  #musicDuck = 1;
 
   constructor(
     context: AudioGraphContext,
@@ -179,6 +180,13 @@ export class HierarchicalAudioMixer {
     this.#applyMaster();
   }
 
+  /** Cinematic automation is temporary and applies equally to all music backends. */
+  setMusicDuck(amount: number, seconds: number): void {
+    this.#assertActive();
+    this.#musicDuck = clampVolume(amount);
+    this.#applyMusic(seconds);
+  }
+
   setSfxRouteGain(route: SfxRoute, gain: number): void {
     this.#assertActive();
     this.#schedule(this.#sfxBuses[route], gain);
@@ -194,9 +202,14 @@ export class HierarchicalAudioMixer {
 
   #applySettings(): void {
     this.#applyMaster();
-    this.#schedule(this.#categoryBuses.music, this.#settings.musicMuted ? 0 : this.#settings.musicVolume);
+    this.#applyMusic(this.#rampSeconds);
     this.#schedule(this.#categoryBuses.sfx, this.#settings.sfxMuted ? 0 : this.#settings.sfxVolume);
     this.#schedule(this.#categoryBuses.interface, this.#settings.interfaceMuted ? 0 : this.#settings.interfaceVolume);
+  }
+
+  #applyMusic(seconds: number): void {
+    const target = this.#settings.musicMuted ? 0 : this.#settings.musicVolume * this.#musicDuck;
+    rampGain(this.#categoryBuses.music.gain, target, this.#context.currentTime, seconds);
   }
 
   #applyMaster(): void {
