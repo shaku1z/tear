@@ -170,8 +170,10 @@ export const brighter = (rgb: Rgb, amount: number): Rgb => mix(rgb, [255, 255, 2
 
 /** `rgb` deepened in its own hue until it keeps at least `ratio`:1 on `paper` (a colour used as text). */
 export function readableOn(rgb: Rgb, paper: Rgb, ratio = 3.2): Rgb {
+  // Deepened on light paper, lifted on dark paper (a tinted page such as the Shop's).
+  const toward: Rgb = contrast(paper, [0, 0, 0]) > contrast(paper, [255, 255, 255]) ? [0, 0, 0] : [255, 255, 255];
   let out = rgb;
-  for (let step = 0; step < 16 && contrast(out, paper) < ratio; step += 1) out = mix(out, [0, 0, 0], 0.1);
+  for (let step = 0; step < 16 && contrast(out, paper) < ratio; step += 1) out = mix(out, toward, 0.1);
   return out;
 }
 

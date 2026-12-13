@@ -6,10 +6,18 @@ import { drawCosmeticPreview } from "./cosmetic-preview";
 import type { createShardShelves } from "./shard-shelves";
 import type { ShardCardView, ShardCollectionView, ShardsView } from "./shard-contracts";
 import type { SheetMotion } from "./sheet/motion";
-import { COIN_GOLD, COIN_INK, inkOn, SHARD_HUE } from "./sheet/palette";
+import { COIN_GOLD, inkOn, SHARD_HUE } from "./sheet/palette";
 import { hovered, measure, roundRect, say, sayLines, type Tone } from "./sheet/style";
-import { channels, glint, halo, phaseOf, type Deal } from "./sheet/juice";
-import { coins, raisedCard, type Box, type createUpgradePanels, type ShopLayout } from "./shop-sheet-upgrades";
+import { channels, glint, phaseOf, type Deal } from "./sheet/juice";
+import { burstRing, popText, rays, type Moments } from "./shop-sheet-fx";
+import {
+  BRIGHT_GOLD,
+  coins,
+  glassCard,
+  type Box,
+  type createUpgradePanels,
+  type ShopLayout,
+} from "./shop-sheet-upgrades";
 
 type Shelves = ReturnType<typeof createShardShelves>;
 type Buy = ReturnType<typeof createUpgradePanels>["buyButton"];
@@ -33,7 +41,22 @@ function cosmeticNote(card: ShardCardView, preview: ShardsView["preview"]): stri
 }
 
 /** The Shards page: looks as cards beside a large inspector, and the loadouts and collections pages. */
-export function createShardPanels(context: ScreenRenderContext, motion: SheetMotion, shelves: Shelves, buy: Buy) {
+/** How far along a look is, so a purchase or an equip starts its moment. */
+const STATE_RANK: Readonly<Record<ShardCardView["state"], number>> = {
+  elsewhere: 0,
+  locked: 0,
+  available: 1,
+  owned: 2,
+  equipped: 3,
+};
+
+export function createShardPanels(
+  context: ScreenRenderContext,
+  motion: SheetMotion,
+  shelves: Shelves,
+  buy: Buy,
+  moments: Moments,
+) {
   /** A look's preview, square-cornered like a run's. */
   function framed(card: ShardCardView, box: Box, view: ShardsView, animated: boolean) {
     const { canvas } = context;
@@ -77,6 +100,7 @@ export function createShardPanels(context: ScreenRenderContext, motion: SheetMot
       const row = Math.floor(index / SHOP_BROWSER.cardColumns),
         x = layout.left + (index % SHOP_BROWSER.cardColumns) * (w + gap),
         y = layout.listTop + row * SHOP_BROWSER.cardPitch - context.scroll;
+      moments.note(context, `look:${card.slot}:${card.id ?? "default"}`, STATE_RANK[card.state]);
       if (y + h < layout.listTop || y > layout.listBottom) return;
       const { canvas } = context,
         landed = deal(0.06 + Math.min(6, row) * 0.06 + (index % 2) * 0.03),
@@ -84,20 +108,25 @@ export function createShardPanels(context: ScreenRenderContext, motion: SheetMot
         equipped = card.state === "equipped";
       canvas.save();
       canvas.globalAlpha *= landed;
-      const top = raisedCard(
+      const top = glassCard(
         context,
         motion,
         `look:${card.slot}:${card.id ?? "default"}`,
         { x, y, w, h },
         {
-          accent: shard,
+          hue: SHARD_HUE,
           selected: chosen,
           landed,
           radius: 14,
-          spine: false,
         },
       );
       framed(card, { x: x + 8, y: top + 8, w: w - 16, h: 76 }, view, false);
+      burstRing(
+        context,
+        { x, y: top, w, h },
+        moments.age(context, `look:${card.slot}:${card.id ?? "default"}`),
+        SHARD_HUE,
+      );
       if (card.isNew) {
         chip(x + w - 14, top + 26, "NEW", SHARD_HUE, "#ffffff", "right");
         if (!context.reducedMotion)
@@ -159,18 +188,37 @@ export function createShardPanels(context: ScreenRenderContext, motion: SheetMot
       listen = card.song ? metric.btnH + space.md + 8 : 0,
       previewHeight = Math.max(94, Math.min(260, buyY - y - 142 - listen)),
       bottom = y + previewHeight;
-    raisedCard(context, motion, "look:inspector", panel, {
-      accent: shard,
+    glassCard(context, motion, "look:inspector", panel, {
+      hue: SHARD_HUE,
       selected: false,
       landed: 1,
       radius: 16,
-      spine: false,
     });
     canvas.save();
     canvas.globalAlpha *= enter;
     canvas.translate((1 - enter) * 22, 0);
-    halo(canvas, x + w / 2, y + previewHeight / 2, w * 0.55, channels(SHARD_HUE, "15, 159, 176"), 0.1);
+    const age = moments.age(context, `look:${card.slot}:${card.id ?? "default"}`),
+      punch = context.reducedMotion ? 0 : Math.max(0, 1 - age / 0.4);
+    canvas.save();
+    roundRect(canvas, panel.x, panel.y, panel.w, panel.h, 16);
+    canvas.clip();
+    rays(context, { x: x + w / 2, y: y + previewHeight / 2 }, w * 0.75, SHARD_HUE, 0.8 + punch);
+    canvas.restore();
+    // The look in a lit case: a glowing frame of the Shards colour around the live preview.
+    canvas.save();
+    canvas.shadowColor = SHARD_HUE;
+    canvas.shadowBlur = 18 + punch * 24;
+    canvas.fillStyle = SHARD_HUE;
+    canvas.fillRect(x - 2, y - 2, w + 4, previewHeight + 4);
+    canvas.restore();
     framed(card, { x, y, w, h: previewHeight }, view, true);
+    popText(
+      context,
+      card.state === "equipped" ? "EQUIPPED" : "UNLOCKED",
+      { x: x + w / 2, y: y + previewHeight / 2 },
+      age,
+      "#7ff0ff",
+    );
     say(context, [card.tier || "GAME LOOK", card.collection].filter(Boolean).join(" · "), x, bottom + 28, {
       size: 12,
       weight: 700,
@@ -257,12 +305,15 @@ export function createShardPanels(context: ScreenRenderContext, motion: SheetMot
     canvas.globalAlpha *= enabled ? 1 : 0.4;
     roundRect(canvas, box.x, box.y - lift * 2, box.w, box.h, box.h / 2);
     if (solid) {
-      canvas.fillStyle = colour;
+      canvas.shadowColor = colour;
+      canvas.shadowBlur = 14;
+      canvas.fillStyle = o.danger ? colour : SHARD_HUE;
       canvas.fill();
+      canvas.shadowBlur = 0;
     } else {
-      canvas.fillStyle = `rgba(255, 255, 255, ${String(0.7 + lift * 0.3)})`;
+      canvas.fillStyle = `rgba(255, 255, 255, ${String(0.07 + lift * 0.06)})`;
       canvas.fill();
-      canvas.strokeStyle = lift > 0.05 ? colour : tone.line;
+      canvas.strokeStyle = lift > 0.05 ? colour : "rgba(255, 255, 255, 0.16)";
       canvas.lineWidth = 1.5;
       canvas.stroke();
     }
@@ -344,17 +395,16 @@ export function createShardPanels(context: ScreenRenderContext, motion: SheetMot
         landed = deal(0.12 + index * 0.05);
       canvas.save();
       canvas.globalAlpha *= landed;
-      const cardTop = raisedCard(
+      const cardTop = glassCard(
         context,
         motion,
         `worn:${shelf.slot}`,
         { x, y: top + 12, w: cw, h: 196 },
         {
-          accent: shard,
+          hue: SHARD_HUE,
           selected: false,
           landed,
           radius: 14,
-          spine: false,
         },
       );
       framed(entry.card, { x: x + 8, y: cardTop + 8, w: cw - 16, h: 136 }, view, false);
@@ -408,13 +458,13 @@ export function createShardPanels(context: ScreenRenderContext, motion: SheetMot
         full = total > 0 && have === total;
       canvas.save();
       canvas.globalAlpha *= landed;
-      const cardTop = raisedCard(
+      const cardTop = glassCard(
         context,
         motion,
         `shelf:${shelf.slot}`,
         { x, y, w, h },
         {
-          accent: full ? COIN_GOLD : shard,
+          hue: full ? COIN_GOLD : SHARD_HUE,
           selected: false,
           landed,
         },
@@ -429,7 +479,7 @@ export function createShardPanels(context: ScreenRenderContext, motion: SheetMot
       say(context, `${String(have)} / ${String(total)}`, x + w - 16, cardTop + 26, {
         size: 13,
         weight: 700,
-        color: full ? COIN_INK : shard,
+        color: full ? BRIGHT_GOLD : shard,
         align: "right",
       });
       const bar = { x: x + 18, y: cardTop + h - 22, w: w - 36, h: 6 },
@@ -455,17 +505,16 @@ export function createShardPanels(context: ScreenRenderContext, motion: SheetMot
       x = layout.left,
       w = layout.contentWidth,
       h = SHARD_SHELF.bar,
-      shard = inkOn(SHARD_HUE, tone.palette.bottom, tone.accent),
       share = collection.total === 0 ? 0 : collection.owned / collection.total,
       shown = motion.toward(context, `set:${collection.id}`, share * landed);
     canvas.save();
     canvas.globalAlpha *= landed;
-    raisedCard(
+    glassCard(
       context,
       motion,
       `set:${collection.id}`,
       { x, y, w, h },
-      { accent: shard, selected: false, landed, radius: h / 2, spine: false },
+      { hue: SHARD_HUE, selected: false, landed, radius: h / 2 },
     );
     canvas.save();
     roundRect(canvas, x, y + (1 - landed) * 14, w, h, h / 2);
@@ -477,7 +526,7 @@ export function createShardPanels(context: ScreenRenderContext, motion: SheetMot
     canvas.restore();
     const baseline = y + (1 - landed) * 14 + h / 2 + 5;
     if (collection.complete) {
-      say(context, "✓", x + 20, baseline, { size: 14, weight: 700, color: COIN_INK, align: "center" });
+      say(context, "✓", x + 20, baseline, { size: 14, weight: 700, color: BRIGHT_GOLD, align: "center" });
       if (!context.reducedMotion)
         glint(
           canvas,
@@ -505,7 +554,7 @@ export function createShardPanels(context: ScreenRenderContext, motion: SheetMot
     say(context, status, x + w - 18, baseline, {
       size: 11,
       weight: 700,
-      color: collection.complete ? COIN_INK : tone.muted,
+      color: collection.complete ? BRIGHT_GOLD : tone.muted,
       align: "right",
       track: 1,
     });

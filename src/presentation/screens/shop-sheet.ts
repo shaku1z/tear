@@ -3,30 +3,47 @@ import type { ScreenRenderContext, ShopScreenView } from "./contracts";
 import type { createShardShelves } from "./shard-shelves";
 import { createSheetFrame } from "./sheet/frame";
 import { createSheetMotion } from "./sheet/motion";
-import { COIN_GOLD, COIN_INK, css, inkOn, paperFor, SHARD_HUE } from "./sheet/palette";
-import { drawRaised, hovered, measure, roundRect, say, sayLines, SHADE, toneOf, type Tone } from "./sheet/style";
-import { channels, createPageClock, dealer, glint, halo } from "./sheet/juice";
+import { COIN_GOLD, css, hexRgb, inkOn, paletteFromColour, SHARD_HUE, type SheetPalette } from "./sheet/palette";
+import { hovered, measure, roundRect, say, sayLines, toneOf, type Tone } from "./sheet/style";
+import { channels, createPageClock, dealer, halo } from "./sheet/juice";
+import { coinFlight, createMoments, embers, spinningCoin } from "./shop-sheet-fx";
 import { createShardPanels } from "./shop-sheet-shards";
-import { coins, createUpgradePanels, inspectorEntrance, type ShopLayout } from "./shop-sheet-upgrades";
+import { BRIGHT_GOLD, coins, createUpgradePanels, inspectorEntrance, type ShopLayout } from "./shop-sheet-upgrades";
 
 type Shelves = ReturnType<typeof createShardShelves>;
 
 const TAGLINES = { upgrades: "COINS INTO LASTING POWER", shards: "LOOKS FOR THE BLADE, NEVER POWER" } as const;
 const TAB_GLYPHS: Readonly<Record<string, string>> = { upgrades: "◆", shards: "⬡" };
+/** The Shards colour lifted to read as light on the Shop's dark page. */
+const BRIGHT_SHARD = "#5fe3f2";
+
+/** The Shop's page: deep and dark in `hue`, so gold and colour glow out of it like a lit treasury. */
+const pages = new Map<string, SheetPalette>();
+function treasury(hue: string): SheetPalette {
+  let palette = pages.get(hue);
+  if (!palette) {
+    const rgb = hexRgb(hue) ?? [224, 163, 38];
+    palette = { ...paletteFromColour(rgb), accent: rgb };
+    pages.set(hue, palette);
+  }
+  return palette;
+}
 
 /**
  * THE SHOP on the floating sheet (the menu screens redesign, step 3), in the layout approved in #458:
  * the two tabs and the balance across the top, a row of categories, the browse grid and the chosen
- * entry's inspector with its one action. Upgrades wash the page in the chosen category's colour (gold
- * for all of them), Shards in the Shards colour. Cards deal in, lift under the pointer and flash gold
- * on a purchase; the inspector slides in as the choice changes; the balance glows and counts. Touch
- * layouts keep the compact page.
+ * entry's inspector with its one action. The page is a dark treasury in the chosen category's colour
+ * (gold for all of them; the Shards colour for looks) with embers rising through it. Cards are lit
+ * glass that deal in and glow; the chosen entry stands on a stage of turning rays; a purchase bursts
+ * its card, pops its new rank and flies coins into the spinning coin of the balance. Touch layouts
+ * keep the compact page.
  */
 export function createShopSheet(context: ScreenRenderContext, shelves: Shelves) {
   const motion = createSheetMotion(),
     { surface, footerBack } = createSheetFrame(context, motion),
-    upgrades = createUpgradePanels(context, motion),
-    looks = createShardPanels(context, motion, shelves, upgrades.buyButton),
+    moments = createMoments(),
+    upgrades = createUpgradePanels(context, motion, moments),
+    looks = createShardPanels(context, motion, shelves, upgrades.buyButton, moments),
     page = createPageClock(),
     chosen = createPageClock();
 
@@ -44,30 +61,29 @@ export function createShopSheet(context: ScreenRenderContext, shelves: Shelves) 
       at = motion.toward(context, "shop:tab", index);
     canvas.save();
     roundRect(canvas, x, y, w, h, h / 2);
-    canvas.fillStyle = tone.wash;
+    canvas.fillStyle = "rgba(0, 0, 0, 0.28)";
+    canvas.fill();
+    canvas.strokeStyle = "rgba(255, 255, 255, 0.12)";
+    canvas.stroke();
+    const lit = index === 1 ? SHARD_HUE : COIN_GOLD;
+    roundRect(canvas, x + 4 + at * half, y + 4, half - 8, h - 8, (h - 8) / 2);
+    canvas.shadowColor = lit;
+    canvas.shadowBlur = 16;
+    canvas.fillStyle = lit;
     canvas.fill();
     canvas.restore();
-    drawRaised(canvas, { x: x + 4 + at * half, y: y + 4, w: half - 8, h: h - 8 }, context.pixelScale, {
-      radius: (h - 8) / 2,
-      fill: "rgba(255, 255, 255, 1)",
-      shadow: SHADE,
-      alpha: 0.14,
-      blur: 10,
-      offsetY: 2,
-      stroke: "rgba(255, 255, 255, 1)",
-    });
     view.tabs.forEach((tab, slot) => {
       const tx = x + slot * half,
         selected = tab.selected === true,
         over = hovered(context, tx, y, half, h);
-      const ink = selected ? tone.ink : over ? tone.ink : tone.muted;
+      const ink = selected ? "#1d1404" : over ? tone.ink : tone.muted;
       // The label is its own line, so it reads (and is found) as the tab's name; the glyph sits before it.
       const labelW = measure(context, tab.label, 13, 700) + tab.label.length * 1.5,
         start = tx + half / 2 - (labelW + 20) / 2;
       say(context, TAB_GLYPHS[tab.id] ?? "◆", start, y + h / 2 + 5, {
         size: 13,
         weight: 700,
-        color: selected ? inkOn(tab.id === "shards" ? SHARD_HUE : COIN_INK, tone.palette.bottom, ink) : ink,
+        color: ink,
       });
       say(context, tab.label, start + 20, y + h / 2 + 5, { size: 13, weight: 700, color: ink, track: 1.5 });
       context.enqueue({
@@ -83,16 +99,25 @@ export function createShopSheet(context: ScreenRenderContext, shelves: Shelves) 
     });
   }
 
-  /** The balance: the currency's glyph on its colour in a breathing glow, and the figure. */
+  /** The balance: the figure in its colour beside a spinning coin (or shard), which swells as coins land. */
   function balance(value: number, shards: boolean, right: number, y: number, tone: Tone) {
     const { canvas } = context,
       hue = shards ? SHARD_HUE : COIN_GOLD,
-      ink = inkOn(shards ? SHARD_HUE : COIN_INK, tone.palette.bottom, tone.ink),
-      figure = coins(value),
-      figureW = say(context, figure, right, y + 30, { size: 30, weight: 700, color: ink, align: "right" }),
-      cx = right - figureW - 30,
-      cy = y + 20,
-      breath = context.reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(context.time * 1.7);
+      landed = moments.age(context, shards ? "spend:shards" : "spend:coins"),
+      pop = context.reducedMotion ? 0 : Math.max(0, 1 - Math.abs(landed - 0.85) / 0.3),
+      figure = coins(value);
+    canvas.save();
+    if (pop > 0) {
+      canvas.shadowColor = hue;
+      canvas.shadowBlur = 20 * pop;
+    }
+    const figureW = say(context, figure, right, y + 30, {
+      size: 30 + pop * 4,
+      weight: 700,
+      color: shards ? BRIGHT_SHARD : BRIGHT_GOLD,
+      align: "right",
+    });
+    canvas.restore();
     say(context, shards ? "SHARDS" : "COINS", right, y + 50, {
       size: 11,
       weight: 700,
@@ -100,15 +125,10 @@ export function createShopSheet(context: ScreenRenderContext, shelves: Shelves) 
       align: "right",
       track: 2,
     });
-    halo(canvas, cx, cy, 34, channels(hue, "224, 163, 38"), 0.18 + 0.14 * breath);
-    canvas.save();
-    canvas.beginPath();
-    canvas.arc(cx, cy, 16, 0, Math.PI * 2);
-    canvas.fillStyle = hue;
-    canvas.fill();
-    canvas.restore();
-    say(context, shards ? "⬡" : "◆", cx, cy + 6, { size: 16, weight: 700, color: "#ffffff", align: "center" });
-    if (!context.reducedMotion) glint(canvas, cx + 12, cy - 12, 4, "#ffffff", breath);
+    const centre = { x: right - figureW - 32, y: y + 20 };
+    halo(canvas, centre.x, centre.y, 44, channels(hue, "224, 163, 38"), 0.3 + 0.3 * pop);
+    spinningCoin(context, centre, 17, hue, shards ? "⬡" : "◆", pop);
+    return centre;
   }
 
   function header(view: ShopScreenView, layout: ShopLayout, tone: Tone, title: string) {
@@ -132,7 +152,7 @@ export function createShopSheet(context: ScreenRenderContext, shelves: Shelves) 
       align: "center",
       track: 1.5,
     });
-    balance(shards ? shards.balance : view.coins, shards !== undefined, layout.right, top + 26, tone);
+    return balance(shards ? shards.balance : view.coins, shards !== undefined, layout.right, top + 26, tone);
   }
 
   /** The categories as rounded chips across the browse column (or the whole width for Shards). */
@@ -151,25 +171,25 @@ export function createShopSheet(context: ScreenRenderContext, shelves: Shelves) 
       const x = layout.left + index * (w + gap),
         active = selected === true,
         hue = shards ? SHARD_HUE : id === "all" ? COIN_GOLD : (SHOP_CATEGORY_COLORS.get(id) ?? COIN_GOLD),
-        ink = inkOn(shards ? SHARD_HUE : id === "all" ? COIN_INK : hue, paper, tone.accent),
+        ink = inkOn(hue, paper, tone.accent),
         lift = motion.lift(context, `shop:cat:${id}`, hovered(context, x, y, w, h));
       canvas.save();
       roundRect(canvas, x, y - lift * 2, w, h, h / 2);
       if (active) {
-        canvas.fillStyle = ink;
-        canvas.shadowColor = `rgba(${channels(hue, "224, 163, 38")}, 0.35)`;
-        canvas.shadowBlur = 12;
+        canvas.fillStyle = hue;
+        canvas.shadowColor = `rgba(${channels(hue, "224, 163, 38")}, 0.7)`;
+        canvas.shadowBlur = 18;
         canvas.fill();
       } else {
-        canvas.fillStyle = `rgba(255, 255, 255, ${String(0.62 + lift * 0.3)})`;
+        canvas.fillStyle = `rgba(255, 255, 255, ${String(0.06 + lift * 0.07)})`;
         canvas.fill();
-        canvas.strokeStyle = lift > 0.05 ? ink : tone.line;
+        canvas.strokeStyle = lift > 0.05 ? ink : "rgba(255, 255, 255, 0.14)";
         canvas.lineWidth = 1;
         canvas.stroke();
       }
       canvas.restore();
       const baseline = y - lift * 2 + h / 2 + 5,
-        text = active ? "#ffffff" : tone.ink;
+        text = active ? "#1d1404" : tone.ink;
       if (count === undefined)
         say(context, label, x + w / 2, baseline, {
           size: 11,
@@ -183,14 +203,14 @@ export function createShopSheet(context: ScreenRenderContext, shelves: Shelves) 
         canvas.save();
         canvas.beginPath();
         canvas.arc(x + 16, y - lift * 2 + h / 2, 4, 0, Math.PI * 2);
-        canvas.fillStyle = active ? "#ffffff" : ink;
+        canvas.fillStyle = active ? "#1d1404" : hue;
         canvas.fill();
         canvas.restore();
         say(context, label, x + 28, baseline, { size: 11, weight: 700, color: text, track: 1, max: w - 64 });
         say(context, String(count), x + w - 16, baseline, {
           size: 11,
           weight: 700,
-          color: active ? "#ffffff" : tone.muted,
+          color: active ? "#1d1404" : tone.muted,
           align: "right",
         });
       }
@@ -251,12 +271,16 @@ export function createShopSheet(context: ScreenRenderContext, shelves: Shelves) 
         : selection.category === "all"
           ? COIN_GOLD
           : SHOP_CATEGORY_COLORS.get(selection.category),
-      { settle, palette } = motion.frame(context, `shop:${view.tab}:${selection.category}`, paperFor(hue)),
+      { settle, palette } = motion.frame(context, `shop:${view.tab}:${selection.category}`, treasury(hue ?? COIN_GOLD)),
       tone = toneOf(palette),
       deal = dealer(context, page(context, `${view.tab}:${selection.category}`)),
       enter = inspectorEntrance(context, chosen(context, `${view.tab}:${selection.item ?? ""}`)),
       { canvas } = context;
     surface(layout.sheet, palette, undefined);
+    embers(context, layout.sheet, shards ? BRIGHT_SHARD : BRIGHT_GOLD);
+    // A fall in the balance is a purchase: its coins fly to the balance as it lands.
+    moments.note(context, "spend:coins", -realCoins);
+    if (shards) moments.note(context, "spend:shards", -shards.balance);
     const { transportY } = footerBack({ type: "navigate.back" }, layout.sheet);
     canvas.save();
     canvas.globalAlpha = 0.25 + 0.75 * settle;
@@ -267,7 +291,7 @@ export function createShopSheet(context: ScreenRenderContext, shelves: Shelves) 
         : shards
           ? "Shards"
           : "Upgrades";
-    header(view, layout, tone, title);
+    const purse = header(view, layout, tone, title);
     categories(view, layout, tone);
     const shelf = shards?.shelves.find((entry) => entry.slot === selection.category);
     if (shards && (selection.category === "loadouts" || selection.category === "collections")) {
@@ -294,6 +318,9 @@ export function createShopSheet(context: ScreenRenderContext, shelves: Shelves) 
       const item = items.find((entry) => entry.id === selection.item);
       if (item) upgrades.inspector(layout, item, realCoins, tone, enter);
     }
+    const spent = moments.age(context, shards ? "spend:shards" : "spend:coins"),
+      from = { x: layout.inspectorX + layout.inspectorWidth / 2, y: layout.listBottom - 40 };
+    coinFlight(context, from, purse, spent, shards ? SHARD_HUE : COIN_GOLD, shards ? "⬡" : "◆");
     // The footer row's notes, either side of BACK.
     const baseline = transportY + 37,
       active = shards?.loadouts.find((loadout) => loadout.active);

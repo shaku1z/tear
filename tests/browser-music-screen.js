@@ -420,7 +420,7 @@ const wantTouch = args.includes("--touch") || !args.includes("--desktop");
     // THE SHOP: the upgrade grid with its inspector, then the Shards looks with their live previews.
     await clickTarget(page, "menu", "SHOP");
     await waitScreen("shop");
-    await waitText(page, "VITALITY");
+    await waitText(page, "UPGRADES");
     await keepsPace(page, menuMs, "the Shop");
     await clickLabel("SHARDS", "shop");
     await waitText(page, "COLLECTIONS");
