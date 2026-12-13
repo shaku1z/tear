@@ -1,8 +1,10 @@
 import type {
   MusicChannelView,
+  MusicCollectionView,
   MusicCoverView,
   MusicPage,
   MusicPlaylistView,
+  MusicRailEntry,
   MusicScreenView,
   MusicSongView,
   SettingRowView,
@@ -151,13 +153,43 @@ export interface MusicScreenSource {
   readonly bossName?: (id: string) => string;
 }
 
-const RAIL: readonly (readonly [string, string])[] = [
-  ["home", "Home"],
-  ["radio", "Radio"],
-  ["songs", "Songs"],
-  ["playlists", "Playlists"],
-  ["settings", "Settings"],
+const RAIL: readonly (readonly [string, string, MusicRailEntry["group"]])[] = [
+  ["home", "Home", "browse"],
+  ["radio", "Radio", "browse"],
+  ["songs", "Songs", "browse"],
+  ["playlists", "Playlists", "browse"],
+  ["settings", "Playback & mix", "game"],
 ];
+
+/**
+ * YOUR LIBRARY: the collection open now when it is not a playlist (so the rail always shows where the
+ * player is), every playlist, then New playlist.
+ */
+function libraryRail(
+  playlists: readonly MusicPlaylistView[] | undefined,
+  opened: MusicCollectionView | null,
+  openedId: string | null,
+): MusicRailEntry[] {
+  if (playlists === undefined) return [];
+  const entry = (collection: MusicCollectionView): MusicRailEntry => ({
+    id: `collection:${collection.id}`,
+    label: collection.title,
+    group: "library",
+    cover: collection.cover,
+    selected: collection.id === openedId,
+  });
+  const visiting = opened && !playlists.some((list) => list.id === opened.id) ? [entry(opened)] : [];
+  return [
+    ...visiting,
+    ...playlists.map(entry),
+    {
+      id: "new-playlist",
+      label: "New playlist",
+      group: "library",
+      action: { type: "music.editPlaylist", op: "create" },
+    },
+  ];
+}
 
 /** The channels the player can tune to, each with how many of their songs it holds and whether it is the pick. */
 function radioChannels(
@@ -175,6 +207,7 @@ function radioChannels(
     name: channel.name,
     description: channel.description,
     songs: held.length,
+    queue: held.map((entry) => entry.id),
     cover:
       playlistCover(channel.rule) ??
       splitCover(
@@ -276,15 +309,19 @@ export function buildMusicScreenView(source: MusicScreenSource): MusicScreenView
     page,
     title: MUSIC_SCREEN_TITLE,
     // No channel to tune to, no Radio entry: the rail never offers an empty page.
-    rail: RAIL.filter(
-      ([id]) => (id !== "radio" || radio.length > 0) && (id !== "playlists" || playlists !== undefined),
-    ).map(([id, label]) => ({
-      id,
-      label,
-      selected: id === railTab || (id === "playlists" && page === "playlists"),
-    })),
+    rail: [
+      ...RAIL.filter(
+        ([id]) => (id !== "radio" || radio.length > 0) && (id !== "playlists" || playlists !== undefined),
+      ).map(([id, label, group]): MusicRailEntry => ({
+        id,
+        label,
+        group,
+        selected: id === railTab || (id === "playlists" && page === "playlists" && !activePlaylist),
+      })),
+      ...libraryRail(playlists, opened === collections?.all ? null : (activePlaylist ?? opened), openedId),
+    ],
     stages: collections?.stages ?? [],
-    shelves: collections ? buildMusicShelves(collections, playing, playlists) : [],
+    shelves: collections ? buildMusicShelves(collections, playing, playlists, radio) : [],
     soundtrack: collections?.all ?? null,
     collection: opened,
     radio,
@@ -308,6 +345,7 @@ export function buildMusicScreenView(source: MusicScreenSource): MusicScreenView
             previewing: preview !== null && preview === nowPlaying.workId,
             channel: preview === null ? (nowPlaying.channelName ?? null) : null,
             progress,
+            seconds,
           }
         : null,
     canStep: (source.queue?.filter(found).length ?? 0) > 1,

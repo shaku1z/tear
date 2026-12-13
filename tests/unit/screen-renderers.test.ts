@@ -802,18 +802,25 @@ describe("legacy screen renderer registry", () => {
     const context = { ...createRenderContext(controls), scroll: 0, setScroll: (value: number) => (written = value) };
     const types = () => controls.map((control) => control.action);
     createScreenRenderers(context).music(view("home"));
-    // The rail: Home · Songs · Settings, then every stage; the Stages shelf opens the same pages.
+    // The rail: Home · Songs · Playback & mix; the stages are Home's cards (the featured one and the stage row).
     for (const tab of ["home", "songs", "settings"])
       expect(types()).toContainEqual({ type: "navigate", to: "music", tab });
     const stageOpens = types().filter(
       (action) => action.type === "navigate" && action.tab?.startsWith("collection:stage:"),
     );
-    expect(stageOpens.length).toBeGreaterThan(6);
-    // Now playing (STOP while previewing) and the transport's ◀◀ ■ ▶▶.
-    expect(controls.filter((control) => control.action.type === "music.stopPreview").map((c) => c.label)).toEqual([
-      "■  STOP",
+    expect(stageOpens.length).toBeGreaterThanOrEqual(4);
+    // The footer row: the game's BACK centred on the sheet, as on every page, with the mini-player parted
+    // around it: its controls all to the right of BACK, on BACK's row, none over it.
+    const backButton = controls.find((control) => control.label === "‹  BACK");
+    expect(backButton && backButton.x + backButton.w / 2).toBeCloseTo(800, 0);
+    for (const control of controls.filter((c) => ["◀◀", "■", "▶▶"].includes(c.label))) {
+      expect(control.x).toBeGreaterThan((backButton?.x ?? 0) + (backButton?.w ?? 0));
+      expect(Math.abs(control.y + control.h / 2 - ((backButton?.y ?? 0) + (backButton?.h ?? 0) / 2))).toBeLessThan(2);
+    }
+    // The mini-player's ◀◀ ■ ▶▶ while previewing.
+    expect(controls.filter((control) => control.action.type === "music.stopPreview").map((c) => c.label)).toContain(
       "■",
-    ]);
+    );
     expect(controls.filter((control) => control.action.type === "music.step").map((c) => c.label)).toEqual([
       "◀◀",
       "▶▶",
@@ -825,16 +832,28 @@ describe("legacy screen renderer registry", () => {
     setMusicProgressFacts(() => progressFacts({ stats: { _biomes: { "The Voidspire": 1 } }, ach: {} }));
     controls.length = 0;
     createScreenRenderers(context).music(view("collection:stage:the-voidspire"));
-    // The crumb, the rail's Home and BACK all lead up to Home.
+    // The crumb, the rail's Home and its foot (Back to Home) lead up to Home. The foot carries BACK,
+    // the label Escape presses, with the page's own back.
     const toHome = controls.filter(
       (c) => c.action.type === "navigate" && c.action.to === "music" && c.action.tab === "home",
     );
     expect(toHome).toHaveLength(3);
+    expect(view("collection:stage:the-voidspire").back).toEqual({ type: "navigate", to: "music", tab: "home" });
+    expect(controls.filter((c) => c.label.includes("BACK")).map((c) => c.action)).toEqual([
+      { type: "navigate", to: "music", tab: "home" },
+    ]);
     const queue = ["looking-out", "bladeless", "steady", "troubleshooting"];
-    expect(controls.find((control) => control.label === "▶  PLAY")?.action).toEqual({
+    expect(controls.find((control) => control.label === "▶  Play")?.action).toEqual({
       type: "music.preview",
       id: "looking-out",
       queue,
+    });
+    // Shuffle plays the same found songs in a fresh order.
+    expect(controls.find((control) => control.label === "⤮  Shuffle")?.action).toEqual({
+      type: "music.preview",
+      id: "looking-out",
+      queue,
+      shuffle: true,
     });
     expect(types()).not.toContainEqual({ type: "music.preview", id: "reflection-of-the-bladeless", queue });
     setMusicProgressFacts(null);
@@ -873,7 +892,7 @@ describe("legacy screen renderer registry", () => {
         page,
       });
     const context = createRenderContext(controls);
-    const heroPlay = () => controls.find((control) => control.hero && control.label === "▶  PLAY");
+    const heroPlay = () => controls.find((control) => control.hero && control.label === "▶  Play");
     createScreenRenderers(context).music(view("collection:stage:the-voidspire"));
     const stagePlay = heroPlay();
     controls.length = 0;
@@ -884,16 +903,26 @@ describe("legacy screen renderer registry", () => {
     expect(playlistPlay && { x: playlistPlay.x, y: playlistPlay.y, h: playlistPlay.h }).toEqual(
       stagePlay && { x: stagePlay.x, y: stagePlay.y, h: stagePlay.h },
     );
-    // The tools follow PLAY on its line as outlined buttons; each track row carries ↑ ↓ × as chips.
+    // Shuffle and the tools follow Play on its line as outlined pills; each track row carries ↑ ↓ × as chips.
     const tools = controls.filter((control) => !control.hero && control.y === playlistPlay?.y);
-    expect(tools.map((control) => control.label)).toEqual(["COVER", "RENAME", "DELETE"]);
+    expect(tools.map((control) => control.label)).toEqual(["⤮  Shuffle", "Cover", "Rename", "Delete"]);
     const chips = controls.filter((control) => control.chip && control.action.type === "music.editPlaylist");
     const labels = chips.map((control) => control.label);
     expect(labels.slice(0, 9)).toEqual(["↑", "↓", "×", "↑", "↓", "×", "↑", "↓", "×"]);
-    // Below the tracks, the found songs it does not hold yet, each with + (as many as the page shows).
-    expect(labels.slice(9).length).toBeGreaterThan(0);
-    expect(labels.slice(9).every((label) => label === "+")).toBe(true);
     expect(chips.every((control) => control.h <= control.w)).toBe(true);
+    // Below the tracks (scrolled to), the found songs it does not hold yet, each with +.
+    controls.length = 0;
+    createScreenRenderers({ ...context, scroll: 400, setScroll: () => undefined }).music(
+      view("collection:playlist:night"),
+    );
+    const adds = controls.filter((control) => control.chip && control.action.type === "music.editPlaylist");
+    expect(adds.some((control) => control.label === "+")).toBe(true);
+    expect(
+      adds.every(
+        (control) =>
+          control.label !== "+" || (control.action.type === "music.editPlaylist" && control.action.op === "add"),
+      ),
+    ).toBe(true);
     setMusicProgressFacts(null);
   });
 
@@ -920,14 +949,18 @@ describe("legacy screen renderer registry", () => {
     expect(controls.map((control) => control.action)).toContainEqual({ type: "navigate", to: "music", tab: "radio" });
     // A new player can tune to Calm only: Bosses holds nothing found, My mix and Odd cannot be honoured.
     expect(picks().map((control) => [control.label, control.action])).toEqual([
-      ["▶  PLAY", { type: "music.pick", value: "channel:calm" }],
+      ["Play in Tear", { type: "music.pick", value: "channel:calm" }],
     ]);
+    // Listen previews the channel's songs here and never changes the pick.
+    const listen = controls.find((control) => control.label === "▶  Listen")?.action;
+    expect(listen).toMatchObject({ type: "music.preview" });
+    expect(listen?.type === "music.preview" && listen.queue?.length).toBeGreaterThan(0);
     expect(controls.some((control) => control.action.type === "music.next")).toBe(false);
 
     controls.length = 0;
     createScreenRenderers(context).music(view("channel:calm", { channelId: "calm", channelName: "Calm" }));
     expect(picks().map((control) => [control.label, control.action])).toEqual([
-      ["■  STOP", { type: "music.pick", value: "default" }],
+      ["✓  Plays in Tear", { type: "music.pick", value: "default" }],
     ]);
     expect(controls.filter((control) => control.action.type === "music.next").map((control) => control.label)).toEqual([
       "▶▶",

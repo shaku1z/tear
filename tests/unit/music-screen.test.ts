@@ -123,6 +123,7 @@ describe("the MUSIC screen view", () => {
       previewing: false,
       channel: null,
       progress: null,
+      seconds: seconds.fillet,
     });
     expect(home.playback.map((row) => row.key)).toEqual(["menuMusic", "musicMode"]);
   });
@@ -142,7 +143,15 @@ describe("the MUSIC screen view", () => {
     const expectedVoidspire = ["looking-out", "bladeless", "steady", "troubleshooting", "reflection-of-the-bladeless"];
     expect(voidspire?.songs.map((song) => song.id)).toEqual(expectedVoidspire);
     expect(voidspire?.seconds).toBe(expectedVoidspire.reduce((total, id) => total + (seconds[id] ?? 0), 0));
-    expect(home.shelves.map((shelf) => shelf.layout)).toEqual(["feature", "tiles", "rows", "rows"]);
+    expect(home.shelves.map((shelf) => shelf.layout)).toEqual(["features", "tiles", "rows", "rows"]);
+    // The featured stage is named by its found songs only: a locked song never reaches a card.
+    const [featured] = home.shelves;
+    const card = featured?.layout === "features" ? featured.features[0] : undefined;
+    expect(card?.kind).toBe("collection");
+    if (card?.kind === "collection") {
+      const found = card.collection.songs.filter((song) => song.unlockHint === undefined).map((song) => song.title);
+      expect(card.line.split(" · ").every((title) => found.includes(title))).toBe(true);
+    }
     const [, , bosses, menus] = home.shelves;
     expect(bosses).toMatchObject({ heading: "Boss themes", open: "bosses" });
     expect(bosses?.layout === "rows" && bosses.songs.map((song) => song.id)).toEqual([
@@ -182,10 +191,12 @@ describe("the MUSIC screen view", () => {
         { id: "empty", name: "Empty", songIds: [], coverId: null },
       ],
     });
-    const shelf = home.shelves.find((entry) => entry.heading === "Playlists");
+    const shelf = home.shelves.find((entry) => "heading" in entry && entry.heading === "Playlists");
     expect(shelf).toMatchObject({ layout: "tiles", open: "playlists" });
     expect(shelf?.layout === "tiles" && shelf.collections.map((entry) => entry.id)).toEqual(["playlist:my-mix"]);
-    expect(view("home", { playlists: [] }).shelves.some((entry) => entry.heading === "Playlists")).toBe(false);
+    expect(
+      view("home", { playlists: [] }).shelves.some((entry) => "heading" in entry && entry.heading === "Playlists"),
+    ).toBe(false);
   });
 
   it("names and pictures a Radio channel built on one playlist after that playlist", () => {

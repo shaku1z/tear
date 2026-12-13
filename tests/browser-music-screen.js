@@ -84,23 +84,43 @@ const waitText = (page, text) =>
       throw new Error(`${text} never drawn; the frame shows: ${shown.slice(0, 40).join(" | ")}`, { cause: error });
     });
 
+/**
+ * Clicks a song row's + (add to this playlist): the rightmost +, as the rail's "+ New playlist" is
+ * also a + at its left edge.
+ */
+async function clickAddSong(page) {
+  const point = await page.evaluate(() =>
+    window.__TEAR_JOURNEY_FRAME__.texts
+      .filter((entry) => entry.text === "+")
+      .reduce((best, entry) => (best === null || entry.x > best.x ? entry : best), null),
+  );
+  assert.ok(point, "a song row shows +");
+  await page.mouse.click(point.x, point.y - 5);
+}
+
 /** Opens the MUSIC screen through the main menu's MUSIC row (it shows the playing song's title); it starts on Home. */
 async function openMusic(page, clickLabel) {
   await clickLabel("FILLET", "music");
   await page.waitForFunction(
-    () => window.__TEAR_JOURNEY_FRAME__.texts.some((entry) => entry.text === "Stages"),
+    () => window.__TEAR_JOURNEY_FRAME__.texts.some((entry) => entry.text === "Radio"),
     undefined,
     { timeout: STATE_WAIT_MS },
   );
 }
 
-/** Scrolls the list from top to bottom and collects every song title it draws. */
-async function collectTitles(page, viewport) {
+/**
+ * Scrolls the list from top to bottom and collects every song title it draws; `shown`, when given,
+ * collects every text drawn on the way, and the walk goes on until it holds `until` too.
+ */
+async function collectTitles(page, viewport, shown = new Set(), until = null) {
   const seen = new Set();
   await page.mouse.move(viewport.width / 2, viewport.height / 2);
   for (let step = 0; step < 60; step += 1) {
-    for (const text of await frameTexts(page)) if (TITLES.includes(text)) seen.add(text);
-    if (seen.size === TITLES.length) break;
+    for (const text of await frameTexts(page)) {
+      shown.add(text);
+      if (TITLES.includes(text)) seen.add(text);
+    }
+    if (seen.size === TITLES.length && (until === null || shown.has(until))) break;
     await page.mouse.wheel(0, viewport.height / 3);
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   }
@@ -127,8 +147,8 @@ const wantTouch = args.includes("--touch") || !args.includes("--desktop");
     await waitText(page, "STAGE");
     await paintingsShown(page);
     await capture(page, "desktop-stage");
-    await clickLabel("▶  PLAY", "music");
-    await waitText(page, "■  STOP");
+    await clickLabel("▶  Play", "music");
+    await waitText(page, "■  Stop");
     await waitText(page, FIRST.title);
     await clickLabel("▶▶", "music");
     await page.waitForFunction(
@@ -139,22 +159,24 @@ const wantTouch = args.includes("--touch") || !args.includes("--desktop");
     await capture(page, "desktop-playing");
     // BACK goes up one level, to Home; Songs lists the whole soundtrack.
     await page.keyboard.press("Escape");
-    await waitText(page, "Stages");
+    await waitText(page, "Radio");
     await clickLabel("Songs", "music");
     await waitText(page, "TEAR: BLADE");
-    await waitText(page, "Reach The Grounds");
-    assert.ok(!(await frameTexts(page)).includes(LOCKED_BOSS_TITLE), "the locked boss title stays hidden");
     await capture(page, "desktop-songs");
-    const seen = await collectTitles(page, desktop);
+    // Over the whole list, a locked song shows its unlock hint and never its title.
+    const shown = new Set();
+    const seen = await collectTitles(page, desktop, shown, "Reach The Grounds");
+    assert.ok(shown.has("Reach The Grounds"), "a locked song shows its unlock hint");
+    assert.ok(!shown.has(LOCKED_BOSS_TITLE), "the locked boss title stays hidden");
     assert.deepEqual([...seen].sort(), [...TITLES].sort(), "the found song titles are listed");
     assert.equal(catalog.works.length, 14);
     await clickLabel("Playlists", "music");
     await clickLabel("My Mix", "music");
     await waitText(page, "Add songs");
-    await clickLabel("+", "music");
+    await clickAddSong(page);
     await waitText(page, "×");
-    await clickLabel("+", "music");
-    await clickLabel("COVER", "music");
+    await clickAddSong(page);
+    await clickLabel("Cover", "music");
     await clickLabel("Radio", "music");
     await waitText(page, "My Mix");
     await capture(page, "desktop-my-mix-radio");
@@ -171,15 +193,15 @@ const wantTouch = args.includes("--touch") || !args.includes("--desktop");
       undefined,
       { timeout: STATE_WAIT_MS },
     );
-    await clickLabel("▶  PLAY", "music");
-    await waitText(page, "■  STOP");
+    await clickLabel("▶  Play", "music");
+    await waitText(page, "■  Stop");
     await page.waitForFunction(
       () => window.__TEAR_JOURNEY_FRAME__.texts.filter((entry) => entry.text.startsWith("Shopkeeper")).length >= 2,
       undefined,
       { timeout: STATE_WAIT_MS },
     );
     await capture(page, "desktop-my-mix");
-    await clickLabel("Settings", "music");
+    await clickLabel("Playback & mix", "music");
     await waitText(page, "Soundtrack behavior");
     await capture(page, "desktop-settings");
     await page.keyboard.press("Escape");
@@ -211,8 +233,8 @@ const wantTouch = args.includes("--touch") || !args.includes("--desktop");
         await waitText(page, "STAGE");
         await paintingsShown(page);
         await capture(page, "phone-stage");
-        await clickLabel("▶  PLAY", "music");
-        await waitText(page, "■  STOP");
+        await clickLabel("▶  Play", "music");
+        await waitText(page, "■  Stop");
         await clickLabel("▶▶", "music");
         await page.waitForFunction(
           (title) => window.__TEAR_JOURNEY_FRAME__.texts.filter((entry) => entry.text === title).length >= 2,
@@ -221,7 +243,7 @@ const wantTouch = args.includes("--touch") || !args.includes("--desktop");
         );
         await capture(page, "phone-playing");
         await page.keyboard.press("Escape");
-        await waitText(page, "Stages");
+        await waitText(page, "Radio");
         await clickLabel("Songs", "music");
         await waitText(page, "TEAR: BLADE");
         await capture(page, "phone-songs");

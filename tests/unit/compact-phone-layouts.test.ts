@@ -875,7 +875,7 @@ describe("phone compositions (compact density)", () => {
         },
         0,
       );
-      expect(top.controls.some((control) => control.label === "▶  PLAY")).toBe(true);
+      expect(top.controls.some((control) => control.label === "▶  Play")).toBe(true);
       setMusicProgressFacts(null);
       const settings = offered("settings");
       for (const key of ["menuMusic", "musicMode"]) expect(settings.some((action) => action.key === key)).toBe(true);
