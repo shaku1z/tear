@@ -35,6 +35,9 @@ export function createUiState(colors: UiPalette) {
         brand: "'Courier New', 'Nimbus Mono PS', 'Liberation Mono', monospace", // established Tear interface + wordmark
         display: "'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif", // condensed display titles
         body: "'IBM Plex Mono', 'Courier New', monospace", // readable mono lore
+        // A clean system sans, kept for running text a screen asks for by name (the owner,
+        // 2026-12-13: Tear's mono leads every menu; the sans stays saved for later use).
+        sans: "system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
         displayWeight: 600,
         bodyWeight: 400,
         bodyMediumWeight: 500,

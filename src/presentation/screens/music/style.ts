@@ -7,7 +7,6 @@ import { css, type MusicPalette } from "../../music-palette";
  * only for running text a caller asks for with `body`. Every control is drawn here in the page's palette and queued with `hiddenBox`, so the shared
  * layer adds only its focus ring: one look on paper and on a tinted album page.
  */
-export const SANS = "system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 
 /** The palette as the strings a frame draws with, made once per frame. */
 export interface Tone {
@@ -53,7 +52,7 @@ const fitted = new Map<string, string>();
 export function say(context: ScreenRenderContext, text: string, x: number, y: number, o: Say): number {
   const { canvas } = context;
   canvas.save();
-  canvas.font = `${String(o.weight ?? 400)} ${String(Math.round(o.size))}px ${o.body === true ? SANS : context.ui.t.font.brand}`;
+  canvas.font = `${String(o.weight ?? 400)} ${String(Math.round(o.size))}px ${o.body === true ? context.ui.t.font.sans : context.ui.t.font.brand}`;
   if (o.track !== undefined && "letterSpacing" in canvas) canvas.letterSpacing = `${String(o.track)}px`;
   let line = text;
   if (o.max !== undefined && o.max > 0) {
@@ -83,7 +82,7 @@ export function say(context: ScreenRenderContext, text: string, x: number, y: nu
 export function measure(context: ScreenRenderContext, text: string, size: number, weight = 600, body = false): number {
   const { canvas } = context;
   canvas.save();
-  canvas.font = `${String(weight)} ${String(Math.round(size))}px ${body ? SANS : context.ui.t.font.brand}`;
+  canvas.font = `${String(weight)} ${String(Math.round(size))}px ${body ? context.ui.t.font.sans : context.ui.t.font.brand}`;
   const width = canvas.measureText(text).width;
   canvas.restore();
   return width;
