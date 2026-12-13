@@ -235,6 +235,14 @@ describe("RuntimeFrameCoordinator", () => {
     expect(harness.input.allowLock).toBe(true);
   });
 
+  it("steps a hidden page without drawing it", () => {
+    const harness = createHarness();
+    Object.assign(harness.options.document, { hidden: true });
+    harness.coordinator.run(1 / 60);
+    expect(harness.events).toContain("simulation");
+    expect(harness.events).not.toContain("render");
+  });
+
   it("auto-pauses a run on controller disconnect before simulation advances", () => {
     const harness = createHarness();
     harness.coordinator.run(1 / 60);
