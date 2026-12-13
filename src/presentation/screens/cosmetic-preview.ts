@@ -7,6 +7,7 @@ import type { ShardCardView, ShardPreviewView } from "./shard-contracts";
 import { drawCover } from "./music/draw";
 
 const PLATE = "#f0eee6";
+const SONG_PLATE = "#1c2326";
 const stylesByCatalog = new WeakMap<CosmeticCatalog, Map<string, CosmeticStyles>>();
 
 function identityStyles(card: ShardCardView, preview: ShardPreviewView): CosmeticStyles {
@@ -58,8 +59,8 @@ export function drawCosmeticPreview(
   canvas.lineWidth = 1;
   canvas.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
   if (card.song) {
-    // A song shows its own art: a square on a plate of its darkest hue.
-    canvas.fillStyle = card.swatch.colors.at(-1) ?? "#1c2326";
+    // A song shows its own art, a square on one dark plate for every song.
+    canvas.fillStyle = SONG_PLATE;
     canvas.fillRect(x, y, w, h);
     const side = Math.min(w, h) - 12;
     drawCover(context, card.song.cover, x + (w - side) / 2, y + (h - side) / 2, side, side);
