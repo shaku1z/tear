@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { CONFIG } from "../../src/config/game-config";
 import { createTearWorldClock } from "../../src/gameplay/runtime/tear-world-clock";
@@ -47,7 +47,7 @@ const SFX = {
   },
 };
 
-function createTestEnemyTypes() {
+function createTestEnemyTypes(sounds = SFX) {
   const Projectile = createProjectile({
     CLOCK,
     CONFIG,
@@ -57,7 +57,7 @@ function createTestEnemyTypes() {
         return;
       },
     },
-    SFX,
+    SFX: sounds,
     clamp,
     len,
     lerp,
@@ -68,7 +68,7 @@ function createTestEnemyTypes() {
     FX,
     GAME_RANDOM: { next: () => 0.5 },
     Projectile,
-    SFX,
+    SFX: sounds,
     aabbOverlap,
     clamp,
     cosmeticRandom: () => 0.5,
@@ -125,6 +125,23 @@ describe("enemy factory", () => {
     };
     expect(weaponCapsuleIntersectsSegment(capsule, 5, -5, 5, 5)).toBe(true);
     expect(weaponCapsuleIntersectsSegment(capsule, 20, -5, 20, 5)).toBe(false);
+  });
+
+  it("queues one Warden counter cue and lets guard break take priority", () => {
+    const direct = vi.fn();
+    const sounds = { ...SFX, wardenLockClang: direct, wardenGuardBreak: direct };
+    const { Warden, BOSSFX } = createTestEnemyTypes(sounds);
+    const warden = new Warden(300, CONFIG.world.groundY - 60);
+    warden.batonStrike = 1;
+    expect(warden.parryBaton(false)).toBe(true);
+    expect(BOSSFX.drain().map((event) => event.cue)).toEqual(["wardenLockClang"]);
+
+    warden.batonParryCd = 0;
+    warden.batonStrike = 1;
+    warden.guardMeter = 0.99;
+    expect(warden.parryBaton(true)).toBe(true);
+    expect(BOSSFX.drain().map((event) => event.cue)).toEqual(["wardenGuardBreak"]);
+    expect(direct).not.toHaveBeenCalled();
   });
 
   it("constructs representative standard and boss actors", () => {

@@ -83,6 +83,10 @@ describe("the player's pick during runs", () => {
     expect(cueRequested("once-at-a-time")).toBe(false);
     backend.updateContext(snapshot(VERDANT, "boss", "rootbound"));
     await nowPlaying("nocturnal-urgency");
+    backend.updateContext({ ...snapshot(VERDANT, "boss", "rootbound"), scene: "paused" });
+    await settle();
+    expect(playing()).toBe("nocturnal-urgency");
+    expect(getNowPlaying().tier).toBe(0);
     backend.updateContext(snapshot(VERDANT, "combat"));
     await nowPlaying("shopkeeper");
   });
