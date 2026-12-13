@@ -151,42 +151,46 @@ describe("online input lockstep", () => {
       const inFlight: { due: number; to: 0 | 1; message: PeerMessage }[] = [];
       let now = 0;
       // A WebSocket delivers in order: a message never arrives before one sent earlier the same way.
-      const lastDue = [0, 0];
-      const peers = ([0, 1] as const).map((seat) => ({
+      const lastDue: [number, number] = [0, 0];
+      const peer = (seat: 0 | 1) => ({
         seat,
         applied: 0,
         nextFrame: seat * (1000 / 180),
         core: new OnlineLockstep(seat, delay, (message) => {
           const to = seat === 0 ? 1 : 0;
-          lastDue[to] = Math.max(lastDue[to] ?? 0, now + roundTripMs / 2 + jitter(4));
-          inFlight.push({ due: lastDue[to] ?? now, to, message });
+          lastDue[to] = Math.max(lastDue[to], now + roundTripMs / 2 + jitter(4));
+          inFlight.push({ due: lastDue[to], to, message });
         }),
-      }));
+      });
+      const peers = [peer(0), peer(1)] as const;
       let holds = 0;
       // A minute of both games' frames.
       for (let frame = 0; frame < 2 * 60 * 60; frame += 1) {
-        const peer = peers.reduce((soonest, next) => (next.nextFrame < soonest.nextFrame ? next : soonest));
-        now = peer.nextFrame;
-        peer.nextFrame += 1000 / 60;
+        const game = peers[0].nextFrame <= peers[1].nextFrame ? peers[0] : peers[1];
+        now = game.nextFrame;
+        game.nextFrame += 1000 / 60;
         for (const arrival of inFlight.filter(({ due }) => due <= now)) {
           inFlight.splice(inFlight.indexOf(arrival), 1);
-          deliver(peers[arrival.to]!.core, arrival.message);
+          deliver(peers[arrival.to].core, arrival.message);
         }
         const owed = Math.floor((now * ticksPerSecond) / 1000);
-        while (peer.applied < owed) {
-          if (peer.core.wantsLocalInput()) peer.core.submit([]);
-          if (!peer.core.canStep(peer.applied + 1)) {
+        while (game.applied < owed) {
+          if (game.core.wantsLocalInput()) game.core.submit([]);
+          if (!game.core.canStep(game.applied + 1)) {
             holds += 1;
             break;
           }
-          peer.core.step(++peer.applied);
+          game.core.step(++game.applied);
         }
-        peer.nextFrame += jitter(6) - 3;
+        game.nextFrame += jitter(6) - 3;
       }
       return holds;
     };
     for (const roundTripMs of [1, 40, 80]) {
-      expect(holdsAt(roundTripMs, inputDelayTicks(roundTripMs, REPLAY_TICKS_PER_SECOND)), `${roundTripMs} ms`).toBe(0);
+      expect(
+        holdsAt(roundTripMs, inputDelayTicks(roundTripMs, REPLAY_TICKS_PER_SECOND)),
+        `${String(roundTripMs)} ms`,
+      ).toBe(0);
     }
     // The delay before this margin (one tick for jitter, none for the frame) held the games again and again.
     expect(holdsAt(1, 2)).toBeGreaterThan(100);
