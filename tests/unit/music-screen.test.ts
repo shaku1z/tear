@@ -11,7 +11,7 @@ import {
 } from "../../src/audio/music/preview";
 import { parseMusicCatalog } from "../../src/audio/music/catalog";
 import { buildMusicLibrary, publishMusicLibrary } from "../../src/audio/music/library";
-import { setMusicProgressFacts } from "../../src/audio/music/music-source";
+import { setMusicPlaylists, setMusicProgressFacts } from "../../src/audio/music/music-source";
 import { progressFacts } from "../../src/domain/progress-facts";
 import { TEST_CHANNELS } from "./music-backend-harness";
 import { MUSIC_SCREEN_TITLE } from "../../src/audio/music/settings";
@@ -162,9 +162,44 @@ describe("the MUSIC screen view", () => {
     };
     const result = view("collection:playlist:my-mix", source);
     expect(result.page).toBe("playlists");
+    // A playlist is a collection like a stage, so it opens on the same album page.
+    expect(result.activePlaylist).toMatchObject({
+      id: "playlist:my-mix",
+      playlistId: "my-mix",
+      kicker: "Playlist",
+      title: "My Mix",
+    });
     expect(result.activePlaylist?.songs.map((song) => song.id)).toEqual(["shopkeeper", "fillet"]);
     expect(result.playlistAvailable).toEqual([]);
     expect(result.back).toEqual({ type: "navigate", to: "music", tab: "playlists" });
+  });
+
+  it("puts the playlists that hold songs on Home, as tiles beside the stages", () => {
+    setMusicProgressFacts(() => progressFacts({ stats: {}, ach: {} }));
+    const home = view("home", {
+      playlists: [
+        { id: "my-mix", name: "My Mix", songIds: ["fillet"], coverId: null },
+        { id: "empty", name: "Empty", songIds: [], coverId: null },
+      ],
+    });
+    const shelf = home.shelves.find((entry) => entry.heading === "Playlists");
+    expect(shelf).toMatchObject({ layout: "tiles", open: "playlists" });
+    expect(shelf?.layout === "tiles" && shelf.collections.map((entry) => entry.id)).toEqual(["playlist:my-mix"]);
+    expect(view("home", { playlists: [] }).shelves.some((entry) => entry.heading === "Playlists")).toBe(false);
+  });
+
+  it("names and pictures a Radio channel built on one playlist after that playlist", () => {
+    setMusicProgressFacts(() => progressFacts({ stats: {}, ach: {} }));
+    setMusicPlaylists((id) => (id === "my-mix" ? { name: "My Mix", songIds: ["fillet", "shopkeeper"] } : null));
+    const mix = { id: "my-mix", name: "My mix", description: "The songs you star.", rule: { playlist: "my-mix" } };
+    const radioLibrary = publishMusicLibrary(parseMusicCatalog({ ...catalog, channels: [mix] }), published, seconds);
+    const result = view("radio", {
+      library: radioLibrary,
+      playlists: [{ id: "my-mix", name: "My Mix", songIds: ["fillet", "shopkeeper"], coverId: "tear" }],
+    });
+    expect(result.radio).toMatchObject([{ id: "my-mix", name: "My Mix", description: "Your playlist.", songs: 2 }]);
+    expect(result.radio[0]?.cover?.art).toEqual(["tear"]);
+    setMusicPlaylists(() => null);
   });
 
   it("files a track under its stated stage and loads an explicit cover by ID", () => {

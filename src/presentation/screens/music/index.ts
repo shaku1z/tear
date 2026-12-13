@@ -2,11 +2,9 @@ import type { MusicScreenView, ScreenAction, ScreenControl, ScreenRenderContext 
 import { createCompactPage, type CompactPage, type ScrollBlock } from "../compact-page";
 import { pageFooter, pageLayout } from "../screen-primitives";
 import { collectionBlocks, radioBlocks, settingsBlocks } from "./pages";
-import { homeBlocks, openCollection, type MusicMetrics } from "./shelf";
+import { homeBlocks, musicPage, openCollection, type MusicMetrics } from "./shelf";
 import { playlistBlocks } from "./playlists";
 import { drawTransport } from "./transport";
-
-const musicPage = (tab: string): ScreenAction => ({ type: "navigate", to: "music", tab });
 
 /** "‹ Home" over a collection opened from Home (or Songs); none on the rail's own pages. */
 function crumb(view: MusicScreenView): Readonly<{ label: string; action: ScreenAction }> | null {

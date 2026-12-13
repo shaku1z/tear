@@ -433,7 +433,9 @@ export class BiomeStemBackend implements MusicBackend {
   #publishNowPlaying(cueId: string): void {
     const work = this.#catalog?.works.find((w) => w.id === cueId);
     const channelId = this.#radio && currentSong(this.#radio) === cueId ? this.#radio.channelId : null;
-    const channel = this.#library?.radio.channels.find((entry) => entry.id === channelId) ?? null;
+    const channel = this.#library
+      ? (playerChannels(this.#library).find((entry) => entry.channel.id === channelId)?.channel ?? null)
+      : null;
     setNowPlaying({
       workId: cueId,
       title: work?.title ?? cueId,

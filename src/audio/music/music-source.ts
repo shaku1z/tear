@@ -13,7 +13,7 @@ import { conditionMet, type ProgressFacts } from "../../domain/unlock-condition"
 import type { MusicScene } from "../music-contracts";
 import type { MusicUnlock } from "./catalog";
 import type { MusicLibrary } from "./library";
-import { tunableChannels, type RadioListener, type TunableChannel } from "./radio";
+import { tunableChannels, type RadioChannel, type RadioListener, type TunableChannel } from "./radio";
 
 export type MusicSource =
   | { readonly kind: "default" }
@@ -84,11 +84,28 @@ export function musicUnlocked(unlock: MusicUnlock, facts: ProgressFacts | null):
   return facts === null ? unlock.type === "default" : conditionMet(unlock, facts);
 }
 
-let playlistSongs: RadioListener["playlist"] = () => null;
+/** A player playlist as the Radio needs it: its name and its songs in order. */
+export type MusicPlaylistLookup = (playlistId: string) => Readonly<{ name: string; songIds: readonly string[] }> | null;
 
-export function setMusicPlaylistSongs(provider: RadioListener["playlist"]): void {
-  playlistSongs = provider;
+let findPlaylist: MusicPlaylistLookup = () => null;
+
+/** Composition hands over the player's playlists, so the audio layer never reads the profile. */
+export function setMusicPlaylists(provider: MusicPlaylistLookup): void {
+  findPlaylist = provider;
   refreshMusicSource();
+}
+
+const playlistSongs: RadioListener["playlist"] = (id) => findPlaylist(id)?.songIds ?? null;
+
+/**
+ * A channel whose whole rule is one playlist is that playlist on the Radio, so it carries the
+ * playlist's own name: one thing, one name, wherever the channel is shown.
+ */
+function asPlayerSees(channel: RadioChannel): RadioChannel {
+  const id = channel.rule.playlist;
+  if (Object.keys(channel.rule).length !== 1 || typeof id !== "string") return channel;
+  const playlist = findPlaylist(id);
+  return playlist ? { ...channel, name: playlist.name, description: "Your playlist." } : channel;
 }
 
 let progressFacts: (() => ProgressFacts) | null = null;
@@ -113,7 +130,10 @@ export function musicListener(library: Pick<MusicLibrary, "songs">): RadioListen
 
 /** The channels this player can tune to now. */
 export function playerChannels(library: Pick<MusicLibrary, "songs" | "radio">): readonly TunableChannel[] {
-  return tunableChannels(library.radio, library.songs, musicListener(library));
+  return tunableChannels(library.radio, library.songs, musicListener(library)).map((tuned) => ({
+    ...tuned,
+    channel: asPlayerSees(tuned.channel),
+  }));
 }
 
 const nextSongListeners = new Set<() => void>();

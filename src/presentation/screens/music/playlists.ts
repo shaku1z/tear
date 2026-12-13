@@ -1,144 +1,80 @@
-import type { MusicPlaylistView, MusicScreenView, ScreenAction, ScreenRenderContext } from "../contracts";
+import type { MusicScreenView, MusicSongView, ScreenAction, ScreenRenderContext } from "../contracts";
 import type { ScrollBlock } from "../compact-page";
-import { drawCover } from "./draw";
-import { openCollection, playSong, songRow, type MusicMetrics } from "./shelf";
+import { collectionBlocks, rowChips, type CollectionTool, type RowControl } from "./pages";
+import { heading, songRow, tiles, type MusicMetrics } from "./shelf";
 
 type Edit = Extract<ScreenAction, { type: "music.editPlaylist" }>;
-type Button = Readonly<{ label: string; action: ScreenAction; enabled?: boolean }>;
 
-function buttons(context: ScreenRenderContext, m: MusicMetrics, actions: readonly Button[]): ScrollBlock {
+/** + NEW PLAYLIST, under the page heading. */
+function newPlaylist(context: ScreenRenderContext, m: MusicMetrics, action: Edit): ScrollBlock {
   const { t } = context.ui;
-  const size = Math.max(t.metric.minTarget, t.metric.settingsControlH);
+  const h = m.compact ? t.metric.minTarget : t.metric.settingsControlH;
   return {
-    height: size + t.space.sm,
+    height: h + t.space.lg,
     draw: (y, view) => {
-      const width = Math.min(200, (m.w - (actions.length - 1) * t.space.sm) / actions.length);
-      actions.forEach((button, index) => {
-        view.enqueue({ ...button, x: m.x + index * (width + t.space.sm), y, w: width, h: size, size: t.type.micro });
-      });
+      view.enqueue({ x: m.x, y, w: 200, h, label: "+ NEW PLAYLIST", size: t.type.label, action });
     },
   };
 }
 
-function heading(context: ScreenRenderContext, m: MusicMetrics, label: string): ScrollBlock {
-  const { ui, canvas } = context;
-  const { type, space } = ui.t;
-  return {
-    height: type.lead + space.md,
-    draw: (y) => {
-      ui.displayText(canvas, label, m.x, y + type.lead, type.lead, "left");
-    },
-  };
-}
-
-function playlistRow(context: ScreenRenderContext, m: MusicMetrics, list: MusicPlaylistView): ScrollBlock {
-  const { ui, canvas } = context;
-  const { type, space } = ui.t;
+/** One song the playlist does not hold yet: the song row (a press previews it) and + at its end. */
+function addRow(
+  context: ScreenRenderContext,
+  m: MusicMetrics,
+  song: MusicSongView,
+  queue: readonly MusicSongView[],
+  add: Edit,
+): ScrollBlock {
+  const { ui } = context;
   return {
     height: m.rowH,
     draw: (y, view) => {
-      const tile = m.rowH - space.sm;
-      drawCover(context, list.cover, m.x, y, tile, tile);
-      ui.displayText(canvas, list.title, m.x + tile + space.md, y + m.rowH / 2 + type.label * 0.35, type.label);
-      view.enqueue({
-        x: m.x,
-        y,
-        w: m.w,
-        h: m.rowH,
-        label: list.title,
-        hiddenBox: true,
-        action: openCollection("playlist:" + list.id),
-      });
+      const controls: RowControl[] = [{ label: "+", action: add, enabled: true }];
+      const used = rowChips(context, view, controls, m.x + m.w, y, m.rowH) + ui.t.space.lg;
+      songRow(context, view, song, queue, { x: m.x, y, w: m.w - used, h: m.rowH, cover: m.cover });
+      ui.divider(context.canvas, m.x, y + m.rowH, m.w, 0.12);
     },
   };
 }
 
+/**
+ * PLAYLISTS: the page heading, + NEW PLAYLIST and every playlist as a tile, like the stages. An
+ * open playlist is the album page every collection has, with its tools beside PLAY (cover, rename,
+ * delete), ↑ ↓ × on each track, then the found songs it does not hold yet, each with +.
+ */
 export function playlistBlocks(context: ScreenRenderContext, m: MusicMetrics, view: MusicScreenView): ScrollBlock[] {
   const list = view.activePlaylist;
   const edit = (op: Edit["op"], songId?: string): Edit => ({
     type: "music.editPlaylist",
     op,
-    ...(list === undefined ? {} : { id: list.id }),
+    ...(list === undefined ? {} : { id: list.playlistId }),
     ...(songId === undefined ? {} : { songId }),
   });
-  if (!list)
-    return [
-      heading(context, m, "Playlists"),
-      buttons(context, m, [{ label: "+ NEW PLAYLIST", action: edit("create") }]),
-      ...(view.playlists ?? []).map((entry) => playlistRow(context, m, entry)),
-    ];
-
-  const tools: Button[] = [{ label: "NEXT COVER", action: edit("cover") }];
-  const first = list.songs[0];
-  if (first) {
-    const previewing = list.songs.some((song) => song.previewing);
-    tools.unshift({
-      label: previewing ? "■  STOP" : "▶  PLAY",
-      action: previewing ? { type: "music.stopPreview" } : playSong(first, list.songs),
-    });
+  if (!list) {
+    const title = m.compact ? [] : [heading(context, m, "Playlists")];
+    return [...title, newPlaylist(context, m, edit("create")), ...tiles(context, m, view.playlists ?? [])];
   }
-  if (list.id !== "my-mix") {
+
+  const tools: CollectionTool[] = [{ label: "COVER", action: edit("cover") }];
+  if (list.playlistId !== "my-mix") {
+    const deleting = view.deletingPlaylist === list.playlistId;
     tools.push(
       { label: "RENAME", action: edit("rename") },
-      { label: view.deletingPlaylist === list.id ? "CONFIRM DELETE" : "DELETE", action: edit("delete") },
+      { label: deleting ? "CONFIRM DELETE" : "DELETE", action: edit("delete"), confirm: deleting },
     );
   }
-  const blocks: ScrollBlock[] = [
-    playlistRow(context, m, list),
-    buttons(context, m, tools),
-    heading(context, m, "Tracks"),
-  ];
-  const { t } = context.ui;
-  const controlW = Math.max(t.metric.minTarget, t.type.label * 3);
-  const side = controlW * 3 + t.space.sm * 3;
-  for (const [index, song] of list.songs.entries()) {
-    const operations = [
-      { op: "up", label: "↑", enabled: index > 0 },
-      { op: "down", label: "↓", enabled: index + 1 < list.songs.length },
-      { op: "remove", label: "×", enabled: true },
-    ] as const;
-    blocks.push({
-      height: m.rowH,
-      draw: (y, scroll) => {
-        songRow(context, scroll, song, list.songs, {
-          x: m.x,
-          y,
-          w: m.w - side,
-          h: m.rowH,
-          cover: m.rowH - t.space.sm,
-          number: index + 1,
-        });
-        operations.forEach(({ op, label, enabled }, column) => {
-          scroll.enqueue({
-            x: m.x + m.w - side + t.space.sm + column * (controlW + t.space.sm),
-            y,
-            w: controlW,
-            h: m.rowH,
-            label,
-            enabled,
-            action: edit(op, song.id),
-          });
-        });
-      },
-    });
-  }
+  const last = list.songs.length - 1;
+  const crumb = m.compact ? null : { label: "‹ Playlists", action: view.back };
+  const blocks = collectionBlocks(context, m, list, crumb, {
+    tools,
+    rowControls: (song, index) => [
+      { label: "↑", action: edit("up", song.id), enabled: index > 0 },
+      { label: "↓", action: edit("down", song.id), enabled: index < last },
+      { label: "×", action: edit("remove", song.id), enabled: true },
+    ],
+  });
   const available = view.playlistAvailable ?? [];
-  if (available.length > 0) blocks.push(heading(context, m, "Add tracks"));
-  for (const song of available) {
-    blocks.push({
-      height: m.rowH,
-      draw: (y, scroll) => {
-        context.ui.text(context.canvas, song.title, m.x, y + m.rowH / 2 + t.type.label * 0.35, t.type.label, "left");
-        scroll.enqueue({
-          x: m.x + m.w - controlW * 2,
-          y,
-          w: controlW * 2,
-          h: m.rowH,
-          label: "+ ADD",
-          action: edit("add", song.id),
-        });
-      },
-    });
-  }
+  if (available.length > 0) blocks.push(heading(context, m, "Add songs"));
+  for (const song of available) blocks.push(addRow(context, m, song, available, edit("add", song.id)));
   return blocks;
 }
