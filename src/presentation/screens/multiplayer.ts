@@ -394,13 +394,17 @@ export function createMultiplayerRenderer(context: ScreenRenderContext) {
       label: "LEAVE ROOM",
       action: { type: "multiplayer.leave" },
     });
-    const ready = room.phase === "ready";
+    const ready = room.phase === "ready" && room.waitingFor === undefined;
     context.enqueue({
       x: frame.right - 380,
       y: frame.footerY,
       w: 380,
       h: btnH,
-      label: room.host ? `START ${view.mode}  ›` : "THE HOST STARTS THE RUN",
+      label: !room.host
+        ? "THE HOST STARTS THE RUN"
+        : room.waitingFor === undefined
+          ? `START ${view.mode}  ›`
+          : `WAITING FOR ${room.waitingFor}`,
       size: room.host ? ui.t.type.lead : ui.t.type.label,
       hero: room.host && ready,
       enabled: room.host && ready,

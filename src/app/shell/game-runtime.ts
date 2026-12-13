@@ -633,6 +633,8 @@ export function startLiveGame(
           copy: (what) => {
             online?.copy(what);
           },
+          next: (choice) => online?.next(choice) ?? false,
+          restart: () => online?.restart() ?? false,
           start: () => {
             online?.start();
           },
@@ -645,7 +647,7 @@ export function startLiveGame(
     teamNotice: () => online?.teamNotice,
     onlineReward,
     rewardSeconds: () => online?.rewardSeconds,
-    onlineTeammate: () => online?.teammateName,
+    onlineRun: () => online?.runView,
     abandonRun: (reason) => {
       online?.leave();
       runAbandonment.abandon(reason);

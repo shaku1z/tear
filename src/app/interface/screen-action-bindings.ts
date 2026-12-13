@@ -21,6 +21,10 @@ export interface MultiplayerRoomPorts {
   /** The room code in pasted text (a code or an invite link), as the player reads it; undefined when there is none. */
   readonly readCode: (text: string) => string | undefined;
   readonly copy: (what: "link" | "code") => void;
+  /** Online, after the run: RETRY or LOBBY with the teammate. False when the room cannot carry another run. */
+  readonly next: (choice: "retry" | "lobby") => boolean;
+  /** Online, RESTART from the pause menu restarts the run on both games. False when the room cannot. */
+  readonly restart: () => boolean;
   readonly start: () => void;
   readonly leave: () => void;
 }
@@ -163,6 +167,12 @@ export function createLiveScreenActionBindings(ports: ScreenActionBindingPorts) 
       ports.requestPointer();
     },
     "run.restart": () => {
+      if (ports.multiplayer?.restart() === true) {
+        // The run holds, saying so, until the new one starts on both games.
+        ports.setScreen("playing");
+        ports.requestPointer();
+        return;
+      }
       const run = ports.currentRun();
       ports.startRun(run.mode, run.diff);
     },
@@ -184,7 +194,11 @@ export function createLiveScreenActionBindings(ports: ScreenActionBindingPorts) 
       ports.endRun();
     },
     "results.retry": () => {
-      ports.retryRun();
+      if (ports.multiplayer?.next("retry") !== true) ports.retryRun();
+    },
+    "results.lobby": () => {
+      ports.multiplayer?.next("lobby");
+      ports.setScreen("multiplayer");
     },
     "results.watchReplay": () => {
       const kept = ports.lastReplay();

@@ -12,8 +12,14 @@ export const MAX_DELAY_TICKS = 60;
  * Messages a relay forwards only if it says so when it pairs the room (`paired.accepts`). A game sends one only
  * to a relay that accepts it: a relay deployed before a message existed closes the socket on it.
  */
-export const OPTIONAL_MESSAGES = ["pause"] as const;
+export const OPTIONAL_MESSAGES = ["pause", "next"] as const;
 export type OptionalMessage = (typeof OPTIONAL_MESSAGES)[number];
+/**
+ * What a player wants once their run is over: another run with the same settings, or the room. "restart" ends a run
+ * still going on both games; the other game ends its run too and answers "retry".
+ */
+export const NEXT_CHOICES = ["retry", "lobby", "restart"] as const;
+export type NextChoice = (typeof NEXT_CHOICES)[number];
 const ROOM_ALPHABET = "23456789abcdefghijkmnpqrstuvwxyz";
 const roomCodePattern = new RegExp(`^[${ROOM_ALPHABET}]{${String(ROOM_CODE_LENGTH)}}$`);
 
@@ -37,7 +43,12 @@ export type PeerMessage =
   | { readonly type: "frame"; readonly tick: number; readonly actions: readonly GameAction[] }
   | { readonly type: "hash"; readonly tick: number; readonly hash: string; readonly final: boolean }
   /** This player's game opened (true) or closed (false) its pause menu during the run. */
-  | { readonly type: "pause"; readonly paused: boolean };
+  | { readonly type: "pause"; readonly paused: boolean }
+  /**
+   * What this player wants after the run. Sent after their last frame, so a run started after both players chose
+   * never receives the frames of the run before it.
+   */
+  | { readonly type: "next"; readonly choice: NextChoice };
 export type RoomMessage =
   | PeerMessage
   | { readonly type: "paired"; readonly accepts: readonly OptionalMessage[] }
@@ -98,6 +109,10 @@ export function readRoomMessage(text: unknown): RoomMessage | null {
       return { type: "peer-left" };
     case "pause":
       return typeof value.paused === "boolean" ? { type: "pause", paused: value.paused } : null;
+    case "next":
+      return NEXT_CHOICES.find((choice) => choice === value.choice) === undefined
+        ? null
+        : { type: "next", choice: value.choice as NextChoice };
     case "hello":
       return shortString(value.build, 160) &&
         shortString(value.weapon, 32) &&

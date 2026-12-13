@@ -4,6 +4,7 @@ import {
   MAX_WIRE_LENGTH,
   readRoomMessage,
   ROOM_PATH,
+  type NextChoice,
   type OptionalMessage,
   type PeerMessage,
   type RoomMessage,
@@ -35,6 +36,8 @@ export interface RoomConnectionOptions {
   readonly onReward: (tick: number, action: GameAction) => void;
   /** The other player's game opened (true) or closed (false) its pause menu. */
   readonly onPause: (paused: boolean) => void;
+  /** The teammate's choice once their run is over (`next`). */
+  readonly onNext: (choice: NextChoice) => void;
   readonly onPeerLeft: () => void;
   readonly onError: (message: string) => void;
 }
@@ -57,6 +60,9 @@ export class RoomConnection {
   #peerLeft = false;
   /** The optional messages this room's relay forwards. */
   #accepts: readonly OptionalMessage[] = [];
+  /** This game said its run is over (`sendNext`), and the other game did; both reset when a run starts. */
+  #sentNext = false;
+  #receivedNext = false;
 
   constructor(readonly options: RoomConnectionOptions) {
     const url = new URL(ROOM_PATH + options.code, options.relay);
@@ -90,7 +96,9 @@ export class RoomConnection {
   }
 
   start(choices: unknown): void {
-    if (this.options.seat !== 0 || !this.#delay || !this.#peerDelay || this.#lockstep || this.#closed) return;
+    if (this.options.seat !== 0 || !this.#delay || !this.#peerDelay || this.#closed) return;
+    // Another run starts only once both games have said their run is over: each sent `next` after its last frame.
+    if (this.#lockstep && !(this.#sentNext && this.#receivedNext)) return;
     const delay = Math.max(this.#delay, this.#peerDelay);
     this.#send({ type: "start", delay, choices });
     this.#start(choices, delay);
@@ -101,6 +109,22 @@ export class RoomConnection {
   }
 
   /** Tells the other player this game paused or resumed; only through a relay that forwards it. */
+  /** The relay forwards `name` (`paired.accepts`): a game sends an optional message only then. */
+  accepts(name: OptionalMessage): boolean {
+    return this.#accepts.includes(name);
+  }
+
+  /**
+   * Says this player's run is over and what they want next. After it, this game reads nothing more of that run:
+   * frames, checks and picks still on their way from the other game belong to a run this one has left.
+   */
+  sendNext(choice: NextChoice): void {
+    // Once a run: a later choice could reach the other game after the next run started there.
+    if (!this.#lockstep || this.#sentNext || !this.accepts("next") || this.#peerLeft) return;
+    this.#sentNext = true;
+    this.#send({ type: "next", choice });
+  }
+
   sendPause(paused: boolean): void {
     if (this.#lockstep && this.#accepts.includes("pause")) this.#send({ type: "pause", paused });
   }
@@ -151,7 +175,7 @@ export class RoomConnection {
       case "start":
         if (
           this.options.seat !== 1 ||
-          this.#lockstep ||
+          (this.#lockstep && !this.#sentNext) ||
           !this.#peerLoadout ||
           !this.#delay ||
           message.delay !== Math.max(this.#delay, this.#peerDelay)
@@ -161,17 +185,22 @@ export class RoomConnection {
           this.#start(message.choices, message.delay);
         }
         break;
+      case "next":
+        if (!this.#lockstep || this.#receivedNext) break;
+        this.#receivedNext = true;
+        this.options.onNext(message.choice);
+        break;
       case "frame":
-        this.#lockstep?.receive(message);
+        if (!this.#sentNext) this.#lockstep?.receive(message);
         break;
       case "hash":
-        this.#lockstep?.receiveHash(message);
+        if (!this.#sentNext) this.#lockstep?.receiveHash(message);
         break;
       case "reward":
-        if (this.#lockstep) this.options.onReward(message.tick, message.action);
+        if (this.#lockstep && !this.#sentNext) this.options.onReward(message.tick, message.action);
         break;
       case "pause":
-        if (this.#lockstep) this.options.onPause(message.paused);
+        if (this.#lockstep && !this.#sentNext) this.options.onPause(message.paused);
         break;
       case "peer-left":
         if (this.#peerLeft) break;
@@ -188,6 +217,8 @@ export class RoomConnection {
 
   #start(choices: unknown, delay: number): void {
     if (this.#closed) return;
+    this.#sentNext = false;
+    this.#receivedNext = false;
     this.#lockstep = new OnlineLockstep(this.options.seat, delay, (message) => {
       this.#send(message);
     });

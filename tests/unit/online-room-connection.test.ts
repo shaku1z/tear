@@ -29,6 +29,7 @@ function connect(seat: Seat) {
   const onStart = vi.fn();
   const onError = vi.fn();
   const onPause = vi.fn();
+  const onNext = vi.fn();
   const connection = new RoomConnection({
     relay: new URL("wss://relay.example"),
     seat,
@@ -41,10 +42,11 @@ function connect(seat: Seat) {
     onStart,
     onReward: vi.fn(),
     onPause,
+    onNext,
     onPeerLeft: vi.fn(),
     onError,
   });
-  return { connection, socket: RoomSocket.current, onReady, onStart, onError, onPause };
+  return { connection, socket: RoomSocket.current, onReady, onStart, onError, onPause, onNext };
 }
 
 afterEach(() => {
@@ -155,6 +157,78 @@ describe("pausing in an online run", () => {
     connection.sendPause(true);
     expect(sentPauses(socket)).toEqual([]);
     expect(readRoomMessage(JSON.stringify({ type: "paired" }))).toEqual({ type: "paired", accepts: [] });
+  });
+});
+
+describe("another run in the same room", () => {
+  /** A room through its first start, on a relay that forwards `next`; the guest's game measures 0 ms. */
+  function started(seat: Seat, accepts: readonly string[] = ["pause", "next"]) {
+    const room = connect(seat);
+    room.socket.dispatchEvent(new Event("open"));
+    room.socket.send.mockImplementation((text) => {
+      const message = readRoomMessage(text);
+      if (message?.type === "probe") room.socket.receive({ type: "echo", id: message.id });
+    });
+    room.socket.dispatchEvent(new MessageEvent("message", { data: JSON.stringify({ type: "paired", accepts }) }));
+    room.socket.receive({ type: "hello", build: "same-build", weapon: "hammer" });
+    room.socket.receive({ type: "timing", delay: 4 });
+    if (seat === 0) room.connection.start({});
+    else room.socket.receive({ type: "start", delay: 4, choices: {} });
+    expect(room.onStart).toHaveBeenCalledOnce();
+    room.socket.send.mockClear();
+    return room;
+  }
+  const sent = (socket: RoomSocket, type: string) =>
+    socket.send.mock.calls.map(([text]) => readRoomMessage(text)).filter((message) => message?.type === type);
+
+  it("starts another run only once both games said theirs is over, and reads nothing more of the last", () => {
+    const { connection, socket, onStart, onNext, onPause, onError } = started(0);
+    connection.start({});
+    expect(sent(socket, "start")).toEqual([]);
+    connection.sendNext("retry");
+    connection.sendNext("lobby");
+    // One choice a run: a later one could otherwise reach the other game after the next run started.
+    expect(sent(socket, "next")).toEqual([{ type: "next", choice: "retry" }]);
+    connection.start({});
+    expect(sent(socket, "start")).toEqual([]);
+    // What the other game sends of the run this one left is not read.
+    socket.receive({ type: "pause", paused: true });
+    socket.receive({ type: "hash", tick: 120, hash: "0123456789abcdef", final: false });
+    expect(onPause).not.toHaveBeenCalled();
+    socket.receive({ type: "next", choice: "lobby" });
+    socket.receive({ type: "next", choice: "retry" });
+    expect(onNext).toHaveBeenCalledExactlyOnceWith("lobby");
+    connection.start({});
+    expect(sent(socket, "start")).toHaveLength(1);
+    expect(onStart).toHaveBeenCalledTimes(2);
+    // The new run reads the other game again.
+    socket.receive({ type: "pause", paused: true });
+    expect(onPause).toHaveBeenCalledOnce();
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it("refuses a second start a guest's game did not say it was ready for", () => {
+    const { socket, onStart, onError } = started(1);
+    socket.receive({ type: "start", delay: 4, choices: {} });
+    expect(onError).toHaveBeenCalledExactlyOnceWith("The room started before both players were ready.");
+    expect(onStart).toHaveBeenCalledOnce();
+  });
+
+  it("takes the host's next start once the guest's game said its run is over", () => {
+    const { connection, socket, onStart, onError } = started(1);
+    connection.sendNext("restart");
+    socket.receive({ type: "next", choice: "retry" });
+    socket.receive({ type: "start", delay: 4, choices: {} });
+    expect(onStart).toHaveBeenCalledTimes(2);
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it("says nothing to a relay deployed before `next`, which would close the room on it", () => {
+    const { connection, socket } = started(0, ["pause"]);
+    expect(connection.accepts("next")).toBe(false);
+    connection.sendNext("retry");
+    expect(sent(socket, "next")).toEqual([]);
+    expect(readRoomMessage(JSON.stringify({ type: "next", choice: "again" }))).toBeNull();
   });
 });
 

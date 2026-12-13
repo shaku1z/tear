@@ -171,7 +171,7 @@ const CATALOG = {
     confirmArming: true,
     holdArming: true,
     pointerSettle: true,
-    transitions: ["menu", "playing", "replay", "rename"],
+    transitions: ["menu", "playing", "replay", "rename", "multiplayer"],
   },
   win: {
     channel: "release",

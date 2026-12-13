@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
 import type { createUi } from "../../src/presentation/ui";
 import type { ScreenControl, ScreenRenderContext, ScreenUiPort } from "../../src/presentation/screens";
+import type { OnlineNextView } from "../../src/presentation/screens/contracts";
 import { createScreenRenderers } from "../../src/presentation/screens";
 import { buildMusicScreenView } from "../../src/presentation/music-snapshots";
 import { validateMusicRoutingManifest } from "../../src/audio/music/music-routing-validate";
@@ -370,7 +371,7 @@ describe("legacy screen renderer registry", () => {
       action: { type: "profile.downloadReplay", id: "kept" },
     });
   });
-  it("pauses a shared online run without RESTART, and says the teammate's game is paused too", () => {
+  it("pauses a shared online run with RESTART when the room can restart it, and says the teammate's game is paused too", () => {
     const solo: ScreenControl[] = [];
     createScreenRenderers(createRenderContext(solo)).paused({ id: "paused", abilities: [], progress: [] });
     expect(solo.map((control) => control.label)).toEqual(["RESUME", "RESTART", "SETTINGS", "MAIN MENU"]);
@@ -378,10 +379,71 @@ describe("legacy screen renderer registry", () => {
     const online: ScreenControl[] = [],
       context = createRenderContext(online),
       text = vi.spyOn(context.ui, "text");
-    // One device cannot restart a run two devices share: it would start a run of its own.
-    createScreenRenderers(context).paused({ id: "paused", abilities: [], progress: [], online: { teammate: "RIN" } });
-    expect(online.map((control) => control.label)).toEqual(["RESUME", "SETTINGS", "MAIN MENU"]);
+    const paused = (restart: boolean) => {
+      createScreenRenderers(context).paused({
+        id: "paused",
+        abilities: [],
+        progress: [],
+        online: { teammate: "RIN", restart },
+      });
+    };
+    paused(true);
+    expect(online.map((control) => control.label)).toEqual(["RESUME", "RESTART", "SETTINGS", "MAIN MENU"]);
     expect(text.mock.calls.some((call) => call[1].includes("RIN'S GAME IS PAUSED TOO"))).toBe(true);
+    // A room whose relay cannot carry another run offers none: one device cannot restart a run two devices share.
+    online.length = 0;
+    paused(false);
+    expect(online.map((control) => control.label)).toEqual(["RESUME", "SETTINGS", "MAIN MENU"]);
+  });
+
+  it("ends an online run with RETRY, the replay and LOBBY, saying where the next run stands", () => {
+    const run = {
+      id: "gameover",
+      summary: "wave 3   ·   120 pts   ·   1:20",
+      isNew: false,
+      earned: 0,
+      coins: 0,
+      replayAvailable: true,
+      celebrate: false,
+      abilities: [],
+      progress: [],
+      log: [],
+    } as const;
+    const shown = (online?: OnlineNextView) => {
+      const controls: ScreenControl[] = [],
+        context = createRenderContext(controls),
+        text = vi.spyOn(context.ui, "text");
+      createScreenRenderers(context).gameover({ ...run, ...(online === undefined ? {} : { online }) });
+      const lines = text.mock.calls.map((call) => call[1]).filter((line) => line.startsWith("ONLINE"));
+      return { labels: controls.map(({ label, action }) => `${label} ${action.type}`), lines };
+    };
+    // Solo, and online after the room closed (the teammate left, or an older relay): MAIN MENU.
+    expect(shown().labels).toEqual([
+      "RETRY results.retry",
+      "▶  WATCH REPLAY results.watchReplay",
+      "MAIN MENU navigate",
+    ]);
+    // Online the same three places: the room takes MAIN MENU's, and is left from there.
+    expect(shown({ teammate: "RIN", host: true })).toEqual({
+      labels: ["RETRY results.retry", "▶  WATCH REPLAY results.watchReplay", "LOBBY results.lobby"],
+      lines: ["ONLINE   ·   WITH RIN"],
+    });
+    const line = (online: OnlineNextView) => shown(online).lines;
+    expect(shown({ teammate: "RIN", host: false, own: "retry" }).labels[0]).toBe("✓  READY results.retry");
+    expect(line({ teammate: "RIN", host: false, own: "retry" })).toEqual(["ONLINE   ·   READY   ·   WAITING FOR RIN"]);
+    expect(line({ teammate: "RIN", host: true, teammateChoice: "retry" })).toEqual([
+      "ONLINE   ·   RIN IS READY FOR ANOTHER RUN",
+    ]);
+    expect(line({ teammate: "RIN", host: false, teammateChoice: "lobby" })).toEqual([
+      "ONLINE   ·   RIN WENT TO THE LOBBY",
+    ]);
+    // The host's game starts the run as soon as both chose; a guest whose host went to the room waits for START.
+    expect(line({ teammate: "RIN", host: true, own: "retry", teammateChoice: "lobby" })).toEqual([
+      "ONLINE   ·   STARTING THE NEXT RUN",
+    ]);
+    expect(line({ teammate: "RIN", host: false, own: "retry", teammateChoice: "lobby" })).toEqual([
+      "ONLINE   ·   READY   ·   RIN STARTS IT FROM THE LOBBY",
+    ]);
   });
 
   it("pauses the Tutorial on the current lesson with plain actions and only reached lessons", () => {
