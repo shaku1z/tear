@@ -197,12 +197,22 @@ async function soundtrackRoundTrip(page, clickLabel, clickAndWait, waitScreen) {
   );
 }
 
-/** Waits until the last frame draws `text`. */
+/**
+ * Waits until the last frame draws `text`: as one line, or, for a tracked kicker (STAGE, PLAYS IN),
+ * glyph by glyph, as Tear draws tracked letters by hand.
+ */
 const waitText = (page, text) =>
   page
-    .waitForFunction((value) => window.__TEAR_JOURNEY_FRAME__.texts.some((entry) => entry.text === value), text, {
-      timeout: STATE_WAIT_MS,
-    })
+    .waitForFunction(
+      (value) => {
+        const { texts } = window.__TEAR_JOURNEY_FRAME__;
+        if (texts.some((entry) => entry.text === value)) return true;
+        const glyphs = [...value];
+        return texts.some((_, start) => glyphs.every((glyph, index) => texts[start + index]?.text === glyph));
+      },
+      text,
+      { timeout: STATE_WAIT_MS },
+    )
     .catch(async (error) => {
       // Name what the frame did show, so a failure says where the screen was.
       const shown = await frameTexts(page);
