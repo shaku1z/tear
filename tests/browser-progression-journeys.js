@@ -480,7 +480,7 @@ withJourney(
     await waitScreen("menu");
     await clickAction("menu", { type: "navigate", to: "profile", resetScroll: true, tab: "bests" });
     await waitScreen("profile");
-    await waitDrawn("PROFILE");
+    await waitDrawn("BESTS"); // the sheet's rail is drawn
     assert.equal(await drawn("WANDERER"), false, "LOADOUT 2 wears no title on the profile card");
   },
 )
