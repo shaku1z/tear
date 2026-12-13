@@ -2,9 +2,9 @@ import type { ScreenAction, ScreenControl, ScreenRenderContext } from "../contra
 import { css, type MusicPalette } from "../../music-palette";
 
 /**
- * MUSIC's own type and controls. The library reads in a clean system sans (the approved hybrid);
- * Tear's mono stays for the wordmark and the small tracked kickers, so the screen still reads as the
- * game. Every control is drawn here in the page's palette and queued with `hiddenBox`, so the shared
+ * MUSIC's own type and controls. Tear's mono carries every title, name, tab, button and number (the
+ * owner, 2026-12-13: the sans made the screen feel like a different game). The clean sans is kept
+ * only for running text a caller asks for with `body`. Every control is drawn here in the page's palette and queued with `hiddenBox`, so the shared
  * layer adds only its focus ring: one look on paper and on a tinted album page.
  */
 export const SANS = "system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
@@ -40,7 +40,8 @@ type Say = Readonly<{
   weight?: number;
   max?: number;
   align?: CanvasTextAlign;
-  mono?: boolean;
+  /** Running text (a paragraph or a note): the sans. Everything else is Tear's mono. */
+  body?: boolean;
   /** Letter spacing in px (kickers). */
   track?: number;
   alpha?: number;
@@ -52,7 +53,7 @@ const fitted = new Map<string, string>();
 export function say(context: ScreenRenderContext, text: string, x: number, y: number, o: Say): number {
   const { canvas } = context;
   canvas.save();
-  canvas.font = `${String(o.weight ?? 400)} ${String(Math.round(o.size))}px ${o.mono ? context.ui.t.font.brand : SANS}`;
+  canvas.font = `${String(o.weight ?? 400)} ${String(Math.round(o.size))}px ${o.body === true ? SANS : context.ui.t.font.brand}`;
   if (o.track !== undefined && "letterSpacing" in canvas) canvas.letterSpacing = `${String(o.track)}px`;
   let line = text;
   if (o.max !== undefined && o.max > 0) {
@@ -78,11 +79,11 @@ export function say(context: ScreenRenderContext, text: string, x: number, y: nu
   return width;
 }
 
-/** The width `text` takes in the sans (or mono) at `size`. */
-export function measure(context: ScreenRenderContext, text: string, size: number, weight = 600, mono = false): number {
+/** The width `text` takes in Tear's mono (or the sans, for `body` text) at `size`. */
+export function measure(context: ScreenRenderContext, text: string, size: number, weight = 600, body = false): number {
   const { canvas } = context;
   canvas.save();
-  canvas.font = `${String(weight)} ${String(Math.round(size))}px ${mono ? context.ui.t.font.brand : SANS}`;
+  canvas.font = `${String(weight)} ${String(Math.round(size))}px ${body ? SANS : context.ui.t.font.brand}`;
   const width = canvas.measureText(text).width;
   canvas.restore();
   return width;

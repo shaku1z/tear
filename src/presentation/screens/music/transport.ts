@@ -170,7 +170,7 @@ export function drawTransport(
       }
       canvas.restore();
       const time = progress !== null && seconds ? `${clock(progress * seconds)} / ${clock(seconds)}` : "–:––";
-      say(context, time, x + w - 24, cy + 5, { size: 14, color: tone.muted, mono: true, align: "right" });
+      say(context, time, x + w - 24, cy + 5, { size: 14, color: tone.muted, align: "right" });
     }
   }
 

@@ -110,7 +110,6 @@ export function songRow(
         size: small,
         color: tone.muted,
         align: "right",
-        mono: true,
       });
     x += Math.round(34 * m.k);
   }
@@ -132,7 +131,6 @@ export function songRow(
       size: small,
       color: tone.muted,
       align: "right",
-      mono: true,
     });
   const textW = right - timeW - 16 - textX,
     size = m.fs(m.compact ? 15 : 17);
@@ -188,7 +186,6 @@ export function pageTitle(context: ScreenRenderContext, m: MusicMetrics, title: 
             size: m.fs(13),
             weight: 700,
             color: m.tone.muted,
-            mono: true,
             track: 2,
             align: "right",
           });
@@ -237,7 +234,6 @@ function features(context: ScreenRenderContext, m: MusicMetrics, list: readonly 
       size: m.fs(12),
       weight: 700,
       color: "rgba(255,255,255,0.86)",
-      mono: true,
       track: 2,
     });
     const title = feature.kind === "collection" ? feature.collection.title : feature.channel.name;

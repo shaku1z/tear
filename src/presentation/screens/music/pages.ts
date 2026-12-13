@@ -187,7 +187,6 @@ export function collectionBlocks(
           size: m.fs(11),
           weight: 700,
           color: tone.muted,
-          mono: true,
           track: 1.5,
         });
         say(context, collection.title, textX, top + Math.round(44 * m.k), {
@@ -203,7 +202,6 @@ export function collectionBlocks(
         size: m.fs(13),
         weight: 700,
         color: tone.muted,
-        mono: true,
         track: 2.5,
       });
       say(context, collection.title, textX, top + 108, { size: m.fs(54), weight: 800, color: tone.ink, max: textW });
@@ -248,15 +246,13 @@ export function collectionBlocks(
           size: m.fs(12),
           weight: 700,
           color: tone.muted,
-          mono: true,
           align: "right",
         });
-        say(context, "TITLE", m.x + 34, base, { size: m.fs(12), weight: 700, color: tone.muted, mono: true, track: 2 });
+        say(context, "TITLE", m.x + 34, base, { size: m.fs(12), weight: 700, color: tone.muted, track: 2 });
         say(context, "TIME", m.x + m.w - 4, base, {
           size: m.fs(12),
           weight: 700,
           color: tone.muted,
-          mono: true,
           track: 2,
           align: "right",
         });

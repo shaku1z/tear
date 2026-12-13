@@ -40,7 +40,6 @@ function groupLabel(context: ScreenRenderContext, m: MusicMetrics, text: string)
         size: m.fs(12),
         weight: 700,
         color: m.tone.muted,
-        mono: true,
         track: 2,
       });
     },
@@ -171,7 +170,6 @@ function head(
         size: m.fs(12),
         weight: 700,
         color: tone.muted,
-        mono: true,
         track: 2,
       });
       say(context, o.name, textX, y + (m.compact ? 46 : 62), {

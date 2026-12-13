@@ -111,12 +111,10 @@ function controls(
   say(context, progress !== null && seconds ? clock(progress * seconds) : "–:––", x, timeY, {
     size: s.fs(13),
     color: tone.muted,
-    mono: true,
   });
   say(context, seconds ? clock(seconds) : "–:––", x + w, timeY, {
     size: s.fs(13),
     color: tone.muted,
-    mono: true,
     align: "right",
   });
   const { play, next } = transportActions(view),
@@ -197,7 +195,6 @@ function upNext(
     say(context, player.upNextFrom.toUpperCase(), box.x + box.w, box.y + s.fs(24), {
       size: s.fs(12),
       color: tone.muted,
-      mono: true,
       track: 2,
       align: "right",
       max: box.w / 2,
@@ -250,7 +247,6 @@ function upNext(
       say(context, clock(song.seconds), box.x + box.w, y + h / 2 + 5, {
         size: s.fs(13),
         color: tone.muted,
-        mono: true,
         align: "right",
       });
     enqueue({
@@ -302,7 +298,7 @@ function layers(
   }
   y += pillH + s.fs(22);
   const chosen = player.behaviors.find((behavior) => behavior.selected);
-  say(context, chosen?.note ?? "", box.x, y, { size: s.fs(12), color: tone.muted, mono: true, track: 2, max: box.w });
+  say(context, chosen?.note ?? "", box.x, y, { size: s.fs(12), color: tone.muted, track: 2, max: box.w });
   y += s.fs(36);
   if (!player.tier) {
     say(context, "This song plays as one recording here: it has no layers to mix.", box.x, y, {
@@ -348,7 +344,6 @@ function layers(
   say(context, "IN A RUN THE FIGHT SETS THE TIER · MENUS ASK FOR THE WHOLE ARRANGEMENT", box.x, y + s.fs(50), {
     size: s.fs(11),
     color: tone.muted,
-    mono: true,
     track: 1,
     max: box.w,
   });
@@ -357,7 +352,6 @@ function layers(
   say(context, "LEVEL AT THIS TIER", box.x + box.w, y - 2, {
     size: s.fs(11),
     color: tone.muted,
-    mono: true,
     track: 2,
     align: "right",
   });
@@ -388,7 +382,6 @@ function layers(
     say(context, layer.db === null ? "Silent" : `${layer.db.toFixed(1)} dB`, box.x + box.w, mid + 2, {
       size: s.fs(13),
       color: layer.db === null ? tone.muted : tone.ink,
-      mono: true,
       align: "right",
     });
     y += rowH;
@@ -420,7 +413,6 @@ function details(context: ScreenRenderContext, player: MusicPlayerView, box: Box
     say(context, fact.label.toUpperCase(), x, y + s.fs(14), {
       size: s.fs(11),
       color: tone.muted,
-      mono: true,
       track: 2,
     });
     say(context, fact.value, x, y + s.fs(40), { size: s.fs(17), weight: 600, color: tone.ink, max: cell - 20 });
@@ -475,7 +467,6 @@ export function drawNowPlaying(
     size: 13,
     weight: 700,
     color: tone.muted,
-    mono: true,
     track: 3,
     align: "center",
   });

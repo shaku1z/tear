@@ -213,7 +213,6 @@ export function createMusicRenderers(context: ScreenRenderContext) {
           size: 13,
           weight: 700,
           color: tone.muted,
-          mono: true,
           track: 2,
         });
         rowY += 18;
