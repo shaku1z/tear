@@ -1,7 +1,7 @@
 import type { ScreenAction, ScreenRenderContext } from "../contracts";
 import { coverPainting } from "../../music-cover-art";
 import { createLayerCache, type LayerContext } from "../../layer-cache";
-import { css, type SheetPalette } from "./palette";
+import { css, type SheetPalette, brighter } from "./palette";
 import type { SheetMotion } from "./motion";
 import { hovered, roundRect, say, toneOf, type Tone } from "./style";
 
@@ -25,6 +25,9 @@ export interface SheetRailEntry {
  * 2026-12-13); what sits on the sheet (cards, pills, covers, the rail) keeps its rounding.
  */
 const SHEET_CORNER = 0;
+
+/** How much brighter than the sheet's accent its top band is (owner, 2026-12-13: "slightly brighter"). */
+const BAND_LIFT = 0.22;
 
 /** Room around the sheet for its shadow (blur 48, offset 18). */
 const SURFACE_SHADOW = 72;
@@ -135,7 +138,15 @@ export function createSheetFrame(context: ScreenRenderContext, motion: SheetMoti
       surfaces.draw(canvas, `over|${look}`, sheet, context.pixelScale, over);
     }
     // Tear's own sheet marks, as on every page sheet: the top edge in the sheet's accent, the crosses.
-    ui.sheetMarks(canvas, sheet.x, sheet.y, sheet.w, sheet.h, css(palette.accent), toneOf(palette).ink);
+    ui.sheetMarks(
+      canvas,
+      sheet.x,
+      sheet.y,
+      sheet.w,
+      sheet.h,
+      css(brighter(palette.accent, BAND_LIFT)),
+      toneOf(palette).ink,
+    );
   }
 
   /** The rail's box: clear of the sheet's crosses and foot rule. */

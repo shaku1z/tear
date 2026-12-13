@@ -159,6 +159,9 @@ const mix = (a: Rgb, b: Rgb, amount: number): Rgb => [
   a[2] + (b[2] - a[2]) * amount,
 ];
 
+/** `rgb` moved `amount` of the way toward white. */
+export const brighter = (rgb: Rgb, amount: number): Rgb => mix(rgb, [255, 255, 255], amount);
+
 /** `from` blended `amount` (0..1) of the way to `to`: the crossfade between two pages' surfaces. */
 export function blendPalette(from: SheetPalette, to: SheetPalette, amount: number): SheetPalette {
   if (amount >= 1) return to;
