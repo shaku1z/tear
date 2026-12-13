@@ -44,6 +44,9 @@ export function createLegacySynthRuntime(options: LegacySynthRuntimeOptions = {}
     _noiseCache: {} as Record<string, AudioBuffer>,
     _voices: new ScheduledAudioResourceTracker(24),
     _lifecycle: null as LegacyAudioLifecycle | null,
+    /** The page is hidden: it mutes, unless something keeps it playing (`keepPlayingWhenHidden`). */
+    _hidden: false,
+    _playWhenHidden: false,
     _activeSfxRoute: "environment" as SfxRoute,
     _routeDispatches: { weapons: 0, enemies: 0, player: 0, environment: 0 } as Record<SfxRoute, number>,
     _scheduleAttempts: 0,
@@ -70,7 +73,8 @@ export function createLegacySynthRuntime(options: LegacySynthRuntimeOptions = {}
           this.resume();
         },
         setVisibilityMuted: (muted) => {
-          this.mute(muted, "visibility");
+          this._hidden = muted;
+          this.mute(muted && !this._playWhenHidden, "visibility");
         },
         disposeAudio: () => {
           LIVE_AUDIO.dispose();
@@ -207,6 +211,15 @@ export function createLegacySynthRuntime(options: LegacySynthRuntimeOptions = {}
         normalizedDuration: Math.max(0.01, legacyNumberDefault(seconds, 0.22)),
         scheduling: this.musicFilter !== null && this.ctx !== null ? "scheduled-automation" : "logical-target-only",
       });
+    },
+    /**
+     * Keeps the sound playing while the page is hidden. A browser slows a silent background page to a few
+     * steps a second, so a game another player's game waits on (an online room) keeps playing.
+     */
+    keepPlayingWhenHidden(on: boolean) {
+      if (this._playWhenHidden === on) return;
+      this._playWhenHidden = on;
+      this.mute(this._hidden && !on, "visibility");
     },
     // mute by reason — any active reason silences everything. Backward compatible:
     // mute(true)/mute(false) use the "default" reason. CrazyGames passes "cg"/"ad".

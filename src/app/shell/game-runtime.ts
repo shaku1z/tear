@@ -250,6 +250,9 @@ export function startLiveGame(
               ...(banner.worn ? { banner: { colors: banner.colors, pattern: banner.pattern } } : {}),
             };
           },
+          keepAwake: (on) => {
+            dependencies.SFX.keepPlayingWhenHidden(on);
+          },
           showRoom: () => {
             if (APP.canTransition("multiplayer")) navigation.setScreen("multiplayer");
           },

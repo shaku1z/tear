@@ -332,6 +332,12 @@ export function createLegacySynthFacade(options: LegacySynthFacadeOptions) {
         audio.mute(on, reason);
       });
     },
+    /** Keeps the sound playing while the page is hidden (an online room the other player's game waits on). */
+    keepPlayingWhenHidden(on: boolean) {
+      invoke((audio) => {
+        audio.keepPlayingWhenHidden(on);
+      });
+    },
     setMusicTheme(name: string, boss: boolean) {
       invoke((audio) => {
         audio.setMusicTheme(name, boss);
