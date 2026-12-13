@@ -105,18 +105,16 @@ export type ScreenAction =
   /** Set soundtrack behavior (`adaptive`, `full`, `calm` or `dynamic`), as the Playback & mix row would. */
   | { readonly type: "music.behavior"; readonly value: string }
   /**
-   * Assign to soundtrack: `open` on a source (`value`, a saved pick value) and/or a place (`place`:
-   * `default`, `menu` or a stage's), step the source (`delta`), tick a `place`, pick a behavior
-   * (`value`, or `inherit`), then `apply` or `close`.
+   * Set what plays in a place (`default`, `menu` or a stage's) and/or how, at once: `source` is a saved
+   * pick value or `inherit`, `behavior` one of the four or `inherit`.
    */
   | {
-      readonly type: "music.assign";
-      readonly op: "open" | "source" | "place" | "behavior" | "apply" | "close";
-      readonly value?: string;
-      readonly place?: string;
-      readonly delta?: 1 | -1;
+      readonly type: "music.soundtrackSet";
+      readonly place: string;
+      readonly source?: string;
+      readonly behavior?: string;
     }
-  /** Return one place to the default soundtrack, or every place (null). */
+  /** Return one place to the default soundtrack, or every place (null: the first press asks, the second resets). */
   | { readonly type: "music.soundtrackReset"; readonly place: string | null }
   | { readonly type: "rename.submit" }
   | { readonly type: "rename.cancel" }

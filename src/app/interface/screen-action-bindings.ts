@@ -247,8 +247,8 @@ export function createLiveScreenActionBindings(ports: ScreenActionBindingPorts) 
     "music.player": (action) => {
       ports.settings.openMusicPlayer(action.tab);
     },
-    "music.assign": (action) => {
-      ports.settings.assignMusic(action);
+    "music.soundtrackSet": (action) => {
+      ports.settings.setSoundtrack(action);
     },
     "music.soundtrackReset": (action) => {
       ports.settings.resetSoundtrack(action.place);

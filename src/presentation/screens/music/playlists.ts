@@ -3,6 +3,7 @@ import type { ScrollBlock } from "../compact-page";
 import { collectionBlocks, rowChips, type CollectionTool, type RowControl } from "./pages";
 import { heading, pageTitle, songCount, songRow, tiles, type MusicMetrics } from "./shelf";
 import { pill, into } from "./style";
+import { soundtrackSource } from "../../music-soundtrack-view";
 
 type Edit = Extract<ScreenAction, { type: "music.editPlaylist" }>;
 
@@ -59,7 +60,12 @@ export function playlistBlocks(context: ScreenRenderContext, m: MusicMetrics, vi
 
   const tools: CollectionTool[] = [
     ...(list.songs.length > 0
-      ? [{ label: "◎  Assign…", action: { type: "music.assign", op: "open", value: list.id } } as const]
+      ? [
+          {
+            label: view.inSoundtrack.includes(list.id) ? "◉  Plays in Tear" : "◎  Play in Tear",
+            action: soundtrackSource(list.id),
+          },
+        ]
       : []),
     { label: "Cover", action: edit("cover") },
   ];

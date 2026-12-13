@@ -61,7 +61,7 @@ describe("the soundtrack", () => {
   });
 });
 
-describe("Assign to soundtrack", () => {
+describe("setting the soundtrack, a tap at a time", () => {
   const store = (initial: MusicSoundtrackSettings) => {
     let settings = initial;
     const writes: MusicSoundtrackChange[] = [];
@@ -71,51 +71,64 @@ describe("Assign to soundtrack", () => {
         writes.push(change);
         settings = { ...settings, ...change };
       },
-      playlistIds: () => [],
     });
     return { controller, writes, now: () => settings };
   };
+  const set = (place: string, change: Readonly<{ source?: string; behavior?: string }>) =>
+    ({ type: "music.soundtrackSet", place, ...change }) as const;
 
-  it("opens on a source with every place that already chose it, and moves it to the places ticked", () => {
-    const { controller, now } = store({
-      menuMusic: "default",
-      soundtrack: { menu: { source: "fillet" }, "the-tear": { source: "fillet", behavior: "calm" } },
-    });
-    controller.act({ type: "music.assign", op: "open", value: "fillet" });
-    expect(controller.draft()?.places).toEqual(["menu", "the-tear"]);
-    controller.act({ type: "music.assign", op: "place", place: "menu" });
-    controller.act({ type: "music.assign", op: "place", place: "the-grounds" });
-    controller.act({ type: "music.assign", op: "behavior", value: "full" });
-    controller.act({ type: "music.assign", op: "apply" });
-    // The menu was unticked, so it returns to the default; the ticked places take the source and behavior.
-    expect(now().soundtrack).toEqual({
-      "the-tear": { source: "fillet", behavior: "full" },
-      "the-grounds": { source: "fillet", behavior: "full" },
-    });
-    expect(controller.draft()).toBeNull();
+  it("saves a place's source and behavior at once, and inherit returns each to the default", () => {
+    const { controller, now } = store({ menuMusic: "default", soundtrack: {} });
+    controller.set(set("the-tear", { source: "fillet" }));
+    controller.set(set("the-tear", { behavior: "calm" }));
+    expect(now().soundtrack).toEqual({ "the-tear": { source: "fillet", behavior: "calm" } });
+    controller.set(set("the-tear", { source: "inherit" }));
+    expect(now().soundtrack).toEqual({ "the-tear": { behavior: "calm" } });
+    controller.set(set("the-tear", { behavior: "inherit" }));
+    expect(now().soundtrack).toEqual({});
+    // A place the game does not have is never saved.
+    controller.set(set("the-moon", { source: "fillet" }));
+    expect(now().soundtrack).toEqual({});
   });
 
-  it("opens on a place with what plays there, and the default is a target like a place", () => {
-    const { controller, now, writes } = store({ menuMusic: "shopkeeper", soundtrack: {} });
-    controller.act({ type: "music.assign", op: "open", place: "the-grounds" });
-    expect(controller.draft()).toMatchObject({ source: "shopkeeper", places: ["the-grounds"], behavior: null });
-    controller.act({ type: "music.assign", op: "close" });
-    expect(writes).toEqual([]);
-    controller.act({ type: "music.assign", op: "open", place: "default" });
-    controller.act({ type: "music.assign", op: "source", delta: 1 });
-    controller.act({ type: "music.assign", op: "apply" });
-    // With no library, the only other source is the original soundtrack.
-    expect(now().menuMusic).toBe("default");
+  it("sets the default like a place: its source is menuMusic and its behavior musicMode", () => {
+    const { controller, writes } = store({ menuMusic: "shopkeeper", soundtrack: {} });
+    controller.set(set("default", { source: "playlist:my-mix" }));
+    controller.set(set("default", { behavior: "full" }));
+    controller.set(set("default", { source: "inherit" }));
+    expect(writes).toEqual([{ menuMusic: "playlist:my-mix" }, { musicMode: "full" }, { menuMusic: "default" }]);
   });
 
-  it("resets one place, then every place", () => {
-    const { controller, now } = store({
+  it("resets one place at once, and Reset all only on its second press", () => {
+    const { controller, now, writes } = store({
       menuMusic: "default",
       soundtrack: { menu: { source: "fillet" }, "the-tear": { behavior: "calm" } },
     });
     controller.reset("menu");
     expect(now().soundtrack).toEqual({ "the-tear": { behavior: "calm" } });
     controller.reset(null);
+    expect(controller.armed()).toBe(true);
+    expect(writes).toHaveLength(1);
+    // Anything else in between lets go of it.
+    controller.disarm();
+    controller.reset(null);
+    controller.reset(null);
     expect(now().soundtrack).toEqual({});
+    expect(controller.armed()).toBe(false);
+    // With nothing to reset it never asks.
+    controller.reset(null);
+    expect(controller.armed()).toBe(false);
+  });
+
+  it("returns every place that chose a deleted playlist to the default", () => {
+    const { controller, now } = store({
+      menuMusic: "playlist:road",
+      soundtrack: { menu: { source: "playlist:road", behavior: "full" }, "the-tear": { source: "fillet" } },
+    });
+    controller.forget("playlist:road");
+    expect(now()).toEqual({
+      menuMusic: "default",
+      soundtrack: { menu: { behavior: "full" }, "the-tear": { source: "fillet" } },
+    });
   });
 });

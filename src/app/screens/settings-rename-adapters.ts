@@ -40,8 +40,8 @@ export interface SettingsRenameAdapters {
   readonly openMusicPlayer: (tab: "next" | "layers" | "details" | null) => void;
   /** Set soundtrack behavior, saved like the Playback & mix row. */
   readonly chooseMusicBehavior: (value: string) => void;
-  /** Assign to soundtrack: open, edit, apply or close its draft. */
-  readonly assignMusic: (action: Extract<ScreenAction, { type: "music.assign" }>) => void;
+  /** Set what plays in a place, or how, at once. */
+  readonly setSoundtrack: (action: Extract<ScreenAction, { type: "music.soundtrackSet" }>) => void;
   /** Return one place, or every place (null), to the default soundtrack. */
   readonly resetSoundtrack: (place: string | null) => void;
   readonly stepSetting: (key: string, direction: number) => void;
@@ -150,9 +150,9 @@ export function createLiveSettingsRenameAdapters(services: SettingsRenameService
         value.chooseMusicBehavior(behavior);
       });
     },
-    assignMusic: (action) => {
+    setSoundtrack: (action) => {
       invoke((value) => {
-        value.assignMusic(action);
+        value.setSoundtrack(action);
       });
     },
     resetSoundtrack: (place) => {

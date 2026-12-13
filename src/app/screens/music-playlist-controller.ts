@@ -18,6 +18,8 @@ export function createMusicPlaylistController(
   store: Store,
   beginNaming: (target: NameTarget) => void,
   selectPage: (page: string) => void,
+  /** A playlist was deleted: whatever chose it plays the default again. */
+  deleted: (id: string) => void = () => undefined,
 ) {
   let deleting = "";
   const lists = (): readonly MusicPlaylist[] => {
@@ -50,6 +52,7 @@ export function createMusicPlaylistController(
       if (list.id === MY_MIX.id) return;
       if (deleting === id) {
         store.deleteMusicPlaylist(list.id);
+        deleted(list.id);
         refreshMusicSource();
         deleting = "";
         selectPage("playlists");

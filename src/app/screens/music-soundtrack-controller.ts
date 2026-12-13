@@ -1,11 +1,9 @@
-import { getMusicLibrary } from "../../audio/music/library";
-import { musicPickChoices } from "../../audio/music/music-source";
 import { MUSIC_BEHAVIORS, withPlaceChoice, type Soundtrack } from "../../audio/music/soundtrack";
 import type { MusicMode } from "../../audio/music-mode";
 import type { ScreenAction } from "../../domain/screen-actions";
-import { DEFAULT_PLACE, SOUNDTRACK_PLACES, type MusicAssignDraft } from "../../presentation/music-soundtrack-view";
+import { DEFAULT_PLACE, SOUNDTRACK_PLACES } from "../../presentation/music-soundtrack-view";
 
-type Assign = Extract<ScreenAction, { type: "music.assign" }>;
+type SoundtrackSet = Extract<ScreenAction, { type: "music.soundtrackSet" }>;
 export type MusicSoundtrackSettings = Readonly<{ menuMusic: string; soundtrack: Soundtrack }>;
 export type MusicSoundtrackChange = Partial<{ menuMusic: string; musicMode: MusicMode; soundtrack: Soundtrack }>;
 
@@ -13,84 +11,66 @@ export interface MusicSoundtrackStore {
   read(): MusicSoundtrackSettings;
   /** Applies and saves the changed music settings together. */
   write(change: MusicSoundtrackChange): void;
-  /** The player's playlists, by id: sources Assign can step through. */
-  playlistIds(): readonly string[];
 }
 
-const PLACES = SOUNDTRACK_PLACES.map((entry) => entry.place);
-const isBehavior = (value: string | null): value is MusicMode => MUSIC_BEHAVIORS.some((mode) => mode === value);
+const PLACES: readonly string[] = SOUNDTRACK_PLACES.map((entry) => entry.place);
+const isBehavior = (value: string | undefined): value is MusicMode => MUSIC_BEHAVIORS.some((mode) => mode === value);
 
 /**
- * The Assign to soundtrack flow and the Soundtrack page's resets: one draft at a time, written to the
- * music settings only when the player applies it. The default source is a target like a place.
+ * What plays in each place, set a tap at a time and saved at once: the place and source pages set a
+ * source or a behavior, ↺ returns a place to the default, and Reset all asks once before it returns
+ * every place. The default is a target like a place: its source is `menuMusic`, its behavior `musicMode`.
  */
 export function createMusicSoundtrackController(store: MusicSoundtrackStore) {
-  let draft: MusicAssignDraft | null = null;
-  const own = (place: string, settings: MusicSoundtrackSettings): string | undefined =>
-    place === DEFAULT_PLACE ? settings.menuMusic : settings.soundtrack[place]?.source;
+  let armed = false;
 
-  /** From a place, that place and what plays there; from a source, every place that already chose it. */
-  const open = (source: string | undefined, place: string | undefined): void => {
-    const settings = store.read();
-    const value = source ?? (place === undefined ? settings.menuMusic : (own(place, settings) ?? settings.menuMusic));
-    const ticked =
-      place !== undefined ? [place] : [DEFAULT_PLACE, ...PLACES].filter((at) => own(at, settings) === value);
-    const first = ticked.find((at) => at !== DEFAULT_PLACE);
-    const choices = musicPickChoices(getMusicLibrary(), store.playlistIds());
-    draft = {
-      source: value,
-      places: ticked,
-      was: ticked,
-      behavior: first === undefined ? null : (settings.soundtrack[first]?.behavior ?? null),
-      choices: choices.includes(value) ? choices : [value, ...choices],
-    };
-  };
-
-  const apply = (current: MusicAssignDraft): void => {
-    const behavior = isBehavior(current.behavior) ? current.behavior : null;
-    let soundtrack = store.read().soundtrack;
-    for (const place of PLACES) {
-      if (current.places.includes(place))
-        soundtrack = withPlaceChoice(soundtrack, place, { source: current.source, behavior });
-      else if (current.was.includes(place)) soundtrack = withPlaceChoice(soundtrack, place, { source: null });
-    }
-    const change: MusicSoundtrackChange = { soundtrack };
-    if (current.places.includes(DEFAULT_PLACE)) {
-      store.write({ ...change, menuMusic: current.source, ...(behavior ? { musicMode: behavior } : {}) });
-    } else store.write(current.was.includes(DEFAULT_PLACE) ? { ...change, menuMusic: "default" } : change);
-  };
-
-  const act = ({ op, value, place, delta }: Assign): void => {
-    if (op === "open") {
-      open(value, place);
+  const set = ({ place, source, behavior }: SoundtrackSet): void => {
+    armed = false;
+    if (place === DEFAULT_PLACE) {
+      const change: MusicSoundtrackChange = {};
+      if (source !== undefined) change.menuMusic = source === "inherit" ? "default" : source;
+      if (isBehavior(behavior)) change.musicMode = behavior;
+      store.write(change);
       return;
     }
-    const current = draft;
-    if (current === null) return;
-    if (op === "close" || op === "apply") {
-      if (op === "apply") apply(current);
-      draft = null;
-    } else if (op === "source" && delta !== undefined) {
-      const at = current.choices.indexOf(current.source);
-      const length = current.choices.length;
-      draft = { ...current, source: current.choices[(at + delta + length) % length] ?? current.source };
-    } else if (op === "place" && place !== undefined) {
-      const places = current.places.includes(place)
-        ? current.places.filter((at) => at !== place)
-        : [...current.places, place];
-      draft = { ...current, places };
-    } else if (op === "behavior" && value !== undefined) {
-      draft = { ...current, behavior: value === "inherit" ? null : value };
-    }
-  };
-
-  /** One place back to the default (its source and behavior), or every place. */
-  const reset = (place: string | null): void => {
-    const { soundtrack } = store.read();
+    if (!PLACES.includes(place)) return;
     store.write({
-      soundtrack: place === null ? {} : withPlaceChoice(soundtrack, place, { source: null, behavior: null }),
+      soundtrack: withPlaceChoice(store.read().soundtrack, place, {
+        ...(source === undefined ? {} : { source: source === "inherit" ? null : source }),
+        ...(behavior === undefined ? {} : { behavior: isBehavior(behavior) ? behavior : null }),
+      }),
     });
   };
 
-  return { draft: (): MusicAssignDraft | null => draft, act, reset, close: (): void => void (draft = null) };
+  /** One place back to the default (its source and behavior); every place on Reset all's second press. */
+  const reset = (place: string | null): void => {
+    const { soundtrack } = store.read();
+    if (place !== null) {
+      armed = false;
+      store.write({ soundtrack: withPlaceChoice(soundtrack, place, { source: null, behavior: null }) });
+    } else if (!armed) armed = Object.keys(soundtrack).length > 0;
+    else {
+      armed = false;
+      store.write({ soundtrack: {} });
+    }
+  };
+
+  /** A source that no longer exists (a deleted playlist): every place that chose it returns to the default. */
+  const forget = (value: string): void => {
+    const settings = store.read();
+    let { soundtrack } = settings;
+    for (const place of Object.keys(soundtrack))
+      if (soundtrack[place]?.source === value) soundtrack = withPlaceChoice(soundtrack, place, { source: null });
+    store.write({ soundtrack, ...(settings.menuMusic === value ? { menuMusic: "default" } : {}) });
+  };
+
+  return {
+    set,
+    reset,
+    forget,
+    /** Reset all was pressed once and waits for the second press. */
+    armed: (): boolean => armed,
+    /** Leaving the page lets go of a Reset all that was asked. */
+    disarm: (): void => void (armed = false),
+  };
 }

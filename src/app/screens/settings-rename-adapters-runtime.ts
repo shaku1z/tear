@@ -28,6 +28,7 @@ import { getMusicLibrary } from "../../audio/music/library";
 import { getNowPlaying } from "../../audio/music/now-playing";
 import { getMusicPreview, getMusicQueue } from "../../audio/music/preview";
 import { buildMusicScreenView } from "../../presentation/music-snapshots";
+import { readSoundtrackPage } from "../../presentation/music-soundtrack-view";
 
 type Dependencies = Pick<
   GameRuntimeDependencies,
@@ -66,7 +67,8 @@ export interface SettingsRenameAdapters {
   readonly openMusicPlayer: (tab: "next" | "layers" | "details" | null) => void;
   /** Set soundtrack behavior, saved like the Playback & mix row. */
   readonly chooseMusicBehavior: (value: string) => void;
-  readonly assignMusic: (action: Extract<ScreenAction, { type: "music.assign" }>) => void;
+  /** Set what plays in a place, or how, at once. */
+  readonly setSoundtrack: (action: Extract<ScreenAction, { type: "music.soundtrackSet" }>) => void;
   readonly resetSoundtrack: (place: string | null) => void;
   readonly stepSetting: (key: string, direction: number) => void;
   readonly toggleSetting: (key: string) => void;
@@ -117,7 +119,9 @@ export function createLiveSettingsRenameAdaptersRuntime(services: SettingsRename
     musicOpenedFrom = "home",
     // The full Now Playing view, over whatever page is open (null: closed).
     musicPlayer: "next" | "layers" | "details" | null = null,
-    musicPageScroll = 0;
+    musicPageScroll = 0,
+    musicEditFrom = "soundtrack",
+    musicEditScroll = 0;
   let keyboard: KeyboardRowsState = Object.freeze({ listening: null, note: null });
   const listenFor = (action: RebindableAction | null, note: KeyboardRowsState["note"] = null): void => {
     keyboard = Object.freeze({ listening: action, note });
@@ -298,22 +302,30 @@ export function createLiveSettingsRenameAdaptersRuntime(services: SettingsRename
       ...(snapshot.error ? { message: snapshot.error } : {}),
     });
   };
+  // A Soundtrack place or source page returns to the page it was opened from, at the scroll it was left at.
+  const editing = (page: string): boolean => readSoundtrackPage(page) !== null;
   const selectMusicPage = (page: string): void => {
-    if (page.startsWith("collection:") && !musicPage.startsWith("collection:")) musicOpenedFrom = musicPage;
+    if (page.startsWith("collection:") && !musicPage.startsWith("collection:") && !editing(musicPage))
+      musicOpenedFrom = musicPage;
+    const entering = editing(page) && !editing(musicPage),
+      returning = editing(musicPage) && !editing(page) && page === musicEditFrom;
+    if (entering) {
+      musicEditFrom = musicPage;
+      musicEditScroll = services.scroll();
+    }
     if (page !== musicPage) {
-      services.setScroll(0);
+      services.setScroll(returning ? musicEditScroll : 0);
       playlists.resetDelete();
+      soundtrack.disarm();
     }
     musicPage = page;
     musicPlayer = null;
-    soundtrack.close();
   };
   const soundtrack = createMusicSoundtrackController({
     read: () => services.settings,
     write: (change) => {
       services.settingsController.setMusic(change);
     },
-    playlistIds: () => playlists.lists().map((list) => list.id),
   });
   const playlists = createMusicPlaylistController(
     d.PROFILE,
@@ -321,6 +333,9 @@ export function createLiveSettingsRenameAdaptersRuntime(services: SettingsRename
       rename.beginNaming(target);
     },
     selectMusicPage,
+    (id) => {
+      soundtrack.forget(`playlist:${id}`);
+    },
   );
   // The MUSIC screen measures and clamps its own scroll, at every density.
   const renderMusic = (): void => {
@@ -333,7 +348,8 @@ export function createLiveSettingsRenameAdaptersRuntime(services: SettingsRename
         page: musicPage,
         openedFrom: musicOpenedFrom,
         player: musicPlayer,
-        assign: soundtrack.draft(),
+        resetArmed: soundtrack.armed(),
+        editFrom: musicEditFrom,
         queue: getMusicQueue(),
         playlists: playlists.lists(),
         deletingPlaylist: playlists.deleting(),
@@ -360,7 +376,7 @@ export function createLiveSettingsRenameAdaptersRuntime(services: SettingsRename
       } else if (tab !== musicPlayer) services.setScroll(0);
       musicPlayer = tab;
     },
-    assignMusic: soundtrack.act,
+    setSoundtrack: soundtrack.set,
     resetSoundtrack: soundtrack.reset,
     chooseMusicBehavior: (value) => {
       services.settingsController.choose("musicMode", value, MUSIC_MODE_VALUES);

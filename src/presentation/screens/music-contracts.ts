@@ -65,7 +65,7 @@ export interface MusicChannelView {
   /** The found songs it holds, in channel order: what Listen previews. */
   readonly queue: readonly string[];
   readonly cover: MusicCoverView;
-  /** It is the default source, so it plays wherever a place has no choice of its own. */
+  /** It plays somewhere in Tear: as the default source or as a place's own. */
   readonly picked: boolean;
 }
 /** Home (shelves), the Radio, a collection's page (Songs is the whole soundtrack's) or the playback settings. */
@@ -107,36 +107,78 @@ export interface MusicPlaceView {
   readonly cover: MusicCoverView;
   /** It sets its own source or behavior. */
   readonly custom: boolean;
-  /** "Custom assignment", "Inherits default", or why its choice is not heard yet. */
+  /** "Your pick", "Same as default", or why its choice is not heard yet. */
   readonly status: string;
   /** "Fillet", "Original soundtrack", "My Mix", "Calm · Radio". */
   readonly source: string;
-  /** "Adaptive", or "Default mode" where it inherits. */
+  /** "Full", or "Adaptive · default" where it inherits. */
   readonly behavior: string;
+  /** Opens the place's own page. */
+  readonly open: ScreenAction;
 }
 /** The Soundtrack page: the default source, then each place. */
 export interface MusicSoundtrackView {
   readonly defaultSource: string;
+  readonly defaultBehavior: string;
+  readonly openDefault: ScreenAction;
   readonly places: readonly MusicPlaceView[];
+  /** Places with a choice of their own: what Reset all would return. */
+  readonly customCount: number;
+  /** Reset all was pressed once: the next press resets. */
+  readonly resetArmed: boolean;
 }
-/** Assign to soundtrack: one source, the places it is to play in, and their behavior. */
-export interface MusicAssignView {
-  readonly source: Readonly<{ name: string; kind: string; cover: MusicCoverView }>;
-  /** More than one source to step through. */
-  readonly canStep: boolean;
-  readonly places: readonly Readonly<{ place: string; name: string; on: boolean }>[];
-  readonly behaviors: readonly Readonly<{ value: string; label: string; selected: boolean }>[];
-  /** "Assign to 2 places"; empty when nothing would change. */
-  readonly apply: string;
+/** A source a place's page lists: a tap plays it there. */
+export interface MusicSourceOption {
+  readonly name: string;
+  /** What it is or where it comes from: "Playlist · 12 songs", "The Verdant Sanctum". */
+  readonly note: string;
+  readonly cover: MusicCoverView;
+  readonly selected: boolean;
+  readonly action: ScreenAction;
+}
+/** A place's own page: how its music plays and what plays; a tap sets either, at once. */
+export interface MusicPlacePageView {
+  readonly name: string;
+  readonly cover: MusicCoverView;
+  /** "Your pick: Spring · Full", "Same as default: Original soundtrack · Adaptive". */
+  readonly summary: string;
+  readonly behaviors: readonly Readonly<{ label: string; selected: boolean; action: ScreenAction }>[];
+  readonly groups: readonly Readonly<{ label: string; options: readonly MusicSourceOption[] }>[];
+  /** Hear what plays there now in the player; null when nothing found can stand for it. */
+  readonly listen: ScreenAction | null;
+  /** Back to the default; null for the default itself and for a place already on it. */
+  readonly reset: ScreenAction | null;
+  /** "4 songs not found yet join this list as you find them."; empty when every song is found. */
+  readonly locked: string;
+}
+/** A source's page: the default and every place, ticked where it plays; a tap ticks or unticks, at once. */
+export interface MusicSourcePageView {
+  readonly name: string;
+  /** "Song", "Playlist", "Radio". */
+  readonly kind: string;
+  readonly cover: MusicCoverView;
+  readonly listen: ScreenAction | null;
+  readonly places: readonly Readonly<{
+    name: string;
+    cover: MusicCoverView;
+    on: boolean;
+    /** "Plays here", or what plays there now. */
+    note: string;
+    action: ScreenAction;
+  }>[];
 }
 export interface MusicScreenView {
   readonly id: "music";
   /** Now Playing while open, over the page. */
   readonly player: MusicPlayerView | null;
-  /** Assign to soundtrack while open, over the page. */
-  readonly assign: MusicAssignView | null;
   /** The Soundtrack page's rows; null on the other pages. */
   readonly places: MusicSoundtrackView | null;
+  /** A place's own page, under Soundtrack; null elsewhere. */
+  readonly placePage: MusicPlacePageView | null;
+  /** A source's page (where a song, playlist or channel plays), under Soundtrack; null elsewhere. */
+  readonly sourcePage: MusicSourcePageView | null;
+  /** The saved values of every source that plays somewhere in Tear (the default included). */
+  readonly inSoundtrack: readonly string[];
   readonly page: MusicPage;
   readonly title: string;
   /** Rail (desktop) or chip strip (phone): Home · Radio · Songs · Settings, the current one selected; Radio only when a channel can be tuned to. */

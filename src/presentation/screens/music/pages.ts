@@ -8,6 +8,7 @@ import type {
 } from "../contracts";
 import type { ScrollBlock, ScrollView } from "../compact-page";
 import { css } from "../../music-palette";
+import { soundtrackSource } from "../../music-soundtrack-view";
 import { drawRoundCover } from "./draw";
 import { pageTitle, playSong, songCount, songRow, songTally, type MusicMetrics } from "./shelf";
 import { hovered, pill, roundButton, roundRect, say, into } from "./style";
@@ -300,7 +301,7 @@ export function collectionBlocks(
 /**
  * The Radio: one card per channel the player can tune to, three to a row (a list on a phone): the
  * channel's art, name and description, ▶ Listen (preview its songs here) and, apart from it, Play in
- * Tear, which opens Assign to soundtrack on the channel. Listening never changes what plays in Tear.
+ * Tear, which opens the channel's Soundtrack page (where it plays). Listening never changes what plays in Tear.
  */
 export function radioBlocks(
   context: ScreenRenderContext,
@@ -310,12 +311,8 @@ export function radioBlocks(
   const { tone } = m;
   const listen = (channel: MusicChannelView): ScreenAction | null =>
     channel.queue[0] ? { type: "music.preview", id: channel.queue[0], queue: channel.queue } : null;
-  // Where a channel plays is chosen in Assign to soundtrack, like any source.
-  const pick = (channel: MusicChannelView): ScreenAction => ({
-    type: "music.assign",
-    op: "open",
-    value: `channel:${channel.id}`,
-  });
+  // Where a channel plays is chosen on its Soundtrack page, like any source.
+  const pick = (channel: MusicChannelView): ScreenAction => soundtrackSource(`channel:${channel.id}`);
   const pickLabel = (channel: MusicChannelView): string => (channel.picked ? "✓  Plays in Tear" : "Play in Tear");
   const title = pageTitle(context, m, "Radio", songCount(channels.length).replace("song", "channel"));
   if (m.compact)
