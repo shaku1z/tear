@@ -251,6 +251,16 @@ export interface ScreenUiPort {
     align?: CanvasTextAlign,
   ): void;
   sheetRect(): Readonly<{ x: number; y: number; w: number; h: number }>;
+  /** The sheet's signature top edge, registration crosses and foot rule (`ink` colours the crosses). */
+  sheetMarks(
+    canvas: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    signature: string,
+    ink?: string,
+  ): void;
   sheetFooter(): Readonly<{ y: number; h: number; backX: number }>;
   readable(color: string, ratio?: number): string;
   textBox(

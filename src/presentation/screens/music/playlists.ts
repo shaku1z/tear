@@ -2,7 +2,7 @@ import type { MusicScreenView, MusicSongView, ScreenAction, ScreenRenderContext 
 import type { ScrollBlock } from "../compact-page";
 import { collectionBlocks, rowChips, type CollectionTool, type RowControl } from "./pages";
 import { heading, pageTitle, songCount, songRow, tiles, type MusicMetrics } from "./shelf";
-import { pill, into } from "./style";
+import { pill, into } from "../sheet/style";
 import { soundtrackSource } from "../../music-soundtrack-pages";
 
 type Edit = Extract<ScreenAction, { type: "music.editPlaylist" }>;

@@ -2,10 +2,11 @@ import type { MusicCoverView, ScreenRenderContext } from "../contracts";
 import { coverPainting, noteCoverDrawn } from "../../music-cover-art";
 import type { SceneBitmap } from "../../scenes/scene-renderer";
 import { createLayerCache, type LayerContext } from "../../layer-cache";
-import { roundRect } from "./style";
+import { roundRect } from "../sheet/style";
 
 /** Covers scaled once to the size they show at; a frame copies them (a full page holds about 40). */
-const covers = createLayerCache(96);
+/** Covers at the sizes they show: about 40 on a page, and a few sizes each while one lifts under the pointer. */
+const covers = createLayerCache(128);
 
 /** Paper grey for locked covers (used from the lock PR on). */
 const LOCKED = "#c9c6cf";
@@ -120,10 +121,9 @@ export function drawRoundCover(
   canvas.save();
   roundRect(canvas, x, y, w, h, radius);
   canvas.clip();
-  // The zoom scales the copy about the box's centre, so the cover is painted once at the box size
-  // rather than again for every step of a hover.
-  canvas.translate(x + w / 2 + driftX * w, y + h / 2);
-  canvas.scale(zoom, zoom);
-  drawCover(context, cover, -w / 2, -h / 2, w, h);
+  // The cover is drawn at the size it shows, so a zoomed cover is as sharp as one at rest.
+  const zw = w * zoom,
+    zh = h * zoom;
+  drawCover(context, cover, x - (zw - w) / 2 + driftX * w, y - (zh - h) / 2, zw, zh);
   canvas.restore();
 }

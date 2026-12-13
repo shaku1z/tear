@@ -110,6 +110,9 @@ class TestUi implements ScreenUiPort {
   sheetRect(): Readonly<{ x: number; y: number; w: number; h: number }> {
     return { x: 180, y: 44, w: 1240, h: 820 };
   }
+  sheetMarks(): void {
+    // The marks draw nothing a renderer test reads.
+  }
   sheetFooter(): Readonly<{ y: number; h: number; backX: number }> {
     return { y: 44 + 820 - 48 - 12, h: 48, backX: 690 };
   }
@@ -1940,6 +1943,49 @@ describe("legacy screen renderer registry", () => {
     };
     expect(labels(true)).toContain("RESET DEFAULTS");
     expect(labels(false)).not.toContain("RESET DEFAULTS");
+  });
+
+  it("draws Settings on the floating sheet: tabs as the rail, stepper and mute controls, a scroll the page clamps", () => {
+    const controls: ScreenControl[] = [];
+    let written = -1;
+    const context = {
+      ...createRenderContext(controls),
+      scroll: 10_000,
+      setScroll: (value: number) => {
+        written = value;
+      },
+    };
+    const rows = Array.from({ length: 16 }, (_, index) => ({
+      key: `volume${String(index)}`,
+      label: `Volume ${String(index)}`,
+      value: "60%",
+      kind: "stepper" as const,
+      muteKey: `mute${String(index)}`,
+    }));
+    createScreenRenderers(context).settings({
+      id: "settings",
+      tab: "audio",
+      resettable: true,
+      tabs: [
+        { id: "general", label: "GENERAL" },
+        { id: "audio", label: "AUDIO", selected: true },
+      ],
+      sections: [{ label: "AUDIO MIX", rows }],
+    });
+    expect(controls.filter((control) => control.action.type === "settings.selectTab").map((c) => c.action)).toEqual([
+      { type: "settings.selectTab", id: "general" },
+      { type: "settings.selectTab", id: "audio" },
+    ]);
+    // Scrolled to the end, the last row's − and + and its MUTE are pressable.
+    expect(controls.map((control) => control.action)).toEqual(
+      expect.arrayContaining([
+        { type: "settings.step", key: "volume15", delta: -1 },
+        { type: "settings.step", key: "volume15", delta: 1 },
+        { type: "settings.toggle", key: "mute15" },
+      ]),
+    );
+    expect(written).toBeGreaterThan(0);
+    expect(written).toBeLessThan(10_000);
   });
 
   it("puts the replay row actions on one line under the REPLAYS toolbar, with a profile-specific watch intent", () => {

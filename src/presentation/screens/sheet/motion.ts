@@ -1,5 +1,5 @@
 import type { ScreenRenderContext } from "../contracts";
-import { blendPalette, type MusicPalette } from "../../music-palette";
+import { blendPalette, type SheetPalette } from "./palette";
 import { easeOut } from "./style";
 
 /** How long a page takes to settle in, and the palette to cross over, in seconds. */
@@ -8,7 +8,7 @@ const PALETTE_FADE = 0.45;
 
 const sameRgb = (a: readonly number[], b: readonly number[]): boolean =>
   a.every((channel, index) => Math.abs(channel - (b[index] ?? 0)) < 0.5);
-const samePalette = (a: MusicPalette, b: MusicPalette): boolean =>
+const samePalette = (a: SheetPalette, b: SheetPalette): boolean =>
   a.dark === b.dark && sameRgb(a.top, b.top) && sameRgb(a.bottom, b.bottom);
 
 /**
@@ -18,12 +18,12 @@ const samePalette = (a: MusicPalette, b: MusicPalette): boolean =>
  * delta, so it runs at the same speed at any frame rate, and under reduced motion every value is at
  * rest from the first frame.
  */
-export function createMusicMotion() {
+export function createSheetMotion() {
   let page: string | null = null,
     pageAge = PAGE_IN,
-    from: MusicPalette | null = null,
-    shown: MusicPalette | null = null,
-    target: MusicPalette | null = null,
+    from: SheetPalette | null = null,
+    shown: SheetPalette | null = null,
+    target: SheetPalette | null = null,
     fade = 1,
     railY: number | null = null;
   const lifts = new Map<string, number>(),
@@ -34,7 +34,7 @@ export function createMusicMotion() {
      * Call once a frame with the page key and its palette: returns how far the page has settled
      * (0..1, eased) and the palette to paint this frame.
      */
-    frame(context: ScreenRenderContext, key: string, palette: MusicPalette) {
+    frame(context: ScreenRenderContext, key: string, palette: SheetPalette) {
       const dt = Math.min(0.1, Math.max(0, context.deltaSeconds));
       if (key !== page) {
         // The first page of a visit arrives with the screen's own entrance; later pages ease in.
@@ -80,4 +80,4 @@ export function createMusicMotion() {
   };
 }
 
-export type MusicMotion = ReturnType<typeof createMusicMotion>;
+export type SheetMotion = ReturnType<typeof createSheetMotion>;

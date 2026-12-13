@@ -269,7 +269,7 @@ async function main() {
           await logicalClick(260, 696);
           await settle("settings");
           await capture("settings");
-          await logicalClick(800, 169);
+          await logicalClick(230, 184); // AUDIO, third in the floating sheet's rail
           await page.waitForTimeout(settleFor(120));
           await capture("settings-audio");
           await logicalClick(800, 828);

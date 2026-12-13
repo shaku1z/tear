@@ -1,7 +1,7 @@
-import { coverPainting } from "./music-cover-art";
-import { createSceneCanvas } from "./scenes/scene-bitmap";
-import type { SceneBitmap } from "./scenes/scene-renderer";
-import type { MusicCoverView } from "./screens/contracts";
+import { coverPainting } from "../../music-cover-art";
+import { createSceneCanvas } from "../../scenes/scene-bitmap";
+import type { SceneBitmap } from "../../scenes/scene-renderer";
+import type { MusicCoverView } from "../contracts";
 
 /** An sRGB colour as three 0..255 channels, so palettes can be blended frame by frame. */
 export type Rgb = readonly [number, number, number];
@@ -11,7 +11,7 @@ export type Rgb = readonly [number, number, number];
  * an accent for the current line and the progress. Home and the pages without artwork use NEUTRAL; an
  * album page is tinted from its cover, so Verdant reads green and the Voidspire violet.
  */
-export interface MusicPalette {
+export interface SheetPalette {
   readonly top: Rgb;
   readonly bottom: Rgb;
   readonly ink: Rgb;
@@ -22,7 +22,7 @@ export interface MusicPalette {
 }
 
 /** The approved neutral paper: #fcfcfa to #e5eae8, ink #253332, accent #328e91. */
-export const NEUTRAL_PALETTE: MusicPalette = Object.freeze<MusicPalette>({
+export const NEUTRAL_PALETTE: SheetPalette = Object.freeze<SheetPalette>({
   top: [252, 252, 250],
   bottom: [229, 234, 232],
   ink: [37, 51, 50],
@@ -79,7 +79,7 @@ const clamp = (value: number, low: number, high: number): number => Math.min(hig
  * in the artwork's hue, saturation held in a calm band so a loud painting never shouts behind text,
  * and near-white ink, which keeps at least 7:1 on the bottom and 3:1 on the top at any hue.
  */
-export function paletteFromColour(rgb: Rgb): MusicPalette {
+export function paletteFromColour(rgb: Rgb): SheetPalette {
   const [hue, saturation] = hsl(rgb);
   return {
     top: fromHsl(hue, clamp(saturation * 0.6, 0.1, 0.3), 0.4),
@@ -128,14 +128,14 @@ function averageColour(painting: SceneBitmap): Rgb | null {
 }
 
 /** Palettes read from paintings, by painting id: each painting is sampled once. */
-const sampled = new Map<string, MusicPalette>();
+const sampled = new Map<string, SheetPalette>();
 
 /**
  * A cover's palette. A painted cover is sampled from its painting (the first one of a mixed cover)
  * once it has loaded; until then, and for a cover without a painting, its first hue stands in. A
  * locked or missing cover is neutral.
  */
-export function coverPalette(cover: MusicCoverView): MusicPalette {
+export function coverPalette(cover: MusicCoverView): SheetPalette {
   if (!cover || cover.locked) return NEUTRAL_PALETTE;
   const paintingId = cover.art?.[0];
   if (paintingId !== undefined) {
@@ -159,8 +159,11 @@ const mix = (a: Rgb, b: Rgb, amount: number): Rgb => [
   a[2] + (b[2] - a[2]) * amount,
 ];
 
+/** `rgb` moved `amount` of the way toward white. */
+export const brighter = (rgb: Rgb, amount: number): Rgb => mix(rgb, [255, 255, 255], amount);
+
 /** `from` blended `amount` (0..1) of the way to `to`: the crossfade between two pages' surfaces. */
-export function blendPalette(from: MusicPalette, to: MusicPalette, amount: number): MusicPalette {
+export function blendPalette(from: SheetPalette, to: SheetPalette, amount: number): SheetPalette {
   if (amount >= 1) return to;
   if (amount <= 0) return from;
   return {

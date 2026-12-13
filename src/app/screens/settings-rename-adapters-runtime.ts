@@ -116,7 +116,6 @@ const settingsTabs = [
 export function createLiveSettingsRenameAdaptersRuntime(services: SettingsRenameServices): SettingsRenameAdapters {
   const d = services.dependencies;
   let settingsTab = "general",
-    maximumScroll = 0,
     musicPage = "home",
     musicOpenedFrom = "home",
     // The full Now Playing view, over whatever page is open (null: closed).
@@ -213,7 +212,6 @@ export function createLiveSettingsRenameAdaptersRuntime(services: SettingsRename
     takeRebindKey();
     settingsTab = services.stepTab(settingsTabs, settingsTab, () => {
       services.setScroll(0);
-      maximumScroll = 0;
       listenFor(null);
     });
     const g = (index: number): string => d.PAD.glyph(index);
@@ -275,18 +273,14 @@ export function createLiveSettingsRenameAdaptersRuntime(services: SettingsRename
       controllerGlyphs: [g(0), g(1), g(2), g(3)],
       keyboard,
     });
-    const rowCount = sections.reduce((count, section) => count + section.rows.length, 0);
-    // Matches the settings renderer: settingsRowH per row, 48 per section head, list from y=214 to the page footer (900 - 110 - 214 = 576 visible).
-    maximumScroll = Math.max(0, rowCount * d.UI.t.metric.settingsRowH + sections.length * 48 - 576);
-    services.setScroll(services.clamp(services.scroll(), 0, maximumScroll));
+    // The renderer owns the scroll extent and clamps the scroll to it.
+    if (services.scroll() < 0) services.setScroll(0);
     services.renderers.settings({
       id: "settings",
       tab: settingsTab,
       resettable: settingsTab !== CREDITS_TAB,
       tabs: settingsTabs.map(([id, label]) => ({ id, label, selected: id === settingsTab })),
       sections,
-      canScrollUp: services.scroll() > 0,
-      canScrollDown: services.scroll() < maximumScroll,
     });
   };
   const renderRename = (): void => {

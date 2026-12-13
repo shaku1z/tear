@@ -156,7 +156,7 @@ async function withJourney(options, run) {
       {
         headless: true,
         ...(useChrome ? { executablePath: chromePath } : {}),
-        // Chromium flags a journey asks for (the Music journey lifts the frame cap to measure frame cost).
+        // Chromium flags a journey asks for (a journey that measures frame cost lifts the cap to measure frame cost).
         ...(engine === "chromium" && options.browserArgs ? { args: [...options.browserArgs] } : {}),
       },
       { name: options.name, limitMs: options.limitMs ?? JOURNEY_LIMIT_MS },
@@ -458,4 +458,40 @@ async function waitForBrowserValue(
   }
 }
 
-module.exports = { withJourney, waitForBrowserValue, TUTORIAL_SKIPPED_STORAGE };
+/** Chromium flags that lift the frame cap, for a journey that measures frame cost (`keepsPace`). */
+const UNCAPPED_FRAMES = ["--disable-gpu-vsync", "--disable-frame-rate-limit"];
+
+/**
+ * The middle frame interval over the next 120 frames, from the game's own diagnostics. The Music
+ * screen once drew at a few frames a second while the menu drew at the display's rate (2026-12-13:
+ * canvas letter spacing and covers resampled every frame); every menu screen must keep pace with the
+ * menu in the same browser, so the check holds on any machine. A journey that measures runs with the frame
+ * cap lifted (`UNCAPPED_FRAMES`): a capped frame snaps to whole display intervals, so a page a little
+ * dearer than the menu could read as twice as slow.
+ */
+async function frameIntervalMs(page) {
+  await page.evaluate(() => window.__TEAR_DIAGNOSTICS__.resetTimingSamples());
+  await page.waitForFunction(() => window.__TEAR_DIAGNOSTICS__.snapshot().frameInterval.samples >= 120, undefined, {
+    timeout: STATE_WAIT_MS,
+  });
+  return page.evaluate(() => window.__TEAR_DIAGNOSTICS__.snapshot().frameInterval.p50Ms);
+}
+
+/** A screen keeps pace with the menu: at most half as slow again, plus 4 ms. */
+async function keepsPace(page, menuMs, where) {
+  const ms = await frameIntervalMs(page);
+  console.log(`frame interval p50: menu ${menuMs.toFixed(1)} ms, ${where} ${ms.toFixed(1)} ms`);
+  assert.ok(
+    ms <= menuMs * 1.5 + 4,
+    `${where} draws a frame every ${ms.toFixed(1)} ms; the menu every ${menuMs.toFixed(1)} ms`,
+  );
+}
+
+module.exports = {
+  withJourney,
+  waitForBrowserValue,
+  TUTORIAL_SKIPPED_STORAGE,
+  UNCAPPED_FRAMES,
+  frameIntervalMs,
+  keepsPace,
+};

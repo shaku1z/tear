@@ -9,7 +9,7 @@ import type {
 import type { ScrollBlock, ScrollView } from "../compact-page";
 import { drawRoundCover } from "./draw";
 import { pageTitle, type MusicMetrics } from "./shelf";
-import { hovered, into, measure, pill, roundButton, roundRect, say, type Tone } from "./style";
+import { hovered, into, measure, pill, roundButton, roundRect, say, type Tone } from "../sheet/style";
 
 /** A rounded wash behind a card, in the page's tone. */
 function card(context: ScreenRenderContext, tone: Tone, x: number, y: number, w: number, h: number, r: number): void {

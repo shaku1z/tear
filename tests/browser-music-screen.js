@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { withJourney } = require("./browser-journey-harness");
+const { withJourney, frameIntervalMs, keepsPace, UNCAPPED_FRAMES } = require("./browser-journey-harness");
 const { STATE_WAIT_MS } = require("./browser-waits");
 const { catalog } = require("../public/audio/music.json");
 
@@ -233,32 +233,6 @@ async function clickAddSong(page) {
   await page.mouse.click(point.x, point.y - 5);
 }
 
-/**
- * The middle frame interval over the next 120 frames, from the game's own diagnostics. The Music
- * screen once drew at a few frames a second while the menu drew at the display's rate (2026-12-13:
- * canvas letter spacing and covers resampled every frame); its pages must keep pace with the menu
- * in the same browser, so the check holds on any machine. The desktop journey runs with the frame
- * cap lifted (`UNCAPPED`): a capped frame snaps to whole display intervals, so a page a little
- * dearer than the menu could read as twice as slow.
- */
-async function frameIntervalMs(page) {
-  await page.evaluate(() => window.__TEAR_DIAGNOSTICS__.resetTimingSamples());
-  await page.waitForFunction(() => window.__TEAR_DIAGNOSTICS__.snapshot().frameInterval.samples >= 120, undefined, {
-    timeout: STATE_WAIT_MS,
-  });
-  return page.evaluate(() => window.__TEAR_DIAGNOSTICS__.snapshot().frameInterval.p50Ms);
-}
-
-/** Music's page keeps pace with the menu: at most half as slow again, plus 4 ms. */
-async function keepsPace(page, menuMs, where) {
-  const ms = await frameIntervalMs(page);
-  console.log(`frame interval p50: menu ${menuMs.toFixed(1)} ms, ${where} ${ms.toFixed(1)} ms`);
-  assert.ok(
-    ms <= menuMs * 1.5 + 4,
-    `${where} draws a frame every ${ms.toFixed(1)} ms; the menu every ${menuMs.toFixed(1)} ms`,
-  );
-}
-
 /** Opens the MUSIC screen through the main menu's MUSIC row (it shows the playing song's title); it starts on Home. */
 async function openMusic(page, clickLabel) {
   await clickLabel("FILLET", "music");
@@ -290,7 +264,6 @@ async function collectTitles(page, viewport, shown = new Set(), until = null) {
 
 const desktop = { width: 1600, height: 900 };
 /** Chromium draws as fast as it can: frame intervals are then frame cost, not display intervals. */
-const UNCAPPED = ["--disable-gpu-vsync", "--disable-frame-rate-limit"];
 const phone = { width: 800, height: 360 };
 // `--desktop` (the required check) or `--touch` (the phone walk, parked while mobile is paused,
 // plans/MOBILE_LATER.md; `pnpm check:mobile`); both by default.
@@ -299,7 +272,13 @@ const wantDesktop = args.includes("--desktop") || !args.includes("--touch");
 const wantTouch = args.includes("--touch") || !args.includes("--desktop");
 
 (wantDesktop ? withJourney : async () => undefined)(
-  { name: "music screen journey", recordFrames: true, viewport: desktop, storage: PROFILE, browserArgs: UNCAPPED },
+  {
+    name: "music screen journey",
+    recordFrames: true,
+    viewport: desktop,
+    storage: PROFILE,
+    browserArgs: UNCAPPED_FRAMES,
+  },
   async ({ page, waitScreen, clickLabel, clickAndWait }) => {
     await startAudio(page);
     const menuMs = await frameIntervalMs(page);
@@ -381,6 +360,16 @@ const wantTouch = args.includes("--touch") || !args.includes("--desktop");
       undefined,
       { timeout: STATE_WAIT_MS },
     );
+    // SETTINGS sits on the same floating sheet (the menu screens redesign, step 2) and keeps pace too.
+    await clickLabel("SETTINGS", "settings");
+    await waitText(page, "General");
+    await keepsPace(page, menuMs, "Settings");
+    await capture(page, "desktop-settings-general");
+    await clickLabel("AUDIO", "settings");
+    await waitText(page, "Master volume");
+    await keepsPace(page, menuMs, "Settings' Audio tab");
+    await page.keyboard.press("Escape");
+    await waitScreen("menu");
   },
 )
   .then(() =>

@@ -2,6 +2,7 @@ import type { RenameScreenView, ScreenRenderContext, SettingsScreenView } from "
 import { clipBody, page, pageFooter, tabs } from "./screen-primitives";
 import { RENAME_FIELD } from "../rename-field";
 import { MIN_PLAYER_NAME, type NameSubject } from "../../domain/display-names";
+import { createSettingsSheet } from "./settings-sheet";
 
 export const SETTINGS_LIST_TOP = 214;
 /** The name-entry screen's title and line for each thing it names. */
@@ -30,7 +31,8 @@ const NAME_ENTRY_COPY: Readonly<
 type SettingsRow = SettingsScreenView["sections"][number]["rows"][number];
 
 export function createSettingsRenameRenderers(context: ScreenRenderContext) {
-  const { ui, width, height } = context;
+  const { ui, width, height } = context,
+    sheetSettings = createSettingsSheet(context);
 
   /** − value + stepper, plus the optional MUTE toggle to its left (volume rows). */
   function stepperControl(row: SettingsRow, controlX: number, controlY: number): void {
@@ -78,6 +80,11 @@ export function createSettingsRenameRenderers(context: ScreenRenderContext) {
   }
 
   function settings(view: SettingsScreenView): void {
+    // Without touch, Settings floats on the shared sheet; touch layouts keep the page sheet below.
+    if (!ui.density.touch) {
+      sheetSettings(view);
+      return;
+    }
     const { canvas } = context;
     const layout = page(context, { title: "SETTINGS", subtitle: "sound, controls, display and accessibility" });
     tabs(context, view.tabs, (id) => ({ type: "settings.selectTab", id }), 150);
@@ -101,7 +108,12 @@ export function createSettingsRenameRenderers(context: ScreenRenderContext) {
     const controlX = left + panelWidth - controlWidth - 12;
     const top = SETTINGS_LIST_TOP,
       bottom = layout.bodyBottom;
-    let y = top + 4 - context.scroll;
+    // The page owns its scroll extent: settingsRowH per row and 48 per section head, over the visible list.
+    const rowCount = view.sections.reduce((count, section) => count + section.rows.length, 0),
+      maximum = Math.max(0, rowCount * rowHeight + view.sections.length * 48 - (bottom - top));
+    if (context.scroll > maximum) context.setScroll?.(maximum);
+    const scroll = Math.min(context.scroll, maximum);
+    let y = top + 4 - scroll;
     clipBody(context, top - 6, bottom, () => {
       view.sections.forEach((section) => {
         y = ui.sectionLabel(canvas, section.label, left, y + 12, panelWidth) + 14;
@@ -184,8 +196,8 @@ export function createSettingsRenameRenderers(context: ScreenRenderContext) {
     }
     pageFooter(context, {
       back: { type: "navigate.back" },
-      canScrollUp: view.canScrollUp,
-      canScrollDown: view.canScrollDown,
+      canScrollUp: scroll > 0,
+      canScrollDown: scroll < maximum,
     });
   }
 
