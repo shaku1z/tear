@@ -43,18 +43,24 @@ white sheet in mono capitals with hard black boxes, drawn by the shared page fra
    had before is still queued with the same action) and the browser journeys over it.
 4. Focus, scroll or keyboard and controller reach breaks on a redrawn screen. Caught by
    `pnpm test:browser:input` and the screen's journey on a test build.
-5. The release gets slower: production is already held on a failed performance run. Caught by recording the
-   frame interval of each redrawn screen against main on the same machine in each pull request.
+5. The release gets slower: production is already held on a failed performance run, and the Music screen
+   itself fell to a few frames a second (owner, 2026-12-13). Caught by measuring each redrawn screen's frame
+   interval against the main menu in the same browser, in its journey, so the check holds on any machine.
 6. The surface fails on phone layouts. The owner set phone polish aside, but nothing may break: caught by
    `pnpm test:browser:responsive`.
 
 ## Done when
 
-- [ ] Step 1, one shared surface: Music's surface, rows, controls, focus ring and motion live in one shared
-      module under `src/presentation/`, and Music draws through it. Music's titles, names, tabs and buttons
-      are in Tear's mono; the owner has seen every Music page before and after, side by side.
-- [ ] Step 2, Settings, the sample screen, in the shared surface: its renderer tests and the settings
-      journey pass, and the owner approved its pictures before step 3 starts.
+- [ ] Step 1, Music in Tear's type and at the menu's frame rate: Music's titles, names, tabs and buttons
+      are in Tear's mono (the owner approved the before and after pictures, 2026-12-13), the sans is
+      kept as a named font token, and every Music page draws a frame as fast as the main menu in the same
+      browser (the Music journey measures Home, a stage's page and Songs against the menu). Costly canvas
+      work is painted once into a shared layer cache and copied each frame; no source sets the canvas
+      `letterSpacing` (a unit rule).
+- [ ] Step 2, one shared surface, with Settings as its first other user: Music's surface, rows,
+      controls, focus ring and motion move into one shared module under `src/presentation/`, Music and
+      Settings both draw through it, Settings keeps pace with the menu by the same measure, and the
+      owner approved Settings' pictures before step 3 starts.
 - [ ] Step 3, one pull request each, in the shared surface, with tests and pictures: Achievements (daily
       challenges, the Shards header, the cards); Codex (four tabs and the inspector); Leaderboards, the Feed
       and Profile; the Shop (keeping the layout approved in #458); Multiplayer.
@@ -62,8 +68,8 @@ white sheet in mono capitals with hard black boxes, drawn by the shared page fra
       the live backdrop stays.
 - [ ] Step 5, Select Run with a light touch: type, controls and motion only; the same layout, options and
       actions (its renderer tests unchanged apart from drawing).
-- [ ] Each step records frame time on the redrawn screen against main, on the same machine, in its pull
-      request.
+- [ ] Every redrawn screen's journey measures its frame interval against the main menu's in the same
+      browser and fails when it falls behind.
 
 ## Scope
 
@@ -86,3 +92,6 @@ white sheet in mono capitals with hard black boxes, drawn by the shared page fra
 
 - 2026-12-13 Card written from the owner's request and type direction. The Music redesign closed in the same
   pull request.
+- 2026-12-13 The owner approved Music in Tear's mono, asked to keep the sans for later, and reported the Music
+  screen drawing at about a tenth of the menu's rate. Step 1 now holds the type and that fix; the shared
+  surface moves with Settings, its first other user, in step 2.
