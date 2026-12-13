@@ -251,7 +251,7 @@ function cosmeticInspector(
   const y = layout.listTop + space.md;
   const buyY = layout.listBottom - space.lg - metric.btnH;
   // A song has ▶ PREVIEW over its button: the art gives up that room.
-  const listen = card.song ? metric.btnH + space.md : 0;
+  const listen = card.song ? metric.btnH + space.md + 8 : 0;
   const previewHeight = Math.max(94, Math.min(260, buyY - y - 142 - listen));
   const previewBottom = y + previewHeight;
   browseSurface(
@@ -288,7 +288,8 @@ function cosmeticInspector(
   if (card.song)
     context.enqueue({
       x,
-      y: buyY - space.sm - 26 - metric.btnH,
+      // Clear of the AFTER PURCHASE line above the button.
+      y: buyY - space.sm - 34 - metric.btnH,
       w,
       h: metric.btnH,
       label: card.song.previewing ? "■  STOP" : "▶  PREVIEW",

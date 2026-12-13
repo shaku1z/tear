@@ -102,14 +102,17 @@ async function nowPlayingRoundTrip(page, clickLabel, title) {
  * playlist, finds the menu's own choice on the Soundtrack page, sets The Grounds to Calm on its page, then
  * Reset all, which asks once, puts every place back on the default.
  */
-/** Clicks the last place the frame draws `text` (a Shop row and its BUY button can read the same). */
-async function clickLastText(page, clickAndWait, text, screen) {
-  await waitText(page, text);
-  const point = await page.evaluate((value) => {
-    const found = window.__TEAR_JOURNEY_FRAME__.texts.filter((entry) => entry.text === value).at(-1);
-    return found ? { x: Math.round(found.x), y: Math.round(found.y - 4) } : null;
-  }, text);
-  assert.ok(point, `${text} is drawn`);
+/** Clicks the last text the frame draws that starts with `start` (the Shop's UNLOCK · ⬡ price button). */
+async function clickTextStarting(page, clickAndWait, start, screen) {
+  const handle = await page.waitForFunction(
+    (value) => {
+      const found = window.__TEAR_JOURNEY_FRAME__.texts.filter((entry) => entry.text.startsWith(value)).at(-1);
+      return found ? { x: Math.round(found.x), y: Math.round(found.y - 4) } : null;
+    },
+    start,
+    { timeout: STATE_WAIT_MS },
+  );
+  const point = await handle.jsonValue();
   await clickAndWait(point.x, point.y, screen);
 }
 
@@ -148,7 +151,7 @@ async function buySongForPlace(page, clickLabel, clickAndWait, waitScreen) {
   await waitScreen("shop");
   await waitText(page, "Fillet");
   await capture(page, "desktop-shop-song");
-  await clickLastText(page, clickAndWait, "⬡ 150", "shop");
+  await clickTextStarting(page, clickAndWait, "UNLOCK", "shop");
   await waitText(page, "USE IN SOUNDTRACK");
   const owned = await page.evaluate(() => {
     const saved = window.__TEAR_CATALOG_DEBUG__.storage.snapshot().tear_profile_v2;
