@@ -289,8 +289,13 @@ export function buildSourcePage(
     { place: DEFAULT_PLACE, name: "Everywhere else (default)", cover: describeSource(at.fallback, facts).cover },
     ...SOUNDTRACK_PLACES,
   ];
+  const channel = parseMusicSource(value);
   return {
-    name: shown.name,
+    // The kicker already says Radio: the title is the channel's own name.
+    name:
+      channel.kind === "channel"
+        ? (facts.channels.find((entry) => entry.id === channel.channelId)?.name ?? shown.name)
+        : shown.name,
     kind: shown.kind,
     cover: shown.cover,
     listen: listenTo(value, MENU_PLACE, facts),

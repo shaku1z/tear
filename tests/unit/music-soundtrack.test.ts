@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { createMusicPlaylistController } from "../../src/app/screens/music-playlist-controller";
+import type { MusicPlaylist } from "../../src/domain/music-playlists";
 import { setMusicMode } from "../../src/audio/music-mode";
 import { setMusicSource } from "../../src/audio/music/music-source";
 import {
@@ -130,5 +132,26 @@ describe("setting the soundtrack, a tap at a time", () => {
       menuMusic: "default",
       soundtrack: { menu: { behavior: "full" }, "the-tear": { source: "fillet" } },
     });
+  });
+
+  it("hears of a deleted playlist only once its delete is confirmed", () => {
+    let saved: MusicPlaylist[] = [{ id: "road", name: "Road", songIds: [], coverId: null }];
+    const deleted: string[] = [];
+    const playlists = createMusicPlaylistController(
+      {
+        musicPlaylists: () => saved,
+        setMusicPlaylist: () => undefined,
+        deleteMusicPlaylist: (id) => {
+          saved = saved.filter((list) => list.id !== id);
+        },
+      },
+      () => undefined,
+      () => undefined,
+      (id) => deleted.push(id),
+    );
+    playlists.edit({ type: "music.editPlaylist", op: "delete", id: "road" });
+    expect(deleted).toEqual([]);
+    playlists.edit({ type: "music.editPlaylist", op: "delete", id: "road" });
+    expect(deleted).toEqual(["road"]);
   });
 });
