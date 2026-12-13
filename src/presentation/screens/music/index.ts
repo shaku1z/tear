@@ -137,8 +137,8 @@ export function createMusicRenderers(context: ScreenRenderContext) {
       (layer, w, h) => {
         layer.save();
         layer.shadowColor = "rgba(8, 12, 16, 0.32)";
-        layer.shadowBlur = 48;
-        layer.shadowOffsetY = 18;
+        layer.shadowBlur = 48 * Math.max(1, context.pixelScale); // shadow sizes ignore the layer scale
+        layer.shadowOffsetY = 18 * Math.max(1, context.pixelScale);
         roundRect(layer, 0, 0, w, h, radius);
         const fill = layer.createLinearGradient(0, 0, 0, h);
         fill.addColorStop(0, css(palette.top));

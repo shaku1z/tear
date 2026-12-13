@@ -98,3 +98,76 @@ export function createLayerCache(limit: number): LayerCache {
 export function releaseLayers(): void {
   for (const cache of every) cache.clear();
 }
+
+/** A rounded rectangle path (no fill or stroke). */
+export function roundRect(canvas: LayerContext, x: number, y: number, w: number, h: number, r: number): void {
+  const radius = Math.max(0, Math.min(r, w / 2, h / 2));
+  canvas.beginPath();
+  canvas.moveTo(x + radius, y);
+  canvas.arcTo(x + w, y, x + w, y + h, radius);
+  canvas.arcTo(x + w, y + h, x, y + h, radius);
+  canvas.arcTo(x, y + h, x, y, radius);
+  canvas.arcTo(x, y, x + w, y, radius);
+  canvas.closePath();
+}
+
+/** A raised shape: a rounded box filled with one colour over a soft shadow, with an optional edge. */
+export interface Raised {
+  readonly radius: number;
+  readonly fill: string;
+  /** The shadow's colour as `r, g, b`, and its opacity. */
+  readonly shadow: string;
+  readonly alpha: number;
+  readonly blur: number;
+  readonly offsetY: number;
+  readonly stroke?: string;
+}
+
+/** Raised shapes on a page: about 40 tiles and cards, a few hover steps each. */
+const raisedLayers = createLayerCache(160);
+
+/**
+ * Draws a raised shape from a layer painted once. A canvas shadow blur costs the browser a full
+ * blur on every frame it is drawn, which cut the Music screen's frame rate in half on a machine
+ * drawing without a GPU (CI, 2026-12-13). The blur is rounded to an even number of pixels and the
+ * opacity to fiftieths, so a hover lift reuses a handful of layers.
+ */
+export function drawRaised(target: CanvasRenderingContext2D, box: LayerBox, pixelScale: number, raised: Raised): void {
+  const blur = Math.max(0, Math.round(raised.blur / 2) * 2),
+    offsetY = Math.round(raised.offsetY),
+    alpha = Math.round(raised.alpha * 50) / 50,
+    pad = blur + Math.abs(offsetY),
+    key = [
+      "raised",
+      String(raised.radius),
+      raised.fill,
+      raised.shadow,
+      String(alpha),
+      String(blur),
+      String(offsetY),
+      raised.stroke ?? "",
+    ].join("|");
+  raisedLayers.draw(
+    target,
+    key,
+    box,
+    pixelScale,
+    (layer, w, h) => {
+      layer.save();
+      layer.shadowColor = `rgba(${raised.shadow}, ${String(alpha)})`;
+      layer.shadowBlur = blur * Math.max(1, pixelScale);
+      layer.shadowOffsetY = offsetY * Math.max(1, pixelScale);
+      roundRect(layer, 0, 0, w, h, raised.radius);
+      layer.fillStyle = raised.fill;
+      layer.fill();
+      layer.restore();
+      if (raised.stroke !== undefined) {
+        roundRect(layer, 0.5, 0.5, w - 1, h - 1, raised.radius);
+        layer.strokeStyle = raised.stroke;
+        layer.lineWidth = 1;
+        layer.stroke();
+      }
+    },
+    pad,
+  );
+}

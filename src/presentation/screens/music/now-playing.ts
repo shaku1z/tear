@@ -3,7 +3,18 @@ import { css } from "../../music-palette";
 import { drawCover } from "./draw";
 import type { MusicMotion } from "./motion";
 import { transportActions } from "./transport";
-import { clock, hovered, pill, playingBars, roundButton, roundRect, say, type Enqueue, type Tone } from "./style";
+import {
+  drawRaised,
+  clock,
+  hovered,
+  pill,
+  playingBars,
+  roundButton,
+  roundRect,
+  say,
+  type Enqueue,
+  type Tone,
+} from "./style";
 
 type Box = Readonly<{ x: number; y: number; w: number; h: number }>;
 
@@ -51,14 +62,15 @@ function art(context: ScreenRenderContext, view: MusicScreenView, box: Box, tone
     y = box.y + (box.h - w) / 2,
     radius = Math.round(box.w * 0.04);
   const breath = view.nowPlaying && !context.reducedMotion ? 0.5 + 0.5 * Math.sin(context.time * 1.4) : 0.5;
-  canvas.save();
-  canvas.shadowColor = css(tone.palette.accent, view.nowPlaying ? 0.28 + breath * 0.14 : 0.16);
-  canvas.shadowBlur = Math.round(box.w * (0.1 + breath * 0.04));
-  canvas.shadowOffsetY = Math.round(box.w * 0.04);
-  roundRect(canvas, x, y, w, w, radius);
-  canvas.fillStyle = css(tone.palette.bottom);
-  canvas.fill();
-  canvas.restore();
+  drawRaised(canvas, { x, y, w, h: w }, context.pixelScale, {
+    radius,
+    fill: css(tone.palette.bottom),
+    shadow: tone.palette.accent.join(", "),
+    alpha: view.nowPlaying ? 0.28 + breath * 0.14 : 0.16,
+    // The breath moves in steps of 4 px, so a slow pulse reuses a few painted layers.
+    blur: Math.round((box.w * (0.1 + breath * 0.04)) / 4) * 4,
+    offsetY: Math.round(box.w * 0.04),
+  });
   canvas.save();
   roundRect(canvas, x, y, w, w, radius);
   canvas.clip();
@@ -324,13 +336,20 @@ function layers(
     if (fill > 0) {
       const here = index === player.tier?.index;
       // The tier sounding now glows softly, breathing; the ones under it are lit but quieter.
-      if (here && !context.reducedMotion) {
-        canvas.shadowColor = css(tone.palette.accent, 0.5 + 0.3 * Math.sin(context.time * 2));
-        canvas.shadowBlur = 12;
+      if (here && !context.reducedMotion)
+        drawRaised(canvas, { x: cx, y, w: cell * fill, h: 8 }, context.pixelScale, {
+          radius: 4,
+          fill: css(tone.palette.accent),
+          shadow: tone.palette.accent.join(", "),
+          alpha: 0.5 + 0.3 * Math.sin(context.time * 2),
+          blur: 12,
+          offsetY: 0,
+        });
+      else {
+        roundRect(canvas, cx, y, cell * fill, 8, 4);
+        canvas.fillStyle = css(tone.palette.accent, here ? 1 : 0.55);
+        canvas.fill();
       }
-      roundRect(canvas, cx, y, cell * fill, 8, 4);
-      canvas.fillStyle = css(tone.palette.accent, here ? 1 : 0.55);
-      canvas.fill();
     }
     canvas.restore();
     const here = index === player.tier?.index;

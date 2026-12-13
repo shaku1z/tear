@@ -153,7 +153,12 @@ async function withJourney(options, run) {
     const useChrome = engine === "chromium" && fs.existsSync(chromePath);
     browser = await launchJourney(
       ENGINES[engine],
-      { headless: true, ...(useChrome ? { executablePath: chromePath } : {}) },
+      {
+        headless: true,
+        ...(useChrome ? { executablePath: chromePath } : {}),
+        // Chromium flags a journey asks for (the Music journey lifts the frame cap to measure frame cost).
+        ...(engine === "chromium" && options.browserArgs ? { args: [...options.browserArgs] } : {}),
+      },
       { name: options.name, limitMs: options.limitMs ?? JOURNEY_LIMIT_MS },
     );
     // Journey suites repeatedly navigate the same instrumented page. Keep the

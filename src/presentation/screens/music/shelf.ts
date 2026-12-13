@@ -12,7 +12,20 @@ import type { ScrollBlock, ScrollView } from "../compact-page";
 import { coverPalette } from "../../music-palette";
 import { drawRoundCover } from "./draw";
 import type { MusicMotion } from "./motion";
-import { clock, hovered, pill, playingBars, roundRect, say, toneOf, type Tone, into } from "./style";
+import {
+  SHADE,
+  COVER_PLATE,
+  drawRaised,
+  clock,
+  hovered,
+  pill,
+  playingBars,
+  roundRect,
+  say,
+  toneOf,
+  type Tone,
+  into,
+} from "./style";
 
 /** Sizes one density hands the pages: the column, the tile/row measures, the palette and the motion. */
 export interface MusicMetrics {
@@ -210,14 +223,14 @@ function features(context: ScreenRenderContext, m: MusicMetrics, list: readonly 
       lift = m.motion.lift(context, `feature:${feature.kind}`, over);
     const top = y - lift * 4,
       drift = context.reducedMotion ? 0 : Math.sin(context.time * 0.05 + (feature.kind === "channel" ? 2 : 0)) * 0.02;
-    canvas.save();
-    canvas.shadowColor = "rgba(8, 12, 16, 0.28)";
-    canvas.shadowBlur = 16 + lift * 18;
-    canvas.shadowOffsetY = 6 + lift * 8;
-    roundRect(canvas, x, top, w, cardH, 16);
-    canvas.fillStyle = "#1c2326";
-    canvas.fill();
-    canvas.restore();
+    drawRaised(canvas, { x, y: top, w, h: cardH }, context.pixelScale, {
+      radius: 16,
+      fill: COVER_PLATE,
+      shadow: SHADE,
+      alpha: 0.28,
+      blur: 16 + lift * 18,
+      offsetY: 6 + lift * 8,
+    });
     drawRoundCover(context, cover, { x, y: top, w, h: cardH }, 16, 1.08 + lift * 0.04, drift);
     canvas.save();
     roundRect(canvas, x, top, w, cardH, 16);
@@ -331,14 +344,14 @@ function tile(
     over = hovered(context, box.x, box.y, box.w, box.h),
     lift = m.motion.lift(context, `tile:${entry.id}`, over),
     top = box.y - lift * 4;
-  canvas.save();
-  canvas.shadowColor = `rgba(8, 12, 16, ${String(0.12 + lift * 0.16)})`;
-  canvas.shadowBlur = 8 + lift * 14;
-  canvas.shadowOffsetY = 3 + lift * 6;
-  roundRect(canvas, box.x, top, box.w, box.artH, 12);
-  canvas.fillStyle = "#1c2326";
-  canvas.fill();
-  canvas.restore();
+  drawRaised(canvas, { x: box.x, y: top, w: box.w, h: box.artH }, context.pixelScale, {
+    radius: 12,
+    fill: COVER_PLATE,
+    shadow: SHADE,
+    alpha: 0.12 + lift * 0.16,
+    blur: 8 + lift * 14,
+    offsetY: 3 + lift * 6,
+  });
   drawRoundCover(context, entry.cover, { x: box.x, y: top, w: box.w, h: box.artH }, 12, 1 + lift * 0.05);
   const titleY = box.y + box.artH + (m.compact ? Math.round(20 * m.k) : 24);
   say(context, entry.title, box.x, titleY, {

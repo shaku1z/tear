@@ -1,6 +1,12 @@
 import type { ScreenAction, ScreenControl, ScreenRenderContext } from "../contracts";
 import { css, type MusicPalette } from "../../music-palette";
-import type { LayerContext } from "../../layer-cache";
+import { drawRaised, roundRect } from "../../layer-cache";
+
+export { drawRaised, roundRect };
+
+/** The dark plate under every cover, and the shadow colour under raised things. */
+export const COVER_PLATE = "#1c2326";
+export const SHADE = "8, 12, 16";
 
 /**
  * MUSIC's own type and controls. Tear's mono carries every title, name, tab, button and number (the
@@ -124,17 +130,6 @@ export function measure(context: ScreenRenderContext, text: string, size: number
   const width = canvas.measureText(text).width;
   canvas.restore();
   return width;
-}
-
-export function roundRect(canvas: LayerContext, x: number, y: number, w: number, h: number, r: number) {
-  const radius = Math.max(0, Math.min(r, w / 2, h / 2));
-  canvas.beginPath();
-  canvas.moveTo(x + radius, y);
-  canvas.arcTo(x + w, y, x + w, y + h, radius);
-  canvas.arcTo(x + w, y + h, x, y + h, radius);
-  canvas.arcTo(x, y + h, x, y, radius);
-  canvas.arcTo(x, y, x + w, y, radius);
-  canvas.closePath();
 }
 
 /** The pointer is over the box (never on touch, where nothing hovers). */

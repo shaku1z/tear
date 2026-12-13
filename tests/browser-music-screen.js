@@ -237,7 +237,9 @@ async function clickAddSong(page) {
  * The middle frame interval over the next 120 frames, from the game's own diagnostics. The Music
  * screen once drew at a few frames a second while the menu drew at the display's rate (2026-12-13:
  * canvas letter spacing and covers resampled every frame); its pages must keep pace with the menu
- * in the same browser, so the check holds on any machine.
+ * in the same browser, so the check holds on any machine. The desktop journey runs with the frame
+ * cap lifted (`UNCAPPED`): a capped frame snaps to whole display intervals, so a page a little
+ * dearer than the menu could read as twice as slow.
  */
 async function frameIntervalMs(page) {
   await page.evaluate(() => window.__TEAR_DIAGNOSTICS__.resetTimingSamples());
@@ -287,6 +289,8 @@ async function collectTitles(page, viewport, shown = new Set(), until = null) {
 }
 
 const desktop = { width: 1600, height: 900 };
+/** Chromium draws as fast as it can: frame intervals are then frame cost, not display intervals. */
+const UNCAPPED = ["--disable-gpu-vsync", "--disable-frame-rate-limit"];
 const phone = { width: 800, height: 360 };
 // `--desktop` (the required check) or `--touch` (the phone walk, parked while mobile is paused,
 // plans/MOBILE_LATER.md; `pnpm check:mobile`); both by default.
@@ -295,7 +299,7 @@ const wantDesktop = args.includes("--desktop") || !args.includes("--touch");
 const wantTouch = args.includes("--touch") || !args.includes("--desktop");
 
 (wantDesktop ? withJourney : async () => undefined)(
-  { name: "music screen journey", recordFrames: true, viewport: desktop, storage: PROFILE },
+  { name: "music screen journey", recordFrames: true, viewport: desktop, storage: PROFILE, browserArgs: UNCAPPED },
   async ({ page, waitScreen, clickLabel, clickAndWait }) => {
     await startAudio(page);
     const menuMs = await frameIntervalMs(page);
