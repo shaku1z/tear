@@ -18,7 +18,10 @@ const target = () =>
     save: vi.fn(),
     restore: vi.fn(),
     translate: vi.fn(),
-  }) as unknown as CanvasRenderingContext2D & { drawImage: ReturnType<typeof vi.fn> };
+  }) as unknown as CanvasRenderingContext2D & {
+    drawImage: ReturnType<typeof vi.fn>;
+    translate: ReturnType<typeof vi.fn>;
+  };
 
 const box = { x: 10, y: 20, w: 100, h: 50 };
 
