@@ -26,7 +26,8 @@ export function createMusicMotion() {
     target: MusicPalette | null = null,
     fade = 1,
     railY: number | null = null;
-  const lifts = new Map<string, number>();
+  const lifts = new Map<string, number>(),
+    levels = new Map<string, number>();
 
   return {
     /**
@@ -53,6 +54,16 @@ export function createMusicMotion() {
       railY =
         railY === null || context.reducedMotion ? y : railY + (y - railY) * Math.min(1, 14 * context.deltaSeconds);
       return railY;
+    },
+    /** `value` reached smoothly for `key` (a level bar easing to a new tier); at once under reduced motion. */
+    toward(context: ScreenRenderContext, key: string, value: number): number {
+      const now = levels.get(key),
+        next =
+          now === undefined || context.reducedMotion
+            ? value
+            : now + (value - now) * Math.min(1, 8 * context.deltaSeconds);
+      levels.set(key, next);
+      return next;
     },
     /** A 0..1 lift for the element `key`, rising while `on` and falling after. */
     lift(context: ScreenRenderContext, key: string, on: boolean): number {

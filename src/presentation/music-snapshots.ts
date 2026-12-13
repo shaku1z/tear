@@ -7,6 +7,7 @@ import type {
   MusicRailEntry,
   MusicScreenView,
   MusicSongView,
+  ScreenAction,
   SettingRowView,
 } from "./screens/contracts";
 import {
@@ -33,15 +34,8 @@ import {
 } from "./music-collections";
 import { hasCoverPainting, stageCover } from "./music-cover-art";
 import type { MusicPlaylist } from "../domain/music-playlists";
-
-const musicModeNotes: Readonly<Record<string, string>> = {
-  adaptive: "LAYERS FOLLOW THE FIGHT",
-  full: "EVERY LAYER, ALWAYS",
-  calm: "STAY RELAXED — NEVER ESCALATES",
-  dynamic: "BARER LULLS, BIGGER PEAKS",
-};
-const musicModeNote = (mode: string | undefined): string =>
-  musicModeNotes[mode ?? "adaptive"] ?? "LAYERS FOLLOW THE FIGHT";
+import type { NowPlayingLayer } from "../audio/music/now-playing";
+import { buildMusicPlayerView, musicModeNote } from "./music-player-view";
 
 /**
  * The player's music pick in player words: "DEFAULT", a song's title, or "<CHANNEL> · RADIO". A
@@ -140,8 +134,13 @@ export interface MusicScreenSource {
     since?: number;
     channelId?: string | null;
     channelName?: string | null;
+    tier?: number;
+    layers?: readonly NowPlayingLayer[];
+    upcoming?: readonly string[];
   }>;
   readonly preview: string | null;
+  /** The full Now Playing view's tab while it is open; null or absent while closed. */
+  readonly player?: "next" | "layers" | "details" | null;
   /** The page: "home", "radio", "songs", "settings" or "collection:<id>". */
   readonly page?: string;
   /** The page a collection was opened from; BACK returns there. */
@@ -294,11 +293,13 @@ export function buildMusicScreenView(source: MusicScreenSource): MusicScreenView
             ? "radio"
             : "home";
   const railTab = openedId !== null ? "" : page === "home" ? "home" : requested;
-  const back = activePlaylist
-    ? musicTab("playlists")
-    : openedId !== null
-      ? musicTab(source.openedFrom ?? "home")
-      : ({ type: "navigate.back" } as const);
+  const back: ScreenAction = source.player
+    ? { type: "music.player", tab: null }
+    : activePlaylist
+      ? musicTab("playlists")
+      : openedId !== null
+        ? musicTab(source.openedFrom ?? "home")
+        : ({ type: "navigate.back" } as const);
   const seconds = playing?.seconds ?? null;
   const since = nowPlaying.since ?? 0;
   const progress =
@@ -306,6 +307,17 @@ export function buildMusicScreenView(source: MusicScreenSource): MusicScreenView
   const playable = songs.filter((song) => song.unlockHint === undefined).map((song) => song.id);
   return {
     id: "music",
+    player: source.player
+      ? buildMusicPlayerView({
+          tab: source.player,
+          songs,
+          library: library?.songs ?? [],
+          playing: nowPlaying,
+          preview,
+          queue: source.queue ?? [],
+          behavior: source.settings.musicMode,
+        })
+      : null,
     page,
     title: MUSIC_SCREEN_TITLE,
     // No channel to tune to, no Radio entry: the rail never offers an empty page.

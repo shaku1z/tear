@@ -33,7 +33,7 @@ import { nextBoundaryTime, secondsPerBar } from "../music/quantize";
 import { resolveMusicRoute } from "../music/music-routing-resolver";
 import type { MusicRoutingManifest, RoutingScene } from "../music/music-routing-types";
 import { StemCuePlayer } from "./StemCuePlayer";
-import { loopSeconds, planTierGains } from "./tier";
+import { gainToDb, loopSeconds, planTierGains } from "./tier";
 import { tierFromSnapshot } from "./tier-from-snapshot";
 import { WebAudioStemBackend, dropWarmedStems, warmStem } from "./web-audio-backend";
 import type { StemCueManifest, Tier } from "./types";
@@ -439,12 +439,24 @@ export class BiomeStemBackend implements MusicBackend {
     const channel = this.#library
       ? (playerChannels(this.#library).find((entry) => entry.channel.id === channelId)?.channel ?? null)
       : null;
+    // The layers as this tier mixes them, from the cue file: what Now Playing shows, never a meter.
+    const manifest = this.#cues.get(cueId)?.manifest;
+    const gains = manifest ? planTierGains(manifest, this.#tier) : {};
+    const layers = (manifest?.stems ?? []).map((stem) => ({
+      id: stem.id,
+      role: stem.role,
+      kinds: stem.kinds ?? [],
+      db: (gains[stem.id] ?? 0) > 0 ? Math.round(gainToDb(gains[stem.id] ?? 0) * 10) / 10 : null,
+    }));
+    const radio = channel && this.#radio ? this.#radio : null;
     setNowPlaying({
       workId: cueId,
       title: work?.title ?? cueId,
       channelId: channel?.id ?? null,
       channelName: channel?.name ?? null,
       tier: this.#tier,
+      layers,
+      upcoming: radio ? radio.order.slice(radio.position + 1).filter((id) => this.#cues.has(id)) : [],
     });
   }
 

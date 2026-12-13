@@ -15,6 +15,11 @@ export interface MusicLibrarySong {
   readonly unlock: MusicUnlock;
   /** Length of one loop, in seconds, from the song's cue; absent when the cue is missing. */
   readonly seconds?: number;
+  /** Beats per minute and key, as the catalog states them. */
+  readonly tempo?: number;
+  readonly key?: string;
+  /** The ids of the versions the catalog marks available, for example `adaptive-game`, `canonical-ost`. */
+  readonly versions?: readonly string[];
 }
 
 export interface MusicLibrary {
@@ -44,13 +49,19 @@ export function buildMusicLibrary(
 ): MusicLibrary {
   return Object.freeze({
     songs: Object.freeze(
-      catalog.works.map(({ id, title, tags, mood, stage, cover, unlock }) => {
+      catalog.works.map(({ id, title, tags, mood, stage, cover, unlock, tempo, key, versions }) => {
         const length = seconds[id];
+        const available = Object.entries(versions ?? {})
+          .filter(([, version]) => version.available)
+          .map(([name]) => name);
         return Object.freeze({
           id,
           title,
           tags: Object.freeze([...tags]),
           unlock,
+          ...(typeof tempo === "number" && Number.isFinite(tempo) ? { tempo } : {}),
+          ...(typeof key === "string" && key !== "" ? { key } : {}),
+          ...(available.length === 0 ? {} : { versions: Object.freeze(available) }),
           ...(mood === undefined ? {} : { mood }),
           ...(typeof stage === "string" ? { stage } : {}),
           ...(typeof cover === "string" ? { cover } : {}),

@@ -247,6 +247,12 @@ export function createLiveScreenActionBindings(ports: ScreenActionBindingPorts) 
     "music.next": () => {
       requestNextSong();
     },
+    "music.player": (action) => {
+      ports.settings.openMusicPlayer(action.tab);
+    },
+    "music.behavior": (action) => {
+      ports.settings.chooseMusicBehavior(action.value);
+    },
     "shop.buy": (action) => {
       ports.buyShopItem(action.id);
     },

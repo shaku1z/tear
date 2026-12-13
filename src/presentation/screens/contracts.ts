@@ -539,8 +539,31 @@ export interface MusicRailEntry extends ChoiceView {
   readonly cover?: MusicCoverView;
   readonly action?: ScreenAction;
 }
+export type MusicPlayerTab = "next" | "layers" | "details";
+/**
+ * The full Now Playing view, opened from the mini-player over whatever page is open. Everything in it is
+ * read from what plays: the queue ▶▶ walks or the Radio's round, the cue's layers as the engine mixes them
+ * at its current tier (planned levels in dB, never a measured signal), and the catalog's facts.
+ */
+export interface MusicPlayerView {
+  readonly tab: MusicPlayerTab;
+  /** The songs to come, found ones only, in order; empty when nothing is queued. */
+  readonly upNext: readonly MusicSongView[];
+  /** Where they come from: "Radio · Late Night", "This queue", or "" when empty. */
+  readonly upNextFrom: string;
+  /** Soundtrack behavior: the saved setting, each value with what it does. */
+  readonly behaviors: readonly Readonly<{ value: string; label: string; note: string; selected: boolean }>[];
+  /** The engine's intensity tier now (0..4) and the names of all five; null when the cue has no layers. */
+  readonly tier: Readonly<{ index: number; names: readonly string[] }> | null;
+  /** The cue's layers: its role, what it holds and its level at this tier (null: silent at this tier). */
+  readonly layers: readonly Readonly<{ role: string; holds: string; db: number | null }>[];
+  /** Catalog facts for the song, label and value, only those the catalog states. */
+  readonly details: readonly Readonly<{ label: string; value: string }>[];
+}
 export interface MusicScreenView {
   readonly id: "music";
+  /** The full Now Playing view when it is open; the page under it stays as it was. */
+  readonly player: MusicPlayerView | null;
   readonly page: MusicPage;
   readonly title: string;
   /** Rail (desktop) or chip strip (phone): Home · Radio · Songs · Settings, the current one selected; Radio only when a channel can be tuned to. */
