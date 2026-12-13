@@ -122,6 +122,36 @@ export function say(context: ScreenRenderContext, text: string, x: number, y: nu
   return width;
 }
 
+/** Wrapped layouts by text, width and font: a page wraps the same copy every frame. */
+const wraps = new Map<string, readonly string[]>();
+const WRAP_CACHE = 600;
+
+function wrapped(
+  context: ScreenRenderContext,
+  text: string,
+  width: number,
+  size: number,
+  weight: number,
+  body: boolean,
+): readonly string[] {
+  const key = `${String(Math.round(width))}|${String(size)}|${String(weight)}|${String(body)}|${text}`,
+    known = wraps.get(key);
+  if (known) return known;
+  const lines: string[] = [];
+  let line = "";
+  for (const word of text.split(/\s+/u).filter((part) => part.length > 0)) {
+    const next = line === "" ? word : `${line} ${word}`;
+    if (line !== "" && measure(context, next, size, weight, body) > width) {
+      lines.push(line);
+      line = word;
+    } else line = next;
+  }
+  if (line !== "") lines.push(line);
+  if (wraps.size >= WRAP_CACHE) wraps.clear();
+  wraps.set(key, lines);
+  return lines;
+}
+
 /**
  * Draws `text` wrapped to `width`, first baseline at `y`, `lineHeight` apart; the last line allowed
  * is shortened with … when the text runs on. Returns the height the lines take.
@@ -134,17 +164,7 @@ export function sayLines(
   width: number,
   o: Say & Readonly<{ lineHeight: number; maxLines?: number }>,
 ): number {
-  const words = text.split(/\s+/u).filter((word) => word.length > 0),
-    lines: string[] = [];
-  let line = "";
-  for (const word of words) {
-    const next = line === "" ? word : `${line} ${word}`;
-    if (line !== "" && measure(context, next, o.size, o.weight ?? 400, o.body === true) > width) {
-      lines.push(line);
-      line = word;
-    } else line = next;
-  }
-  if (line !== "") lines.push(line);
+  const lines = wrapped(context, text, width, o.size, o.weight ?? 400, o.body === true);
   const limit = o.maxLines ?? lines.length,
     shown = lines.slice(0, limit);
   if (lines.length > limit && shown.length > 0) shown[shown.length - 1] = lines.slice(limit - 1).join(" ");
