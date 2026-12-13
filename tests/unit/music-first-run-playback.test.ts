@@ -121,9 +121,10 @@ it("keeps the music playing when the next cue's stems cannot be fetched, and rai
   };
   process.on("unhandledRejection", note);
   // A browser refuses the Grounds stems (WebKit says "access control checks" for a fetch it drops).
-  const fetched = vi.mocked(fetch).getMockImplementation();
-  vi.mocked(fetch).mockImplementation((url, init) =>
-    String(url).includes("/slicing-life-1/") ? Promise.reject(new TypeError("Load failed")) : fetched!(url, init),
+  const served = globalThis.fetch;
+  const refused = (url: string): boolean => url.includes("/slicing-life-1/");
+  vi.stubGlobal("fetch", (url: string, init?: RequestInit) =>
+    refused(url) ? (requested.push(url), Promise.reject(new TypeError("Load failed"))) : served(url, init),
   );
   const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
   backend.updateContext(snapshot("The Grounds", "combat"));
@@ -132,10 +133,10 @@ it("keeps the music playing when the next cue's stems cannot be fetched, and rai
   });
   await settle();
   // Asking for it on every snapshot does not fetch it again and again.
-  const tries = vi.mocked(fetch).mock.calls.filter(([url]) => String(url).includes("/slicing-life-1/")).length;
+  const tries = requested.filter(refused).length;
   backend.updateContext(snapshot("The Grounds", "combat"));
   await settle();
-  expect(vi.mocked(fetch).mock.calls.filter(([url]) => String(url).includes("/slicing-life-1/"))).toHaveLength(tries);
+  expect(requested.filter(refused)).toHaveLength(tries);
   process.off("unhandledRejection", note);
   expect(unhandled).toEqual([]);
   expect(getNowPlaying().workId).toBe("fillet");
