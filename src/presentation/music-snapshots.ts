@@ -25,6 +25,7 @@ import {
   buildMusicShelves,
   findMusicCollection,
   musicRoutes,
+  playlistCollection,
   songStage,
   splitCover,
 } from "./music-collections";
@@ -163,17 +164,23 @@ function radioChannels(
   library: MusicLibrary | null,
   songs: readonly MusicSongView[],
   heard: MusicSource,
+  playlists: readonly MusicPlaylistView[] = [],
 ): readonly MusicChannelView[] {
   if (library === null) return [];
+  // A playlist on the Radio wears the cover its player chose for it.
+  const playlistCover = (rule: Readonly<Record<string, unknown>>): MusicCoverView | undefined =>
+    playlists.find((list) => list.playlistId === rule.playlist)?.cover;
   return playerChannels(library).map(({ channel, songs: held }) => ({
     id: channel.id,
     name: channel.name,
     description: channel.description,
     songs: held.length,
-    cover: splitCover(
-      songs.filter((song) => held.some((entry) => entry.id === song.id)),
-      "♪",
-    ),
+    cover:
+      playlistCover(channel.rule) ??
+      splitCover(
+        songs.filter((song) => held.some((entry) => entry.id === song.id)),
+        "♪",
+      ),
     picked: heard.kind === "channel" && heard.channelId === channel.id,
   }));
 }
@@ -225,15 +232,11 @@ export function buildMusicScreenView(source: MusicScreenSource): MusicScreenView
       const song = byId.get(id);
       return song && found(id) ? [song] : [];
     });
-    const cover =
-      list.coverId && hasCoverPainting(list.coverId)
-        ? { hues: [], glyph: "♪", art: [list.coverId] }
-        : splitCover(members, "♪");
-    return { id: list.id, title: list.name, cover, songs: members };
+    const chosen =
+      list.coverId && hasCoverPainting(list.coverId) ? { hues: [], glyph: "♪", art: [list.coverId] } : null;
+    return playlistCollection(list, members, chosen);
   });
-  const activePlaylist = openedId?.startsWith("playlist:")
-    ? playlists?.find((list) => list.id === openedId.slice("playlist:".length))
-    : undefined;
+  const activePlaylist = playlists?.find((list) => list.id === openedId);
   const opened = collections
     ? openedId !== null
       ? findMusicCollection(collections, openedId)
@@ -241,7 +244,12 @@ export function buildMusicScreenView(source: MusicScreenSource): MusicScreenView
         ? collections.all
         : null
     : null;
-  const radio = radioChannels(library, songs, heardSource(parseMusicSource(source.settings.menuMusic), library));
+  const radio = radioChannels(
+    library,
+    songs,
+    heardSource(parseMusicSource(source.settings.menuMusic), library),
+    playlists,
+  );
   const page: MusicPage =
     activePlaylist || (playlists && requested === "playlists")
       ? "playlists"
@@ -276,7 +284,7 @@ export function buildMusicScreenView(source: MusicScreenSource): MusicScreenView
       selected: id === railTab || (id === "playlists" && page === "playlists"),
     })),
     stages: collections?.stages ?? [],
-    shelves: collections ? buildMusicShelves(collections, playing) : [],
+    shelves: collections ? buildMusicShelves(collections, playing, playlists) : [],
     soundtrack: collections?.all ?? null,
     collection: opened,
     radio,

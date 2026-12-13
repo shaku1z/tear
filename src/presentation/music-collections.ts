@@ -1,4 +1,10 @@
-import type { MusicCollectionView, MusicCoverView, MusicShelfView, MusicSongView } from "./screens/contracts";
+import type {
+  MusicCollectionView,
+  MusicCoverView,
+  MusicPlaylistView,
+  MusicShelfView,
+  MusicSongView,
+} from "./screens/contracts";
 import type { MusicRoutingManifest, MusicRoutingRule } from "../audio/music/music-routing-types";
 import { STAGES } from "../gameplay/stages";
 import { stageCover } from "./music-cover-art";
@@ -127,6 +133,19 @@ export function buildMusicCollections(
   };
 }
 
+/**
+ * A player's playlist as a collection: its songs in the player's order, the painting they chose
+ * or the 2x2 of its songs' stages, and the "Playlist" kicker, so its page is the album page.
+ */
+export function playlistCollection(
+  playlist: Readonly<{ id: string; name: string }>,
+  songs: readonly MusicSongView[],
+  chosen: MusicCoverView,
+): MusicPlaylistView {
+  const cover = chosen ?? splitCover(songs, "♪");
+  return { ...collection(`playlist:${playlist.id}`, playlist.name, "Playlist", cover, songs), playlistId: playlist.id };
+}
+
 /** Every collection a page can open, by id. */
 export function findMusicCollection(collections: MusicCollections, id: string): MusicCollectionView | null {
   const every = [collections.all, collections.bosses, collections.menus, ...collections.stages];
@@ -134,14 +153,21 @@ export function findMusicCollection(collections: MusicCollections, id: string): 
 }
 
 /**
- * Home, top to bottom: what is playing now, the stages to open, the boss themes and the songs
- * between runs. Empty collections drop out; the whole soundtrack is the page's last row.
+ * Home, top to bottom: what is playing now, the stages to open, the player's playlists that hold
+ * songs, the boss themes and the songs between runs. Empty collections drop out; the whole soundtrack is the page's last row.
  */
-export function buildMusicShelves(collections: MusicCollections, playing: MusicSongView | null): MusicShelfView[] {
+export function buildMusicShelves(
+  collections: MusicCollections,
+  playing: MusicSongView | null,
+  playlists: readonly MusicPlaylistView[] = [],
+): MusicShelfView[] {
   const queue = collections.all.songs.filter((song) => song.unlockHint === undefined).map((song) => song.id);
   const shelves: MusicShelfView[] = [{ layout: "feature", heading: "Now playing", song: playing, queue }];
   if (collections.stages.length > 0)
     shelves.push({ layout: "tiles", heading: "Stages", collections: collections.stages });
+  const listening = playlists.filter((list) => list.songs.length > 0);
+  if (listening.length > 0)
+    shelves.push({ layout: "tiles", heading: "Playlists", collections: listening, open: "playlists" });
   for (const group of [collections.bosses, collections.menus])
     if (group.songs.length > 0)
       shelves.push({ layout: "rows", heading: group.title, open: group.id, songs: group.songs });

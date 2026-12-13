@@ -1,5 +1,6 @@
 import type {
   MusicCollectionView,
+  MusicCoverView,
   MusicScreenView,
   MusicShelfView,
   MusicSongView,
@@ -42,6 +43,19 @@ export const playSong = (song: MusicSongView, queue: readonly MusicSongView[]): 
 
 export const songCount = (count: number): string => `${String(count)} ${count === 1 ? "song" : "songs"}`;
 
+/** "5 songs", or "3 of 5 songs" while some are still to be found ("3 of 5" when `short`, for a tile). */
+export function songTally(songs: readonly MusicSongView[], short = false): string {
+  const found = songs.filter((song) => song.unlockHint === undefined).length;
+  if (found === songs.length) return songCount(songs.length);
+  return short ? `${String(found)} of ${String(songs.length)}` : `${String(found)} of ${songCount(songs.length)}`;
+}
+
+/** A Music page's own tab: "collection:<id>" pages are opened with `openCollection`, the rest by name. */
+export const musicPage = (tab: string): ScreenAction => ({ type: "navigate", to: "music", tab });
+
+/** The locked cover: paper grey with the lock glyph, the same at every size. */
+const LOCKED_COVER: MusicCoverView = { hues: [], glyph: "⚿", locked: true };
+
 /** One song row: cover, title over where it plays and the ▶/■ mark; the whole row is the target. */
 export function songRow(
   context: ScreenRenderContext,
@@ -53,14 +67,6 @@ export function songRow(
   const { canvas, ui } = context,
     t = ui.t,
     lit = song.previewing || song.playing;
-  if (song.unlockHint !== undefined) {
-    ui.textBox(canvas, song.unlockHint, box.x, box.y + box.h / 2 + t.type.label * 0.35, box.w, {
-      size: t.type.label,
-      color: t.color.muted,
-      maxLines: 2,
-    });
-    return;
-  }
   if (lit) highlight(context, box.x - t.space.sm, box.y + 1, box.w + t.space.sm * 2, box.h - 2);
   let x = box.x;
   const middle = box.y + box.h / 2 + Math.round(t.type.label * 0.35);
@@ -70,7 +76,18 @@ export function songRow(
     ui.tag(canvas, lit ? "♪" : String(box.number), x + numberW, middle, mark, "right", t.type.label);
     x += numberW + t.space.md;
   }
-  drawCover(context, song.art, x, box.y + (box.h - box.cover) / 2, box.cover, box.cover);
+  // A locked song keeps its place in the list: its number, a locked cover and what finds it.
+  const locked = song.unlockHint !== undefined;
+  drawCover(context, locked ? LOCKED_COVER : song.art, x, box.y + (box.h - box.cover) / 2, box.cover, box.cover);
+  if (locked) {
+    const textX = x + box.cover + t.space.md;
+    ui.textBox(canvas, song.unlockHint, textX, middle, box.x + box.w - textX, {
+      size: t.type.label,
+      color: t.color.muted,
+      maxLines: 1,
+    });
+    return;
+  }
   const markW = textWidth(context, "■", t.type.label),
     right = box.x + box.w;
   ui.tag(
@@ -87,8 +104,11 @@ export function songRow(
   view.enqueue({ x: box.x, y: box.y, w: box.w, h: box.h, label: "", hiddenBox: true, action: playSong(song, queue) });
 }
 
-/** A shelf heading; with `open` it reads "Heading ›" and opens that collection. */
-function heading(context: ScreenRenderContext, m: MusicMetrics, text: string, open?: string): ScrollBlock {
+/**
+ * A shelf or page heading, the one size every Music page uses; with `open` it reads "Heading ›"
+ * and goes there.
+ */
+export function heading(context: ScreenRenderContext, m: MusicMetrics, text: string, open?: ScreenAction): ScrollBlock {
   const t = context.ui.t,
     size = m.compact ? t.type.title : t.type.h2,
     height = open ? Math.max(size + t.space.lg, m.compact ? m.rowH : t.metric.minTarget) : size + t.space.lg;
@@ -99,7 +119,7 @@ function heading(context: ScreenRenderContext, m: MusicMetrics, text: string, op
       context.ui.displayText(context.canvas, label, m.x, y + height - t.space.sm, size, "left");
       if (!open) return;
       const w = textWidth(context, label, size) + t.space.sm;
-      view.enqueue({ x: m.x, y, w, h: height, label: "", hiddenBox: true, action: openCollection(open) });
+      view.enqueue({ x: m.x, y, w, h: height, label: "", hiddenBox: true, action: open });
     },
   };
 }
@@ -160,7 +180,7 @@ function feature(
 }
 
 /** Square stage tiles, wrapped into rows; a tile opens its collection's page. */
-function tiles(
+export function tiles(
   context: ScreenRenderContext,
   m: MusicMetrics,
   collections: readonly MusicCollectionView[],
@@ -190,9 +210,7 @@ function tiles(
             lineHeight: titleLine,
           });
           // On a phone the shelf heading already names the kind, so the tile keeps only the count.
-          const kicker = m.compact
-            ? songCount(entry.songs.length)
-            : `${entry.kicker} · ${songCount(entry.songs.length)}`;
+          const kicker = m.compact ? songTally(entry.songs) : `${entry.kicker} · ${songTally(entry.songs, true)}`;
           ui.textBox(context.canvas, kicker, x, titleY + titleLine + t.space.xs + t.type.micro, size, {
             size: t.type.micro,
             color: t.color.muted,
@@ -299,10 +317,16 @@ export function homeBlocks(context: ScreenRenderContext, m: MusicMetrics, view: 
       return;
     }
     if (entry.layout === "tiles") {
-      blocks.push(heading(context, m, entry.heading), ...tiles(context, m, entry.collections));
+      blocks.push(
+        heading(context, m, entry.heading, entry.open === undefined ? undefined : musicPage(entry.open)),
+        ...tiles(context, m, entry.collections),
+      );
       return;
     }
-    blocks.push(heading(context, m, entry.heading, entry.open), ...rows(context, m, entry.songs, entry.open));
+    blocks.push(
+      heading(context, m, entry.heading, openCollection(entry.open)),
+      ...rows(context, m, entry.songs, entry.open),
+    );
   };
   view.shelves.forEach(shelf);
   if (view.soundtrack) blocks.push(soundtrackRow(context, m, view.soundtrack));

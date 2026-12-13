@@ -501,7 +501,7 @@ export interface MusicCollectionView {
 /** One Home shelf. Three layouts only; a new shelf is data. */
 export type MusicShelfView =
   | Readonly<{ layout: "feature"; heading: string; song: MusicSongView | null; queue: readonly string[] }>
-  | Readonly<{ layout: "tiles"; heading: string; collections: readonly MusicCollectionView[] }>
+  | Readonly<{ layout: "tiles"; heading: string; collections: readonly MusicCollectionView[]; open?: string }>
   | Readonly<{ layout: "rows"; heading: string; open: string; songs: readonly MusicSongView[] }>;
 /** One Radio channel the player can tune to: a catalog rule over the songs they have found. */
 export interface MusicChannelView {
@@ -516,11 +516,9 @@ export interface MusicChannelView {
 }
 /** Home (shelves), the Radio, a collection's page (Songs is the whole soundtrack's) or the playback settings. */
 export type MusicPage = "home" | "radio" | "collection" | "settings" | "playlists";
-export interface MusicPlaylistView {
-  readonly id: string;
-  readonly title: string;
-  readonly cover: MusicCoverView;
-  readonly songs: readonly MusicSongView[];
+/** A player's playlist is a collection like a stage (id `playlist:<playlistId>`, kicker "Playlist"). */
+export interface MusicPlaylistView extends MusicCollectionView {
+  readonly playlistId: string;
 }
 export interface MusicScreenView {
   readonly id: "music";

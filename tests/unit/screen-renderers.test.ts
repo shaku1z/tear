@@ -851,6 +851,52 @@ describe("legacy screen renderer registry", () => {
     expect(controls.filter((control) => control.action.type === "settings.activate")).toHaveLength(2);
   });
 
+  it("draws a playlist on the same album page as a stage, with its tools and row controls beside it", () => {
+    const controls: ScreenControl[] = [];
+    const music = JSON.parse(
+      readFileSync(fileURLToPath(new URL("../../public/audio/music.json", import.meta.url)), "utf8"),
+    ) as { catalog: unknown; routing: unknown };
+    const catalog = parseMusicCatalog(music.catalog);
+    const library = buildMusicLibrary(
+      catalog,
+      validateMusicRoutingManifest(music.routing),
+      Object.fromEntries(catalog.works.map((work) => [work.id, 30])),
+    );
+    setMusicProgressFacts(() => progressFacts({ stats: { _biomes: { "The Voidspire": 1 } }, ach: {} }));
+    const view = (page: string) =>
+      buildMusicScreenView({
+        settings: {},
+        library,
+        playlists: [{ id: "night", name: "Night", songIds: ["looking-out", "bladeless", "steady"], coverId: null }],
+        nowPlaying: { workId: "fillet", title: "Fillet", since: 1 },
+        preview: null,
+        page,
+      });
+    const context = createRenderContext(controls);
+    const heroPlay = () => controls.find((control) => control.hero && control.label === "▶  PLAY");
+    createScreenRenderers(context).music(view("collection:stage:the-voidspire"));
+    const stagePlay = heroPlay();
+    controls.length = 0;
+    createScreenRenderers(context).music(view("collection:playlist:night"));
+    const playlistPlay = heroPlay();
+    // The same header: PLAY is the hero button, in the same place, so the cover above it is the same size.
+    expect(stagePlay).toBeDefined();
+    expect(playlistPlay && { x: playlistPlay.x, y: playlistPlay.y, h: playlistPlay.h }).toEqual(
+      stagePlay && { x: stagePlay.x, y: stagePlay.y, h: stagePlay.h },
+    );
+    // The tools follow PLAY on its line as outlined buttons; each track row carries ↑ ↓ × as chips.
+    const tools = controls.filter((control) => !control.hero && control.y === playlistPlay?.y);
+    expect(tools.map((control) => control.label)).toEqual(["COVER", "RENAME", "DELETE"]);
+    const chips = controls.filter((control) => control.chip && control.action.type === "music.editPlaylist");
+    const labels = chips.map((control) => control.label);
+    expect(labels.slice(0, 9)).toEqual(["↑", "↓", "×", "↑", "↓", "×", "↑", "↓", "×"]);
+    // Below the tracks, the found songs it does not hold yet, each with + (as many as the page shows).
+    expect(labels.slice(9).length).toBeGreaterThan(0);
+    expect(labels.slice(9).every((label) => label === "+")).toBe(true);
+    expect(chips.every((control) => control.h <= control.w)).toBe(true);
+    setMusicProgressFacts(null);
+  });
+
   it("draws the Radio: a row per channel the player can tune to, PLAY to pick it, STOP on the pick; ▶▶ moves it on", () => {
     const controls: ScreenControl[] = [];
     setMusicProgressFacts(() => progressFacts({ stats: {}, ach: {} }));

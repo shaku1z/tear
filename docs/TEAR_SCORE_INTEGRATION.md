@@ -84,3 +84,9 @@ A profile stores a playlist’s name, ordered tracks, and cover as one edit. The
 latest edit for each playlist wins independently during a profile merge.
 Deleting a playlist retains its deletion marker so an older device cannot
 restore it. Older profiles start with an empty My Mix.
+
+On the MUSIC screen a playlist is a collection like a stage: it opens on the same
+album page, shows as a tile on Playlists and on Home, and a Radio channel whose
+rule is one playlist takes that playlist's name and cover
+(`asPlayerSees` in `src/audio/music/music-source.ts`), so the channel and the
+playlist never read as two things.
