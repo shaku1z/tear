@@ -99,6 +99,15 @@ export class RenameController {
         this.cancel();
       }
     };
+    const { readPaste } = target;
+    input.onpaste = readPaste
+      ? (event) => {
+          const value = readPaste(event.clipboardData?.getData("text") ?? "");
+          if (value === undefined) return;
+          event.preventDefault();
+          input.value = value;
+        }
+      : null;
   }
 
   submit(): void {
@@ -122,6 +131,7 @@ export class RenameController {
     input.style.display = "none";
     input.blur();
     input.onkeydown = null;
+    input.onpaste = null;
     this.ports.input.textEntryMode = false;
     const destination = this.#active.previous;
     this.ports.setScreen(destination, destination === "replay" ? { returnTo: this.ports.replayReturn() } : undefined);

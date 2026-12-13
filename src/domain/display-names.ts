@@ -30,5 +30,7 @@ export interface NameTarget {
   readonly maxLength: number;
   /** A reason beyond the shared rules why no name can be saved now (the weekly player-name limit), or null. */
   readonly refuse?: () => string | null;
+  /** What pasted text becomes in the field, when it is not the text itself (a room's invite link becomes its code). */
+  readonly readPaste?: (text: string) => string | undefined;
   readonly commit: (name: string) => void;
 }

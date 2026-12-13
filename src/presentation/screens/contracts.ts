@@ -218,7 +218,8 @@ export interface MultiplayerScreenView {
     readonly code?: string;
     /** True when this player made the room (they start the run). */
     readonly host: boolean;
-    readonly copied: boolean;
+    /** What this player last copied from the room, until the room changes. */
+    readonly copied?: "link" | "code";
     /** Player 1 then player 2. */
     readonly players: readonly MultiplayerPlayerView[];
     /** The run's difficulty, which the host chose; absent until the host's game has sent it. */

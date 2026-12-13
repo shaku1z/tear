@@ -134,8 +134,9 @@ Solo and local co-op work without the relay. If the free plan or its limits stop
    production rollout, redeploy the same relay with `ALLOWED_ORIGINS` set to both exact origins,
    `https://preview.tearblade.com,https://tearblade.com`.
 6. On two separate machines, open the same game preview. The host selects **Play** → **Endless**
-   → **Multiplayer** → **Create room** and copies the invite link. The friend opens the link, which
-   joins the room (or enters the code with **Join a room**). The host selects **Start online**.
+   → **Multiplayer** → **Create room** and copies the invite link or the code. The friend opens the
+   link, in a new tab or in one where the game is already open, which joins the room, or types or
+   pastes the code or the link into **Join room**. The host selects **Start Endless**.
    Start and finish the run. Each player downloads their record from **Profile** → **Replays**.
    Verify both exports locally against each other and report how input feels before a rollout.
 
@@ -150,8 +151,11 @@ production build whose site the relay does not name shows the room's "could not 
 A game works with a relay deployed before it. A message added after the first relay is optional: the relay lists
 the optional messages it forwards when it pairs a room (`OPTIONAL_MESSAGES`), and a game sends one only to a
 relay that lists it, because an older relay closes the room on a message it does not know. Until the relay is
-redeployed, the newer feature falls back; with an older relay, a paused teammate shows as "WAITING FOR" in
-place of "PAUSED BY".
+redeployed, the newer features fall back. With an older relay:
+
+- a paused teammate shows as "WAITING FOR" in place of "PAUSED BY" (`pause`);
+- an online pause menu has no RESTART, and the room closes when a run ends, so the results offer RETRY on this
+  device alone and MAIN MENU in place of RETRY together and LOBBY (`next`).
 
 ### Verify locally
 

@@ -30,7 +30,8 @@ import { createTearRunScreenFactPublisher } from "../../gameplay/runtime/gamepla
 import { subscribeLiveGameplayEventFanOut } from "../run/live-gameplay-event-fanout";
 import { createLiveRunAbandonment } from "../run/live-run-abandonment";
 import type { createLiveOnlineRun, PlayerLook } from "../run/live-online-run";
-import { configuredRoomRelay, invitedRoom } from "../../online/relay-url";
+import { configuredRoomRelay, invitedRoom, roomCodeIn } from "../../online/relay-url";
+import { groupRoomCode } from "../../online/wire";
 import { rewardDecisionAction, routeRewardAction } from "../world/detached/action-routing";
 import { rewardPicks, type RewardDecision } from "../../gameplay/run/reward-runtime";
 import { assembleLiveRunOrchestration } from "../run/live-run-orchestration-assembly";
@@ -614,7 +615,7 @@ export function startLiveGame(
     launchReplayPractice: replayPractice.launch,
     multiplayer: relay
       ? {
-          view: () => online?.view() ?? { phase: "idle", host: false, copied: false, players: [] },
+          view: () => online?.view() ?? { phase: "idle", host: false, players: [] },
           host: () => {
             void loadOnline()?.then((room) => {
               room.host();
@@ -625,8 +626,12 @@ export function startLiveGame(
               room.join(code);
             });
           },
-          copy: () => {
-            online?.copy();
+          readCode: (text) => {
+            const code = roomCodeIn(text);
+            return code === null ? undefined : groupRoomCode(code);
+          },
+          copy: (what) => {
+            online?.copy(what);
           },
           next: (choice) => online?.next(choice) ?? false,
           restart: () => online?.restart() ?? false,
@@ -681,15 +686,28 @@ export function startLiveGame(
   };
   installLiveTearBenchBridgeWhenRequested(testBuildHookSources);
   installLiveBossDebugWhenEnabled(testBuildHookSources);
-  if (relay && invitedRoom(new URL(browserWindow.location.href))) {
+  // An invite link opens the room at start, and when it is pasted into a game already open in this tab (only the
+  // fragment changes, so the page does not reload). One that arrives during a run waits in the address bar until
+  // the player is back where the room screen can open.
+  let inviteWaiting = false;
+  const takeInvite = () => {
+    inviteWaiting = false;
+    if (!relay || !invitedRoom(new URL(browserWindow.location.href))) return;
+    if (online?.active === true || !APP.canTransition("multiplayer")) {
+      inviteWaiting = true;
+      return;
+    }
     void loadOnline()?.then((room) => {
       room.checkInvite();
     });
-  }
+  };
+  browserWindow.addEventListener("hashchange", takeInvite);
+  takeInvite();
   let firstFrameDrawn = false;
   frameDriver.start(({ deltaSeconds, intervalSeconds }) => {
     combatHost.frameCoordinator.run(deltaSeconds, intervalSeconds);
     online?.update();
+    if (inviteWaiting) takeInvite();
     if (!firstFrameDrawn) {
       firstFrameDrawn = true;
       dismissBootScreen(browserDocument);

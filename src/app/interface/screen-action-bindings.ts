@@ -18,7 +18,9 @@ import { musicListener, requestNextSong } from "../../audio/music/music-source";
 export interface MultiplayerRoomPorts {
   readonly host: () => void;
   readonly join: (code: string) => void;
-  readonly copy: () => void;
+  /** The room code in pasted text (a code or an invite link), as the player reads it; undefined when there is none. */
+  readonly readCode: (text: string) => string | undefined;
+  readonly copy: (what: "link" | "code") => void;
   /** Online, after the run: RETRY or LOBBY with the teammate. False when the room cannot carry another run. */
   readonly next: (choice: "retry" | "lobby") => boolean;
   /** Online, RESTART from the pause menu restarts the run on both games. False when the room cannot. */
@@ -124,13 +126,14 @@ export function createLiveScreenActionBindings(ports: ScreenActionBindingPorts) 
         subject: "room",
         initial: "",
         ...ROOM_CODE_ENTRY,
+        readPaste: room.readCode,
         commit: (code) => {
           room.join(code);
         },
       });
     },
-    "multiplayer.copy": () => {
-      ports.multiplayer?.copy();
+    "multiplayer.copy": (action) => {
+      ports.multiplayer?.copy(action.what);
     },
     "multiplayer.start": () => {
       ports.multiplayer?.start();

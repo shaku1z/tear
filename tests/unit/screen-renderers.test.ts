@@ -1161,16 +1161,17 @@ describe("legacy screen renderer registry", () => {
           expect(a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h).toBe(false);
       return controls.map(({ action, enabled }) => ({ type: action.type, enabled }));
     };
-    expect(shown({ phase: "idle", host: false, copied: false, players: [] })).toEqual([
+    expect(shown({ phase: "idle", host: false, players: [] })).toEqual([
       { type: "setup.coop", enabled: undefined },
       { type: "setup.start", enabled: false },
       { type: "multiplayer.host", enabled: undefined },
       { type: "multiplayer.join", enabled: undefined },
       { type: "navigate.back", enabled: undefined },
     ]);
-    const room = { code: "ABCD-EFGH-JKLM", copied: false, players };
-    // In a room the choice gives way to the room: its invite link, LEAVE ROOM and the host's START.
+    const room = { code: "ABCD-EFGH-JKLM", players };
+    // In a room the choice gives way to the room: its code and invite link to copy, LEAVE ROOM and the host's START.
     expect(shown({ ...room, phase: "ready", host: true, connection: { pingMs: 42, delayTicks: 2 } })).toEqual([
+      { type: "multiplayer.copy", enabled: undefined },
       { type: "multiplayer.copy", enabled: undefined },
       { type: "multiplayer.leave", enabled: undefined },
       { type: "multiplayer.start", enabled: true },
@@ -1181,6 +1182,7 @@ describe("legacy screen renderer registry", () => {
     });
     // A friend who joined may pass the link on and leave, but the host starts the run.
     expect(shown({ ...room, phase: "ready", host: false })).toEqual([
+      { type: "multiplayer.copy", enabled: undefined },
       { type: "multiplayer.copy", enabled: undefined },
       { type: "multiplayer.leave", enabled: undefined },
       { type: "multiplayer.start", enabled: false },
@@ -1217,7 +1219,6 @@ describe("legacy screen renderer registry", () => {
       online: {
         phase: "ready",
         host: true,
-        copied: false,
         code: "ABCD-EFGH-JKLM",
         players: [
           {

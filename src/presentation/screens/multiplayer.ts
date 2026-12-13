@@ -233,24 +233,35 @@ export function createMultiplayerRenderer(context: ScreenRenderContext) {
     canvas.restore();
   }
 
-  /** The room code to read out, and the link to send. */
+  /**
+   * The room code, and two ways to pass it on: the link, which opens the room in the friend's game, and the code,
+   * to read out or type on another device (JOIN ROOM takes either).
+   */
   function inviteRow(room: OnlineRoomView, frame: Layout, y: number): number {
     const { canvas } = context;
     const h = 60;
     browseSurface(context, { x: frame.left, y, w: frame.width, h }, ui.t.color.muted, false, 0.07);
     ui.tag(canvas, "INVITE CODE", frame.left + 18, y + 22, ui.t.color.muted, "left", ui.t.type.micro);
     ui.tag(canvas, room.code ?? "…", frame.left + 18, y + 48, ui.ink, "left", ui.t.type.h2);
-    const buttonW = 230;
-    context.enqueue({
-      x: frame.right - 12 - buttonW,
-      y: y + 10,
-      w: buttonW,
-      h: h - 20,
-      size: ui.t.type.label,
-      label: room.copied ? "✓ LINK COPIED" : "COPY INVITE LINK",
-      selected: room.copied,
-      action: { type: "multiplayer.copy" },
-    });
+    const copies = [
+      { what: "code", w: 170, label: "COPY CODE", done: "✓ CODE COPIED" },
+      { what: "link", w: 230, label: "COPY INVITE LINK", done: "✓ LINK COPIED" },
+    ] as const;
+    let right = frame.right - 12;
+    for (const copy of [...copies].reverse()) {
+      right -= copy.w;
+      context.enqueue({
+        x: right,
+        y: y + 10,
+        w: copy.w,
+        h: h - 20,
+        size: ui.t.type.label,
+        label: room.copied === copy.what ? copy.done : copy.label,
+        selected: room.copied === copy.what,
+        action: { type: "multiplayer.copy", what: copy.what },
+      });
+      right -= 10;
+    }
     return y + h;
   }
 
