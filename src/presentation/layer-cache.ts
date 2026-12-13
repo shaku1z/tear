@@ -30,6 +30,9 @@ export interface LayerCache {
   clear(): void;
 }
 
+/** A layer needs an offscreen canvas or a document to make one in. */
+const canMakeLayers = (): boolean => typeof OffscreenCanvas === "function" || typeof document !== "undefined";
+
 /** Every cache made, so leaving the screens that paint them can give their memory back at once. */
 const every = new Set<LayerCache>();
 
@@ -60,9 +63,16 @@ export function createLayerCache(limit: number): LayerCache {
         full = `${key}|${String(pw)}x${String(ph)}`;
       let layer = held.get(full);
       if (layer === undefined) {
-        const canvas = createSceneCanvas(pw, ph),
-          context = canvas.getContext("2d");
-        if (context === null) return;
+        const canvas = canMakeLayers() ? createSceneCanvas(pw, ph) : null,
+          context = canvas?.getContext("2d") ?? null;
+        if (canvas === null || context === null) {
+          // No canvas to paint a layer into (a test's fake canvas): paint straight onto the target.
+          target.save();
+          target.translate(box.x, box.y);
+          paint(target, box.w, box.h);
+          target.restore();
+          return;
+        }
         context.scale(pw / w, ph / h);
         context.translate(pad, pad);
         paint(context, box.w, box.h);
