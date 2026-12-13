@@ -1,11 +1,11 @@
 /**
- * A desktop REPLAYS row's actions (REPLAY_ROW_ACTIONS in src/presentation/screens/profile-achievements.ts):
+ * A desktop REPLAYS row's actions (REPLAY_ROW_ACTIONS in src/presentation/screens/profile-sheet-pages.ts):
  * every action a row can offer sits on the row's card, inside the action column, and no two overlap.
  * DOWNLOAD once hung below the card.
  */
 import { describe, expect, it } from "vitest";
 
-import { REPLAY_ROW_ACTIONS } from "../../src/presentation/screens/profile-achievements";
+import { REPLAY_ROW_ACTIONS } from "../../src/presentation/screens/profile-sheet-pages";
 import { replayRowActions } from "../../src/presentation/screens/profile-replay-list";
 
 describe("a REPLAYS row's actions", () => {

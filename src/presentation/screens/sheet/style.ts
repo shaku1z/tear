@@ -223,12 +223,14 @@ export function pill(
     confirm?: boolean;
     hero?: boolean;
     align?: "left" | "right";
+    /** A fixed width (a row's action slot); the label's own width otherwise. */
+    w?: number;
   }>,
 ): number {
   const { canvas } = context,
     size = o.size ?? Math.round(o.h * 0.38),
     pad = o.kind === "quiet" ? 4 : Math.round(o.h * 0.55);
-  const w = Math.round(measure(context, o.label, size, 600) + pad * 2),
+  const w = o.w ?? Math.round(measure(context, o.label, size, 600) + pad * 2),
     x = o.align === "right" ? o.x - w : o.x;
   const enabled = o.enabled !== false && o.action !== null,
     over = enabled && hovered(context, x, o.y, w, o.h);

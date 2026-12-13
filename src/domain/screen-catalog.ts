@@ -221,6 +221,7 @@ const CATALOG = {
     frame: "menu",
     density: "phone",
     sheet: true,
+    floatingSheet: { width: 1437, height: 820, ownSurface: true },
     transitions: ["menu", "setup", "achievements", "replay", "rename"],
   },
   achievements: {
@@ -237,6 +238,7 @@ const CATALOG = {
     frame: "menu",
     density: "phone",
     sheet: true,
+    floatingSheet: { width: 1437, height: 820, ownSurface: true },
     transitions: ["menu", "profile", "replay", "rename"],
   },
   music: {

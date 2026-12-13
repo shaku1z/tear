@@ -43,7 +43,7 @@ import {
 import { ReplayLibraryController } from "./replay-library-controller";
 import { loadSharedReplay, shareReplay } from "../../replay/share";
 import { createLiveBestiaryPreview } from "./bestiary-preview";
-import { REPLAY_TOOLBAR_HEIGHT, replayListState } from "../../presentation/screens/profile-replay-list";
+import { replayListState } from "../../presentation/screens/profile-replay-list";
 import { createReplayListController } from "../replay/replay-list-controller";
 import { REPLAY_LIST_FILTERS, type ReplayListFilter } from "../replay/replay-list";
 import { liveReplayRecorder } from "../replay/live-replay-recorder-slot";
@@ -176,6 +176,8 @@ export function createLiveLibraryScreenAdaptersRuntime(services: LibraryScreenSe
     extreme: null,
     onehit: "#b06cff",
   };
+  /** A difficulty's colour on Profile's records and the Leaderboards' rail. */
+  const difficultyAccent = (id: string): string => difficultyHeat[id] ?? d.UI.t.color.danger;
   let codexTab = "abilities",
     codexFilter = "all",
     codexSort = "category",
@@ -235,10 +237,6 @@ export function createLiveLibraryScreenAdaptersRuntime(services: LibraryScreenSe
   const rowView = (row: LeaderboardRowSource, fallbackId?: string) =>
     buildLeaderboardRow(row, d.CONFIG.modes, d.Cloud.user?.id, services.formatTime, fallbackId);
   /** Clamps the shared scroll to a snapshot's extent; a phone composition (compact density) measures and clamps its own. */
-  const clampScroll = (maximum: number): void => {
-    if (!d.UI.density.compact) services.setScroll(services.clamp(services.scroll(), 0, maximum));
-  };
-
   // ---- bestiary live instances (source bestiary(): one preview enemy per entry) ----
   const bestiaryPreview = createLiveBestiaryPreview(d);
 
@@ -334,7 +332,6 @@ export function createLiveLibraryScreenAdaptersRuntime(services: LibraryScreenSe
       tab: profileTab,
       tabs: profileTabs,
       signedIn,
-      replayListInset: list === undefined ? 0 : REPLAY_TOOLBAR_HEIGHT,
       ...(list === undefined
         ? {}
         : {
@@ -360,8 +357,6 @@ export function createLiveLibraryScreenAdaptersRuntime(services: LibraryScreenSe
       replays: list === undefined ? [] : buildReplayRows(list.items, d.CONFIG.modes, services.formatTime),
       stats,
       message: list === undefined ? profileMessage : list.message,
-      height: services.height,
-      scroll: services.scroll(),
       achievements: d.ACH.list,
       unlocked: (id) => d.PROFILE.unlocked(id),
       categoryIcon: (category) => Object.entries(d.ACH.CATS).find(([id]) => id === category)?.[1].icon ?? "★",
@@ -371,9 +366,8 @@ export function createLiveLibraryScreenAdaptersRuntime(services: LibraryScreenSe
       bosses: BOSS_ROSTER,
       stat: (key) => d.PROFILE.stat(key),
       formatTime: services.formatTime,
-      difficultyAccent: (id) => difficultyHeat[id] ?? d.UI.t.color.danger,
+      difficultyAccent,
     });
-    clampScroll(result.maximumScroll);
     services.renderers.profile(result.view);
   };
   const renderAchievements = (): void => {
@@ -441,11 +435,8 @@ export function createLiveLibraryScreenAdaptersRuntime(services: LibraryScreenSe
         message: leaderboardMessage,
         loading: feedLoading,
         failed: feedFailed,
-        height: services.height,
-        scroll: services.scroll(),
         rows: (feedData ?? []).map((row) => rowView(row, row.shareId)),
       });
-      clampScroll(result.maximumScroll);
       services.renderers.leaderboards(result.view);
       return;
     }
@@ -487,20 +478,18 @@ export function createLiveLibraryScreenAdaptersRuntime(services: LibraryScreenSe
       message: leaderboardMessage,
       loading: leaderboardLoading,
       failed: leaderboardFailed,
-      height: services.height,
-      scroll: services.scroll(),
       data: leaderboardData ?? [],
       boards,
       board: leaderboardBoard,
       kind: leaderboardKind(board),
       difficulties: d.CONFIG.difficulties,
       difficulty: leaderboardDifficulty,
+      difficultyAccent,
       ...(d.Cloud.user === null ? {} : { currentUserId: d.Cloud.user.id }),
       localBest: localBoardBest[board.kind](board),
       formatTime: services.formatTime,
       rowView: (row) => rowView(row),
     });
-    clampScroll(result.maximumScroll);
     services.renderers.leaderboards(result.view);
   };
   const adapters: LibraryScreenAdapters = {

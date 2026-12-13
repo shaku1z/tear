@@ -1,7 +1,7 @@
 import type { LeaderboardsScreenView, ScreenControl, ScreenRenderContext } from "./contracts";
 import { createPageFrame, type PageFrame, type ScrollBlock, type ScrollView } from "./page-frame";
-
-export const LEADERBOARD_HUE = "#e0a326";
+import { createLeaderboardsSheet } from "./leaderboards-sheet";
+import { LEADERBOARD_HUE, leaderboardState } from "./leaderboard-states";
 
 /** The ranked table's headings when a view names none (the score boards). */
 const DEFAULT_HEADINGS = Object.freeze({ count: "WAVE", time: "TIME", score: "SCORE" });
@@ -89,162 +89,72 @@ const DESKTOP = {
   replay: { width: 1120, pitch: 96, inset: 8, textReserve: 170 },
 } as const;
 
-/** Desktop: the design's numbers. Phone: the live (compact) tokens. */
-const METRICS: Readonly<Record<"desktop" | "phone", (t: Tokens) => LeaderboardMetrics>> = {
-  desktop: (t) => ({
-    gap: 0,
-    podiumHeight: 140,
-    podium: (frame, y, index) => {
-      const slot = [
-        { dx: -130, dy: 0, h: 132, numeral: 52 },
-        { dx: -420, dy: 18, h: 114, numeral: 40 },
-        { dx: 160, dy: 28, h: 104, numeral: 40 },
-      ][index];
-      if (!slot) return null;
-      const x = frame.centerX + slot.dx,
-        top = y + slot.dy,
-        w = 260,
-        watchY = top + slot.h - 40,
-        detailBaseline = Math.min(top + slot.h / 2 + 14, watchY - t.space.sm);
+/** The phone's metrics, from the live (compact) tokens. Without touch the page floats on the sheet. */
+const PHONE_METRICS = (t: Tokens): LeaderboardMetrics => {
+  const pad = t.space.md,
+    target = t.metric.minTarget,
+    cardHeight = Math.max(target + pad * 2, pad * 2 + t.type.body + t.space.sm + lineHeight(t.type.micro) * 2);
+  return {
+    gap: pad,
+    podiumHeight: cardHeight,
+    podium: (frame, y, index, watch) => {
+      const w = (frame.width - pad * 2) / 3,
+        x = frame.left + index * (w + pad),
+        nameBaseline = y + pad + t.type.body;
       return {
         x,
-        y: top,
+        y,
         w,
-        h: slot.h,
-        numeralSize: slot.numeral,
-        numeralX: x + 18,
-        numeralBaseline: top + slot.h / 2 + slot.numeral * 0.36,
-        textGap: 20,
-        textRight: x + w - 64,
-        nameBaseline: detailBaseline - 22,
-        detailBaseline,
-        detailOverhang: 50,
-        detailLines: 1,
-        detailLineHeight: undefined,
-        watch: { x: x + w - 58, y: watchY, w: 48, h: 30, size: t.type.caption },
+        h: cardHeight,
+        numeralSize: t.type.display,
+        numeralX: x + pad,
+        numeralBaseline: y + cardHeight / 2 + Math.round(t.type.display * 0.35),
+        textGap: pad,
+        textRight: x + w - pad - (watch ? target + pad : 0),
+        nameBaseline,
+        detailBaseline: nameBaseline + t.space.sm + t.type.micro,
+        detailOverhang: 0,
+        detailLines: 2,
+        detailLineHeight: lineHeight(t.type.micro),
+        watch: {
+          x: x + w - pad - target,
+          y: y + (cardHeight - target) / 2,
+          w: target,
+          h: target,
+          size: t.type.label,
+        },
       };
     },
-    line: { reserve: true, height: 40, size: t.type.micro, baseline: 18 },
-    columns: (frame) => {
-      const left = frame.centerX - 460,
-        width = 920;
+    line: { reserve: false, height: 0, size: t.type.caption, baseline: 0 },
+    columns: (frame, watch) => {
+      const score = frame.right - (watch ? target + t.space.md : 0);
       return {
-        left,
-        width,
-        rankX: left + 14,
-        playerX: left + 70,
-        waveX: left + width - 320,
-        timeX: left + width - 180,
-        scoreX: left + width - 20,
-        watchX: left + width - 470,
+        left: frame.left,
+        width: frame.width,
+        rankX: frame.left + t.space.sm,
+        playerX: frame.left + 90,
+        waveX: score - 460,
+        timeX: score - 230,
+        scoreX: score,
+        watchX: frame.right - target,
       };
     },
-    header: { height: 26, baseline: 14, muted: "alpha", rule: 8 },
-    row: () => ({
-      height: 34,
-      baseline: 22,
-      highlight: { top: 2, height: 30 },
-      rule: 30,
-      fitPlayer: false,
-      timeAlpha: undefined,
-      watch: { top: 4, w: 54, h: 26, size: t.type.micro },
-    }),
-    ownRank: { size: t.type.micro, maxLines: 1, height: 24, baseline: 20 },
-  }),
-  phone: (t) => {
-    const pad = t.space.md,
-      target = t.metric.minTarget,
-      cardHeight = Math.max(target + pad * 2, pad * 2 + t.type.body + t.space.sm + lineHeight(t.type.micro) * 2);
-    return {
-      gap: pad,
-      podiumHeight: cardHeight,
-      podium: (frame, y, index, watch) => {
-        const w = (frame.width - pad * 2) / 3,
-          x = frame.left + index * (w + pad),
-          nameBaseline = y + pad + t.type.body;
-        return {
-          x,
-          y,
-          w,
-          h: cardHeight,
-          numeralSize: t.type.display,
-          numeralX: x + pad,
-          numeralBaseline: y + cardHeight / 2 + Math.round(t.type.display * 0.35),
-          textGap: pad,
-          textRight: x + w - pad - (watch ? target + pad : 0),
-          nameBaseline,
-          detailBaseline: nameBaseline + t.space.sm + t.type.micro,
-          detailOverhang: 0,
-          detailLines: 2,
-          detailLineHeight: lineHeight(t.type.micro),
-          watch: {
-            x: x + w - pad - target,
-            y: y + (cardHeight - target) / 2,
-            w: target,
-            h: target,
-            size: t.type.label,
-          },
-        };
-      },
-      line: { reserve: false, height: 0, size: t.type.caption, baseline: 0 },
-      columns: (frame, watch) => {
-        const score = frame.right - (watch ? target + t.space.md : 0);
-        return {
-          left: frame.left,
-          width: frame.width,
-          rankX: frame.left + t.space.sm,
-          playerX: frame.left + 90,
-          waveX: score - 460,
-          timeX: score - 230,
-          scoreX: score,
-          watchX: frame.right - target,
-        };
-      },
-      header: { height: t.type.micro + t.space.sm, baseline: t.type.micro, muted: "colour", rule: t.space.xs },
-      row: (watch) => {
-        const height = watch ? target + t.space.xs : lineHeight(t.type.label) + t.space.md;
-        return {
-          height,
-          baseline: height / 2 + Math.round(t.type.label * 0.35),
-          highlight: { top: 0, height: height - t.space.xs },
-          rule: height - t.space.xs,
-          fitPlayer: true,
-          timeAlpha: t.alpha.soft,
-          watch: { top: 0, w: target, h: target, size: t.type.label },
-        };
-      },
-      ownRank: { size: t.type.micro, maxLines: 2, height: 0, baseline: 0 },
-    };
-  },
+    header: { height: t.type.micro + t.space.sm, baseline: t.type.micro, muted: "colour", rule: t.space.xs },
+    row: (watch) => {
+      const height = watch ? target + t.space.xs : lineHeight(t.type.label) + t.space.md;
+      return {
+        height,
+        baseline: height / 2 + Math.round(t.type.label * 0.35),
+        highlight: { top: 0, height: height - t.space.xs },
+        rule: height - t.space.xs,
+        fitPlayer: true,
+        timeAlpha: t.alpha.soft,
+        watch: { top: 0, w: target, h: target, size: t.type.label },
+      };
+    },
+    ownRank: { size: t.type.micro, maxLines: 2, height: 0, baseline: 0 },
+  };
 };
-
-/** Copy for the designed non-ready states, shared by the ranked board and the feed. */
-function stateCopy(view: LeaderboardsScreenView, feed: boolean) {
-  const status = view.status ?? (view.signInRequired ? "signin" : "ready");
-  if (status === "ready") return undefined;
-  const copy = {
-    signin: [
-      "☰",
-      feed ? "Sign in to see the replay feed" : "Sign in to compete",
-      view.message ?? "Global boards need an account — your runs are waiting to count.",
-    ],
-    loading: ["◌", feed ? "Loading the feed…" : "Loading the ranks…", ""],
-    offline: [
-      "⚠",
-      feed ? "Can't reach the replay feed" : "Can't reach the leaderboards",
-      "Check your connection and open this tab again. Your local bests stay in PROFILE ▸ BESTS.",
-    ],
-    empty: [
-      feed ? "▶" : "★",
-      feed ? "Nothing published yet" : "No runs on this board yet",
-      feed
-        ? "Share a run from PROFILE ▸ REPLAYS and it appears here."
-        : "Finish a run in this mode and difficulty to set the first record.",
-    ],
-  } as const;
-  const [glyph, line, detail] = copy[status];
-  return { status, glyph, line, detail: detail || undefined };
-}
 
 /**
  * LEADERBOARDS: the ranked board (podium, table, the player's own rank) and the published replay
@@ -253,10 +163,15 @@ function stateCopy(view: LeaderboardsScreenView, feed: boolean) {
  */
 export function createLeaderboardRenderers(context: ScreenRenderContext) {
   const { ui } = context,
-    frames = createPageFrame(context);
+    frames = createPageFrame(context),
+    sheet = createLeaderboardsSheet(context);
 
   function leaderboards(view: LeaderboardsScreenView): void {
-    const m = METRICS[ui.density.compact ? "phone" : "desktop"](ui.t);
+    if (!ui.density.compact) {
+      sheet(view);
+      return;
+    }
+    const m = PHONE_METRICS(ui.t);
     const feed = !view.boards;
     const frame = frames.open({
       title: "LEADERBOARDS",
@@ -283,7 +198,7 @@ export function createLeaderboardRenderers(context: ScreenRenderContext) {
       desktop: { tabsY: DESKTOP.tabsY, captionY: DESKTOP.captionY },
     });
     const place = feed ? DESKTOP.feed : DESKTOP.ranked;
-    const state = stateCopy(view, feed);
+    const state = leaderboardState(view, feed);
     let parts: Readonly<{
       head?: readonly ScrollBlock[];
       list?: readonly ScrollBlock[];

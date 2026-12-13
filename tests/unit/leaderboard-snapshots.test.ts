@@ -11,19 +11,16 @@ const tabs = [
 ] as const;
 
 describe("leaderboard snapshots", () => {
-  it("projects feed messaging and bounded scrolling", () => {
+  it("projects feed messaging", () => {
     const result = buildFeedLeaderboardSnapshot({
       tabs,
       tab: "feed",
       cloudAvailable: true,
       message: "",
       loading: false,
-      height: 300,
-      scroll: 999,
       rows: [{ id: "r", title: "A", detail: "run" }],
     });
     expect(result.view.message).toBe("");
-    expect(result.view.canScrollDown).toBe(false);
   });
 
   it("projects the podium and local rank", () => {
@@ -33,8 +30,6 @@ describe("leaderboard snapshots", () => {
       cloudAvailable: true,
       message: "",
       loading: false,
-      height: 900,
-      scroll: 0,
       data: [{ uid: "other", name: "Rival", wave: 4, score: 120 }],
       boards: [{ id: "endless", label: "ENDLESS" }],
       board: "endless",
@@ -58,8 +53,6 @@ describe("leaderboard snapshots", () => {
       cloudAvailable: true,
       message: "",
       loading: false,
-      height: 900,
-      scroll: 0,
       data: [{ name: "Rival", wave: 8, score: 800, replayId: "linked-8" }],
       boards: [{ id: "endless", label: "ENDLESS" }],
       board: "endless",
@@ -90,8 +83,6 @@ describe("leaderboard snapshots", () => {
       cloudAvailable: true,
       message: "",
       loading: false,
-      height: 900,
-      scroll: 0,
       data: rows,
       boards: [
         { id: "gauntlet", label: "GAUNTLET" },
@@ -121,8 +112,6 @@ describe("leaderboard snapshots", () => {
       cloudAvailable: true,
       message: "",
       loading: false,
-      height: 900,
-      scroll: 0,
       data: [
         { uid: "z", name: "Zero", wave: 6, score: 0 },
         { uid: "n", name: "Broken", wave: 6, score: Number.NaN },

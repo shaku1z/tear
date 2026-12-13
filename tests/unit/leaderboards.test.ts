@@ -112,8 +112,6 @@ describe("leaderboard definitions", () => {
       cloudAvailable: true,
       message: "",
       loading: false,
-      height: 900,
-      scroll: 0,
       data: [],
       boards: leaderboardChoices(MODES, () => true),
       board: "gauntlet-clear",
