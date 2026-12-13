@@ -91,9 +91,10 @@ describe("Endless rooms", () => {
 });
 
 describe("online input lockstep", () => {
-  it("buffers actions within six ticks at an 80 millisecond round trip", () => {
+  it("buffers actions within eight ticks at an 80 millisecond round trip", () => {
+    // Five ticks for the one-way trip, two for the drawn frame the input leaves in, one for jitter.
     const delay = inputDelayTicks(80, REPLAY_TICKS_PER_SECOND);
-    expect(delay).toBe(6);
+    expect(delay).toBe(8);
     const { first, second } = pair(delay);
     first.submit([{ type: "move", x: 1000, y: 0 }]);
     for (let tick = 1; tick <= delay; tick += 1) {
@@ -134,5 +135,65 @@ describe("online input lockstep", () => {
     first.submit([{ type: "move", x: 1000, y: 0 }]);
     expect(first.canStep(4)).toBe(true);
     expect(first.step(4).map(commandPlayer)).toEqual([0]);
+  });
+
+  it("does not hold either game when input leaves once per drawn frame, out of phase and with jitter", () => {
+    // Two games draw at 60 frames a second, a third of a frame apart, each frame up to 3 ms early or late; every
+    // message takes half the round trip plus up to 4 ms. Each drawn frame steps the ticks its clock owes and sends the
+    // input of each, as the live frame loop does. A hold is a frame that owed a tick it could not step.
+    const holdsAt = (roundTripMs: number, delay: number): number => {
+      let random = 7;
+      const jitter = (ms: number) => {
+        random = (Math.imul(random, 1664525) + 1013904223) >>> 0;
+        return (random / 0x1_0000_0000) * ms;
+      };
+      const ticksPerSecond = REPLAY_TICKS_PER_SECOND;
+      const inFlight: { due: number; to: 0 | 1; message: PeerMessage }[] = [];
+      let now = 0;
+      // A WebSocket delivers in order: a message never arrives before one sent earlier the same way.
+      const lastDue: [number, number] = [0, 0];
+      const peer = (seat: 0 | 1) => ({
+        seat,
+        applied: 0,
+        nextFrame: seat * (1000 / 180),
+        core: new OnlineLockstep(seat, delay, (message) => {
+          const to = seat === 0 ? 1 : 0;
+          lastDue[to] = Math.max(lastDue[to], now + roundTripMs / 2 + jitter(4));
+          inFlight.push({ due: lastDue[to], to, message });
+        }),
+      });
+      const peers = [peer(0), peer(1)] as const;
+      let holds = 0;
+      // A minute of both games' frames.
+      for (let frame = 0; frame < 2 * 60 * 60; frame += 1) {
+        const game = peers[0].nextFrame <= peers[1].nextFrame ? peers[0] : peers[1];
+        now = game.nextFrame;
+        game.nextFrame += 1000 / 60;
+        for (const arrival of inFlight.filter(({ due }) => due <= now)) {
+          inFlight.splice(inFlight.indexOf(arrival), 1);
+          deliver(peers[arrival.to].core, arrival.message);
+        }
+        const owed = Math.floor((now * ticksPerSecond) / 1000);
+        while (game.applied < owed) {
+          if (game.core.wantsLocalInput()) game.core.submit([]);
+          if (!game.core.canStep(game.applied + 1)) {
+            holds += 1;
+            break;
+          }
+          game.core.step(++game.applied);
+        }
+        game.nextFrame += jitter(6) - 3;
+      }
+      return holds;
+    };
+    for (const roundTripMs of [1, 40, 80]) {
+      expect(
+        holdsAt(roundTripMs, inputDelayTicks(roundTripMs, REPLAY_TICKS_PER_SECOND)),
+        `${String(roundTripMs)} ms`,
+      ).toBe(0);
+    }
+    // The delay before this margin (one tick for jitter, none for the frame) held the games again and again.
+    expect(holdsAt(1, 2)).toBeGreaterThan(100);
+    expect(holdsAt(80, 6)).toBeGreaterThan(100);
   });
 });

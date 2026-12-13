@@ -44,6 +44,11 @@ interface LiveOnlineRunOptions {
   readonly shopRanks: number;
   /** Opens the Multiplayer screen (an invite link). */
   readonly showRoom: () => void;
+  /**
+   * Keeps this game running at full speed while its page is hidden, from the room through the run: a browser
+   * slows a silent background page, and the other player's game waits on this one.
+   */
+  readonly keepAwake: (on: boolean) => void;
 }
 
 /** Who a player is and what they wear. */
@@ -110,6 +115,7 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
     rewardOpen = null;
     room = null;
     waitingSince = null;
+    options.keepAwake(false);
   }
 
   function abort(message: string): void {
@@ -126,6 +132,7 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
     const { weapon, metaRanks, restoredTrail, difficulty } = options.choices();
     const own: Teammate = { player: { weapon, metaRanks, restoredTrail }, look: options.look(), difficulty };
     room = { phase: "connecting", seat, code, copied: false, own, ...(invite === undefined ? {} : { invite }) };
+    options.keepAwake(true);
     const next = new RoomConnection({
       relay,
       seat,
@@ -143,6 +150,9 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
           return;
         }
         if (!room) return;
+        // Load what the run needs now, while both players wait in the room, so the start does not: a game whose
+        // tab is in the background when the host starts would otherwise hold the other game while it loads.
+        void options.prepare().catch(() => undefined);
         room.phase = "ready";
         room.peer = peer;
         room.connection = { pingMs: Math.round(roundTripMs), delayTicks: delay };
