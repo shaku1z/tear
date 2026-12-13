@@ -10,6 +10,7 @@ import { createCompactPage, type CompactPage, type ScrollBlock, type ScrollView 
 import { screenFloatingSheet } from "../../../domain/screen-catalog";
 import { floatingSheetRect } from "../../shop-layout";
 import { coverPainting } from "../../music-cover-art";
+import { createLayerCache } from "../../layer-cache";
 import { coverPalette, css, NEUTRAL_PALETTE, type MusicPalette } from "../../music-palette";
 import { collectionBlocks, radioBlocks, settingsBlocks, type CollectionExtras } from "./pages";
 import { homeBlocks, musicPage, musicType, openCollection, type MusicMetrics } from "./shelf";
@@ -53,6 +54,12 @@ function soundtrackExtras(
 /** The collection a page shows, whose artwork colours the surface; null on the neutral pages. */
 const shownCollection = (view: MusicScreenView) =>
   view.page === "collection" ? view.collection : view.page === "playlists" ? (view.activePlaylist ?? null) : null;
+
+/** Room around the sheet for its shadow (blur 48, offset 18). */
+const SURFACE_SHADOW = 72;
+
+/** The sheet's painted surface: the page shown and, while a page change blends palettes, the one before. */
+const surfaces = createLayerCache(2);
 
 const RAIL_GLYPHS: Readonly<Record<string, string>> = {
   home: "⌂",
@@ -102,51 +109,73 @@ export function createMusicRenderers(context: ScreenRenderContext) {
     return homeBlocks(context, m, view);
   }
 
-  /** The surface: a soft shadow, the palette's gradient, the drifting painting and a hairline edge. */
+  /**
+   * The surface: a soft shadow, the palette's gradient, the drifting painting and a hairline edge.
+   * It is painted once into a layer and copied each frame; it is painted again only when the page,
+   * its palette or the painting's slow drift (in whole pixels) changes.
+   */
   function surface(sheet: Box, palette: MusicPalette, paintingId: string | undefined, radius: number): void {
-    const { canvas } = context;
-    canvas.save();
-    canvas.shadowColor = "rgba(8, 12, 16, 0.32)";
-    canvas.shadowBlur = 48;
-    canvas.shadowOffsetY = 18;
-    roundRect(canvas, sheet.x, sheet.y, sheet.w, sheet.h, radius);
-    const fill = canvas.createLinearGradient(0, sheet.y, 0, sheet.y + sheet.h);
-    fill.addColorStop(0, css(palette.top));
-    fill.addColorStop(1, css(palette.bottom));
-    canvas.fillStyle = fill;
-    canvas.fill();
-    canvas.shadowColor = "transparent";
-    canvas.clip();
-    // The smallest painting stretched over the sheet: the upscale itself is the blur, so it costs one draw.
-    const painting = paintingId === undefined ? null : coverPainting(paintingId, 1);
-    if (painting && palette.dark) {
-      const drift = context.reducedMotion ? 0 : Math.sin(context.time * 0.07) * 0.03;
-      const w = sheet.w * 1.25,
-        h = Math.max(sheet.h * 1.25, (w * painting.height) / painting.width);
-      canvas.globalAlpha = 0.55;
-      canvas.imageSmoothingEnabled = true;
-      canvas.drawImage(painting, sheet.x - (w - sheet.w) * (0.5 + drift), sheet.y - (h - sheet.h) * 0.4, w, h);
-      canvas.globalAlpha = 1;
-      const veil = canvas.createLinearGradient(0, sheet.y, 0, sheet.y + sheet.h);
-      veil.addColorStop(0, css(palette.top, 0.62));
-      veil.addColorStop(0.55, css(palette.bottom, 0.82));
-      veil.addColorStop(1, css(palette.bottom, 0.94));
-      canvas.fillStyle = veil;
-      canvas.fillRect(sheet.x, sheet.y, sheet.w, sheet.h);
-    }
-    // A low light from the top left, in the accent: the sheet reads lit rather than flat.
-    const glow = canvas.createRadialGradient(sheet.x, sheet.y, 0, sheet.x, sheet.y, sheet.w * 0.7);
-    glow.addColorStop(0, css(palette.accent, palette.dark ? 0.16 : 0.07));
-    glow.addColorStop(1, css(palette.accent, 0));
-    canvas.fillStyle = glow;
-    canvas.fillRect(sheet.x, sheet.y, sheet.w, sheet.h);
-    canvas.restore();
-    canvas.save();
-    roundRect(canvas, sheet.x + 0.5, sheet.y + 0.5, sheet.w - 1, sheet.h - 1, radius);
-    canvas.strokeStyle = palette.dark ? "rgba(255,255,255,0.16)" : "rgba(255,255,255,0.7)";
-    canvas.lineWidth = 1;
-    canvas.stroke();
-    canvas.restore();
+    const painting = paintingId === undefined || !palette.dark ? null : coverPainting(paintingId, 1),
+      wide = sheet.w * 1.25,
+      wave = context.reducedMotion ? 0 : Math.sin(context.time * 0.07) * 0.03,
+      drift = Math.round((wide - sheet.w) * wave),
+      key = [
+        "surface",
+        css(palette.top),
+        css(palette.bottom),
+        css(palette.accent),
+        String(palette.dark),
+        painting === null ? "" : `${paintingId ?? ""}@${String(painting.width)}`,
+        String(drift),
+        String(radius),
+      ].join("|");
+    surfaces.draw(
+      context.canvas,
+      key,
+      sheet,
+      context.pixelScale,
+      (layer, w, h) => {
+        layer.save();
+        layer.shadowColor = "rgba(8, 12, 16, 0.32)";
+        layer.shadowBlur = 48;
+        layer.shadowOffsetY = 18;
+        roundRect(layer, 0, 0, w, h, radius);
+        const fill = layer.createLinearGradient(0, 0, 0, h);
+        fill.addColorStop(0, css(palette.top));
+        fill.addColorStop(1, css(palette.bottom));
+        layer.fillStyle = fill;
+        layer.fill();
+        layer.shadowColor = "transparent";
+        layer.clip();
+        // The smallest painting stretched over the sheet: the upscale itself is the blur.
+        if (painting) {
+          const pw = w * 1.25,
+            ph = Math.max(h * 1.25, (pw * painting.height) / painting.width);
+          layer.globalAlpha = 0.55;
+          layer.imageSmoothingEnabled = true;
+          layer.drawImage(painting, -(pw - w) * 0.5 - drift, -(ph - h) * 0.4, pw, ph);
+          layer.globalAlpha = 1;
+          const veil = layer.createLinearGradient(0, 0, 0, h);
+          veil.addColorStop(0, css(palette.top, 0.62));
+          veil.addColorStop(0.55, css(palette.bottom, 0.82));
+          veil.addColorStop(1, css(palette.bottom, 0.94));
+          layer.fillStyle = veil;
+          layer.fillRect(0, 0, w, h);
+        }
+        // A low light from the top left, in the accent: the sheet reads lit rather than flat.
+        const glow = layer.createRadialGradient(0, 0, 0, 0, 0, w * 0.7);
+        glow.addColorStop(0, css(palette.accent, palette.dark ? 0.16 : 0.07));
+        glow.addColorStop(1, css(palette.accent, 0));
+        layer.fillStyle = glow;
+        layer.fillRect(0, 0, w, h);
+        layer.restore();
+        roundRect(layer, 0.5, 0.5, w - 1, h - 1, radius);
+        layer.strokeStyle = palette.dark ? "rgba(255,255,255,0.16)" : "rgba(255,255,255,0.7)";
+        layer.lineWidth = 1;
+        layer.stroke();
+      },
+      SURFACE_SHADOW,
+    );
   }
 
   function railEntry(entry: MusicRailEntry, box: Box, tone: Tone): void {

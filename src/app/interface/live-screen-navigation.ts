@@ -4,6 +4,7 @@ import type { AppScreen } from "../../domain/screen-catalog";
 import type { BrowserInput } from "../../input/browser-input-contracts";
 import { setMusicPreview } from "../../audio/music/preview";
 import { retryFailedCoverPaintings } from "../../presentation/music-cover-art";
+import { releaseLayers } from "../../presentation/layer-cache";
 
 /** Collaborators that react to a transition but are constructed after the navigation owner. */
 export interface LiveScreenTransitionHooks {
@@ -60,7 +61,11 @@ export function createLiveScreenNavigation(options: LiveScreenNavigationOptions)
     // Leaving the Multiplayer screen for anything but its run or the code entry closes the room.
     if (prior === "multiplayer" && state !== "multiplayer" && state !== "playing" && state !== "rename") leaveRoom();
     // A song previewed on the MUSIC screen or the Shop stops when the player leaves it (rename sits over MUSIC).
-    if ((prior === "music" || prior === "shop") && state !== prior && state !== "rename") setMusicPreview(null);
+    if ((prior === "music" || prior === "shop") && state !== prior && state !== "rename") {
+      setMusicPreview(null);
+      // Their painted covers and surfaces are held while they are open, and given back on leaving.
+      if (state !== "music" && state !== "shop") releaseLayers();
+    }
     // Opening it gives cover paintings that failed to load (offline, say) another try.
     else if (prior !== "music" && prior !== "rename" && state === "music") retryFailedCoverPaintings();
     input.allowLock = state === "playing";

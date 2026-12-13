@@ -230,6 +230,22 @@ describe("the soundtrack: a place's own choice over the default", () => {
     expect(getNowPlaying().upcoming ?? []).not.toContain("fillet");
   });
 
+  it("names the new pick when it plays the same song as the one before", async () => {
+    hear(FRESH);
+    setMusicPlaylists((id) => (id === "mine" ? { name: "Mine", songIds: ["fillet"] } : null));
+    setOwnedSongs(() => new Set(["fillet"]));
+    setSoundtrack({ menu: { source: "playlist:mine" } });
+    await start();
+    await nowPlaying("fillet");
+    expect(getNowPlaying().channelName).toBe("Mine");
+    // Reset: the original soundtrack's menu song is Fillet too, so the song carries on, credited to it.
+    setSoundtrack({});
+    await vi.waitFor(() => {
+      expect(getNowPlaying().channelName).toBeNull();
+    });
+    expect(getNowPlaying().workId).toBe("fillet");
+  });
+
   it("keeps a choice the player cannot hear yet and plays the authored music meanwhile", async () => {
     hear(FRESH);
     setSoundtrack({ menu: { source: "spring" } });

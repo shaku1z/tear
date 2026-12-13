@@ -223,6 +223,30 @@ async function clickAddSong(page) {
   await page.mouse.click(point.x, point.y - 5);
 }
 
+/**
+ * The middle frame interval over the next 120 frames, from the game's own diagnostics. The Music
+ * screen once drew at a few frames a second while the menu drew at the display's rate (2026-12-13:
+ * canvas letter spacing and covers resampled every frame); its pages must keep pace with the menu
+ * in the same browser, so the check holds on any machine.
+ */
+async function frameIntervalMs(page) {
+  await page.evaluate(() => window.__TEAR_DIAGNOSTICS__.resetTimingSamples());
+  await page.waitForFunction(() => window.__TEAR_DIAGNOSTICS__.snapshot().frameInterval.samples >= 120, undefined, {
+    timeout: STATE_WAIT_MS,
+  });
+  return page.evaluate(() => window.__TEAR_DIAGNOSTICS__.snapshot().frameInterval.p50Ms);
+}
+
+/** Music's page keeps pace with the menu: at most half as slow again, plus 4 ms. */
+async function keepsPace(page, menuMs, where) {
+  const ms = await frameIntervalMs(page);
+  console.log(`frame interval p50: menu ${menuMs.toFixed(1)} ms, ${where} ${ms.toFixed(1)} ms`);
+  assert.ok(
+    ms <= menuMs * 1.5 + 4,
+    `${where} draws a frame every ${ms.toFixed(1)} ms; the menu every ${menuMs.toFixed(1)} ms`,
+  );
+}
+
 /** Opens the MUSIC screen through the main menu's MUSIC row (it shows the playing song's title); it starts on Home. */
 async function openMusic(page, clickLabel) {
   await clickLabel("FILLET", "music");
@@ -264,13 +288,16 @@ const wantTouch = args.includes("--touch") || !args.includes("--desktop");
   { name: "music screen journey", recordFrames: true, viewport: desktop, storage: PROFILE },
   async ({ page, waitScreen, clickLabel, clickAndWait }) => {
     await startAudio(page);
+    const menuMs = await frameIntervalMs(page);
     await openMusic(page, clickLabel);
     await paintingsShown(page);
+    await keepsPace(page, menuMs, "Music Home");
     await capture(page, "desktop-home");
     // A stage opens its page: PLAY previews its first song, then ▶▶ steps to its boss song.
     await clickLabel(OPENED, "music");
     await waitText(page, "STAGE");
     await paintingsShown(page);
+    await keepsPace(page, menuMs, "a stage's page");
     await capture(page, "desktop-stage");
     await clickLabel("▶  Play", "music");
     await waitText(page, "■  Stop");
@@ -288,6 +315,7 @@ const wantTouch = args.includes("--touch") || !args.includes("--desktop");
     await waitText(page, "Radio");
     await clickLabel("Songs", "music");
     await waitText(page, "TEAR: BLADE");
+    await keepsPace(page, menuMs, "Songs");
     await capture(page, "desktop-songs");
     // Over the whole list, a locked song shows its unlock hint and never its title.
     const shown = new Set();

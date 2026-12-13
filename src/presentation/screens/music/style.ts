@@ -1,5 +1,6 @@
 import type { ScreenAction, ScreenControl, ScreenRenderContext } from "../contracts";
 import { css, type MusicPalette } from "../../music-palette";
+import type { LayerContext } from "../../layer-cache";
 
 /**
  * MUSIC's own type and controls. Tear's mono carries every title, name, tab, button and number (the
@@ -46,34 +47,71 @@ type Say = Readonly<{
   alpha?: number;
 }>;
 
-const fitted = new Map<string, string>();
+/** A line as drawn: its text after shortening, its width, and each glyph's x when it is tracked. */
+interface Laid {
+  readonly line: string;
+  readonly width: number;
+  readonly glyphs: readonly number[] | null;
+}
+
+const laid = new Map<string, Laid>();
+
+/** The width of `text` with `track` px after every glyph (Tear's hand tracking, as `ui.trackedText`). */
+function trackedWidth(canvas: CanvasRenderingContext2D, text: string, track: number): number {
+  let width = 0;
+  for (const glyph of text) width += canvas.measureText(glyph).width + track;
+  return width;
+}
+
+/**
+ * Lays a line out once per font, tracking, width limit and text. Tracking is drawn glyph by glyph:
+ * the canvas `letterSpacing` property is never set, because Chrome rasterises text drawn with it
+ * far more slowly (the Music screen fell to a few frames a second with it).
+ */
+function layOut(canvas: CanvasRenderingContext2D, text: string, track: number, max: number | undefined): Laid {
+  const key = `${canvas.font}|${String(track)}|${String(Math.round(max ?? 0))}|${text}`;
+  const known = laid.get(key);
+  if (known !== undefined) return known;
+  const width = (value: string) => (track === 0 ? canvas.measureText(value).width : trackedWidth(canvas, value, track));
+  let line = text;
+  if (max !== undefined && max > 0 && width(line) > max) {
+    while (line.length > 1 && width(`${line}…`) > max) line = line.slice(0, -1);
+    line = `${line.trimEnd()}…`;
+  }
+  let glyphs: number[] | null = null;
+  if (track !== 0) {
+    glyphs = [];
+    let at = 0;
+    for (const glyph of line) {
+      glyphs.push(at);
+      at += canvas.measureText(glyph).width + track;
+    }
+  }
+  const result: Laid = { line, width: width(line), glyphs };
+  if (laid.size > 2_048) laid.clear();
+  laid.set(key, result);
+  return result;
+}
 
 /** Draws one line of text at baseline `y`, shortened with … to `max`; returns the width drawn. */
 export function say(context: ScreenRenderContext, text: string, x: number, y: number, o: Say): number {
   const { canvas } = context;
   canvas.save();
   canvas.font = `${String(o.weight ?? 400)} ${String(Math.round(o.size))}px ${o.body === true ? context.ui.t.font.sans : context.ui.t.font.brand}`;
-  if (o.track !== undefined && "letterSpacing" in canvas) canvas.letterSpacing = `${String(o.track)}px`;
-  let line = text;
-  if (o.max !== undefined && o.max > 0) {
-    const key = `${canvas.font}|${String(o.track ?? 0)}|${String(Math.round(o.max))}|${text}`;
-    const known = fitted.get(key);
-    if (known !== undefined) line = known;
-    else {
-      if (canvas.measureText(line).width > o.max) {
-        while (line.length > 1 && canvas.measureText(`${line}…`).width > o.max) line = line.slice(0, -1);
-        line = `${line.trimEnd()}…`;
-      }
-      if (fitted.size > 1_024) fitted.clear();
-      fitted.set(key, line);
-    }
-  }
+  const { line, width, glyphs } = layOut(canvas, text, o.track ?? 0, o.max);
   canvas.fillStyle = o.color;
   canvas.globalAlpha *= o.alpha ?? 1;
-  canvas.textAlign = o.align ?? "left";
   canvas.textBaseline = "alphabetic";
-  canvas.fillText(line, x, y);
-  const width = canvas.measureText(line).width;
+  if (glyphs === null) {
+    canvas.textAlign = o.align ?? "left";
+    canvas.fillText(line, x, y);
+  } else {
+    const align = o.align ?? "left",
+      start = align === "center" ? x - width / 2 : align === "right" || align === "end" ? x - width : x;
+    canvas.textAlign = "left";
+    let index = 0;
+    for (const glyph of line) canvas.fillText(glyph, start + (glyphs[index++] ?? 0), y);
+  }
   canvas.restore();
   return width;
 }
@@ -88,7 +126,7 @@ export function measure(context: ScreenRenderContext, text: string, size: number
   return width;
 }
 
-export function roundRect(canvas: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+export function roundRect(canvas: LayerContext, x: number, y: number, w: number, h: number, r: number) {
   const radius = Math.max(0, Math.min(r, w / 2, h / 2));
   canvas.beginPath();
   canvas.moveTo(x + radius, y);
