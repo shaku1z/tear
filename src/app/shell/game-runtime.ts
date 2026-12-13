@@ -50,6 +50,7 @@ import { resolveCosmeticStyles } from "../../presentation/cosmetic-styles";
 import type { GameRuntimeDependencies } from "./game-runtime-dependencies";
 import type { GameBlade, GamePlayer, GameRun } from "../../gameplay/runtime/game-runtime-state";
 import { createLiveProductionWorld } from "./production-world";
+import { createBackgroundClock } from "../../platform/background-clock";
 import { RuntimeFrameDriver } from "./runtime-frame-driver";
 import { createLiveSessionServices } from "./session-services-composition";
 import { createLiveReplayTapSlot } from "../replay/live-replay-tap-slot";
@@ -406,6 +407,9 @@ export function startLiveGame(
         console.error("TEAR stopped: a frame threw.", error);
       },
     }),
+    undefined,
+    // In a room the friend's game waits on this one, so it keeps stepping while the page cannot be seen.
+    { clock: createBackgroundClock(), active: () => online?.roomOpen === true },
   );
   const combatAdapters = createLiveCombatActionPorts({
     dependencies,

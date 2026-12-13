@@ -52,6 +52,8 @@ interface RuntimeFrameDiagnostics {
 
 interface RuntimeFrameDocumentPort {
   readonly body: { readonly dataset: Record<string, string | undefined> };
+  /** A hidden page is stepped (online, by the background clock) but not drawn. */
+  readonly hidden?: boolean;
   /** Absent on iOS Safari and older Android browsers. */
   readonly exitPointerLock?: () => void;
 }
@@ -130,7 +132,7 @@ export class RuntimeFrameCoordinator {
     this.#advanceApplication(deltaSeconds);
 
     const simulationFinished = this.#options.now();
-    this.#options.render();
+    if (this.#options.document.hidden !== true) this.#options.render();
     const renderFinished = this.#options.now();
     this.#options.handleUi();
     // A display frame can be shorter than one fixed step (especially at high

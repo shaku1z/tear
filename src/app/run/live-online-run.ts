@@ -283,6 +283,10 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
     get active() {
       return lockstep !== null && finishTick === null;
     },
+    /** A room is open: the friend's game may be waiting on this one, from the room through the run. */
+    get roomOpen() {
+      return room !== null;
+    },
     leave,
     tickReady(tick: number, capture: (tick: number) => readonly CommandEnvelope<GameAction>[]): boolean {
       const current = lockstep;
