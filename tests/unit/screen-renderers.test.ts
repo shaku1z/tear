@@ -73,6 +73,7 @@ class TestUi implements ScreenUiPort {
       displayWeight: 600,
       bodyWeight: 400,
       bodyMediumWeight: 500,
+      sans: "sans-serif",
     },
     alpha: { full: 1, soft: 0.78, muted: 0.66, faint: 0.52, rail: 0.9, railMid: 0.6, sheet: 0.96 },
     color: {

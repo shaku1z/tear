@@ -7,11 +7,10 @@ import type {
   SettingRowView,
 } from "../contracts";
 import type { ScrollBlock, ScrollView } from "../compact-page";
-import { css } from "../../music-palette";
 import { soundtrackSource } from "../../music-soundtrack-pages";
 import { drawRoundCover } from "./draw";
 import { pageTitle, playSong, songCount, songRow, songTally, type MusicMetrics } from "./shelf";
-import { hovered, pill, roundButton, roundRect, say, into } from "./style";
+import { SHADE, COVER_PLATE, drawRaised, hovered, pill, roundButton, roundRect, say, into } from "./style";
 
 /** A small secondary button beside Play on a collection's page (a playlist's Rename, for example). */
 export type CollectionTool = Readonly<{ label: string; action: ScreenAction; confirm?: boolean }>;
@@ -141,14 +140,14 @@ export function collectionBlocks(
       const { canvas } = context,
         top = y + (m.compact ? 0 : 4),
         lift = m.motion.lift(context, `cover:${collection.id}`, hovered(context, m.x, top, cover, cover));
-      canvas.save();
-      canvas.shadowColor = tone.dark ? css(tone.palette.bottom, 0.8) : "rgba(8, 12, 16, 0.22)";
-      canvas.shadowBlur = m.compact ? Math.round(10 * m.k) : 34 + lift * 10;
-      canvas.shadowOffsetY = m.compact ? Math.round(4 * m.k) : 14;
-      roundRect(canvas, m.x, top, cover, cover, m.compact ? Math.round(8 * m.k) : 14);
-      canvas.fillStyle = "#1c2326";
-      canvas.fill();
-      canvas.restore();
+      drawRaised(canvas, { x: m.x, y: top, w: cover, h: cover }, context.pixelScale, {
+        radius: m.compact ? Math.round(8 * m.k) : 14,
+        fill: COVER_PLATE,
+        shadow: tone.dark ? tone.palette.bottom.join(", ") : SHADE,
+        alpha: tone.dark ? 0.8 : 0.22,
+        blur: m.compact ? Math.round(10 * m.k) : 34 + lift * 10,
+        offsetY: m.compact ? Math.round(4 * m.k) : 14,
+      });
       drawRoundCover(
         context,
         collection.cover,
@@ -187,7 +186,6 @@ export function collectionBlocks(
           size: m.fs(11),
           weight: 700,
           color: tone.muted,
-          mono: true,
           track: 1.5,
         });
         say(context, collection.title, textX, top + Math.round(44 * m.k), {
@@ -203,7 +201,6 @@ export function collectionBlocks(
         size: m.fs(13),
         weight: 700,
         color: tone.muted,
-        mono: true,
         track: 2.5,
       });
       say(context, collection.title, textX, top + 108, { size: m.fs(54), weight: 800, color: tone.ink, max: textW });
@@ -248,15 +245,13 @@ export function collectionBlocks(
           size: m.fs(12),
           weight: 700,
           color: tone.muted,
-          mono: true,
           align: "right",
         });
-        say(context, "TITLE", m.x + 34, base, { size: m.fs(12), weight: 700, color: tone.muted, mono: true, track: 2 });
+        say(context, "TITLE", m.x + 34, base, { size: m.fs(12), weight: 700, color: tone.muted, track: 2 });
         say(context, "TIME", m.x + m.w - 4, base, {
           size: m.fs(12),
           weight: 700,
           color: tone.muted,
-          mono: true,
           track: 2,
           align: "right",
         });
@@ -373,14 +368,14 @@ export function radioBlocks(
             lift = m.motion.lift(context, `channel:${channel.id}`, hovered(context, x, y, w, artH)),
             top = y - lift * 4,
             { canvas } = context;
-          canvas.save();
-          canvas.shadowColor = `rgba(8, 12, 16, ${String(0.14 + lift * 0.14)})`;
-          canvas.shadowBlur = 10 + lift * 14;
-          canvas.shadowOffsetY = 4 + lift * 6;
-          roundRect(canvas, x, top, w, artH, 14);
-          canvas.fillStyle = "#1c2326";
-          canvas.fill();
-          canvas.restore();
+          drawRaised(canvas, { x, y: top, w, h: artH }, context.pixelScale, {
+            radius: 14,
+            fill: COVER_PLATE,
+            shadow: SHADE,
+            alpha: 0.14 + lift * 0.14,
+            blur: 10 + lift * 14,
+            offsetY: 4 + lift * 6,
+          });
           drawRoundCover(context, channel.cover, { x, y: top, w, h: artH }, 14, 1 + lift * 0.05);
           if (channel.picked) {
             canvas.save();

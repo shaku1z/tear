@@ -1,7 +1,11 @@
 import type { MusicCoverView, ScreenRenderContext } from "../contracts";
 import { coverPainting, noteCoverDrawn } from "../../music-cover-art";
 import type { SceneBitmap } from "../../scenes/scene-renderer";
+import { createLayerCache, type LayerContext } from "../../layer-cache";
 import { roundRect } from "./style";
+
+/** Covers scaled once to the size they show at; a frame copies them (a full page holds about 40). */
+const covers = createLayerCache(96);
 
 /** Paper grey for locked covers (used from the lock PR on). */
 const LOCKED = "#c9c6cf";
@@ -19,7 +23,7 @@ function loadedPaintings(cover: MusicCoverView, devicePixels: number): SceneBitm
 }
 
 /** Draws `image` to fill the box, cropped at its centre. */
-function fillWith(canvas: CanvasRenderingContext2D, image: SceneBitmap, x: number, y: number, w: number, h: number) {
+function fillWith(canvas: LayerContext, image: SceneBitmap, x: number, y: number, w: number, h: number) {
   const scale = Math.max(w / image.width, h / image.height);
   const sw = w / scale,
     sh = h / scale;
@@ -45,23 +49,26 @@ export function drawCover(
   const { canvas, ui } = context;
   const paintings = loadedPaintings(cover, w * context.pixelScale);
   if (paintings) {
-    canvas.save();
-    canvas.imageSmoothingEnabled = true;
-    canvas.imageSmoothingQuality = "high";
-    const [only] = paintings;
-    if (paintings.length === 1 && only) fillWith(canvas, only, x, y, w, h);
-    else {
-      // A 2x2 grid; two or three paintings repeat to fill it.
-      const cw = w / 2,
-        ch = h / 2;
-      for (let cell = 0; cell < 4; cell += 1) {
-        const painting = paintings[cell % paintings.length];
-        if (painting)
-          fillWith(canvas, painting, x + (cell % 2) * cw, y + Math.floor(cell / 2) * ch, Math.ceil(cw), Math.ceil(ch));
+    // One key per set of paintings and the painting size picked for this box: a stand-in painting
+    // that is replaced by the sharper one when it loads gets a layer of its own.
+    const key = `cover:${paintings.map((painting, index) => `${cover?.art?.[index] ?? ""}@${String(painting.width)}`).join("+")}`;
+    covers.draw(canvas, key, { x, y, w, h }, context.pixelScale, (layer, lw, lh) => {
+      layer.imageSmoothingEnabled = true;
+      layer.imageSmoothingQuality = "high";
+      const [only] = paintings;
+      if (paintings.length === 1 && only) fillWith(layer, only, 0, 0, lw, lh);
+      else {
+        // A 2x2 grid; two or three paintings repeat to fill it.
+        const cw = lw / 2,
+          ch = lh / 2;
+        for (let cell = 0; cell < 4; cell += 1) {
+          const painting = paintings[cell % paintings.length];
+          if (painting)
+            fillWith(layer, painting, (cell % 2) * cw, Math.floor(cell / 2) * ch, Math.ceil(cw), Math.ceil(ch));
+        }
       }
-    }
-    canvas.restore();
-    frame(canvas, x, y, w, h);
+      frame(layer, 0, 0, lw, lh);
+    });
     noteCoverDrawn(context.time, "paintings");
     return;
   }
@@ -88,7 +95,7 @@ export function drawCover(
   frame(canvas, x, y, w, h);
 }
 
-function frame(canvas: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void {
+function frame(canvas: LayerContext, x: number, y: number, w: number, h: number): void {
   canvas.save();
   canvas.strokeStyle = "rgba(0, 0, 0, 0.28)";
   canvas.lineWidth = 1;
@@ -113,8 +120,10 @@ export function drawRoundCover(
   canvas.save();
   roundRect(canvas, x, y, w, h, radius);
   canvas.clip();
-  const zw = w * zoom,
-    zh = h * zoom;
-  drawCover(context, cover, x - (zw - w) / 2 + driftX * w, y - (zh - h) / 2, zw, zh);
+  // The zoom scales the copy about the box's centre, so the cover is painted once at the box size
+  // rather than again for every step of a hover.
+  canvas.translate(x + w / 2 + driftX * w, y + h / 2);
+  canvas.scale(zoom, zoom);
+  drawCover(context, cover, -w / 2, -h / 2, w, h);
   canvas.restore();
 }

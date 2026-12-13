@@ -197,12 +197,22 @@ async function soundtrackRoundTrip(page, clickLabel, clickAndWait, waitScreen) {
   );
 }
 
-/** Waits until the last frame draws `text`. */
+/**
+ * Waits until the last frame draws `text`: as one line, or, for a tracked kicker (STAGE, PLAYS IN),
+ * glyph by glyph, as Tear draws tracked letters by hand.
+ */
 const waitText = (page, text) =>
   page
-    .waitForFunction((value) => window.__TEAR_JOURNEY_FRAME__.texts.some((entry) => entry.text === value), text, {
-      timeout: STATE_WAIT_MS,
-    })
+    .waitForFunction(
+      (value) => {
+        const { texts } = window.__TEAR_JOURNEY_FRAME__;
+        if (texts.some((entry) => entry.text === value)) return true;
+        const glyphs = [...value];
+        return texts.some((_, start) => glyphs.every((glyph, index) => texts[start + index]?.text === glyph));
+      },
+      text,
+      { timeout: STATE_WAIT_MS },
+    )
     .catch(async (error) => {
       // Name what the frame did show, so a failure says where the screen was.
       const shown = await frameTexts(page);
@@ -221,6 +231,32 @@ async function clickAddSong(page) {
   );
   assert.ok(point, "a song row shows +");
   await page.mouse.click(point.x, point.y - 5);
+}
+
+/**
+ * The middle frame interval over the next 120 frames, from the game's own diagnostics. The Music
+ * screen once drew at a few frames a second while the menu drew at the display's rate (2026-12-13:
+ * canvas letter spacing and covers resampled every frame); its pages must keep pace with the menu
+ * in the same browser, so the check holds on any machine. The desktop journey runs with the frame
+ * cap lifted (`UNCAPPED`): a capped frame snaps to whole display intervals, so a page a little
+ * dearer than the menu could read as twice as slow.
+ */
+async function frameIntervalMs(page) {
+  await page.evaluate(() => window.__TEAR_DIAGNOSTICS__.resetTimingSamples());
+  await page.waitForFunction(() => window.__TEAR_DIAGNOSTICS__.snapshot().frameInterval.samples >= 120, undefined, {
+    timeout: STATE_WAIT_MS,
+  });
+  return page.evaluate(() => window.__TEAR_DIAGNOSTICS__.snapshot().frameInterval.p50Ms);
+}
+
+/** Music's page keeps pace with the menu: at most half as slow again, plus 4 ms. */
+async function keepsPace(page, menuMs, where) {
+  const ms = await frameIntervalMs(page);
+  console.log(`frame interval p50: menu ${menuMs.toFixed(1)} ms, ${where} ${ms.toFixed(1)} ms`);
+  assert.ok(
+    ms <= menuMs * 1.5 + 4,
+    `${where} draws a frame every ${ms.toFixed(1)} ms; the menu every ${menuMs.toFixed(1)} ms`,
+  );
 }
 
 /** Opens the MUSIC screen through the main menu's MUSIC row (it shows the playing song's title); it starts on Home. */
@@ -253,6 +289,8 @@ async function collectTitles(page, viewport, shown = new Set(), until = null) {
 }
 
 const desktop = { width: 1600, height: 900 };
+/** Chromium draws as fast as it can: frame intervals are then frame cost, not display intervals. */
+const UNCAPPED = ["--disable-gpu-vsync", "--disable-frame-rate-limit"];
 const phone = { width: 800, height: 360 };
 // `--desktop` (the required check) or `--touch` (the phone walk, parked while mobile is paused,
 // plans/MOBILE_LATER.md; `pnpm check:mobile`); both by default.
@@ -261,16 +299,19 @@ const wantDesktop = args.includes("--desktop") || !args.includes("--touch");
 const wantTouch = args.includes("--touch") || !args.includes("--desktop");
 
 (wantDesktop ? withJourney : async () => undefined)(
-  { name: "music screen journey", recordFrames: true, viewport: desktop, storage: PROFILE },
+  { name: "music screen journey", recordFrames: true, viewport: desktop, storage: PROFILE, browserArgs: UNCAPPED },
   async ({ page, waitScreen, clickLabel, clickAndWait }) => {
     await startAudio(page);
+    const menuMs = await frameIntervalMs(page);
     await openMusic(page, clickLabel);
     await paintingsShown(page);
+    await keepsPace(page, menuMs, "Music Home");
     await capture(page, "desktop-home");
     // A stage opens its page: PLAY previews its first song, then ▶▶ steps to its boss song.
     await clickLabel(OPENED, "music");
     await waitText(page, "STAGE");
     await paintingsShown(page);
+    await keepsPace(page, menuMs, "a stage's page");
     await capture(page, "desktop-stage");
     await clickLabel("▶  Play", "music");
     await waitText(page, "■  Stop");
@@ -288,6 +329,7 @@ const wantTouch = args.includes("--touch") || !args.includes("--desktop");
     await waitText(page, "Radio");
     await clickLabel("Songs", "music");
     await waitText(page, "TEAR: BLADE");
+    await keepsPace(page, menuMs, "Songs");
     await capture(page, "desktop-songs");
     // Over the whole list, a locked song shows its unlock hint and never its title.
     const shown = new Set();

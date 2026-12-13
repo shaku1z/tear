@@ -394,7 +394,11 @@ export class BiomeStemBackend implements MusicBackend {
   /** Play what the current place and the pick call for, if it is not already playing. */
   #reroute(): void {
     const next = this.#routeCueId(this.#lastBiomeId, this.#lastScene);
-    if (next === this.#active?.cueId) return;
+    // The same song under a new pick keeps playing, but Now Playing names what plays it now.
+    if (next === this.#active?.cueId) {
+      this.#publishNowPlaying(next);
+      return;
+    }
     if (this.#onShell) this.#switchTo(next, MENU_CROSSFADE_SECONDS);
     else this.#switchTo(next, CROSSFADE_SECONDS, QUANTIZE_BARS);
   }

@@ -22,6 +22,7 @@ export interface ScreenUiTokens {
     readonly displayWeight: number;
     readonly bodyWeight: number;
     readonly bodyMediumWeight: number;
+    readonly sans: string;
   }>;
   readonly space: Readonly<{
     readonly xs: number;

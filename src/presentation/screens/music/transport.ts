@@ -1,7 +1,7 @@
 import type { MusicScreenView, ScreenAction, ScreenControl, ScreenRenderContext } from "../contracts";
 import { css } from "../../music-palette";
 import { drawCover } from "./draw";
-import { clock, hovered, roundButton, roundRect, say, type Tone } from "./style";
+import { SHADE, drawRaised, clock, hovered, roundButton, roundRect, say, type Tone } from "./style";
 
 /**
  * What ▶/■ and ▶▶ do, for the mini-player and the full Now Playing view alike: ■ stops a preview,
@@ -44,18 +44,15 @@ export function drawTransport(
     leftEnd = split ? split.x - 14 : x + w,
     rightX = split ? split.x + split.w + 14 : x;
   const panel = (left: number, right: number): void => {
-    canvas.save();
-    canvas.shadowColor = "rgba(8, 12, 16, 0.18)";
-    canvas.shadowBlur = 24;
-    canvas.shadowOffsetY = 8;
-    roundRect(canvas, left, y, right - left, h, radius);
-    canvas.fillStyle = tone.dark ? css(tone.palette.bottom, 0.72) : "rgba(255, 255, 255, 0.9)";
-    canvas.fill();
-    canvas.shadowColor = "transparent";
-    canvas.strokeStyle = tone.dark ? "rgba(255,255,255,0.14)" : "rgba(255,255,255,1)";
-    canvas.lineWidth = 1;
-    canvas.stroke();
-    canvas.restore();
+    drawRaised(canvas, { x: left, y, w: right - left, h }, context.pixelScale, {
+      radius,
+      fill: tone.dark ? css(tone.palette.bottom, 0.72) : "rgba(255, 255, 255, 0.9)",
+      shadow: SHADE,
+      alpha: 0.18,
+      blur: 24,
+      offsetY: 8,
+      stroke: tone.dark ? "rgba(255,255,255,0.14)" : "rgba(255,255,255,1)",
+    });
   };
   if (split) {
     panel(x, leftEnd);
@@ -170,7 +167,7 @@ export function drawTransport(
       }
       canvas.restore();
       const time = progress !== null && seconds ? `${clock(progress * seconds)} / ${clock(seconds)}` : "–:––";
-      say(context, time, x + w - 24, cy + 5, { size: 14, color: tone.muted, mono: true, align: "right" });
+      say(context, time, x + w - 24, cy + 5, { size: 14, color: tone.muted, align: "right" });
     }
   }
 
