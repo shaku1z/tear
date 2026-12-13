@@ -824,12 +824,16 @@ describe("legacy screen renderer registry", () => {
     setMusicProgressFacts(() => progressFacts({ stats: { _biomes: { "The Voidspire": 1 } }, ach: {} }));
     controls.length = 0;
     createScreenRenderers(context).music(view("collection:stage:the-voidspire"));
-    // The crumb and the rail's Home lead up to Home (as BACK does: the view's back).
+    // The crumb, the rail's Home and its foot (Back to Home) lead up to Home. The foot carries BACK,
+    // the label Escape presses, with the page's own back.
     const toHome = controls.filter(
       (c) => c.action.type === "navigate" && c.action.to === "music" && c.action.tab === "home",
     );
-    expect(toHome).toHaveLength(2);
+    expect(toHome).toHaveLength(3);
     expect(view("collection:stage:the-voidspire").back).toEqual({ type: "navigate", to: "music", tab: "home" });
+    expect(controls.filter((c) => c.label.includes("BACK")).map((c) => c.action)).toEqual([
+      { type: "navigate", to: "music", tab: "home" },
+    ]);
     const queue = ["looking-out", "bladeless", "steady", "troubleshooting"];
     expect(controls.find((control) => control.label === "▶  Play")?.action).toEqual({
       type: "music.preview",

@@ -22,6 +22,16 @@ function crumb(view: MusicScreenView): Readonly<{ label: string; action: ScreenA
   return { label: `‹ ${from?.label ?? "Music"}`, action: back };
 }
 
+/**
+ * Where the page's back goes, in words: up one level inside Music, else out to the game. The rail's foot
+ * says it and is the control Escape presses (its label carries BACK, as every page's back control does).
+ */
+function backWords(view: MusicScreenView): string {
+  const { back } = view;
+  if (back.type !== "navigate" || back.to !== "music") return "‹ Back to Tear";
+  return `‹ Back to ${view.rail.find((entry) => entry.id === back.tab)?.label ?? "Music"}`;
+}
+
 /** The collection a page shows, whose artwork colours the surface; null on the neutral pages. */
 const shownCollection = (view: MusicScreenView) =>
   view.page === "collection" ? view.collection : view.page === "playlists" ? (view.activePlaylist ?? null) : null;
@@ -203,15 +213,15 @@ export function createMusicRenderers(context: ScreenRenderContext) {
     canvas.fillRect(x, bottom + 4, w, 1);
     canvas.restore();
     const over = hovered(context, x - 8, bottom + 12, w + 16, 40);
-    say(context, "‹ Back to Tear", x, bottom + 38, { size: 17, color: over ? tone.ink : tone.muted, max: w });
+    say(context, backWords(view), x, bottom + 38, { size: 17, color: over ? tone.ink : tone.muted, max: w });
     context.enqueue({
       x: x - 8,
       y: bottom + 12,
       w: w + 16,
       h: 40,
-      label: "",
+      label: "‹  BACK",
       hiddenBox: true,
-      action: { type: "navigate.back" },
+      action: view.back,
     });
   }
 
