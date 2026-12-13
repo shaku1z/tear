@@ -249,7 +249,6 @@ export function createAchievementsSheet(context: ScreenRenderContext) {
       size: 13,
       color: tone.muted,
       align: "right",
-      track: 1,
     });
   }
 
