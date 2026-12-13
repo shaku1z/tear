@@ -144,15 +144,23 @@ withJourney(
     await waitScreen("menu");
 
     await clickAndWait(260, 635, "codex");
-    for (const x of [612, 800, 988, 612]) {
-      await page.mouse.click(x, 143);
+    // Every Codex tab by its drawn label in the sheet's rail, back to ABILITIES; each keeps the Codex open.
+    for (const tab of ["BESTIARY", "STORY", "GUIDE", "ABILITIES"]) {
+      const point = await labelPoint(tab);
+      await page.mouse.click(point.x, point.y);
       await settleInput();
+      assert.equal(
+        await page.evaluate(() => window.__PANTHEON_TEST.state().game),
+        "codex",
+        `${tab} keeps the Codex open`,
+      );
     }
-    await page.mouse.click(300, 270);
+    await page.mouse.click(540, 310); // an ability card in the browse grid
     await settleInput();
     await page.mouse.wheel(0, 500);
     await settleInput();
-    await clickAndWait(800, 850, "menu");
+    await clickTarget(page, "codex", "BACK");
+    await waitScreen("menu");
 
     await clickAndWait(260, 266, "profile");
     // Every profile tab (BESTS, REPLAYS and STATS), by its drawn label; each keeps the profile open.

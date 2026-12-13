@@ -208,7 +208,14 @@ const CATALOG = {
     // USE IN SOUNDTRACK gives a bought song a place on the MUSIC screen.
     transitions: ["menu", "music", "rename"],
   },
-  codex: { channel: "release", frame: "menu", density: "phone", sheet: true, transitions: ["menu", "rename"] },
+  codex: {
+    channel: "release",
+    frame: "menu",
+    density: "phone",
+    sheet: true,
+    floatingSheet: { width: 1437, height: 820, ownSurface: true },
+    transitions: ["menu", "rename"],
+  },
   profile: {
     channel: "release",
     frame: "menu",

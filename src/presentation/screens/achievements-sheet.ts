@@ -5,8 +5,21 @@ import { screenFloatingSheet } from "../../domain/screen-catalog";
 import { floatingSheetRect } from "../shop-layout";
 import { createSheetFrame, type SheetRailEntry } from "./sheet/frame";
 import { createSheetMotion, type SheetMotion } from "./sheet/motion";
-import { css, hexRgb, NEUTRAL_PALETTE, readableOn, tintedPaper, type SheetPalette } from "./sheet/palette";
+import { inkOn, paperFor } from "./sheet/palette";
 import { drawRaised, easeOut, hovered, roundRect, say, SHADE, toneOf, type Tone } from "./sheet/style";
+import {
+  accentChannels,
+  bar,
+  channels,
+  clamp01,
+  createPageClock,
+  dealer,
+  glint,
+  halo,
+  heading,
+  phaseOf,
+  type Deal,
+} from "./sheet/juice";
 
 /** The Shards colour, as on the main menu and in the Shop. */
 const SHARD = "#0f9fb0";
@@ -16,8 +29,7 @@ const DONE = "#2f9e6b";
 
 const CARD_H = 118,
   CARD_GAP = 18,
-  DAILY_H = 96,
-  HEADING_H = 40;
+  DAILY_H = 96;
 
 /** How the page deals in: each row of cards rises a beat after the one above, and the bars fill after it lands. */
 const DEAL = { first: 0.1, step: 0.055, rise: 0.42, fill: 0.7 } as const;
@@ -33,98 +45,6 @@ const counted = (label: string): readonly [number, number] => {
   const match = /(\d+)\/(\d+)$/u.exec(label);
   return match ? [Number(match[1]), Number(match[2])] : [0, 0];
 };
-
-const clamp01 = (value: number): number => Math.max(0, Math.min(1, value));
-
-/** A colour as "r, g, b" for rgba(): the rarity and category colours arrive as hex. */
-function channels(hex: string | undefined, fallback: string): string {
-  const rgb = hex === undefined ? null : hexRgb(hex);
-  return rgb ? rgb.map((value) => String(Math.round(value))).join(", ") : fallback;
-}
-
-/** The page accent as "r, g, b". */
-const accentChannels = (tone: Tone): string => tone.palette.accent.map((value) => String(Math.round(value))).join(", ");
-
-/** A stable 0..1 phase for an id, so neighbouring seals do not pulse in step. */
-function phaseOf(id: string): number {
-  let hash = 0;
-  for (let index = 0; index < id.length; index += 1) hash = (hash * 31 + id.charCodeAt(index)) % 997;
-  return hash / 997;
-}
-
-/** Where the page is in its deal-in: `delay` seconds after the page arrived, eased over `span`. */
-type Deal = (delay: number, span?: number) => number;
-
-function bar(
-  context: ScreenRenderContext,
-  x: number,
-  y: number,
-  w: number,
-  amount: number,
-  color: string,
-  tone: Tone,
-  height = 6,
-) {
-  const { canvas } = context;
-  canvas.save();
-  roundRect(canvas, x, y, w, height, height / 2);
-  canvas.fillStyle = tone.line;
-  canvas.fill();
-  const fill = clamp01(amount) * w;
-  if (fill > 0.5) {
-    roundRect(canvas, x, y, Math.max(height, fill), height, height / 2);
-    canvas.fillStyle = color;
-    canvas.fill();
-    // A bright bead at the leading edge.
-    canvas.globalAlpha = 0.7;
-    canvas.fillStyle = "#ffffff";
-    canvas.beginPath();
-    canvas.arc(x + Math.max(height, fill) - height / 2, y + height / 2, height / 4, 0, Math.PI * 2);
-    canvas.fill();
-  }
-  canvas.restore();
-}
-
-/** A four-pointed glint at (x, y). */
-function glint(canvas: CanvasRenderingContext2D, x: number, y: number, size: number, color: string, alpha: number) {
-  if (alpha <= 0.01) return;
-  canvas.save();
-  canvas.globalAlpha *= alpha;
-  canvas.fillStyle = color;
-  canvas.beginPath();
-  canvas.moveTo(x, y - size);
-  canvas.quadraticCurveTo(x, y, x + size, y);
-  canvas.quadraticCurveTo(x, y, x, y + size);
-  canvas.quadraticCurveTo(x, y, x - size, y);
-  canvas.quadraticCurveTo(x, y, x, y - size);
-  canvas.fill();
-  canvas.restore();
-}
-
-/** A soft round glow of `rgb` (as "r, g, b"), strongest at its centre. */
-function halo(canvas: CanvasRenderingContext2D, x: number, y: number, radius: number, rgb: string, strength: number) {
-  const light = canvas.createRadialGradient(x, y, radius * 0.2, x, y, radius);
-  light.addColorStop(0, `rgba(${rgb}, ${String(strength)})`);
-  light.addColorStop(1, `rgba(${rgb}, 0)`);
-  canvas.fillStyle = light;
-  canvas.fillRect(x - radius, y - radius, radius * 2, radius * 2);
-}
-
-/** A heading over a part of the page, with an optional note at its right. */
-function heading(context: ScreenRenderContext, tone: Tone, label: string, x: number, right: number, note?: string) {
-  return {
-    height: HEADING_H,
-    draw: (y: number) => {
-      const { canvas } = context;
-      canvas.save();
-      canvas.fillStyle = tone.accent;
-      canvas.fillRect(x, y + HEADING_H - 22, 3, 12);
-      canvas.restore();
-      say(context, label, x + 12, y + HEADING_H - 12, { size: 13, weight: 700, color: tone.muted, track: 2 });
-      if (note) say(context, note, right, y + HEADING_H - 12, { size: 13, color: tone.muted, align: "right" });
-    },
-  } satisfies ScrollBlock;
-}
 
 function createDailies(context: ScreenRenderContext, motion: SheetMotion) {
   function daily(item: DailyChallengeView, x: number, y: number, w: number, tone: Tone, deal: Deal, index: number) {
@@ -409,20 +329,7 @@ export function createAchievementsSheet(context: ScreenRenderContext) {
     { surface, rail, railBox: sheetRailBox, footerBack } = createSheetFrame(context, motion),
     dailies = createDailies(context, motion),
     rows = createCards(context, motion),
-    papers = new Map<string, SheetPalette>();
-  let shownCategory: string | null = null,
-    pageAge = 0;
-
-  function paperFor(accent: string | undefined): SheetPalette {
-    if (accent === undefined) return NEUTRAL_PALETTE;
-    let paper = papers.get(accent);
-    if (!paper) {
-      const rgb = hexRgb(accent);
-      paper = rgb ? tintedPaper(rgb) : NEUTRAL_PALETTE;
-      papers.set(accent, paper);
-    }
-    return paper;
-  }
+    clock = createPageClock();
 
   /** The category's ring: how much of it is earned, sweeping round as the page opens. */
   function ring(cx: number, cy: number, earned: number, of: number, sweep: number, tone: Tone): void {
@@ -533,13 +440,8 @@ export function createAchievementsSheet(context: ScreenRenderContext) {
       selected = view.categories.find((category) => category.selected === true),
       { settle, palette } = motion.frame(context, `achievements:${view.category}`, paperFor(selected?.accent)),
       tone = toneOf(palette);
-    if (view.category !== shownCategory) {
-      shownCategory = view.category;
-      pageAge = 0;
-    } else pageAge += Math.min(0.1, Math.max(0, context.deltaSeconds));
     // A new category, or coming back to the screen, deals the page in again.
-    const age = Math.min(pageAge, context.enterSeconds),
-      deal: Deal = (delay, span = DEAL.rise) => (context.reducedMotion ? 1 : easeOut(clamp01((age - delay) / span)));
+    const deal = dealer(context, clock(context, view.category));
     surface(sheet, palette, undefined);
     const railBox = sheetRailBox(sheet);
     const entries: SheetRailEntry[] = view.categories.map((category) => ({
@@ -548,9 +450,7 @@ export function createAchievementsSheet(context: ScreenRenderContext) {
       group: "achievements",
       selected: category.selected === true,
       glyph: category.glyph ?? "★",
-      ...(category.accent === undefined
-        ? {}
-        : { accent: css(readableOn(hexRgb(category.accent) ?? palette.accent, palette.bottom)) }),
+      ...(category.accent === undefined ? {} : { accent: inkOn(category.accent, palette.bottom, tone.accent) }),
       action: { type: "achievements.selectCategory", id: category.id },
     }));
     rail(railBox, tone, entries, {});

@@ -290,7 +290,7 @@ export function createLiveLibraryScreenAdaptersRuntime(services: LibraryScreenSe
       revealSelection: revealCodexSelection,
       abilityFilters: [
         ["all", "ALL"],
-        ...ABILITY_CATEGORY_ORDER.map((id) => [id, categories[id]?.name ?? id] as const),
+        ...ABILITY_CATEGORY_ORDER.map((id) => [id, categories[id]?.name ?? id, categories[id]?.color] as const),
       ],
       bestiaryCards: bestiary.cards,
       bestiaryFilters: bestiary.filters,

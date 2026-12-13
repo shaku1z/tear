@@ -1648,17 +1648,16 @@ describe("legacy screen renderer registry", () => {
 
     const controls: ScreenControl[] = [];
     const context = { ...createRenderContext(controls), scroll };
-    const copy = vi.spyOn(context.ui, "textBox");
-    const pips = vi.spyOn(context.ui, "pips");
+    const drawn = vi.fn<CanvasRenderingContext2D["fillText"]>();
+    context.canvas.fillText = drawn;
     createScreenRenderers(context).codex(view);
-    const inspector = copy.mock.calls.filter(([, , x]) => x > 850);
-    expect(inspector.map(([, effect]) => effect)).toEqual(selected?.effects);
-    expect(inspector.every(([, , , , , options]) => options?.maxLines === undefined)).toBe(true);
-    expect(pips.mock.calls.map(([, , , total, filled]) => [total, filled])).toEqual([
-      [3, 1],
-      [3, 2],
-      [3, 3],
-    ]);
+    // The inspector (right of the browse cards) gives every tier its title and its whole effect.
+    const inspector = drawn.mock.calls.filter(([, x]) => x > 900).map(([text]) => text);
+    const copy = inspector.join(" ");
+    for (const effect of selected?.effects ?? []) expect(copy).toContain(effect);
+    // Tier titles are letter-spaced, so they are drawn a glyph at a time.
+    const glyphs = inspector.join("");
+    for (const title of ["TIER 1 · BASE", "TIER 2", "TIER 3"]) expect(glyphs).toContain(title);
     expect(controls).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ action: { type: "codex.inspect", id: "phantom_dash" }, selected: true }),
@@ -1688,17 +1687,22 @@ describe("legacy screen renderer registry", () => {
       bestiaryFilter: "all",
     });
     expect(view.creature?.id).toBe("bestiary:rootbinder");
-    expect(scroll).toBeGreaterThan(0);
+    // Six rows show at once on the sheet, so this entry is in view at the top; the ability test above
+    // covers scrolling a chosen entry into view.
+    expect(scroll).toBe(0);
 
     const controls: ScreenControl[] = [];
     const renderPreview = vi.fn<(id: string, rect: { x: number; y: number; w: number; h: number }) => void>();
-    const context = { ...createRenderContext(controls), scroll, renderPreview };
-    const copy = vi.spyOn(context.ui, "textBox");
+    // Reduced motion: every card at rest in the first frame, so its live portrait draws.
+    const context = { ...createRenderContext(controls), scroll, renderPreview, reducedMotion: true };
+    const drawn = vi.fn<CanvasRenderingContext2D["fillText"]>();
+    context.canvas.fillText = drawn;
     createScreenRenderers(context).codex(view);
 
-    const fullCopy = copy.mock.calls.find(([, text]) => text === view.creature?.description);
-    expect(fullCopy?.[1]).toContain("takes extra damage");
-    expect(fullCopy?.[5]?.maxLines).toBeUndefined();
+    // The inspector draws the whole counterplay, wrapped, never cut short.
+    const copy = drawn.mock.calls.map(([text]) => text).join(" ");
+    expect(view.creature?.description).toContain("takes extra damage");
+    expect(copy).toContain(view.creature?.description ?? "missing");
     const portraits = renderPreview.mock.calls.filter(([id]) => id === "creature:rootbinder").map(([, rect]) => rect);
     expect(portraits).toHaveLength(2);
     expect(portraits[1]?.h).toBeGreaterThan(portraits[0]?.h ?? 0);
@@ -1713,7 +1717,8 @@ describe("legacy screen renderer registry", () => {
   it("models Codex guide details and rich profile/achievement surfaces without gameplay callbacks", () => {
     const controls: ScreenControl[] = [];
     const context = createRenderContext(controls);
-    const storyText = vi.spyOn(context.ui, "textBox");
+    const storyText = vi.fn<CanvasRenderingContext2D["fillText"]>();
+    context.canvas.fillText = storyText;
     const renderer = createScreenRenderers(context);
     renderer.codex({
       id: "codex",
@@ -1742,11 +1747,12 @@ describe("legacy screen renderer registry", () => {
       story: pages,
       canScrollDown: true,
     });
-    const paragraphs = storyText.mock.calls.filter(([, text]) => text.startsWith("Story paragraph"));
-    expect(paragraphs.map(([, text]) => text)).toEqual(pages.slice(0, 5).map(({ text }) => text));
+    // The sheet shows six pages at once (STORY_ROWS), each wholly above BACK.
+    const paragraphs = storyText.mock.calls.filter(([text]) => text.startsWith("Story paragraph"));
+    expect(paragraphs.map(([text]) => text)).toEqual(pages.slice(0, 6).map(({ text }) => text));
     const last = paragraphs.at(-1);
     const back = controls.filter(({ action }) => action.type === "navigate.back").at(-1);
-    expect((last?.[3] ?? Infinity) + 2 * (last?.[5]?.lineHeight ?? Infinity)).toBeLessThan(back?.y ?? 0);
+    expect((last?.[2] ?? Infinity) + 19).toBeLessThan(back?.y ?? 0);
     renderer.profile({
       id: "profile",
       tab: "bests",

@@ -10,8 +10,7 @@ import {
   type Metrics,
   type ShopItem,
 } from "./codex-shop-metrics";
-import { renderDesktopCodexAbilities } from "./codex-abilities";
-import { renderDesktopCodexBestiary } from "./codex-bestiary";
+import { createCodexSheet } from "./codex-sheet";
 import { createPageFrame, type PageFrame, type ScrollBlock, type ScrollView } from "./page-frame";
 import { createShardShelves } from "./shard-shelves";
 import { renderShopBrowser } from "./shop-browser";
@@ -61,6 +60,7 @@ function columns(stacks: readonly (readonly ScrollBlock[])[], gap: number, inset
 export function createCodexShopRenderers(context: ScreenRenderContext) {
   const { ui } = context,
     pf = createPageFrame(context),
+    sheetCodex = createCodexSheet(context),
     shardShelves = createShardShelves(context, pf);
   const measure: Measure = { textWidth: pf.textWidth, lineCount: pf.lineCount, lineHeight: pf.lineHeight };
   const metrics = (frame: PageFrame): Metrics => codexShopMetrics(ui.t, frame, measure, context.width);
@@ -207,6 +207,11 @@ export function createCodexShopRenderers(context: ScreenRenderContext) {
   }
 
   function codex(view: CodexScreenView): void {
+    // Mouse and keyboard: the floating sheet. The phone keeps this page.
+    if (!ui.density.compact) {
+      sheetCodex(view);
+      return;
+    }
     const t = ui.t,
       tab = view.tab;
     // The sort cycles the whole ability list, so it sits with the view controls.
@@ -237,14 +242,6 @@ export function createCodexShopRenderers(context: ScreenRenderContext) {
       ],
       desktop: {},
     });
-    if (tab === "abilities" && !frame.compact) {
-      renderDesktopCodexAbilities(context, pf, frame, view, DESKTOP.listTop);
-      return;
-    }
-    if (tab === "bestiary" && !frame.compact) {
-      renderDesktopCodexBestiary(context, pf, frame, view, DESKTOP.listTop);
-      return;
-    }
     const m = metrics(frame);
     const guide = tab === "guide" ? view.guide : undefined,
       grid = tab === "bestiary" ? m.bestiary : m.ability;
