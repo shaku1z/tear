@@ -32,7 +32,6 @@ import { promptDevice, promptLabels } from "../../domain/prompt-vocabulary";
 import { trainingExercise } from "../../gameplay/training/training-exercises";
 import { createTrainingCoachPresentation } from "./training-coach-presentation";
 import type { TrainingCallouts } from "../training/training-coach";
-import { isSheetScreen } from "../../domain/screen-catalog";
 import { isBiomeRunMode } from "../../gameplay/run/session";
 import { isObject } from "../../domain/records";
 import type { EnvironmentSnapshot } from "../../gameplay/environment/environment-contracts";
@@ -548,12 +547,11 @@ export function createLiveWorldPresentationAdapters(
       });
       if (snapshot) {
         const screen = state.screen();
-        const placement = screen === "playing" ? "hud" : isSheetScreen(screen) ? "sheet-footer" : "corner";
+        const placement = screen === "playing" ? "hud" : "banner";
         const clearTop = touchClearTop(player);
         world.achievementToast({
           ...snapshot,
           placement,
-          ...(screen === "shop" ? { shopSheet: true } : {}),
           ...(clearTop === undefined ? {} : { clearTop }),
         });
       }

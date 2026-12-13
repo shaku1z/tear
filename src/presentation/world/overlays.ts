@@ -6,9 +6,8 @@ import type {
   WaveBannerSnapshot,
 } from "./contracts";
 import { waveTitle } from "../../gameplay/run/wave-rules";
-import { clamp } from "./primitives";
+import { clamp, easeOut, roundedRectPath } from "./primitives";
 import { bossHudTop, hudFrame, hudType } from "./hud";
-import { shopBrowserLayout } from "../shop-layout";
 
 /** Widest an achievement toast may grow; it never spans a title or a control column. */
 const TOAST_MAX_WIDTH = 360;
@@ -24,59 +23,63 @@ export function createOverlayRenderers(context: WorldRenderContext) {
   const ui = context.ui;
 
   /**
-   * One placement rule per context (decided by the app, see AchievementToastSnapshot):
-   * - "hud": in a run, the top-right of the HUD frame, below any on-screen pause control;
-   * - "corner": menus and run overlays, the bottom-right of the screen frame (the DOM
-   *   fullscreen control lives top-right);
-   * - "sheet-footer": sheet screens, the free left of the sheet's footer row (BACK is centred).
+   * Where the toast rests, one rule per context (decided by the app, see AchievementToastSnapshot):
+   * - "hud": in a run, the top-right of the HUD frame, below any on-screen pause control; it slides in
+   *   from the right;
+   * - "banner": everywhere else, centred at the top of the screen, above every sheet, rail and footer
+   *   (the DOM fullscreen control lives top-right); it drops in from above.
    * The controller queues achievements, so only one toast is ever on screen.
    */
-  function toastRect(
-    snapshot: AchievementToastSnapshot,
-  ): Readonly<{ x: number; y: number; w: number; h: number; slim: boolean }> {
+  function toastRect(snapshot: AchievementToastSnapshot): Readonly<{ x: number; y: number; w: number; h: number }> {
     const t = ui.t,
       frame = hudFrame(context),
       pad = t.space.sm;
-    if (snapshot.placement === "sheet-footer") {
-      const footer = ui.sheetFooter();
-      const shop =
-        snapshot.shopSheet && !ui.density.touch
-          ? shopBrowserLayout(context.width, context.height, footer.h)
-          : undefined;
-      const sheet = shop?.sheet ?? ui.sheetRect();
-      const w = Math.min(TOAST_MAX_WIDTH, footer.backX - sheet.x - t.space.xl - t.space.md);
-      return { x: sheet.x + t.space.xl, y: shop?.footerY ?? footer.y, w, h: footer.h, slim: true };
-    }
     const w = Math.min(TOAST_MAX_WIDTH, frame.right - frame.left);
     const h = pad * 2 + t.type.micro + t.type.body + t.type.micro + t.space.xs * 2 + pad;
     if (snapshot.placement === "hud")
-      return { x: frame.right - w, y: Math.max(frame.top, snapshot.clearTop ?? 0), w, h, slim: false };
-    const bottom = context.screen.y + context.screen.h - context.safe.bottom - t.space.lg;
-    return { x: frame.right - w, y: bottom - h, w, h, slim: false };
+      return { x: frame.right - w, y: Math.max(frame.top, snapshot.clearTop ?? 0), w, h };
+    return {
+      x: Math.round(context.screen.x + context.screen.w / 2 - w / 2),
+      y: context.screen.y + context.safe.top + t.space.md,
+      w,
+      h,
+    };
   }
 
+  /** A rounded dark card, edged in the rarity colour: the icon in a tinted disc, the status and reward, the name, the line. */
   function achievementToast(snapshot: AchievementToastSnapshot): void {
     const reveal = clamp(snapshot.reveal);
     if (reveal <= 0) return;
     const t = ui.t,
       rect = toastRect(snapshot),
       pad = t.space.md,
-      icon = Math.min(44, rect.h - t.space.sm * 2);
-    const travel = (rect.w + t.space.xl) * (1 - reveal),
-      x = rect.x + (snapshot.placement === "sheet-footer" ? -travel : travel);
+      radius = 14,
+      icon = Math.min(44, rect.h - t.space.sm * 2),
+      eased = easeOut(reveal);
+    const x = snapshot.placement === "hud" ? rect.x + (rect.w + t.space.xl) * (1 - eased) : rect.x,
+      y = snapshot.placement === "hud" ? rect.y : rect.y - (rect.h + rect.y) * (1 - eased);
     canvas.save();
     canvas.globalAlpha = reveal;
+    canvas.shadowColor = "rgba(0,0,0,0.35)";
+    canvas.shadowBlur = 18;
+    canvas.shadowOffsetY = 6;
+    roundedRectPath(canvas, x, y, rect.w, rect.h, radius);
     canvas.fillStyle = t.color.scrim;
-    canvas.fillRect(x, rect.y, rect.w, rect.h);
-    canvas.fillStyle = snapshot.rarityColor;
-    canvas.fillRect(x, rect.y, rect.w, 3);
-    canvas.fillRect(x, rect.y, 4, rect.h);
+    canvas.fill();
+    canvas.shadowColor = "transparent";
+    canvas.strokeStyle = snapshot.rarityColor;
+    canvas.globalAlpha = reveal * 0.6;
+    canvas.lineWidth = 1.5;
+    canvas.stroke();
     const iconX = x + pad,
-      iconY = rect.y + (rect.h - icon) / 2,
+      iconY = y + (rect.h - icon) / 2,
       textX = iconX + icon + t.space.md,
       textW = x + rect.w - pad - textX;
-    canvas.globalAlpha = reveal * 0.18;
-    canvas.fillRect(iconX, iconY, icon, icon);
+    canvas.globalAlpha = reveal * 0.22;
+    canvas.fillStyle = snapshot.rarityColor;
+    canvas.beginPath();
+    canvas.arc(iconX + icon / 2, iconY + icon / 2, icon / 2, 0, Math.PI * 2);
+    canvas.fill();
     canvas.globalAlpha = reveal;
     ui.tag(
       canvas,
@@ -90,7 +93,7 @@ export function createOverlayRenderers(context: WorldRenderContext) {
     const reward = `◆ +${String(snapshot.shards)}  +${String(snapshot.coins)}c`;
     canvas.font = ui.font(t.type.micro, true);
     const rewardW = canvas.measureText(reward).width;
-    const firstY = rect.slim ? rect.y + rect.h / 2 - t.space.xs : rect.y + pad + t.type.micro;
+    const firstY = y + pad + t.type.micro;
     const status = ui.fitText(canvas, `UNLOCKED · ${snapshot.rarityName}`, textW - rewardW - t.space.sm, {
       size: t.type.micro,
       floor: t.type.micro,
@@ -98,22 +101,16 @@ export function createOverlayRenderers(context: WorldRenderContext) {
     });
     ui.tag(canvas, status.lines[0] ?? "", textX, firstY, snapshot.rarityColor, "left", t.type.micro);
     ui.tag(canvas, reward, x + rect.w - pad, firstY, t.color.accent, "right", t.type.micro);
-    const nameY = firstY + t.space.xs + (rect.slim ? t.type.label : t.type.body);
-    const name = ui.fitText(canvas, snapshot.name, textW, {
-      size: rect.slim ? t.type.label : t.type.body,
-      floor: t.type.micro,
-      bold: true,
-    });
+    const nameY = firstY + t.space.xs + t.type.body;
+    const name = ui.fitText(canvas, snapshot.name, textW, { size: t.type.body, floor: t.type.micro, bold: true });
     ui.tag(canvas, name.lines[0] ?? "", textX, nameY, t.color.scrimInk, "left", name.size);
-    if (!rect.slim) {
-      const description = ui.fitText(canvas, snapshot.description, textW, { size: t.type.micro, floor: t.type.micro });
-      ui.textBox(canvas, description.lines[0] ?? "", textX, nameY + t.space.xs + t.type.micro, textW, {
-        size: t.type.micro,
-        color: t.color.scrimInk,
-        alpha: t.alpha.soft,
-        maxLines: 1,
-      });
-    }
+    const description = ui.fitText(canvas, snapshot.description, textW, { size: t.type.micro, floor: t.type.micro });
+    ui.textBox(canvas, description.lines[0] ?? "", textX, nameY + t.space.xs + t.type.micro, textW, {
+      size: t.type.micro,
+      color: t.color.scrimInk,
+      alpha: t.alpha.soft,
+      maxLines: 1,
+    });
     canvas.restore();
     canvas.textAlign = "left";
     canvas.textBaseline = "alphabetic";

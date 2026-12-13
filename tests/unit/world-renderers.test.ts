@@ -560,8 +560,9 @@ describe("legacy world presentation renderers", () => {
     }
   });
 
-  it("places achievement toasts by context and never wider than the cap", () => {
-    for (const placement of ["hud", "corner", "sheet-footer"] as const) {
+  it("places achievement toasts by context, never wider than the cap, and off every sheet on menus", () => {
+    // The card is the first path the toast traces: moveTo(x + r, y), then arcs to its corners.
+    const card = (placement: "hud" | "banner", reveal = 1) => {
       const calls: CanvasCall[] = [],
         ui = new TestUi();
       createWorldRenderers(renderContext(calls, ui)).achievementToast({
@@ -572,20 +573,26 @@ describe("legacy world presentation renderers", () => {
         categoryIcon: "◆",
         shards: 5,
         coins: 20,
-        reveal: 1,
+        reveal,
         placement,
         clearTop: 120,
       });
-      const surface = calls.find((call) => call.name === "fillRect");
-      const [x, y, w, h] = (surface?.arguments ?? []).map(Number);
-      expect(w).toBeLessThanOrEqual(360);
-      if (placement === "hud") expect(y).toBeGreaterThanOrEqual(120);
-      if (placement === "corner") expect((y ?? 0) + (h ?? 0)).toBeLessThanOrEqual(900 - 24);
-      if (placement === "sheet-footer") {
-        expect(y).toBe(804);
-        expect((x ?? 0) + (w ?? 0)).toBeLessThan(690);
-      }
-    }
+      const start = calls.find((call) => call.name === "moveTo")?.arguments.map(Number) ?? [];
+      const corner = calls.find((call) => call.name === "arcTo")?.arguments.map(Number) ?? [];
+      const bottom = calls.filter((call) => call.name === "arcTo")[1]?.arguments.map(Number) ?? [];
+      return { left: (start[0] ?? 0) - 14, top: start[1] ?? 0, right: corner[0] ?? 0, bottom: bottom[1] ?? 0, ui };
+    };
+    const hud = card("hud");
+    expect(hud.right - hud.left).toBeLessThanOrEqual(360);
+    expect(hud.top).toBeGreaterThanOrEqual(120);
+    // On menus and sheet screens: centred at the top, like a notification, far from the footer row where BACK sits.
+    const banner = card("banner");
+    expect(banner.right - banner.left).toBeLessThanOrEqual(360);
+    expect((banner.left + banner.right) / 2).toBeCloseTo(800, 0);
+    expect(banner.top).toBeGreaterThan(0);
+    expect(banner.bottom).toBeLessThan(banner.ui.sheetFooter().y);
+    // It drops in from above the screen edge.
+    expect(card("banner", 0.01).bottom).toBeLessThanOrEqual(banner.top);
   });
 
   it("renders Source/finale depth and every banner/reticle state through snapshots", () => {

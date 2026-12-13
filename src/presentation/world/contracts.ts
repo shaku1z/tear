@@ -359,12 +359,10 @@ export interface AchievementToastSnapshot {
   readonly coins: number;
   readonly reveal: number;
   /**
-   * Where the toast rests: "hud" in a run (top-right of the HUD frame), "corner" on menus
-   * and run overlays (bottom-right), "sheet-footer" on sheet screens (left of BACK).
+   * Where the toast rests: "hud" in a run (top-right of the HUD frame), "banner" everywhere else
+   * (centred at the top of the screen, above every sheet and footer).
    */
-  readonly placement?: "hud" | "corner" | "sheet-footer";
-  /** The desktop Shop uses the same geometry for its backdrop, browser and toast. */
-  readonly shopSheet?: boolean;
+  readonly placement?: "hud" | "banner";
   /** In a run, the lowest on-screen control the toast must stay below (the touch pause button). */
   readonly clearTop?: number;
 }
