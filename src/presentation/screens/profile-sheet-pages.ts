@@ -264,23 +264,23 @@ export function createProfilePages(context: ScreenRenderContext, motion: SheetMo
   function statTile(stat: StatView, x: number, y: number, w: number, tone: Tone, landed: number) {
     const { canvas } = context,
       color = inkOn(stat.accent, tone.palette.bottom, tone.accent),
-      top = raised(`stat:${stat.label}`, x, y + (1 - landed) * 14, w, 100, color, "top");
+      top = raised(`stat:${stat.label}`, x, y + (1 - landed) * 14, w, 92, color, "top");
     canvas.save();
     canvas.globalAlpha *= landed;
     if (stat.glyph) {
-      roundRect(canvas, x + 16, top + 22, 34, 34, 17);
+      roundRect(canvas, x + 16, top + 20, 34, 34, 17);
       canvas.fillStyle = `rgba(${channels(stat.accent, "50, 142, 145")}, 0.14)`;
       canvas.fill();
-      say(context, stat.glyph, x + 33, top + 46, { size: 17, color, align: "center" });
+      say(context, stat.glyph, x + 33, top + 44, { size: 17, color, align: "center" });
     }
-    say(context, stat.value, x + w - 18, top + 52, {
+    say(context, stat.value, x + w - 18, top + 50, {
       size: 30,
       weight: 700,
       color: tone.ink,
       align: "right",
       max: w - 70,
     });
-    say(context, stat.label, x + 18, top + 84, { size: 11, weight: 700, color: tone.muted, track: 1.5, max: w - 30 });
+    say(context, stat.label, x + 18, top + 78, { size: 11, weight: 700, color: tone.muted, track: 1.5, max: w - 30 });
     canvas.restore();
   }
 
@@ -300,13 +300,13 @@ export function createProfilePages(context: ScreenRenderContext, motion: SheetMo
         `${String(reached)}/${String(path.biomes.length)} BIOMES  ·  ${String(felled)}/${String(path.bosses.length)} BOSSES`,
       ),
       {
-        height: 168,
+        height: 140,
         draw: (y) => {
           const { canvas } = context,
             drawn = deal(0.3, 0.9),
             pad = 60,
             step = (w - pad * 2) / Math.max(1, path.biomes.length - 1),
-            lineY = y + 34;
+            lineY = y + 24;
           canvas.save();
           canvas.strokeStyle = tone.line;
           canvas.lineWidth = 4;
@@ -338,7 +338,7 @@ export function createProfilePages(context: ScreenRenderContext, motion: SheetMo
             canvas.lineWidth = 2;
             canvas.stroke();
             canvas.restore();
-            say(context, biome.label.toUpperCase(), cx, lineY + 30, {
+            say(context, biome.label.toUpperCase(), cx, lineY + 28, {
               size: 11,
               weight: lit ? 700 : 400,
               color: lit ? tone.ink : tone.muted,
@@ -347,7 +347,7 @@ export function createProfilePages(context: ScreenRenderContext, motion: SheetMo
             });
           });
           const sealStep = (w - pad * 2) / Math.max(1, path.bosses.length - 1),
-            sealY = y + 116;
+            sealY = y + 86;
           path.bosses.forEach((boss, index) => {
             const cx = x + pad + sealStep * index,
               down = boss.selected === true,
@@ -365,7 +365,7 @@ export function createProfilePages(context: ScreenRenderContext, motion: SheetMo
                 "#ffffff",
                 Math.max(0, Math.sin(context.time * 1.3 + phaseOf(boss.id) * 6)),
               );
-            say(context, boss.label.toUpperCase(), cx, sealY + 38, {
+            say(context, boss.label.toUpperCase(), cx, sealY + 36, {
               size: 11,
               weight: down ? 700 : 400,
               color: down ? tone.ink : tone.muted,
@@ -387,7 +387,7 @@ export function createProfilePages(context: ScreenRenderContext, motion: SheetMo
       const row = view.stats.slice(index, index + 4),
         delay = 0.06 + (index / 4) * 0.08;
       blocks.push({
-        height: 100,
+        height: 92,
         draw: (y) => {
           row.forEach((stat, column) => {
             statTile(stat, x + column * (tileW + gap), y, tileW, tone, deal(delay + column * 0.03));

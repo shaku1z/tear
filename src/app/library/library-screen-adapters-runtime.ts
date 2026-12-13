@@ -236,7 +236,6 @@ export function createLiveLibraryScreenAdaptersRuntime(services: LibraryScreenSe
   };
   const rowView = (row: LeaderboardRowSource, fallbackId?: string) =>
     buildLeaderboardRow(row, d.CONFIG.modes, d.Cloud.user?.id, services.formatTime, fallbackId);
-  /** Clamps the shared scroll to a snapshot's extent; a phone composition (compact density) measures and clamps its own. */
   // ---- bestiary live instances (source bestiary(): one preview enemy per entry) ----
   const bestiaryPreview = createLiveBestiaryPreview(d);
 
