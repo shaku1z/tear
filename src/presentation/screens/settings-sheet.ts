@@ -79,7 +79,10 @@ export function createSettingsSheet(context: ScreenRenderContext) {
   }
 
   function control(row: SettingsRow, right: number, middle: number, tone: Tone, enqueue: (c: ScreenControl) => void) {
-    if (row.kind === "stepper") { stepper(row, right, middle, tone, enqueue); return; }
+    if (row.kind === "stepper") {
+      stepper(row, right, middle, tone, enqueue);
+      return;
+    }
     if (row.kind === "info") {
       say(context, row.value, right, middle + 6, { size: 15, weight: 600, color: tone.muted, align: "right" });
       return;
@@ -194,15 +197,22 @@ export function createSettingsSheet(context: ScreenRenderContext) {
     canvas.restore();
     // Enqueued after the rows so keyboard focus starts on the first setting, not on RESET.
     if (view.resettable)
-      pill(context, (c) => { context.enqueue(c); }, tone, {
-        x: right,
-        y: sheet.y + 58,
-        h: 40,
-        label: "RESET DEFAULTS",
-        kind: "outline",
-        size: 13,
-        align: "right",
-        action: { type: "settings.reset" },
-      });
+      pill(
+        context,
+        (c) => {
+          context.enqueue(c);
+        },
+        tone,
+        {
+          x: right,
+          y: sheet.y + 58,
+          h: 40,
+          label: "RESET DEFAULTS",
+          kind: "outline",
+          size: 13,
+          align: "right",
+          action: { type: "settings.reset" },
+        },
+      );
   };
 }
