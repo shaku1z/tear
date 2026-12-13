@@ -92,7 +92,7 @@ export function buildCodexScreenSnapshot(input: {
   readonly selectedEntry?: string | null;
   readonly revealSelection?: boolean;
   /** Each ability category: its id, label and (when it has one) its colour. */
-  readonly abilityFilters: readonly (readonly [string, string, string?])[];
+  readonly abilityFilters: readonly (readonly [string, string, (string | undefined)?])[];
   readonly bestiaryCards: readonly CardView[];
   readonly bestiaryFilters: readonly CardView[];
   readonly bestiaryFilter: string;
