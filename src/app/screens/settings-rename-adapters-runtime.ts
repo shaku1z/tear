@@ -346,7 +346,9 @@ export function createLiveSettingsRenameAdaptersRuntime(services: SettingsRename
     // The page's scroll is kept while Now Playing is open and given back when it closes.
     openMusicPlayer: (tab) => {
       if (musicPlayer === null && tab !== null) musicPageScroll = services.scroll();
-      if (musicPlayer !== null && tab === null) services.setScroll(musicPageScroll);
+      if (tab === null) {
+        if (musicPlayer !== null) services.setScroll(musicPageScroll);
+      } else if (tab !== musicPlayer) services.setScroll(0);
       musicPlayer = tab;
     },
     chooseMusicBehavior: (value) => {

@@ -182,9 +182,16 @@ function tabStrip(
 }
 
 /** Up Next: the songs to come, each one press away; what does not fit is counted. */
-function upNext(context: ScreenRenderContext, view: MusicScreenView, box: Box, tone: Tone, enqueue: Enqueue, s: Scale) {
+function upNext(
+  context: ScreenRenderContext,
+  view: MusicScreenView,
+  box: Box,
+  tone: Tone,
+  enqueue: Enqueue,
+  s: Scale,
+): number {
   const player = view.player;
-  if (!player) return;
+  if (!player) return 0;
   say(context, "Up Next", box.x, box.y + s.fs(26), { size: s.fs(26), weight: 700, color: tone.ink });
   if (player.upNextFrom)
     say(context, player.upNextFrom.toUpperCase(), box.x + box.w, box.y + s.fs(24), {
@@ -203,7 +210,7 @@ function upNext(context: ScreenRenderContext, view: MusicScreenView, box: Box, t
       color: tone.muted,
       max: box.w,
     });
-    return;
+    return top + s.fs(60) - box.y;
   }
   const fits = Math.max(1, Math.floor((box.y + box.h - top) / s.row)),
     shown = player.upNext.length > fits ? fits - 1 : player.upNext.length,
@@ -262,6 +269,7 @@ function upNext(context: ScreenRenderContext, view: MusicScreenView, box: Box, t
       size: s.fs(14),
       color: tone.muted,
     });
+  return top + (shown + (rest > 0 ? 1 : 0)) * s.row - box.y;
 }
 
 /** Mix & Layers: soundtrack behavior, the engine's tier now, and the cue's layers at it. */
@@ -273,7 +281,7 @@ function layers(
   motion: MusicMotion,
   enqueue: Enqueue,
   s: Scale,
-) {
+): number {
   const { canvas } = context;
   let y = box.y + s.fs(24);
   say(context, "Soundtrack behavior", box.x, y, { size: s.fs(24), weight: 700, color: tone.ink });
@@ -302,7 +310,7 @@ function layers(
       color: tone.muted,
       max: box.w,
     });
-    return;
+    return y + s.fs(12) - box.y;
   }
   say(context, "Intensity now", box.x, y, { size: s.fs(19), weight: 700, color: tone.ink });
   y += s.fs(14);
@@ -360,7 +368,7 @@ function layers(
     barX = box.x + nameW,
     barW = box.w - nameW - valueW - 12;
   for (const layer of player.layers) {
-    if (y + rowH > box.y + box.h - s.fs(18)) break;
+    if (y + rowH > box.y + box.h - s.fs(30)) break;
     const mid = y + rowH / 2;
     say(context, layer.role, box.x, mid + 2, { size: s.fs(16), weight: 600, color: tone.ink, max: nameW * 0.45 });
     say(context, layer.holds, box.x + nameW * 0.45, mid + 2, { size: s.fs(13), color: tone.muted, max: nameW * 0.5 });
@@ -385,21 +393,23 @@ function layers(
     });
     y += rowH;
   }
-  say(context, "The cue's own mix at this tier, as the engine plays it.", box.x, box.y + box.h - 2, {
+  y += s.fs(22);
+  say(context, "The cue's own mix at this tier, as the engine plays it.", box.x, y, {
     size: s.fs(12),
     color: tone.muted,
     max: box.w,
   });
+  return y + s.fs(8) - box.y;
 }
 
 /** Details: the catalog's facts for the song, two to a row. */
-function details(context: ScreenRenderContext, player: MusicPlayerView, box: Box, tone: Tone, s: Scale) {
+function details(context: ScreenRenderContext, player: MusicPlayerView, box: Box, tone: Tone, s: Scale): number {
   say(context, "Details", box.x, box.y + s.fs(26), { size: s.fs(26), weight: 700, color: tone.ink });
   if (player.details.length === 0) {
     say(context, "Nothing is playing.", box.x, box.y + s.fs(70), { size: s.fs(16), color: tone.muted });
-    return;
+    return s.fs(80);
   }
-  const columns = s.compact ? 2 : 2,
+  const columns = 2,
     cell = box.w / columns,
     rowH = s.fs(66),
     top = box.y + s.fs(26) + s.fs(30);
@@ -415,9 +425,10 @@ function details(context: ScreenRenderContext, player: MusicPlayerView, box: Box
     });
     say(context, fact.value, x, y + s.fs(40), { size: s.fs(17), weight: 600, color: tone.ink, max: cell - 20 });
   });
+  return top + Math.ceil(player.details.length / columns) * rowH - box.y;
 }
 
-/** The tab's own content in `box`. */
+/** The tab's own content in `box`; returns the height it took (a phone's scroll measures by it). */
 export function drawPlayerTab(
   context: ScreenRenderContext,
   view: MusicScreenView,
@@ -426,12 +437,12 @@ export function drawPlayerTab(
   motion: MusicMotion,
   enqueue: Enqueue,
   s: Scale,
-): void {
+): number {
   const player = view.player;
-  if (!player) return;
-  if (player.tab === "layers") layers(context, player, box, tone, motion, enqueue, s);
-  else if (player.tab === "details") details(context, player, box, tone, s);
-  else upNext(context, view, box, tone, enqueue, s);
+  if (!player) return 0;
+  if (player.tab === "layers") return layers(context, player, box, tone, motion, enqueue, s);
+  if (player.tab === "details") return details(context, player, box, tone, s);
+  return upNext(context, view, box, tone, enqueue, s);
 }
 
 /**
@@ -495,25 +506,47 @@ export function drawNowPlaying(
   canvas.restore();
 }
 
+/** How tall the phone's top row (cover beside title, position and controls) is at this density. */
+function heroHeight(context: ScreenRenderContext, s: Scale): number {
+  const r = Math.ceil(context.ui.t.metric.minTarget / 2) + 2;
+  return s.fs(22) + s.fs(24) + s.fs(26) + s.fs(22) + s.fs(14) + r * 2;
+}
+
 /**
- * The phone's Now Playing body under the header (whose chip strip holds the tabs): the cover with the
- * title and controls beside it, the tab's content below.
+ * The phone's Now Playing body as scroll blocks under the header (whose chip strip holds the tabs): the
+ * cover with the title and controls beside it, then the tab's content. Each tab reports the height it
+ * drew; `heights` keeps it for the next frame's measure (the first frame of a tab uses the body height).
  */
-export function drawCompactNowPlaying(
+export function compactNowPlayingBlocks(
   context: ScreenRenderContext,
   view: MusicScreenView,
-  page: Box,
+  width: number,
+  left: number,
   tone: Tone,
   motion: MusicMotion,
   enqueue: Enqueue,
   fs: (px: number) => number,
-): void {
+  heights: Map<string, number>,
+): readonly Readonly<{ height: number; draw(y: number): void }>[] {
   const t = context.ui.t,
-    size = Math.round(Math.min(page.w * 0.3, page.h * 0.46));
-  art(context, view, { x: page.x, y: page.y, w: size, h: size }, tone, 1);
-  const s: Scale = { fs, row: Math.max(t.metric.minTarget + 8, fs(56)), compact: true };
-  const side = page.x + size + t.space.md;
-  controls(context, view, { x: side, y: page.y, w: page.x + page.w - side, h: size }, tone, enqueue, s);
-  const top = page.y + size + t.space.md;
-  drawPlayerTab(context, view, { x: page.x, y: top, w: page.w, h: page.y + page.h - top }, tone, motion, enqueue, s);
+    s: Scale = { fs, row: Math.max(t.metric.minTarget + 8, fs(56)), compact: true },
+    hero = heroHeight(context, s),
+    tab = view.player?.tab ?? "next";
+  return [
+    {
+      height: hero,
+      draw(y) {
+        art(context, view, { x: left, y, w: hero, h: hero }, tone, 1);
+        const side = left + hero + t.space.md;
+        controls(context, view, { x: side, y, w: left + width - side, h: hero }, tone, enqueue, s);
+      },
+    },
+    {
+      height: heights.get(tab) ?? hero,
+      draw(y) {
+        const used = drawPlayerTab(context, view, { x: left, y, w: width, h: 100_000 }, tone, motion, enqueue, s);
+        heights.set(tab, Math.max(1, Math.ceil(used)));
+      },
+    },
+  ];
 }

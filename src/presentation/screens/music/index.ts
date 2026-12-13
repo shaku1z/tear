@@ -6,7 +6,7 @@ import type {
   ScreenControl,
   ScreenRenderContext,
 } from "../contracts";
-import { createCompactPage, type CompactPage, type ScrollBlock } from "../compact-page";
+import { createCompactPage, type CompactPage, type ScrollBlock, type ScrollView } from "../compact-page";
 import { screenFloatingSheet } from "../../../domain/screen-catalog";
 import { floatingSheetRect } from "../../shop-layout";
 import { coverPainting } from "../../music-cover-art";
@@ -15,7 +15,7 @@ import { collectionBlocks, radioBlocks, settingsBlocks } from "./pages";
 import { homeBlocks, musicPage, musicType, openCollection, type MusicMetrics } from "./shelf";
 import { playlistBlocks } from "./playlists";
 import { drawTransport } from "./transport";
-import { drawCompactNowPlaying, drawNowPlaying, PLAYER_TABS, playerTab } from "./now-playing";
+import { compactNowPlayingBlocks, drawNowPlaying, PLAYER_TABS, playerTab } from "./now-playing";
 import { drawCover } from "./draw";
 import { createMusicMotion } from "./motion";
 import { hovered, roundRect, say, toneOf, type Tone } from "./style";
@@ -305,16 +305,37 @@ export function createMusicRenderers(context: ScreenRenderContext) {
     );
   }
 
-  /** Now Playing on a phone: the header's chip strip holds its three tabs. */
+  /** Now Playing on a phone: the header's chip strip holds its three tabs; the body scrolls like a page. */
+  const playerHeights = new Map<string, number>();
   function playerCompact(view: MusicScreenView): void {
     const page = kit.header({
       title: "Now Playing",
       tabs: PLAYER_TABS.map(([id, label]) => ({ id, label, selected: id === view.player?.tab })),
       tabAction: (id) => playerTab(id as MusicPlayerTab),
     });
-    const box = { x: page.left, y: page.top, w: page.width, h: page.bottom - page.top };
-    drawCompactNowPlaying(context, view, box, toneOf(NEUTRAL_PALETTE), motion, enqueue, musicType(context).fs);
-    kit.footer(page, { canScrollUp: false, canScrollDown: false }, view.back);
+    let view$: ScrollView | null = null;
+    const tone = toneOf(NEUTRAL_PALETTE),
+      visible = (control: ScreenControl): void => {
+        view$?.enqueue(control);
+      };
+    const blocks = compactNowPlayingBlocks(
+      context,
+      view,
+      page.width,
+      page.left,
+      tone,
+      motion,
+      visible,
+      musicType(context).fs,
+      playerHeights,
+    ).map((block): ScrollBlock => ({
+      height: block.height,
+      draw(y, scrolled) {
+        view$ = scrolled;
+        block.draw(y);
+      },
+    }));
+    kit.footer(page, kit.scroll(page, blocks, ui.t.space.md), view.back);
   }
 
   function compact(view: MusicScreenView): void {
