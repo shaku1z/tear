@@ -154,6 +154,8 @@ const CATALOG = {
     frame: "menu",
     density: "compact",
     sheet: true,
+    // The floating sheet MUSIC set out (the menu screens redesign, step 2).
+    floatingSheet: { width: 1437, height: 820, ownSurface: true },
     transitions: ["menu", "paused", "codex", "rename"],
   },
   continue: {

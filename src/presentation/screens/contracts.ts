@@ -478,8 +478,6 @@ export interface SettingsScreenView {
   readonly resettable: boolean;
   readonly tabs: readonly ChoiceView[];
   readonly sections: readonly { readonly label: string; readonly rows: readonly SettingRowView[] }[];
-  readonly canScrollUp?: boolean;
-  readonly canScrollDown?: boolean;
 }
 export interface RenameScreenView {
   readonly id: "rename";
