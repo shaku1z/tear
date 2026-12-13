@@ -125,6 +125,23 @@ export function setMusicProgressFacts(provider: (() => ProgressFacts) | null): v
   for (const listener of listeners) listener();
 }
 
+let ownedSongs: () => ReadonlySet<string> = () => new Set();
+
+/** Composition hands over the songs the player owns (bought with Shards), so the audio layer never reads the ledger. */
+export function setOwnedSongs(provider: () => ReadonlySet<string>): void {
+  ownedSongs = provider;
+  refreshMusicSource();
+}
+
+/** Whether the player owns a song: only an owned song can be a place's own pick. */
+export const ownsSong = (workId: string): boolean => ownedSongs().has(workId);
+
+/** Whether a song can be sold to a player with `facts`: they have found it and its cue is published. */
+export function songPlayable(library: Pick<MusicLibrary, "songs">, workId: string, facts: ProgressFacts): boolean {
+  const song = library.songs.find((entry) => entry.id === workId);
+  return song?.seconds !== undefined && musicUnlocked(song.unlock, facts);
+}
+
 /** The player as the Radio and the pick see them: the songs they have found, and their playlists. */
 export function musicListener(library: Pick<MusicLibrary, "songs">): RadioListener {
   const facts = progressFacts?.() ?? null;

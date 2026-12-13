@@ -135,6 +135,8 @@ export interface MusicSourceOption {
   readonly cover: MusicCoverView;
   readonly selected: boolean;
   readonly action: ScreenAction;
+  /** "◆ 150": a song the player does not own yet; the row opens it in the Shop. */
+  readonly price?: string;
 }
 /** A place's own page: how its music plays and what plays; a tap sets either, at once. */
 export interface MusicPlacePageView {
@@ -165,7 +167,11 @@ export interface MusicSourcePageView {
     /** "Plays here", or what plays there now. */
     note: string;
     action: ScreenAction;
+    /** "◆ 150": the song must be bought to play in this place; the row opens it in the Shop. */
+    price?: string;
   }>[];
+  /** For a song the player does not own: that a place needs it bought, and its price. */
+  readonly buy?: string;
 }
 export interface MusicScreenView {
   readonly id: "music";

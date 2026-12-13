@@ -88,6 +88,7 @@ export function createLiveScreenActionBindings(ports: ScreenActionBindingPorts) 
         if (action.to === "profile") ports.library.selectProfileTab(action.tab);
         else if (action.to === "codex") ports.library.selectCodexTab(action.tab);
         else if (action.to === "settings") ports.settings.selectSettingsTab(action.tab);
+        else if (action.to === "shop") ports.shop.openShopAt(action.tab);
       }
       // MUSIC opens on Home from outside; inside it, the tab names the page.
       if (action.to === "music") ports.settings.selectMusicPage(action.tab ?? "home");

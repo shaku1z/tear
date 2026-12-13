@@ -90,6 +90,8 @@ type Choice = Readonly<{
   cover: MusicCoverView;
   on: boolean;
   action: ScreenAction;
+  /** "◆ 150" where the mark goes: a song to buy before it can play here. */
+  price?: string;
   /** A tick box (several may be on) rather than a check mark (one is). */
   box: boolean;
 }>;
@@ -119,7 +121,14 @@ function choiceRow(context: ScreenRenderContext, m: MusicMetrics, choice: Choice
           color: choice.on && !choice.box ? tone.accent : tone.muted,
           max: textW,
         });
-      mark(context, tone, m.x + m.w - 18, middle, choice.on, choice.box);
+      if (choice.price && !choice.on)
+        say(context, choice.price, m.x + m.w - 4, middle + 5, {
+          size: m.fs(14),
+          weight: 700,
+          color: tone.accent,
+          align: "right",
+        });
+      else mark(context, tone, m.x + m.w - 18, middle, choice.on, choice.box);
       view.enqueue({
         x: m.x,
         y,
@@ -308,7 +317,7 @@ export function sourcePageBlocks(
     head(context, m, {
       kicker: `${view.kind} · Play in Tear`,
       name: view.name,
-      line: "Tick where it plays. Unticked places play the default.",
+      line: view.buy ?? "Tick where it plays. Unticked places play the default.",
       cover: view.cover,
       listen: view.listen,
       reset: null,

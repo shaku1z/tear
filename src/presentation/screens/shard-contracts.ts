@@ -1,5 +1,7 @@
 import type { CosmeticCatalog, Loadout } from "../../domain/cosmetic-types";
+import type { ScreenAction } from "../../domain/screen-actions";
 import type { Rect } from "../ui-contracts";
+import type { MusicCoverView } from "./music-contracts";
 
 /**
  * The view contracts of the Shop's SHARDS tab: loadouts, collections and the shelves of cosmetic cards.
@@ -27,6 +29,8 @@ export interface ShardCardView {
   readonly swatch: ShardSwatchView;
   /** The name of the collection the item belongs to, if any. */
   readonly collection?: string;
+  /** A song on the MUSIC shelf: its art, ▶ to hear it here, and where an owned song goes to be given a place. */
+  readonly song?: Readonly<{ cover: MusicCoverView; previewing: boolean; preview: ScreenAction; use: ScreenAction }>;
 }
 
 /** Read-only presentation inputs. Inspecting an item never writes to the loadout. */

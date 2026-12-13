@@ -13,9 +13,13 @@ export function createLiveMenuScreenAdaptersRuntime(
   const { dependencies: d, renderers } = services;
   let cold: ReturnType<typeof createLiveSetupShopRenderers> | undefined;
   let loading: Promise<void> | undefined;
+  /** Where the Shop was asked to open before its code arrived; it opens there once it has. */
+  let openAt: string | null = null;
   const ensureCold = (): void => {
     loading ??= import("../run/setup-shop-renderers").then((module) => {
       cold = module.createLiveSetupShopRenderers(state, services);
+      if (openAt !== null) cold.openShopAt(openAt);
+      openAt = null;
     });
   };
   return Object.freeze({
@@ -71,6 +75,13 @@ export function createLiveMenuScreenAdaptersRuntime(
     inspectShopItem(id: string | null): void {
       if (cold) cold.inspectShopItem(id);
       else ensureCold();
+    },
+    openShopAt(target: string): void {
+      if (cold) cold.openShopAt(target);
+      else {
+        openAt = target;
+        ensureCold();
+      }
     },
     buyCosmetic(id: string): void {
       if (cold) cold.buyCosmetic(id);

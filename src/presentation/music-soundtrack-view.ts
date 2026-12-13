@@ -8,6 +8,7 @@ import { normalizeBiome } from "../audio/music/music-routing-resolver";
 import { heardSource, parseMusicSource } from "../audio/music/music-source";
 import { MENU_PLACE, MUSIC_BEHAVIORS, readSoundtrack } from "../audio/music/soundtrack";
 import type { ScreenAction } from "../domain/screen-actions";
+import { MUSIC_SHELF, songItemId } from "../domain/music-ownership";
 import { CAMPAIGN_STAGES, splitCover } from "./music-collections";
 import { stageCover } from "./music-cover-art";
 import { soundtrackPlace } from "./music-soundtrack-pages";
@@ -47,6 +48,10 @@ export type MusicSourceFacts = Readonly<{
   playlists: readonly MusicPlaylistView[];
   channels: readonly MusicChannelView[];
   stages: readonly MusicCollectionView[];
+  /** The songs the player owns (bought with Shards): only those can be a place's own. */
+  owned?: ReadonlySet<string>;
+  /** What a song costs in Shards; absent when songs are not sold. */
+  songPrice?: number;
 }>;
 
 export type MusicSoundtrackSettings = Readonly<{ menuMusic?: string; musicMode?: string; soundtrack?: unknown }>;
@@ -112,11 +117,39 @@ const places = (settings: MusicSoundtrackSettings): Places => ({
   fallback: settings.menuMusic ?? "default",
   mode: settings.musicMode ?? "adaptive",
 });
-/** What plays in a place now: its own source, else the default's. */
-const playsIn = (place: string, at: Places): string =>
-  place === DEFAULT_PLACE ? at.fallback : (at.soundtrack[place]?.source ?? at.fallback);
+/** The place's own pick, as the player chose it; undefined when it has none. */
+const ownPick = (place: string, at: Places): string | undefined =>
+  place === DEFAULT_PLACE ? at.fallback : at.soundtrack[place]?.source;
+/** What a place plays now: its own pick, the default's while that pick is not owned. */
+function playsIn(place: string, at: Places, facts: MusicSourceFacts): string {
+  const own = ownPick(place, at);
+  return own === undefined || (place !== DEFAULT_PLACE && !unheard(own, facts) && !ownedHere(own, facts))
+    ? at.fallback
+    : own;
+}
 const unheard = (value: string, facts: MusicSourceFacts): boolean =>
   value !== "default" && heardSource(parseMusicSource(value), facts.library).kind === "default";
+/** Whether a place's own pick has what it needs: a song owned, a playlist holding one owned song. */
+function ownedHere(value: string, facts: MusicSourceFacts): boolean {
+  const source = parseMusicSource(value),
+    owned = facts.owned ?? new Set<string>();
+  if (source.kind === "song") return owned.has(source.workId);
+  if (source.kind === "playlist")
+    return (
+      facts.playlists.find((list) => list.playlistId === source.playlistId)?.songs.some((song) => owned.has(song.id)) ??
+      false
+    );
+  return true;
+}
+/** The tag on a song to buy before a place can play it; empty when songs are not sold. */
+const priceTag = (facts: MusicSourceFacts): string =>
+  facts.songPrice === undefined ? "" : `◆ ${String(facts.songPrice)}`;
+/** Opens a song on the Shop's MUSIC shelf. */
+const toShop = (workId: string): ScreenAction => ({
+  type: "navigate",
+  to: "shop",
+  tab: `shards:${MUSIC_SHELF}:${songItemId(workId) ?? ""}`,
+});
 
 /** The saved value of every source that plays somewhere: the default and each place's own. */
 export function soundtrackSources(settings: MusicSoundtrackSettings): readonly string[] {
@@ -135,18 +168,21 @@ export function buildSoundtrackView(
   const at = places(settings);
   const rows = SOUNDTRACK_PLACES.map(({ place, name, cover }) => {
     const own = at.soundtrack[place],
-      value = playsIn(place, at);
+      value = playsIn(place, at, facts);
     return {
       place,
       name,
       cover,
       custom: own !== undefined,
       // A choice not heard yet stays saved; the page says what plays meanwhile.
-      status: unheard(value, facts)
-        ? "Not found yet · the original plays"
-        : own?.source
-          ? "Your pick"
-          : "Same as default",
+      status:
+        own?.source && unheard(own.source, facts)
+          ? "Not found yet · the original plays"
+          : own?.source && !ownedHere(own.source, facts)
+            ? "Not owned yet · the default plays"
+            : own?.source
+              ? "Your pick"
+              : "Same as default",
       source: describeSource(value, facts).name,
       behavior: own?.behavior ? label(own.behavior) : `${label(at.mode)} · default`,
       open: soundtrackPlace(place),
@@ -175,7 +211,7 @@ export function buildPlacePage(
     : SOUNDTRACK_PLACES.find((candidate) => candidate.place === place);
   if (!entry) return null;
   const own = isDefault ? { source: at.fallback, behavior: at.mode } : at.soundtrack[place];
-  const value = playsIn(place, at),
+  const value = playsIn(place, at, facts),
     behavior = own?.behavior ?? null,
     current = describeSource(value, facts).name;
   const option = (
@@ -185,6 +221,21 @@ export function buildPlacePage(
     cover: MusicCoverView,
     selected = own?.source === source,
   ): MusicSourceOption => ({ name, note, cover, selected, action: set(place, { source }) });
+  // A place's own song must be owned: one not owned shows its price and opens it in the Shop.
+  const songOption = (song: MusicSongView): MusicSourceOption => {
+    const base = option(song.id, song.title, song.where, song.art);
+    if (isDefault || ownedHere(song.id, facts) || priceTag(facts) === "") return base;
+    return base.selected
+      ? { ...base, note: "Not owned yet · the default plays here", price: priceTag(facts), action: toShop(song.id) }
+      : { ...base, note: `Buy in the Shop to play it here`, price: priceTag(facts), action: toShop(song.id) };
+  };
+  // A playlist given to a place plays the songs in it the player owns.
+  const listNote = (list: MusicPlaylistView): string => {
+    const all = count(list.songs.length, "song");
+    if (isDefault || priceTag(facts) === "") return all;
+    const mine = list.songs.filter((song) => facts.owned?.has(song.id) === true).length;
+    return mine === list.songs.length ? all : `${all} · ${String(mine)} owned play here`;
+  };
   const found = facts.songs.filter((song) => song.unlockHint === undefined);
   const lists = facts.playlists.filter((list) => list.songs.length > 0);
   const groups: MusicPlacePageView["groups"][number][] = [
@@ -228,12 +279,12 @@ export function buildPlacePage(
   if (lists.length > 0)
     groups.push({
       label: "Your playlists",
-      options: lists.map((list) => option(list.id, list.title, count(list.songs.length, "song"), list.cover)),
+      options: lists.map((list) => option(list.id, list.title, listNote(list), list.cover)),
     });
   if (found.length > 0)
     groups.push({
       label: "Songs",
-      options: found.map((song) => option(song.id, song.title, song.where, song.art)),
+      options: found.map(songOption),
     });
   const behaviors = [...(isDefault ? [] : ["inherit"]), ...MUSIC_BEHAVIORS].map((mode) => ({
     label: mode === "inherit" ? `Default (${label(at.mode)})` : label(mode),
@@ -247,7 +298,7 @@ export function buildPlacePage(
     cover: entry.cover,
     summary: isDefault
       ? `Plays wherever a place has no choice of its own: ${current} · ${how}`
-      : `${own?.source ? "Your pick" : "Same as default"}: ${current} · ${how}`,
+      : `${own?.source && value === own.source ? "Your pick" : "Same as default"}: ${current} · ${how}`,
     behaviors,
     groups,
     listen: listenTo(value, place, facts),
@@ -269,7 +320,13 @@ export function buildSourcePage(
     ...SOUNDTRACK_PLACES,
   ];
   const channel = parseMusicSource(value);
+  // A song not owned plays only as the default; every place needs it bought.
+  const buying = channel.kind === "song" && !ownedHere(value, facts) && priceTag(facts) !== "" ? channel : null;
+  const needsBuying = buying !== null;
   return {
+    ...(needsBuying
+      ? { buy: `To play it in a place of its own, buy it in the Shop for ${String(facts.songPrice)} Shards.` }
+      : {}),
     // The kicker already says Radio: the title is the channel's own name.
     name:
       channel.kind === "channel"
@@ -280,11 +337,23 @@ export function buildSourcePage(
     listen: listenTo(value, MENU_PLACE, facts),
     places: targets.map(({ place, name, cover }) => {
       const on = place === DEFAULT_PLACE ? at.fallback === value : at.soundtrack[place]?.source === value;
+      if (buying && place !== DEFAULT_PLACE)
+        return {
+          name,
+          cover,
+          on,
+          note: on
+            ? "Not owned yet · the default plays"
+            : `Now: ${describeSource(playsIn(place, at, facts), facts).name}`,
+          price: priceTag(facts),
+          // Unticking still works; ticking opens the song in the Shop.
+          action: on ? set(place, { source: "inherit" }) : toShop(buying.workId),
+        };
       return {
         name,
         cover,
         on,
-        note: on ? "Plays here" : `Now: ${describeSource(playsIn(place, at), facts).name}`,
+        note: on ? "Plays here" : `Now: ${describeSource(playsIn(place, at, facts), facts).name}`,
         // Unticking returns the place to the default; unticking the default returns it to the original.
         action: set(place, { source: on ? "inherit" : value }),
       };
