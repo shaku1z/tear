@@ -12,6 +12,8 @@ const { catalog } = require("../public/audio/music.json");
  * lists every catalogued song, and leaving the screen ends the preview so the menu music
  * returns. The same walk runs again on a touch phone in landscape, where the compact layout shows. Screenshots go to
  * TEAR_VISUAL_DIR when it is set. Home and a stage page each wait until the game reports every painting drawn.
+ * Mid-preview, the mini-player opens Now Playing; its tabs answer, and Escape closes it back to the same page
+ * with the same song still previewing.
  */
 const PROFILE = { tear_profile: JSON.stringify({ stats: { _biomes: { "The Voidspire": 1 } } }) };
 const TITLES = catalog.works
@@ -70,6 +72,28 @@ async function startAudio(page) {
     undefined,
     { timeout: STATE_WAIT_MS },
   );
+}
+
+/**
+ * Opens Now Playing from the mini-player (a press on what plays), then walks its tabs and closes it with
+ * Escape: the page under it comes back, and the song is the same one, still previewing.
+ */
+async function nowPlayingRoundTrip(page, clickLabel, title) {
+  const line = await page.evaluate(() =>
+    window.__TEAR_JOURNEY_FRAME__.texts.find((entry) => entry.text.startsWith("Preview ·")),
+  );
+  assert.ok(line, "the mini-player says what previews");
+  await page.mouse.click(line.x + 8, line.y - 4);
+  await waitText(page, "Mix & Layers");
+  assert.ok((await frameTexts(page)).includes(title), "Now Playing shows the song that plays");
+  await clickLabel("Mix & Layers", "music");
+  await waitText(page, "Soundtrack behavior");
+  await clickLabel("Details", "music");
+  await waitText(page, "TEMPO");
+  await page.keyboard.press("Escape");
+  await waitText(page, "STAGE");
+  await waitText(page, "■  Stop");
+  assert.ok((await frameTexts(page)).includes(title), "closing Now Playing keeps the song playing");
 }
 
 /** Waits until the last frame draws `text`. */
@@ -157,6 +181,7 @@ const wantTouch = args.includes("--touch") || !args.includes("--desktop");
       { timeout: STATE_WAIT_MS },
     );
     await capture(page, "desktop-playing");
+    await nowPlayingRoundTrip(page, clickLabel, NEXT.title);
     // BACK goes up one level, to Home; Songs lists the whole soundtrack.
     await page.keyboard.press("Escape");
     await waitText(page, "Radio");
@@ -242,6 +267,7 @@ const wantTouch = args.includes("--touch") || !args.includes("--desktop");
           { timeout: STATE_WAIT_MS },
         );
         await capture(page, "phone-playing");
+        await nowPlayingRoundTrip(page, clickLabel, NEXT.title);
         await page.keyboard.press("Escape");
         await waitText(page, "Radio");
         await clickLabel("Songs", "music");

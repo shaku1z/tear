@@ -235,7 +235,7 @@ function upNext(
     context.canvas.restore();
     const textX = box.x + cover + 14,
       timeW = song.seconds === null ? 0 : 60;
-    say(context, song.title, textX, y + h / 2 - 2, {
+    say(context, song.title, textX, song.where ? y + h / 2 - 2 : y + h / 2 + s.fs(6), {
       size: s.fs(17),
       weight: 600,
       color: tone.ink,
