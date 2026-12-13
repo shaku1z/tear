@@ -969,6 +969,67 @@ describe("legacy screen renderer registry", () => {
     setMusicProgressFacts(null);
   });
 
+  it("opens Now Playing from the mini-player; BACK and ⌄ close it, its tabs and behaviors are actions", () => {
+    const controls: ScreenControl[] = [];
+    setMusicProgressFacts(() => progressFacts({ stats: { _biomes: { "The Verdant Sanctum": 1 } }, ach: {} }));
+    const library = publishMusicLibrary(
+      parseMusicCatalog(musicIndex.catalog),
+      validateMusicRoutingManifest(musicIndex.routing),
+    );
+    const view = (player: "next" | "layers" | "details" | null) =>
+      buildMusicScreenView({
+        settings: { musicMode: "full" },
+        library,
+        nowPlaying: {
+          workId: "once-at-a-time",
+          title: "Once At A Time",
+          since: 1,
+          tier: 4,
+          layers: [{ id: "drums", role: "rhythm", kinds: ["drums"], db: 0 }],
+        },
+        preview: "once-at-a-time",
+        queue: ["fillet", "once-at-a-time", "nocturnal-urgency", "shopkeeper"],
+        page: "collection:stage:the-verdant-sanctum",
+        player,
+        now: 15_001,
+      });
+    const context = { ...createRenderContext(controls), scroll: 0, setScroll: () => undefined };
+    createScreenRenderers(context).music(view(null));
+    expect(controls.find((control) => control.label === "Open Now Playing")?.action).toEqual({
+      type: "music.player",
+      tab: "next",
+    });
+
+    controls.length = 0;
+    createScreenRenderers(context).music(view("next"));
+    // One BACK, in the footer row where every page has it: it closes Now Playing, as ⌄ does.
+    const backs = controls.filter((control) => control.label.includes("BACK"));
+    expect(backs.map((control) => control.action)).toEqual([{ type: "music.player", tab: null }]);
+    expect((backs[0]?.x ?? 0) + (backs[0]?.w ?? 0) / 2).toBeCloseTo(800, 0);
+    expect(controls.find((control) => control.label === "Close Now Playing")?.action).toEqual({
+      type: "music.player",
+      tab: null,
+    });
+    expect(
+      controls
+        .filter((control) => control.action.type === "music.player" && control.action.tab !== null)
+        .map((c) => c.label),
+    ).toEqual(["Up Next", "Mix & Layers", "Details"]);
+    // Up Next walks on from the song playing, wrapping round; the Rootbound's song is not found and never listed.
+    const rows = controls.filter((control) => control.action.type === "music.preview");
+    expect(rows.map((control) => control.label)).toEqual(["Shopkeeper, Keep Keeping", "Fillet"]);
+    expect(controls.some((control) => control.label === "Open Now Playing")).toBe(false);
+
+    controls.length = 0;
+    createScreenRenderers(context).music(view("layers"));
+    const behaviors = controls.filter((control) => control.action.type === "music.behavior");
+    expect(behaviors.map((control) => control.action)).toEqual(
+      ["adaptive", "full", "calm", "dynamic"].map((value) => ({ type: "music.behavior", value })),
+    );
+    for (const control of controls) expect(control.y + control.h).toBeLessThanOrEqual(900);
+    setMusicProgressFacts(null);
+  });
+
   it("records semantic navigation and menu actions without coordinating state", () => {
     const controls: ScreenControl[] = [];
     const context = createControlContext(controls);

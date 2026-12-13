@@ -6,6 +6,18 @@
  */
 import { MUSIC_SCREEN_TITLE } from "./settings";
 
+/**
+ * One recorded layer of the cue that is sounding, as the engine mixes it at the current tier: its role
+ * and what it holds from the cue file, and its planned level in dB (the tier's balance plus the layer's
+ * trim). Null when the tier leaves it silent. A planned level, never a measured signal.
+ */
+export interface NowPlayingLayer {
+  readonly id: string;
+  readonly role: string;
+  readonly kinds: readonly string[];
+  readonly db: number | null;
+}
+
 export interface NowPlaying {
   readonly workId: string;
   readonly title: string;
@@ -16,6 +28,10 @@ export interface NowPlaying {
   readonly tier: number;
   /** `performance.now()` when this work started sounding (for the loop position). */
   readonly since?: number;
+  /** The cue's layers at the current tier; empty for a cue without stems or before one loads. */
+  readonly layers?: readonly NowPlayingLayer[];
+  /** On the Radio: the songs still to come in this round of the channel, in order. */
+  readonly upcoming?: readonly string[];
 }
 
 const EMPTY: NowPlaying = { workId: "", title: "—", channelId: null, channelName: null, tier: 0, since: 0 };
@@ -29,11 +45,17 @@ export function setNowPlaying(next: Partial<NowPlaying>): void {
     merged.workId === current.workId &&
     merged.title === current.title &&
     merged.channelId === current.channelId &&
-    merged.tier === current.tier
+    merged.tier === current.tier &&
+    sameLayers(merged.layers, current.layers) &&
+    (merged.upcoming ?? []).join("\n") === (current.upcoming ?? []).join("\n")
   )
     return;
   current = merged.workId === current.workId ? merged : { ...merged, since: globalThis.performance.now() };
   for (const listener of listeners) listener();
+}
+
+function sameLayers(a: readonly NowPlayingLayer[] = [], b: readonly NowPlayingLayer[] = []): boolean {
+  return a.length === b.length && a.every((layer, index) => layer.id === b[index]?.id && layer.db === b[index].db);
 }
 
 export function getNowPlaying(): NowPlaying {
@@ -45,6 +67,9 @@ export function onNowPlayingChange(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
+/** The five arrangement tiers, calmest first: the one list every read-out names them from. */
+export const TIER_NAMES: readonly string[] = ["Breath", "Prepared", "Combat", "Pressure", "Apex"];
+
 /** Compact label for the menu card, e.g. `BESERKER · CALM`. */
 export function nowPlayingLabel(state: NowPlaying = current): string {
   if (!state.workId) return "MUSIC — NO TRACK";
@@ -54,6 +79,5 @@ export function nowPlayingLabel(state: NowPlaying = current): string {
 
 /** Tier read-out for the card's sub-line. */
 export function nowPlayingDetail(state: NowPlaying = current): string {
-  const names = ["BREATH", "PREPARED", "COMBAT", "PRESSURE", "APEX"];
-  return `◈ ${names[state.tier] ?? "—"}  ·  ${MUSIC_SCREEN_TITLE} ›`;
+  return `◈ ${TIER_NAMES[state.tier]?.toUpperCase() ?? "—"}  ·  ${MUSIC_SCREEN_TITLE} ›`;
 }

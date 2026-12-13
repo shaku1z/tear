@@ -37,6 +37,12 @@ describe("Now Playing", () => {
     expect(calls).toBe(0);
     setNowPlaying({ tier: 2 });
     expect(calls).toBe(1);
+    setNowPlaying({ layers: [{ id: "drums", role: "rhythm", kinds: [], db: -3 }] });
+    expect(calls).toBe(2);
+    setNowPlaying({ layers: [{ id: "drums", role: "rhythm", kinds: [], db: -3 }] });
+    expect(calls).toBe(2);
+    setNowPlaying({ upcoming: ["b"] });
+    expect(calls).toBe(3);
     stop();
     expect(getNowPlaying().tier).toBe(2);
   });

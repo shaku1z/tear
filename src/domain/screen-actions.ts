@@ -102,6 +102,10 @@ export type ScreenAction =
   | { readonly type: "music.pick"; readonly value: string }
   /** On a Radio channel: move on to its next song. */
   | { readonly type: "music.next" }
+  /** Open the full Now Playing view on one of its tabs, or close it (null) back to the page under it. */
+  | { readonly type: "music.player"; readonly tab: "next" | "layers" | "details" | null }
+  /** Set soundtrack behavior (`adaptive`, `full`, `calm` or `dynamic`), as the Playback & mix row would. */
+  | { readonly type: "music.behavior"; readonly value: string }
   | { readonly type: "rename.submit" }
   | { readonly type: "rename.cancel" }
   | { readonly type: "draft.choose"; readonly index: number }

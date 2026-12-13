@@ -121,7 +121,9 @@ export interface SettingsControllerDependencies {
 }
 
 const vibrationValues: readonly VibrationPreference[] = ["off", "low", "medium", "high"];
-const musicModeValues: readonly MusicModePreference[] = ["adaptive", "full", "calm", "dynamic"];
+/** Soundtrack behaviors, in the order the Playback & mix row cycles and Now Playing lists them. */
+export const MUSIC_MODE_VALUES: readonly MusicModePreference[] = ["adaptive", "full", "calm", "dynamic"];
+const musicModeValues = MUSIC_MODE_VALUES;
 const glyphValues: readonly GlyphPreference[] = ["auto", "playstation", "xbox", "generic"];
 
 function clamp(value: number, minimum: number, maximum: number): number {

@@ -78,3 +78,4 @@ the Shards shop.
 ## Log
 
 - 2026-12-13 Card written from the approved handoff (issue #460). #488 (playlists as album pages) merged first as the base.
+- 2026-12-13 Slice 1 merged (#491). Slice 2, Now Playing, on `codex/music-now-playing`: the mini-player opens it; Up Next from the preview queue or the Radio's round, Mix & Layers from the cue's own layers at the engine's tier (planned dB, no meters) with the behavior pills, Details from the catalog. The owner set phone polish aside for now (2026-12-13); the phone view works and scrolls but is not tuned.

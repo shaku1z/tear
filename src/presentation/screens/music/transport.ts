@@ -1,7 +1,24 @@
 import type { MusicScreenView, ScreenAction, ScreenControl, ScreenRenderContext } from "../contracts";
 import { css } from "../../music-palette";
 import { drawCover } from "./draw";
-import { clock, roundButton, roundRect, say, type Tone } from "./style";
+import { clock, hovered, roundButton, roundRect, say, type Tone } from "./style";
+
+/**
+ * What ▶/■ and ▶▶ do, for the mini-player and the full Now Playing view alike: ■ stops a preview,
+ * ▶ previews what plays (or the soundtrack's first song); ▶▶ moves the Radio on, else steps the queue.
+ */
+export function transportActions(view: MusicScreenView): Readonly<{ play: ScreenAction | null; next: ScreenAction }> {
+  const now = view.nowPlaying,
+    playing = view.songs.find((song) => song.playing);
+  const play: ScreenAction | null = now?.previewing
+    ? { type: "music.stopPreview" }
+    : playing && view.start
+      ? { type: "music.preview", id: playing.id, queue: view.start.queue }
+      : view.start
+        ? { type: "music.preview", id: view.start.id, queue: view.start.queue }
+        : null;
+  return { play, next: view.radioNext ? { type: "music.next" } : { type: "music.step", delta: 1 } };
+}
 
 /**
  * The mini-player: one floating panel under the page, the same on every page, so moving around
@@ -53,15 +70,7 @@ export function drawTransport(
   drawCover(context, now?.art ?? null, x + pad, y + pad, cover, cover);
   canvas.restore();
 
-  const playing = view.songs.find((song) => song.playing);
-  const play: ScreenAction | null = now?.previewing
-    ? { type: "music.stopPreview" }
-    : playing && view.start
-      ? { type: "music.preview", id: playing.id, queue: view.start.queue }
-      : view.start
-        ? { type: "music.preview", id: view.start.id, queue: view.start.queue }
-        : null;
-  const next: ScreenAction = view.radioNext ? { type: "music.next" } : { type: "music.step", delta: 1 };
+  const { play, next } = transportActions(view);
 
   const r = box.compact ? Math.ceil(context.ui.t.metric.minTarget / 2) : 22,
     small = box.compact ? r : 18,
@@ -73,6 +82,27 @@ export function drawTransport(
         ? rightX + 18 + small + gap + r
         : x + Math.round(w * 0.56),
     cy = y + h / 2;
+  // What plays opens the full Now Playing view: the left panel on a desktop, the text on a phone.
+  const openRight = split ? leftEnd : playX - r - 8;
+  if (now) {
+    if (split && hovered(context, x, y, openRight - x, h)) {
+      canvas.save();
+      roundRect(canvas, x, y, openRight - x, h, radius);
+      canvas.fillStyle = tone.wash;
+      canvas.fill();
+      canvas.restore();
+      say(context, "⌃", openRight - 22, y + h / 2 + 8, { size: 20, color: tone.muted, align: "center" });
+    }
+    enqueue({
+      x,
+      y,
+      w: openRight - x,
+      h,
+      label: "Open Now Playing",
+      hiddenBox: true,
+      action: { type: "music.player", tab: "next" },
+    });
+  }
   if (!box.compact)
     roundButton(context, enqueue, tone, {
       cx: playX - r - gap,
@@ -145,7 +175,7 @@ export function drawTransport(
   }
 
   const textX = x + pad * 2 + cover,
-    textRight = box.compact ? playX - r - 14 : split ? leftEnd - 18 : playX - r - gap - small - 30;
+    textRight = box.compact ? playX - r - 14 : split ? leftEnd - 40 : playX - r - gap - small - 30;
   const where = now
     ? now.previewing
       ? `Preview · ${now.where || "Tear soundtrack"}`

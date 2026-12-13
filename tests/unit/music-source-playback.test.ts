@@ -87,6 +87,12 @@ describe("the player's pick during runs", () => {
     await settle();
     expect(playing()).toBe("nocturnal-urgency");
     expect(getNowPlaying().tier).toBe(0);
+    // Now Playing reads the cue's own layers at that tier: the ones its tier-0 mix leaves out are silent.
+    const cue = index.cues["nocturnal-urgency"];
+    if (!cue) throw new Error("no cue for nocturnal-urgency");
+    expect(getNowPlaying().layers?.map((layer) => [layer.id, layer.db === null])).toEqual(
+      cue.stems.map((stem) => [stem.id, cue.tiers[0][stem.id] === undefined]),
+    );
     backend.updateContext(snapshot(VERDANT, "combat"));
     await nowPlaying("shopkeeper");
   });
@@ -104,6 +110,8 @@ describe("a Radio channel", () => {
     });
     const first = playing();
     expect(getNowPlaying().channelName).toBe("Calm");
+    // Up Next on the Radio: the rest of this round, never the song playing.
+    expect(getNowPlaying().upcoming).not.toContain(first);
     const manifest = index.cues[first];
     if (!manifest) throw new Error(`no cue for ${first}`);
     const songMs = radioPlaySeconds(loopSeconds(manifest).lengthSeconds, 120) * 1000;

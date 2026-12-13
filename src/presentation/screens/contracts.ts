@@ -539,8 +539,25 @@ export interface MusicRailEntry extends ChoiceView {
   readonly cover?: MusicCoverView;
   readonly action?: ScreenAction;
 }
+export type MusicPlayerTab = "next" | "layers" | "details";
+/** Now Playing, read from what plays: the queue, the cue's layers at the engine's tier, the catalog. */
+export interface MusicPlayerView {
+  readonly tab: MusicPlayerTab;
+  /** Found songs to come, in order. */
+  readonly upNext: readonly MusicSongView[];
+  /** "Radio · Calm", "This queue" or "". */
+  readonly upNextFrom: string;
+  readonly behaviors: readonly Readonly<{ value: string; label: string; note: string; selected: boolean }>[];
+  /** The tier now (0..4) and the five names; null for a cue without layers. */
+  readonly tier: Readonly<{ index: number; names: readonly string[] }> | null;
+  /** Planned level in dB at this tier; null when silent. */
+  readonly layers: readonly Readonly<{ role: string; holds: string; db: number | null }>[];
+  readonly details: readonly Readonly<{ label: string; value: string }>[];
+}
 export interface MusicScreenView {
   readonly id: "music";
+  /** Now Playing while open, over the page. */
+  readonly player: MusicPlayerView | null;
   readonly page: MusicPage;
   readonly title: string;
   /** Rail (desktop) or chip strip (phone): Home · Radio · Songs · Settings, the current one selected; Radio only when a channel can be tuned to. */

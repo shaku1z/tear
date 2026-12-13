@@ -38,6 +38,10 @@ export interface SettingsRenameAdapters {
   /** Make a music pick the player can make now (the Radio page's PLAY), saved like the Settings row. */
   readonly editPlaylist: (action: Extract<ScreenAction, { type: "music.editPlaylist" }>) => void;
   readonly pickMusic: (value: string) => void;
+  /** Open the full Now Playing view on a tab, or close it (null); the page under it is kept. */
+  readonly openMusicPlayer: (tab: "next" | "layers" | "details" | null) => void;
+  /** Set soundtrack behavior, saved like the Playback & mix row. */
+  readonly chooseMusicBehavior: (value: string) => void;
   readonly stepSetting: (key: string, direction: number) => void;
   readonly toggleSetting: (key: string) => void;
   readonly activateSetting: (key: string) => void;
@@ -137,6 +141,16 @@ export function createLiveSettingsRenameAdapters(services: SettingsRenameService
     pickMusic: (pick) => {
       invoke((value) => {
         value.pickMusic(pick);
+      });
+    },
+    openMusicPlayer: (tab) => {
+      invoke((value) => {
+        value.openMusicPlayer(tab);
+      });
+    },
+    chooseMusicBehavior: (behavior) => {
+      invoke((value) => {
+        value.chooseMusicBehavior(behavior);
       });
     },
     beginRename: (firstRun, bypass = false) => {

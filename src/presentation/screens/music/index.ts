@@ -1,5 +1,12 @@
-import type { MusicRailEntry, MusicScreenView, ScreenAction, ScreenControl, ScreenRenderContext } from "../contracts";
-import { createCompactPage, type CompactPage, type ScrollBlock } from "../compact-page";
+import type {
+  MusicPlayerTab,
+  MusicRailEntry,
+  MusicScreenView,
+  ScreenAction,
+  ScreenControl,
+  ScreenRenderContext,
+} from "../contracts";
+import { createCompactPage, type CompactPage, type ScrollBlock, type ScrollView } from "../compact-page";
 import { screenFloatingSheet } from "../../../domain/screen-catalog";
 import { floatingSheetRect } from "../../shop-layout";
 import { coverPainting } from "../../music-cover-art";
@@ -8,6 +15,7 @@ import { collectionBlocks, radioBlocks, settingsBlocks } from "./pages";
 import { homeBlocks, musicPage, musicType, openCollection, type MusicMetrics } from "./shelf";
 import { playlistBlocks } from "./playlists";
 import { drawTransport } from "./transport";
+import { compactNowPlayingBlocks, drawNowPlaying, PLAYER_TABS, playerTab } from "./now-playing";
 import { drawCover } from "./draw";
 import { createMusicMotion } from "./motion";
 import { hovered, roundRect, say, toneOf, type Tone } from "./style";
@@ -196,21 +204,11 @@ export function createMusicRenderers(context: ScreenRenderContext) {
     for (const row of rows) railEntry(row.entry, { x: box.x + 12, y: row.y, w: box.w - 24, h: rowH - 2 }, tone);
   }
 
-  function desktop(view: MusicScreenView): void {
-    const facts = screenFloatingSheet("music") ?? { width: 1437, height: 820 };
-    const sheet = floatingSheetRect(facts, context.width, context.height);
-    const shown = shownCollection(view);
-    const key = view.page === "collection" || view.page === "playlists" ? `${view.page}:${shown?.id ?? ""}` : view.page;
-    const { settle, palette } = motion.frame(context, key, shown ? coverPalette(shown.cover) : NEUTRAL_PALETTE);
-    const tone = toneOf(palette);
-    surface(sheet, palette, shown?.cover?.art?.[0], 20);
-    const railBox = { x: sheet.x + 18, y: sheet.y + 18, w: Math.round(sheet.w * 0.187), h: sheet.h - 36 };
-    rail(view, railBox, tone);
-    const x = railBox.x + railBox.w + 26,
-      right = sheet.x + sheet.w - 40,
-      w = right - x;
-    // The footer row: the game's own BACK, centred on the sheet as on every other page, with the
-    // mini-player parted around it. Escape presses BACK (its label carries it).
+  /**
+   * The footer row's BACK: the game's own button, centred on the sheet as on every other screen, the same
+   * on every page and in Now Playing. Escape presses it (its label carries BACK).
+   */
+  function footerBack(view: MusicScreenView, sheet: Box) {
     const { metric } = ui.t,
       transportH = 64,
       transportY = sheet.y + sheet.h - 16 - transportH,
@@ -223,6 +221,50 @@ export function createMusicRenderers(context: ScreenRenderContext) {
       label: "‹  BACK",
       action: view.back,
     });
+    return { transportH, transportY, back };
+  }
+
+  const enqueue = (control: ScreenControl): void => {
+    context.enqueue(control);
+  };
+
+  /** Now Playing over the sheet: the surface takes the playing cover's colours and painting. */
+  function playerDesktop(view: MusicScreenView, sheet: Box): void {
+    const cover = view.nowPlaying?.art ?? null;
+    const { settle, palette } = motion.frame(context, "player", coverPalette(cover));
+    const tone = toneOf(palette);
+    surface(sheet, palette, cover?.art?.[0], 20);
+    const { transportY } = footerBack(view, sheet);
+    drawNowPlaying(
+      context,
+      view,
+      { x: sheet.x, y: sheet.y, w: sheet.w, h: transportY - sheet.y },
+      tone,
+      motion,
+      enqueue,
+      settle,
+    );
+  }
+
+  function desktop(view: MusicScreenView): void {
+    const facts = screenFloatingSheet("music") ?? { width: 1437, height: 820 };
+    const sheet = floatingSheetRect(facts, context.width, context.height);
+    if (view.player) {
+      playerDesktop(view, sheet);
+      return;
+    }
+    const shown = shownCollection(view);
+    const key = view.page === "collection" || view.page === "playlists" ? `${view.page}:${shown?.id ?? ""}` : view.page;
+    const { settle, palette } = motion.frame(context, key, shown ? coverPalette(shown.cover) : NEUTRAL_PALETTE);
+    const tone = toneOf(palette);
+    surface(sheet, palette, shown?.cover?.art?.[0], 20);
+    const railBox = { x: sheet.x + 18, y: sheet.y + 18, w: Math.round(sheet.w * 0.187), h: sheet.h - 36 };
+    rail(view, railBox, tone);
+    const x = railBox.x + railBox.w + 26,
+      right = sheet.x + sheet.w - 40,
+      w = right - x;
+    // The footer row: BACK centred, with the mini-player parted around it.
+    const { transportH, transportY, back } = footerBack(view, sheet);
     const page: CompactPage = {
       left: x,
       right,
@@ -254,9 +296,6 @@ export function createMusicRenderers(context: ScreenRenderContext) {
     canvas.translate(0, (1 - settle) * 18);
     kit.scroll(page, pageBlocks(view, m), 10);
     canvas.restore();
-    const enqueue = (control: ScreenControl): void => {
-      context.enqueue(control);
-    };
     drawTransport(
       context,
       view,
@@ -266,7 +305,44 @@ export function createMusicRenderers(context: ScreenRenderContext) {
     );
   }
 
+  /** Now Playing on a phone: the header's chip strip holds its three tabs; the body scrolls like a page. */
+  const playerHeights = new Map<string, number>();
+  function playerCompact(view: MusicScreenView): void {
+    const page = kit.header({
+      title: "Now Playing",
+      tabs: PLAYER_TABS.map(([id, label]) => ({ id, label, selected: id === view.player?.tab })),
+      tabAction: (id) => playerTab(id as MusicPlayerTab),
+    });
+    let view$: ScrollView | null = null;
+    const tone = toneOf(NEUTRAL_PALETTE),
+      visible = (control: ScreenControl): void => {
+        view$?.enqueue(control);
+      };
+    const blocks = compactNowPlayingBlocks(
+      context,
+      view,
+      page.width,
+      page.left,
+      tone,
+      motion,
+      visible,
+      musicType(context).fs,
+      playerHeights,
+    ).map((block): ScrollBlock => ({
+      height: block.height,
+      draw(y, scrolled) {
+        view$ = scrolled;
+        block.draw(y);
+      },
+    }));
+    kit.footer(page, kit.scroll(page, blocks, ui.t.space.md), view.back);
+  }
+
   function compact(view: MusicScreenView): void {
+    if (view.player) {
+      playerCompact(view);
+      return;
+    }
     const t = ui.t;
     const page = kit.header({
       title: view.title,
@@ -298,9 +374,6 @@ export function createMusicRenderers(context: ScreenRenderContext) {
       ...musicType(context),
     };
     const state = kit.scroll(body, pageBlocks(view, m), t.space.sm);
-    const enqueue = (control: ScreenControl): void => {
-      context.enqueue(control);
-    };
     const bar = { x: page.left, y: transportY, w: page.width, h: transportH, compact: true };
     drawTransport(context, view, bar, tone, enqueue);
     kit.footer(page, state, view.back);
