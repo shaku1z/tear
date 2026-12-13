@@ -37,6 +37,9 @@ describe("the soundtrack", () => {
       "the-voidspire": { source: "default" },
     });
     for (const junk of [null, [], "menu", 3]) expect(readSoundtrack(junk)).toEqual({});
+    // Reading what was read changes nothing: a save round-trips.
+    const read = readSoundtrack({ menu: { source: "playlist:mine", behavior: "calm" }, "the-tear": { source: "x!" } });
+    expect(readSoundtrack(JSON.parse(JSON.stringify(read)))).toEqual(read);
   });
 
   it("sets one place, returns one part of it to the default, and drops a place that sets nothing", () => {

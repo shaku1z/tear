@@ -52,7 +52,8 @@ the Shards shop.
 - [ ] Slice 3, Soundtrack: typed per-destination choices (source and behavior, each inherit or override)
       for the menu and the seven biomes in the music settings, `menuMusic` migrated as the default, one
       Assign to… flow from a song, playlist, stage or channel, reset one and all, protected cues keep
-      priority. `pnpm exec vitest run tests/unit/music-source.test.ts` covers resolution and migration.
+      priority. `pnpm exec vitest run tests/unit/music-soundtrack.test.ts tests/unit/music-source-playback.test.ts`
+      covers resolution and migration.
 - [ ] Slice 4, Shards music: a found work can be bought once with Shards from the Shop, previewed there,
       and assigned from there; the free soundtrack still plays everywhere. Prices are the owner's.
 - [ ] The owner has approved pictures of each slice from a preview build.
@@ -79,3 +80,4 @@ the Shards shop.
 
 - 2026-12-13 Card written from the approved handoff (issue #460). #488 (playlists as album pages) merged first as the base.
 - 2026-12-13 Slice 1 merged (#491). Slice 2, Now Playing, on `codex/music-now-playing`: the mini-player opens it; Up Next from the preview queue or the Radio's round, Mix & Layers from the cue's own layers at the engine's tier (planned dB, no meters) with the behavior pills, Details from the catalog. The owner set phone polish aside for now (2026-12-13); the phone view works and scrolls but is not tuned.
+- 2026-12-13 Slice 2 merged (#492). Slice 3, Soundtrack, on `codex/music-soundtrack`: `settings.soundtrack` holds only what a place sets (source, behavior, each on its own), so an old save reads as "everywhere the default" and `menuMusic` stays the default source with no migration step. The places are the menu and the published stages (`STAGES`), so the Pale Traverse gets a row when it is published, not before. A playlist is a source by reference (`playlist:<id>`): editing it reaches every place it plays in. Assign replaces the Radio's "Play in Tear" pick and the Playback & mix "Music" row, which edited the same default from a second screen; the tests that cover resolution moved to `music-soundtrack.test.ts` and `music-source-playback.test.ts`.
