@@ -381,7 +381,7 @@ describe("legacy screen renderer registry", () => {
     // One device cannot restart a run two devices share: it would start a run of its own.
     createScreenRenderers(context).paused({ id: "paused", abilities: [], progress: [], online: { teammate: "RIN" } });
     expect(online.map((control) => control.label)).toEqual(["RESUME", "SETTINGS", "MAIN MENU"]);
-    expect(text.mock.calls.some((call) => String(call[1]).includes("RIN'S GAME IS PAUSED TOO"))).toBe(true);
+    expect(text.mock.calls.some((call) => call[1].includes("RIN'S GAME IS PAUSED TOO"))).toBe(true);
   });
 
   it("pauses the Tutorial on the current lesson with plain actions and only reached lessons", () => {
