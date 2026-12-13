@@ -31,6 +31,24 @@ async function enterVerdant(progress: ProgressSource | undefined) {
   return run;
 }
 
+it("stops the boss intro when the next encounter replaces its cue", async () => {
+  const { backend, context } = await musicBackend();
+  backend.updateContext(snapshot("The Crimson Fields", "combat"));
+  await vi.waitFor(() => {
+    expect(requested.some((url) => url.endsWith("/beserker/opus/intro.ogg"))).toBe(true);
+  });
+  await settle();
+  backend.updateContext(snapshot("The Crimson Fields", "boss", "aldric"));
+  const intro = context.sources.find((source) => source.buffer?.url.endsWith("/beserker/opus/intro.ogg"));
+  if (!intro) throw new Error("Missing Aldric intro");
+  const stop = vi.spyOn(intro, "stop");
+  backend.updateContext(snapshot("The Voidspire", "boss", "echo"));
+  await vi.waitFor(() => {
+    expect(stop).toHaveBeenCalledOnce();
+  });
+  await backend.dispose();
+});
+
 describe("the Verdant Sanctum's music follows saved progress", () => {
   it("plays Spring on the first Verdant run: the opening intro once, then the loop", async () => {
     const { backend, context } = await enterVerdant({ stats: { _biomes: { "The Grounds": 1 } }, ach: {} });
