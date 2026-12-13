@@ -169,8 +169,7 @@ function songShelf(input: ShardShelvesInput, balance: number): ShardShelfView | 
             cover: song.art,
             previewing: song.previewing,
             preview: song.previewing ? { type: "music.stopPreview" } : { type: "music.preview", id: song.id },
-            // Its page opens at the top, wherever MUSIC was left.
-            use: { ...soundtrackSource(song.id), resetScroll: true },
+            use: soundtrackSource(song.id, true),
           },
         },
       ];

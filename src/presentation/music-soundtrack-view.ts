@@ -151,6 +151,7 @@ const toShop = (workId: string): ScreenAction => ({
   type: "navigate",
   to: "shop",
   tab: `shards:${MUSIC_SHELF}:${songItemId(workId) ?? ""}`,
+  resetScroll: true,
 });
 
 /** The saved value of every source that plays somewhere: the default and each place's own. */

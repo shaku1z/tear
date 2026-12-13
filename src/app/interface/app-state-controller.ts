@@ -20,6 +20,11 @@ export interface AppTransitionContext {
   /** Where the player was on the screen being left, so a return lands there. */
   readonly leaving?: ScreenPlace;
   /**
+   * A link to one part of the screen (a page of it), not a return: it starts at the top even when the
+   * screen is in the history. BACK still returns along the history.
+   */
+  readonly fresh?: boolean;
+  /**
    * The replay screen hands play to a run it launched: PRACTICE from the shown moment or RACE against the
    * record. Leaving the replay screen goes back where it was opened from otherwise.
    */
@@ -104,7 +109,8 @@ export class AppStateController {
     }
     const runId = context.runId ?? current.runId;
     const leaving = context.leaving ?? { focus: -1, scroll: 0 };
-    const arrival = this.#history.move({ screen: current.screen, ...leaving }, to) ?? null;
+    const visit = this.#history.move({ screen: current.screen, ...leaving }, to) ?? null;
+    const arrival = context.fresh === true ? null : visit;
     this.#snapshot = Object.freeze({
       screen: to,
       previous: current.screen,

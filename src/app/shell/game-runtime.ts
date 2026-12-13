@@ -150,8 +150,8 @@ export function startLiveGame(
     blade: liveBlade,
     state: () => hostState,
     screen: () => navigation.screen(),
-    setScreen: (screen) => {
-      navigation.setScreen(screen);
+    setScreen: (screen, options) => {
+      navigation.setScreen(screen, options?.fresh === true ? { fresh: true } : undefined);
     },
     achievementTracking: () => campaignTraining.style.tracks(),
     resetUi: (intent) => {

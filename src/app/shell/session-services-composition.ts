@@ -32,7 +32,7 @@ export interface LiveSessionServicesOptions {
   /** The world's players; `player()` and `blade()` are the acting player's. */
   readonly state: () => Pick<LiveGameHostState, "run" | "players" | "actingPlayer" | "setActingPlayer" | "enemies">;
   readonly screen: () => AppScreen;
-  readonly setScreen: (screen: AppScreen) => void;
+  readonly setScreen: (screen: AppScreen, options?: Readonly<{ fresh?: boolean }>) => void;
   readonly achievementTracking: () => boolean;
   readonly resetUi: (intent: Readonly<{ enter: boolean; focus: boolean; scroll: boolean }>) => void;
   readonly requestPointerLock: () => void;
