@@ -20,6 +20,12 @@ export interface SheetRailEntry {
   readonly icon?: (x: number, y: number, size: number) => void;
 }
 
+/**
+ * The sheet's own corners are square, as the menu's frame was before the MUSIC screen (owner,
+ * 2026-12-13); what sits on the sheet (cards, pills, covers, the rail) keeps its rounding.
+ */
+const SHEET_CORNER = 0;
+
 /** Room around the sheet for its shadow (blur 48, offset 18). */
 const SURFACE_SHADOW = 72;
 
@@ -39,7 +45,8 @@ export function createSheetFrame(context: ScreenRenderContext, motion: SheetMoti
    * The surface, painted once into a layer and copied each frame; painted again only when the page,
    * its palette or the painting's slow drift (in whole pixels) changes.
    */
-  function surface(sheet: Box, palette: SheetPalette, paintingId: string | undefined, radius: number): void {
+  function surface(sheet: Box, palette: SheetPalette, paintingId: string | undefined): void {
+    const radius = SHEET_CORNER;
     const painting = paintingId === undefined || !palette.dark ? null : coverPainting(paintingId, 1),
       wide = sheet.w * 1.25,
       wave = context.reducedMotion ? 0 : Math.sin(context.time * 0.07) * 0.03,

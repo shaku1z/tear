@@ -139,7 +139,7 @@ export function createMusicRenderers(context: ScreenRenderContext) {
     const cover = view.nowPlaying?.art ?? null;
     const { settle, palette } = motion.frame(context, "player", coverPalette(cover));
     const tone = toneOf(palette);
-    surface(sheet, palette, cover?.art?.[0], 20);
+    surface(sheet, palette, cover?.art?.[0]);
     const { transportY } = footerBack(view, sheet);
     drawNowPlaying(
       context,
@@ -163,7 +163,7 @@ export function createMusicRenderers(context: ScreenRenderContext) {
     const key = view.page === "collection" || view.page === "playlists" ? `${view.page}:${shown?.id ?? ""}` : view.page;
     const { settle, palette } = motion.frame(context, key, shown ? coverPalette(shown.cover) : NEUTRAL_PALETTE);
     const tone = toneOf(palette);
-    surface(sheet, palette, shown?.cover?.art?.[0], 20);
+    surface(sheet, palette, shown?.cover?.art?.[0]);
     const railBox = { x: sheet.x + 18, y: sheet.y + 18, w: Math.round(sheet.w * 0.187), h: sheet.h - 36 };
     rail(railBox, tone, railEntries(view), GROUP_TITLES);
     const x = railBox.x + railBox.w + 26,

@@ -156,7 +156,7 @@ export function createSettingsSheet(context: ScreenRenderContext) {
       sheet = floatingSheetRect(facts, context.width, context.height),
       { settle, palette } = motion.frame(context, `settings:${view.tab}`, NEUTRAL_PALETTE),
       tone = toneOf(palette);
-    surface(sheet, palette, undefined, 20);
+    surface(sheet, palette, undefined);
     const railBox = { x: sheet.x + 18, y: sheet.y + 18, w: Math.round(sheet.w * 0.187), h: sheet.h - 36 };
     const entries: SheetRailEntry[] = view.tabs.map((tab) => ({
       id: tab.id,
