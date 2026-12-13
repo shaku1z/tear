@@ -140,6 +140,20 @@ Solo and local co-op work without the relay. If the free plan or its limits stop
    Start and finish the run. Each player downloads their record from **Profile** → **Replays**.
    Verify both exports locally against each other and report how input feels before a rollout.
 
+### Update the hosted relay
+
+Redeploy the relay when `src/online/wire.ts` or `src/online/relay-worker.ts` changes, from main, with the
+same Free account and the step 3 command (no `--dry-run`). Its `ALLOWED_ORIGINS` names every game site that may
+join: `https://preview.tearblade.com` while online play is on preview only, and both
+`https://preview.tearblade.com,https://tearblade.com` before production serves a build with online play. A
+production build whose site the relay does not name shows the room's "could not create a room" message.
+
+A game works with a relay deployed before it. A message added after the first relay is optional: the relay lists
+the optional messages it forwards when it pairs a room (`OPTIONAL_MESSAGES`), and a game sends one only to a
+relay that lists it, because an older relay closes the room on a message it does not know. Until the relay is
+redeployed, the newer feature falls back; with an older relay, a paused teammate shows as "WAITING FOR" in
+place of "PAUSED BY".
+
 ### Verify locally
 
 For local verification, use two terminals from the game repository.

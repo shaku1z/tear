@@ -103,6 +103,8 @@ export interface WorldUiPort {
     }>,
   ): Readonly<{ size: number; lines: readonly string[]; height: number; lineHeight: number }>;
   /** A bordered key cap; returns its width. */
+  /** The design system's plain bordered panel: paper with an ink border. */
+  panel(canvas: CanvasRenderingContext2D, x: number, y: number, width: number, height: number): void;
   keycap(canvas: CanvasRenderingContext2D, key: string, x: number, y: number): number;
   /** The width and height `keycap` draws for this key. */
   keycapSize(canvas: CanvasRenderingContext2D, key: string): Readonly<{ w: number; h: number }>;
@@ -308,12 +310,19 @@ export interface TeammateHudSnapshot {
   readonly reviveFraction: number;
 }
 
+/**
+ * An online run's word about the teammate. A hold says who the run is waiting for, why, and for how long, in the
+ * announcement band; a line is news under the teammates (they left, and the run goes on).
+ */
+export type TeamNotice =
+  Readonly<{ kind: "line"; text: string }> | Readonly<{ kind: "hold"; label: string; name: string; detail: string }>;
+
 export interface HudSnapshot {
   readonly player: PlayerHudSnapshot;
   /** The other players in slot order; absent for one player. */
   readonly teammates?: readonly TeammateHudSnapshot[];
-  /** An online run's line under the teammates: the run is waiting for them, or they left. */
-  readonly teamNotice?: string;
+  /** An online run's word about the teammate. */
+  readonly teamNotice?: TeamNotice;
   readonly run: RunHudSnapshot;
   readonly boss?: BossHudSnapshot | undefined;
 }

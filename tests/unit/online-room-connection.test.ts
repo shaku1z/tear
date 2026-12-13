@@ -28,6 +28,7 @@ function connect(seat: Seat) {
   const onReady = vi.fn();
   const onStart = vi.fn();
   const onError = vi.fn();
+  const onPause = vi.fn();
   const connection = new RoomConnection({
     relay: new URL("wss://relay.example"),
     seat,
@@ -39,10 +40,11 @@ function connect(seat: Seat) {
     onReady,
     onStart,
     onReward: vi.fn(),
+    onPause,
     onPeerLeft: vi.fn(),
     onError,
   });
-  return { connection, socket: RoomSocket.current, onReady, onStart, onError };
+  return { connection, socket: RoomSocket.current, onReady, onStart, onError, onPause };
 }
 
 afterEach(() => {
@@ -90,7 +92,7 @@ describe("room availability", () => {
       }
     });
     socket.dispatchEvent(new Event("open"));
-    socket.receive({ type: "paired" });
+    socket.receive({ type: "paired", accepts: [] });
     // The hello keeps the weapon field a relay deployed before loadouts checks, with the loadout beside it.
     const hello = socket.send.mock.calls.map(([text]) => readRoomMessage(text)).find((sent) => sent?.type === "hello");
     expect(hello).toEqual({ type: "hello", build: "same-build", weapon: "sword", loadout: { weapon: "sword" } });
@@ -112,6 +114,47 @@ describe("room availability", () => {
     const sends = socket.send.mock.calls.length;
     vi.advanceTimersByTime(30_000);
     expect(socket.send).toHaveBeenCalledTimes(sends);
+  });
+});
+
+describe("pausing in an online run", () => {
+  /** A host's room through the start, on a relay that forwards the optional messages in `accepts`. */
+  function started(accepts: readonly string[]) {
+    const room = connect(0);
+    room.socket.dispatchEvent(new Event("open"));
+    room.socket.send.mockImplementation((text) => {
+      const message = readRoomMessage(text);
+      if (message?.type === "probe") room.socket.receive({ type: "echo", id: message.id });
+    });
+    room.socket.dispatchEvent(new MessageEvent("message", { data: JSON.stringify({ type: "paired", accepts }) }));
+    room.socket.receive({ type: "hello", build: "same-build", weapon: "hammer" });
+    room.socket.receive({ type: "timing", delay: 4 });
+    room.connection.start({});
+    room.socket.send.mockClear();
+    return room;
+  }
+  const sentPauses = (socket: RoomSocket) =>
+    socket.send.mock.calls.map(([text]) => readRoomMessage(text)).filter((message) => message?.type === "pause");
+
+  it("tells the other player through a relay that forwards it, and hears theirs", () => {
+    const { connection, socket, onPause, onError } = started(["pause"]);
+    connection.sendPause(true);
+    connection.sendPause(false);
+    expect(sentPauses(socket)).toEqual([
+      { type: "pause", paused: true },
+      { type: "pause", paused: false },
+    ]);
+    socket.receive({ type: "pause", paused: true });
+    expect(onPause).toHaveBeenCalledExactlyOnceWith(true);
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing to a relay deployed before pausing, which would close the room on it", () => {
+    // That relay's paired message names no optional messages at all.
+    const { connection, socket } = started(["something-else"]);
+    connection.sendPause(true);
+    expect(sentPauses(socket)).toEqual([]);
+    expect(readRoomMessage(JSON.stringify({ type: "paired" }))).toEqual({ type: "paired", accepts: [] });
   });
 });
 

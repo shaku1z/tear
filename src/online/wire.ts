@@ -8,6 +8,12 @@ export const MAX_WIRE_LENGTH = 16_384;
 export const MAX_FRAME_ACTIONS = 48;
 export const MAX_PENDING_TICKS = 240;
 export const MAX_DELAY_TICKS = 60;
+/**
+ * Messages a relay forwards only if it says so when it pairs the room (`paired.accepts`). A game sends one only
+ * to a relay that accepts it: a relay deployed before a message existed closes the socket on it.
+ */
+export const OPTIONAL_MESSAGES = ["pause"] as const;
+export type OptionalMessage = (typeof OPTIONAL_MESSAGES)[number];
 const ROOM_ALPHABET = "23456789abcdefghijkmnpqrstuvwxyz";
 const roomCodePattern = new RegExp(`^[${ROOM_ALPHABET}]{${String(ROOM_CODE_LENGTH)}}$`);
 
@@ -29,8 +35,18 @@ export type PeerMessage =
   | { readonly type: "start"; readonly delay: number; readonly choices: unknown }
   | { readonly type: "reward"; readonly tick: number; readonly action: GameAction }
   | { readonly type: "frame"; readonly tick: number; readonly actions: readonly GameAction[] }
-  | { readonly type: "hash"; readonly tick: number; readonly hash: string; readonly final: boolean };
-export type RoomMessage = PeerMessage | { readonly type: "paired" | "peer-left" };
+  | { readonly type: "hash"; readonly tick: number; readonly hash: string; readonly final: boolean }
+  /** This player's game opened (true) or closed (false) its pause menu during the run. */
+  | { readonly type: "pause"; readonly paused: boolean };
+export type RoomMessage =
+  | PeerMessage
+  | { readonly type: "paired"; readonly accepts: readonly OptionalMessage[] }
+  | { readonly type: "peer-left" };
+
+/** The relay's word that both seats are taken, with the optional messages it forwards. */
+export function pairedMessage(): string {
+  return JSON.stringify({ type: "paired", accepts: OPTIONAL_MESSAGES });
+}
 
 export function normalizeRoomCode(value: string): string | null {
   const normalized = value.trim().toLowerCase().replaceAll("-", "");
@@ -71,8 +87,17 @@ export function readRoomMessage(text: unknown): RoomMessage | null {
   if (!isRecord(value)) return null;
   switch (value.type) {
     case "paired":
+      // A relay deployed before optional messages sends none: it accepts none.
+      return {
+        type: "paired",
+        accepts: Array.isArray(value.accepts)
+          ? OPTIONAL_MESSAGES.filter((name) => (value.accepts as unknown[]).includes(name))
+          : [],
+      };
     case "peer-left":
-      return { type: value.type };
+      return { type: "peer-left" };
+    case "pause":
+      return typeof value.paused === "boolean" ? { type: "pause", paused: value.paused } : null;
     case "hello":
       return shortString(value.build, 160) &&
         shortString(value.weapon, 32) &&

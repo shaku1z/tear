@@ -2,6 +2,7 @@ import type { MultiplayerRoomPorts } from "./screen-action-bindings";
 import type { OnlineRoomView } from "../../presentation/screens/contracts";
 import { NO_POINTER } from "../../domain/pointer-ownership";
 import { blendHex as blendCol, easeOut as ez } from "../../presentation/world/primitives";
+import type { TeamNotice } from "../../presentation/world/contracts";
 import type { LiveCampaignTrainingAssembly } from "../campaign/live-campaign-training-assembly";
 import type { LiveCanonicalCombatHost } from "../combat/live-canonical-state";
 import type { ReplayPracticeLaunchResult } from "../replay/practice-launch";
@@ -52,11 +53,13 @@ export interface LiveInterfaceAssemblyOptions {
   /** The online room: its actions and what the Multiplayer screen shows of it. */
   readonly multiplayer?: (MultiplayerRoomPorts & Readonly<{ view: () => OnlineRoomView }>) | undefined;
   readonly onlineSeat?: () => number | undefined;
-  /** An online run's line on the HUD: waiting for the teammate, or they left. */
-  readonly teamNotice?: () => string | undefined;
+  /** An online run's word about the teammate (`TeamNotice`). */
+  readonly teamNotice?: () => TeamNotice | undefined;
   readonly onlineReward?: ((decision: RewardDecision) => boolean) | undefined;
   /** Online, the whole seconds left on this player's reward (`RunScreenServices.rewardSeconds`). */
   readonly rewardSeconds?: () => number | undefined;
+  /** Online, the teammate's name while the run is shared (`RunScreenServices.onlineTeammate`). */
+  readonly onlineTeammate?: () => string | undefined;
   readonly persistentEffects: () => boolean;
   readonly currentOutcome: () => RunResultInfo;
   readonly run: () => GameRun;
@@ -278,6 +281,7 @@ export function assembleLiveInterface(options: LiveInterfaceAssemblyOptions) {
           reward: rewardRuntime,
           onlineReward: options.onlineReward,
           ...(options.rewardSeconds === undefined ? {} : { rewardSeconds: options.rewardSeconds }),
+          ...(options.onlineTeammate === undefined ? {} : { onlineTeammate: options.onlineTeammate }),
           formatTime: fmtTime,
           clamp,
           trickColor,

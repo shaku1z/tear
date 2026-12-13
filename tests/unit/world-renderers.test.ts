@@ -140,6 +140,9 @@ class TestUi implements WorldUiPort {
   keycapSize(): Readonly<{ w: number; h: number }> {
     return { w: 40, h: 22 };
   }
+  panel(_canvas: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void {
+    this.record("panel", "", { x, y, w, h });
+  }
   keycap(_canvas: CanvasRenderingContext2D, key: string, x: number, y: number): number {
     this.record("keycap", key, { x, y });
     return 40;
@@ -328,6 +331,36 @@ describe("legacy world presentation renderers", () => {
       (call) => call.name === "tag" && (call.arguments[1] as { size: number }).size === ui.t.type.label,
     );
     expect((bossName?.arguments[1] as { y: number }).y).toBeGreaterThan(at("SCORE").y);
+  });
+
+  it("says on a panel in the middle who an online run is holding for and why, and news as a line", () => {
+    const ui = new TestUi();
+    const hold = { kind: "hold", label: "PAUSED BY", name: "RIN", detail: "THE RUN GOES ON WHEN THEY RESUME · 0:07" };
+    createWorldRenderers(renderContext([], ui)).hud({ ...hudSnapshot(), teamNotice: hold } as HudSnapshot);
+    const panel = ui.calls.find((call) => call.name === "panel")?.arguments[1] as {
+      x: number;
+      y: number;
+      w: number;
+      h: number;
+    };
+    // Centred on the 1600 x 900 screen, with the three lines inside it, in order.
+    expect(panel.x * 2 + panel.w).toBe(1600);
+    expect(Math.abs(panel.y * 2 + panel.h - 900)).toBeLessThanOrEqual(1);
+    const lines = ["PAUSED BY", "RIN", hold.detail].map(
+      (text) => ui.calls.find((call) => call.arguments[0] === text)?.arguments[1] as { x: number; y: number },
+    );
+    for (const line of lines) {
+      expect(line.x).toBe(800);
+      expect(line.y).toBeGreaterThan(panel.y);
+      expect(line.y).toBeLessThan(panel.y + panel.h);
+    }
+    expect(lines.map((line) => line.y)).toEqual([...lines.map((line) => line.y)].sort((a, b) => a - b));
+
+    const news = new TestUi();
+    const line = { kind: "line", text: "YOUR TEAMMATE LEFT · PLAYING ON" };
+    createWorldRenderers(renderContext([], news)).hud({ ...hudSnapshot(), teamNotice: line } as HudSnapshot);
+    expect(news.calls.some((call) => call.name === "panel")).toBe(false);
+    expect(news.calls.some((call) => call.name === "tag" && call.arguments[0] === line.text)).toBe(true);
   });
 
   it("anchors the HUD to the visible screen corner and the safe area, not the 16:9 frame", () => {

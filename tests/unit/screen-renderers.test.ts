@@ -370,6 +370,20 @@ describe("legacy screen renderer registry", () => {
       action: { type: "profile.downloadReplay", id: "kept" },
     });
   });
+  it("pauses a shared online run without RESTART, and says the teammate's game is paused too", () => {
+    const solo: ScreenControl[] = [];
+    createScreenRenderers(createRenderContext(solo)).paused({ id: "paused", abilities: [], progress: [] });
+    expect(solo.map((control) => control.label)).toEqual(["RESUME", "RESTART", "SETTINGS", "MAIN MENU"]);
+
+    const online: ScreenControl[] = [],
+      context = createRenderContext(online),
+      text = vi.spyOn(context.ui, "text");
+    // One device cannot restart a run two devices share: it would start a run of its own.
+    createScreenRenderers(context).paused({ id: "paused", abilities: [], progress: [], online: { teammate: "RIN" } });
+    expect(online.map((control) => control.label)).toEqual(["RESUME", "SETTINGS", "MAIN MENU"]);
+    expect(text.mock.calls.some((call) => call[1].includes("RIN'S GAME IS PAUSED TOO"))).toBe(true);
+  });
+
   it("pauses the Tutorial on the current lesson with plain actions and only reached lessons", () => {
     const controls: ScreenControl[] = [],
       context = createRenderContext(controls),
