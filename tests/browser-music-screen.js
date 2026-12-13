@@ -97,25 +97,35 @@ async function nowPlayingRoundTrip(page, clickLabel, title) {
 }
 
 /**
- * Assigns the open playlist to the main menu from its page, finds it on the Soundtrack page as the
- * menu's own choice, then Reset all puts every place back on the default.
+ * From the open playlist's page, plays it in the main menu (a tick that saves at once), comes back to the
+ * playlist, finds the menu's own choice on the Soundtrack page, sets The Grounds to Calm on its page, then
+ * Reset all, which asks once, puts every place back on the default.
  */
 async function soundtrackRoundTrip(page, clickLabel) {
-  await clickLabel("◎  Assign…", "music");
-  await waitText(page, "Assign to soundtrack");
-  await waitText(page, "My Mix");
+  await clickLabel("◎  Play in Tear", "music");
+  await waitText(page, "PLAYS IN");
   await clickLabel("Main Menu", "music");
-  await waitText(page, "Assign to 1 place");
-  await capture(page, "desktop-assign");
-  await clickLabel("Assign to 1 place", "music");
+  await waitText(page, "Plays here");
+  await capture(page, "desktop-source-page");
+  await page.keyboard.press("Escape");
+  await waitText(page, "◉  Plays in Tear");
   await clickLabel("Soundtrack", "music");
   await waitText(page, "Your Soundtrack");
-  await waitText(page, "Custom assignment");
+  await waitText(page, "Your pick");
   assert.ok((await frameTexts(page)).includes("My Mix  ›"), "the menu's row names the playlist it plays");
+  await clickLabel("The Grounds", "music");
+  await waitText(page, "HOW IT PLAYS");
+  await clickLabel("Calm", "music");
+  await waitText(page, "Same as default: Original soundtrack · Calm");
+  await capture(page, "desktop-place-page");
+  await page.keyboard.press("Escape");
+  await waitText(page, "Your Soundtrack");
   await capture(page, "desktop-soundtrack");
   await clickLabel("Reset all", "music");
+  await waitText(page, "Reset 2 places?");
+  await clickLabel("Reset 2 places?", "music");
   await page.waitForFunction(
-    () => !window.__TEAR_JOURNEY_FRAME__.texts.some((entry) => entry.text === "Custom assignment"),
+    () => !window.__TEAR_JOURNEY_FRAME__.texts.some((entry) => entry.text === "Your pick"),
     undefined,
     { timeout: STATE_WAIT_MS },
   );

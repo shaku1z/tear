@@ -22,7 +22,9 @@ export type {
   MusicPlayerView,
   MusicPlaceView,
   MusicSoundtrackView,
-  MusicAssignView,
+  MusicPlacePageView,
+  MusicSourceOption,
+  MusicSourcePageView,
   MusicScreenView,
 } from "./music-contracts";
 

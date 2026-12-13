@@ -10,13 +10,7 @@ import type {
   ScreenAction,
   SettingRowView,
 } from "./screens/contracts";
-import {
-  heardSource,
-  musicListener,
-  parseMusicSource,
-  playerChannels,
-  type MusicSource,
-} from "../audio/music/music-source";
+import { musicListener, playerChannels } from "../audio/music/music-source";
 import { MUSIC_SCREEN_TITLE } from "../audio/music/settings";
 import type { MusicLibrary } from "../audio/music/library";
 import type { MusicRoutingManifest, MusicRoutingRule } from "../audio/music/music-routing-types";
@@ -36,7 +30,13 @@ import { hasCoverPainting, stageCover } from "./music-cover-art";
 import type { MusicPlaylist } from "../domain/music-playlists";
 import type { NowPlayingLayer } from "../audio/music/now-playing";
 import { buildMusicPlayerView, musicModeNote } from "./music-player-view";
-import { buildAssignView, buildSoundtrackView, type MusicAssignDraft } from "./music-soundtrack-view";
+import {
+  buildPlacePage,
+  buildSoundtrackView,
+  buildSourcePage,
+  readSoundtrackPage,
+  soundtrackSources,
+} from "./music-soundtrack-view";
 
 /** "the-verdant-sanctum" reads as "The Verdant Sanctum": routing biome ids are the stage names, hyphenated. */
 const biomeLabel = (biome: string): string =>
@@ -119,9 +119,11 @@ export interface MusicScreenSource {
   readonly preview: string | null;
   /** The full Now Playing view's tab while it is open; null or absent while closed. */
   readonly player?: "next" | "layers" | "details" | null;
-  /** Assign to soundtrack's draft while it is open. */
-  readonly assign?: MusicAssignDraft | null;
-  /** The page: "home", "radio", "songs", "settings" or "collection:<id>". */
+  /** Reset all was pressed once on the Soundtrack page. */
+  readonly resetArmed?: boolean;
+  /** The page a Soundtrack place or source page was opened from; BACK returns there. */
+  readonly editFrom?: string;
+  /** The page: "home", "radio", "songs", "settings", "soundtrack", "collection:<id>" or a Soundtrack page. */
   readonly page?: string;
   /** The page a collection was opened from; BACK returns there. */
   readonly openedFrom?: string;
@@ -175,7 +177,8 @@ function libraryRail(
 function radioChannels(
   library: MusicLibrary | null,
   songs: readonly MusicSongView[],
-  heard: MusicSource,
+  /** Saved values of the sources that play somewhere in Tear. */
+  used: readonly string[],
   playlists: readonly MusicPlaylistView[] = [],
 ): readonly MusicChannelView[] {
   if (library === null) return [];
@@ -194,7 +197,7 @@ function radioChannels(
         songs.filter((song) => held.some((entry) => entry.id === song.id)),
         "♪",
       ),
-    picked: heard.kind === "channel" && heard.channelId === channel.id,
+    picked: used.includes(`channel:${channel.id}`),
   }));
 }
 
@@ -257,37 +260,36 @@ export function buildMusicScreenView(source: MusicScreenSource): MusicScreenView
         ? collections.all
         : null
     : null;
-  const radio = radioChannels(
-    library,
-    songs,
-    heardSource(parseMusicSource(source.settings.menuMusic), library),
-    playlists,
-  );
+  const inSoundtrack = soundtrackSources(source.settings);
+  const radio = radioChannels(library, songs, inSoundtrack, playlists);
+  const editing = readSoundtrackPage(requested);
   const page: MusicPage =
     activePlaylist || (playlists && requested === "playlists")
       ? "playlists"
       : opened
         ? "collection"
-        : requested === "settings" || requested === "soundtrack"
-          ? requested
-          : requested === "radio" && radio.length > 0
-            ? "radio"
-            : "home";
-  const railTab = openedId !== null ? "" : page === "home" ? "home" : requested;
-  const back: ScreenAction = source.assign
-    ? { type: "music.assign", op: "close" }
-    : source.player
-      ? { type: "music.player", tab: null }
-      : activePlaylist
-        ? musicTab("playlists")
-        : openedId !== null
-          ? musicTab(source.openedFrom ?? "home")
+        : editing
+          ? "soundtrack"
+          : requested === "settings" || requested === "soundtrack"
+            ? requested
+            : requested === "radio" && radio.length > 0
+              ? "radio"
+              : "home";
+  const railTab = openedId !== null ? "" : page === "home" || page === "soundtrack" ? page : requested;
+  const back: ScreenAction = source.player
+    ? { type: "music.player", tab: null }
+    : activePlaylist
+      ? musicTab("playlists")
+      : openedId !== null
+        ? musicTab(source.openedFrom ?? "home")
+        : editing
+          ? musicTab(source.editFrom ?? "soundtrack")
           : ({ type: "navigate.back" } as const);
   const seconds = playing?.seconds ?? null;
   const since = nowPlaying.since ?? 0;
   const progress =
     seconds && source.now !== undefined && since > 0 ? (((source.now - since) / 1000) % seconds) / seconds : null;
-  const facts = { library, songs, playlists: playlists ?? [], channels: radio };
+  const facts = { library, songs, playlists: playlists ?? [], channels: radio, stages: collections?.stages ?? [] };
   const playable = songs.filter((song) => song.unlockHint === undefined).map((song) => song.id);
   return {
     id: "music",
@@ -302,8 +304,13 @@ export function buildMusicScreenView(source: MusicScreenSource): MusicScreenView
           behavior: source.settings.musicMode,
         })
       : null,
-    assign: source.assign ? buildAssignView(source.assign, facts) : null,
-    places: page === "soundtrack" ? buildSoundtrackView(source.settings, facts) : null,
+    places:
+      page === "soundtrack" && !editing
+        ? buildSoundtrackView(source.settings, facts, source.resetArmed === true)
+        : null,
+    placePage: editing?.kind === "place" ? buildPlacePage(editing.id, source.settings, facts) : null,
+    sourcePage: editing?.kind === "source" ? buildSourcePage(editing.id, source.settings, facts) : null,
+    inSoundtrack,
     page,
     title: MUSIC_SCREEN_TITLE,
     // No channel to tune to, no Radio entry: the rail never offers an empty page.
