@@ -158,6 +158,30 @@ export function collectionBlocks(
       const textX = m.x + cover + (m.compact ? Math.round(16 * m.k) : 40),
         textW = m.x + m.w - textX;
       if (m.compact) {
+        // Play at the right; with no tools, Shuffle beside it, so the list starts one row higher.
+        const playW = pill(context, into(view), tone, {
+          x: m.x + m.w,
+          y: top + (cover - pillH) / 2,
+          h: pillH,
+          label: playLabel,
+          action: play,
+          kind: "solid",
+          hero: true,
+          align: "right",
+        });
+        const shuffleW =
+          shuffle && tools.length === 0
+            ? pill(context, into(view), tone, {
+                x: m.x + m.w - playW - 8,
+                y: top + (cover - pillH) / 2,
+                h: pillH,
+                label: "⤮",
+                action: shuffle,
+                kind: "outline",
+                align: "right",
+              }) + 8
+            : 0;
+        const textMax = textW - playW - shuffleW - Math.round(12 * m.k);
         say(context, collection.kicker.toUpperCase(), textX, top + Math.round(18 * m.k), {
           size: m.fs(11),
           weight: 700,
@@ -169,23 +193,9 @@ export function collectionBlocks(
           size: m.fs(22),
           weight: 800,
           color: tone.ink,
-          max: textW - Math.round(120 * m.k),
+          max: textMax,
         });
-        say(context, tally, textX, top + Math.round(66 * m.k), {
-          size: m.fs(13),
-          color: tone.muted,
-          max: textW - Math.round(120 * m.k),
-        });
-        pill(context, into(view), tone, {
-          x: m.x + m.w,
-          y: top + (cover - pillH) / 2,
-          h: pillH,
-          label: playLabel,
-          action: play,
-          kind: "solid",
-          hero: true,
-          align: "right",
-        });
+        say(context, tally, textX, top + Math.round(66 * m.k), { size: m.fs(13), color: tone.muted, max: textMax });
         return;
       }
       say(context, collection.kicker.toUpperCase(), textX, top + 46, {
@@ -200,7 +210,7 @@ export function collectionBlocks(
       buttons(view, textX, top + cover - pillH - 18);
     },
   });
-  if (m.compact && (shuffle || tools.length > 0))
+  if (m.compact && tools.length > 0)
     blocks.push({
       height: pillH + 12,
       draw: (y, view) => {
