@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
 import type { createUi } from "../../src/presentation/ui";
 import type { ScreenControl, ScreenRenderContext, ScreenUiPort } from "../../src/presentation/screens";
-import type { OnlineNextView } from "../../src/presentation/screens/contracts";
+import type { OnlineNextView, ProfileScreenView } from "../../src/presentation/screens/contracts";
 import { createScreenRenderers } from "../../src/presentation/screens";
 import { buildMusicScreenView } from "../../src/presentation/music-snapshots";
 import { validateMusicRoutingManifest } from "../../src/audio/music/music-routing-validate";
@@ -1765,7 +1765,7 @@ describe("legacy screen renderer registry", () => {
       name: "Guest",
       signedIn: false,
       stats: [],
-      passport: {
+      card: {
         coins: 10,
         shards: 2,
         achievements: "3 / 40",
@@ -1798,6 +1798,66 @@ describe("legacy screen renderer registry", () => {
         "achievements.selectCategory",
       ]),
     );
+  });
+
+  it("draws a worn title on its own line under the name, and a worn banner before the name", () => {
+    const card = {
+      coins: 10,
+      shards: 2,
+      achievements: "3 / 40",
+      canRename: false,
+      canSignIn: false,
+      canSignOut: true,
+      showcases: [],
+    };
+    const profileView = (look?: NonNullable<ProfileScreenView["card"]>["look"]): ProfileScreenView => ({
+      id: "profile",
+      tab: "stats",
+      tabs: [{ id: "stats", label: "STATS", selected: true }],
+      name: "Rootcutter",
+      signedIn: true,
+      cloudStatus: "Signed in, progress synced",
+      stats: [],
+      card: look ? { ...card, look } : card,
+    });
+    // Every text drawn with its y, and every filled rectangle's colour, in order.
+    const draw = (view: ProfileScreenView) => {
+      const context = createRenderContext([]),
+        events: { kind: "text" | "fill"; value: string; y: number }[] = [];
+      context.canvas.fillText = (text: string, _x: number, y: number) => {
+        events.push({ kind: "text", value: text, y });
+      };
+      // Each filled rectangle with the colour it was filled in.
+      context.canvas.fillRect = () => {
+        const fill: unknown = context.canvas.fillStyle;
+        if (typeof fill === "string") events.push({ kind: "fill", value: fill, y: 0 });
+      };
+      createScreenRenderers(context).profile(view);
+      return events;
+    };
+    // A line's y; tracked text is drawn a glyph at a time, so consecutive glyphs at one y are read as one line.
+    const textY = (events: ReturnType<typeof draw>, text: string): number | undefined => {
+      const texts = events.filter((event) => event.kind === "text");
+      for (let start = 0; start < texts.length; start += 1) {
+        let line = "";
+        for (let at = start; at < texts.length && texts[at]?.y === texts[start]?.y; at += 1) {
+          line += texts[at]?.value ?? "";
+          if (line === text) return texts[start]?.y;
+          if (!text.startsWith(line)) break;
+        }
+      }
+      return undefined;
+    };
+    const plain = draw(profileView()),
+      titled = draw(profileView({ title: "GIANT SLAYER" }));
+    expect(textY(plain, "GIANT SLAYER")).toBeUndefined();
+    expect(textY(titled, "GIANT SLAYER")).toBeGreaterThan(textY(titled, "ROOTCUTTER") ?? Infinity);
+    expect(textY(titled, "Signed in, progress synced")).toBeGreaterThan(textY(titled, "GIANT SLAYER") ?? Infinity);
+    const banded = draw(profileView({ banner: { colors: ["#2f9e6b", "#7a4ff0"], pattern: "split" } })),
+      firstBand = banded.findIndex((event) => event.kind === "fill" && event.value.toLowerCase() === "#2f9e6b"),
+      name = banded.findIndex((event) => event.kind === "text" && event.value === "ROOTCUTTER");
+    expect(firstBand).toBeGreaterThanOrEqual(0);
+    expect(firstBand).toBeLessThan(name);
   });
 
   it("preserves leaderboard podium/replay theatre controls and settings cycle rows", () => {
@@ -2170,7 +2230,7 @@ describe("legacy screen renderer registry", () => {
       "guide",
       "tierCount",
       "previewId",
-      "passport",
+      "card",
       "finest",
       "records",
       "journey",

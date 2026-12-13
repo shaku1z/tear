@@ -1,7 +1,7 @@
 /**
  * A worn banner drawn as a band: one colour (flat), two halves (split) or alternating stripes (stripe).
  * Every card that shows a player's banner draws it through this routine, so a leaderboard row or a replay
- * card later looks the same as the passport. A band is never drawn under text: banner colours are not
+ * card later looks the same as the profile card. A band is never drawn under text: banner colours are not
  * checked for readability.
  */
 import type { BannerStyle } from "./cosmetic-styles";

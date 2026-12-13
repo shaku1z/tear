@@ -26,7 +26,7 @@ const CARD_H = 132,
 
 /** The rail's foot: achievements unlocked, a ring filling to the share of all of them. */
 function achievementsCard(view: ProfileScreenView, accent: string): RailCard {
-  const [unlocked = 0, total = 0] = (view.passport?.achievements ?? "")
+  const [unlocked = 0, total = 0] = (view.card?.achievements ?? "")
     .split("/")
     .map((part) => Number(part.trim()) || 0);
   return {
@@ -57,7 +57,7 @@ export function createProfileSheet(context: ScreenRenderContext) {
 
   function banner(view: ProfileScreenView, box: Box, tone: Tone) {
     const { canvas } = context,
-      band = view.passport?.look?.banner;
+      band = view.card?.look?.banner;
     canvas.save();
     roundRect(canvas, box.x, box.y, box.w, box.h, 18);
     canvas.clip();
@@ -113,7 +113,7 @@ export function createProfileSheet(context: ScreenRenderContext) {
 
   /** The account actions at the card's right end; returns their column's left edge. */
   function account(view: ProfileScreenView, right: number, top: number, tone: Tone): number {
-    const card = view.passport;
+    const card = view.card;
     if (!card) return right;
     const enqueue = (control: Parameters<ScreenRenderContext["enqueue"]>[0]) => {
       context.enqueue(control);
@@ -172,7 +172,7 @@ export function createProfileSheet(context: ScreenRenderContext) {
   function identity(view: ProfileScreenView, box: Box, tone: Tone, age: number) {
     const { canvas } = context,
       landed = dealer(context, age)(0, 0.5),
-      card = view.passport,
+      card = view.card,
       look = card?.look;
     drawRaised(canvas, box, context.pixelScale, {
       radius: 18,
@@ -266,7 +266,7 @@ export function createProfileSheet(context: ScreenRenderContext) {
   return function profile(view: ProfileScreenView): void {
     const facts = screenFloatingSheet("profile") ?? { width: 1437, height: 820 },
       sheet = floatingSheetRect(facts, context.width, context.height),
-      colour = view.passport?.look?.banner?.colors[1] ?? view.passport?.look?.banner?.colors[0] ?? PROFILE_HUE,
+      colour = view.card?.look?.banner?.colors[1] ?? view.card?.look?.banner?.colors[0] ?? PROFILE_HUE,
       filter = view.replayFilters?.find((entry) => entry.selected === true)?.id ?? "",
       { settle, palette } = motion.frame(context, `profile:${view.tab}`, paperFor(colour)),
       tone = toneOf(palette),

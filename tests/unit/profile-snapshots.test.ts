@@ -39,14 +39,14 @@ function snapshot(tab: string, wearing: Loadout = {}) {
   };
   return buildProfileSnapshot(input);
 }
-describe("Profile passport look", () => {
+describe("Profile card look", () => {
   it("carries no look while the player wears neither a title nor a banner", () => {
-    expect(snapshot("stats").view.passport?.look).toBeUndefined();
+    expect(snapshot("stats").view.card?.look).toBeUndefined();
   });
 
   it("carries only the worn parts: the title text and the banner colours and pattern", () => {
-    expect(snapshot("stats", { title: "title_wanderer" }).view.passport?.look).toEqual({ title: "WANDERER" });
-    expect(snapshot("stats", { banner: "banner_nightfall" }).view.passport?.look).toEqual({
+    expect(snapshot("stats", { title: "title_wanderer" }).view.card?.look).toEqual({ title: "WANDERER" });
+    expect(snapshot("stats", { banner: "banner_nightfall" }).view.card?.look).toEqual({
       banner: { colors: ["#1b2130", "#7a4ff0"], pattern: "split" },
     });
   });

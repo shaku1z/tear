@@ -11,9 +11,9 @@ import { REPLAY_IMPORT_LABEL, profileListEmptyState, replayRowActions } from "./
 const PROFILE_HUE = "#b06cff",
   GOLD = "#e0a326";
 /**
- * Phone compositions of PROFILE (passport, bests, replays, stats) and
+ * Phone compositions of PROFILE (the card, bests, replays, stats) and
  * ACHIEVEMENTS (dailies, shard summary, the achievement grid) on the compact page.
- * The passport and every tab body scroll together under the header's tab strip.
+ * The card and every tab body scroll together under the header's tab strip.
  */
 export function createCompactProfile(context: ScreenRenderContext) {
   const { ui } = context,
@@ -28,19 +28,19 @@ export function createCompactProfile(context: ScreenRenderContext) {
       tabs: view.tabs,
       tabAction: (id) => ({ type: "profile.selectTab", id }),
     });
-    const blocks: ScrollBlock[] = [passport(page, view)];
+    const blocks: ScrollBlock[] = [identity(page, view)];
     if (view.tab === "replays") blocks.push(replayToolbar(page, view), ...replayBlocks(page, view));
     else if (view.tab === "bests") blocks.push(...bests(page, view));
     else blocks.push(...stats(page, view));
     kit.footer(page, kit.scroll(page, blocks));
   }
 
-  /** The passport: avatar, name, account status, balances and showcase seals, with the account actions. */
-  function passport(page: CompactPage, view: ProfileScreenView): ScrollBlock {
+  /** The profile card: avatar, name, account status, balances and showcase seals, with the account actions. */
+  function identity(page: CompactPage, view: ProfileScreenView): ScrollBlock {
     const t = ui.t,
       pad = t.space.md,
       avatar = 96,
-      data = view.passport;
+      data = view.card;
     const items: FlowAction[] = [];
     if (data) {
       items.push({ label: `★ ${data.achievements}`, action: { type: "profile.openAchievements" } });

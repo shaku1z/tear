@@ -329,7 +329,7 @@ export function createLiveLibraryScreenAdaptersRuntime(services: LibraryScreenSe
           )
         : [];
     const result = buildProfileSnapshot({
-      // The passport has no motion, so the calm looks (which only still motion) never apply to it.
+      // The profile card has no motion, so the calm looks (which only still motion) never apply to it.
       cosmetics: resolveCosmeticStyles(COSMETIC_CATALOG, loadoutOf(COSMETIC_CATALOG, d.PROFILE.cosmetics()), false),
       tab: profileTab,
       tabs: profileTabs,

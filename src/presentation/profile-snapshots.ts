@@ -219,7 +219,7 @@ export interface ProfileSnapshotResult {
   readonly view: ProfileScreenView;
 }
 /** The worn parts of the profile card's look, or nothing when the player wears neither. */
-function passportLook({ title, banner }: Pick<CosmeticStyles, "title" | "banner">) {
+function cardLook({ title, banner }: Pick<CosmeticStyles, "title" | "banner">) {
   if (!title.worn && !banner.worn) return {};
   return {
     look: {
@@ -300,7 +300,7 @@ export function buildProfileSnapshot(input: {
           ...(input.replayList === undefined ? {} : { replayList: input.replayList }),
         }
       : {}),
-    passport: {
+    card: {
       coins: input.coins,
       shards: input.shards,
       achievements: String(input.unlockedCount) + " / " + String(input.totalAchievements),
@@ -320,7 +320,7 @@ export function buildProfileSnapshot(input: {
         ? { signInLabel: (input.authRetryPrompt ? "RETRY · " : "") + input.signInLabel.toUpperCase() }
         : {}),
       showcases,
-      ...passportLook(input.cosmetics),
+      ...cardLook(input.cosmetics),
     },
     ...(input.tab === "bests" && top !== undefined
       ? {

@@ -424,7 +424,7 @@ const profileBase = {
   signedIn: true,
   cloudStatus: "Signed in — progress saves to your account everywhere",
   tabs: ["BESTS", "REPLAYS", "STATS"].map((label) => ({ id: label.toLowerCase(), label })),
-  passport: {
+  card: {
     coins: 12_345,
     shards: 678,
     achievements: "41 / 99",

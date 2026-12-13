@@ -189,17 +189,40 @@ withJourney(
     await waitScreen("menu");
 
     await clickAndWait(260, 574, "leaderboards");
-    await page.mouse.click(894, 143); // REPLAY FEED
-    await settleInput();
+    // The sheet's rail and BACK, found by what they do rather than where an older layout put them.
+    const pointFor = async (type, id) => {
+      const handle = await page.waitForFunction(
+        (wanted) => {
+          const t = window.__TEAR_UI_TARGETS__().find(
+            (e) =>
+              e.enabled &&
+              e.action &&
+              e.action.type === wanted.type &&
+              // An id ending in ":" picks the first entry of that group that is not already chosen.
+              (!wanted.id ||
+                e.action.id === wanted.id ||
+                (wanted.id.endsWith(":") && String(e.action.id).startsWith(wanted.id) && !e.selected)),
+          );
+          return t ? { x: t.clientX, y: t.clientY } : false;
+        },
+        { type, id },
+        { timeout: STATE_WAIT_MS },
+      );
+      return handle.jsonValue();
+    };
+    const press = async (type, id) => {
+      const point = await pointFor(type, id);
+      await page.mouse.click(point.x, point.y);
+      await settleInput();
+    };
+    await press("leaderboards.selectTab", "feed");
     await page.mouse.wheel(0, 500);
     await settleInput();
-    await page.mouse.click(706, 143); // GLOBAL
-    await settleInput();
-    await page.mouse.click(800, 243); // mode board
-    await settleInput();
-    await page.mouse.click(988, 285); // difficulty board
-    await settleInput();
-    await clickAndWait(800, 850, "menu");
+    await press("leaderboards.selectTab", "global");
+    await press("leaderboards.selectBoard", "board:");
+    await press("leaderboards.selectBoard", "difficulty:");
+    const back = await pointFor("navigate.back");
+    await clickAndWait(back.x, back.y, "menu");
 
     requireHook(hooks, "openReplay");
     await page.evaluate(() => window.__PANTHEON_TEST.openReplay());
@@ -350,7 +373,7 @@ withJourney(
     await waitScreen("menu");
 
     // Shards: buy and wear a title and a banner, keep a second loadout without the title, switch back,
-    // reload, and the passport shows what the loadout in use wears. Every step is a real click.
+    // reload, and the profile card shows what the loadout in use wears. Every step is a real click.
     /** The point of the drawn control that runs `action`, scrolling the list until it is drawn. */
     async function clickAction(screen, action) {
       const encoded = JSON.stringify(action);
@@ -427,7 +450,7 @@ withJourney(
     await clickTarget(page, "shop", "BACK");
     await waitScreen("menu");
 
-    // Reload: both loadouts are read back, MAIN is in use, and the passport wears its title.
+    // Reload: both loadouts are read back, MAIN is in use, and the profile card wears its title.
     await reloadWith(await storageSnapshot());
     await clickTarget(page, "menu", "SHOP");
     await waitScreen("shop");
@@ -458,7 +481,7 @@ withJourney(
     await clickAction("menu", { type: "navigate", to: "profile", resetScroll: true, tab: "bests" });
     await waitScreen("profile");
     await waitDrawn("PROFILE");
-    assert.equal(await drawn("WANDERER"), false, "LOADOUT 2 wears no title on the passport");
+    assert.equal(await drawn("WANDERER"), false, "LOADOUT 2 wears no title on the profile card");
   },
 )
   .then(() => console.log("browser progression journeys passed"))
