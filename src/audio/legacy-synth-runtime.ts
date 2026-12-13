@@ -162,32 +162,24 @@ export function createLegacySynthRuntime(options: LegacySynthRuntimeOptions = {}
     setInterfaceMuted(on: boolean) {
       LIVE_AUDIO.setMuted("interface", on);
     },
-    _musicTarget() {
-      return this._musicDuck;
-    },
     setMusic(on: boolean) {
       LIVE_AUDIO.setMuted("music", !on);
     },
     setMusicDuck(mult: number | null | undefined, seconds?: number) {
       this._musicDuck = clamp(mult ?? 1, 0, 1);
-      if (this.musicGain === null || this.ctx === null) return;
-      const target = this._musicTarget();
-      const now = this._context().currentTime,
-        dur = Math.max(0.01, legacyNumberDefault(seconds, 0.18));
-      this.musicGain.gain.cancelScheduledValues(now);
-      this.musicGain.gain.setValueAtTime(Math.max(0.0001, this.musicGain.gain.value), now);
-      this.musicGain.gain.linearRampToValueAtTime(target, now + dur);
+      const duration = Math.max(0.01, legacyNumberDefault(seconds, 0.18));
+      return LIVE_AUDIO.system.setMusicDuck(this._musicDuck, duration);
     },
     setMusicDuckForReceipt(mult: number | null | undefined, seconds?: number): AudioMixSchedulingResult {
       const logicalBefore = this._musicDuck;
-      this.setMusicDuck(mult, seconds);
+      const scheduled = this.setMusicDuck(mult, seconds);
       return Object.freeze({
         kind: "mix",
         context: this.ctx?.state ?? "unbound",
         logicalBefore,
         logicalAfter: this._musicDuck,
         normalizedDuration: Math.max(0.01, legacyNumberDefault(seconds, 0.18)),
-        scheduling: this.musicGain !== null && this.ctx !== null ? "scheduled-automation" : "logical-target-only",
+        scheduling: scheduled ? "scheduled-automation" : "logical-target-only",
       });
     },
     setVoidDescent(amount: number, seconds?: number) {
@@ -240,12 +232,12 @@ export function createLegacySynthRuntime(options: LegacySynthRuntimeOptions = {}
       this.ctx = graph.context;
       this.effectsGains = { ...graph.effectsInputs };
       this.interfaceGain = graph.interfaceInput;
+      if (this._musicDuck !== 1) LIVE_AUDIO.system.setMusicDuck(this._musicDuck, 0.01);
       for (const d of [0.03, 0.05, 0.07, 0.1, 0.12, 0.16, 0.18, 0.22, 0.3, 0.36]) this._noiseBuffer(d);
     },
     _bindLegacyMusic(graph: LegacyMusicGraph) {
       this.musicGain = graph.gain;
       this.musicFilter = graph.filter;
-      this.musicGain.gain.value = this._musicTarget();
     },
     _stopMusic() {
       sequencer.stop();

@@ -51,7 +51,10 @@ interface ActiveCue {
   readonly cueId: string;
   readonly player: StemCuePlayer;
   readonly cueGain: GainNode;
-  /** The opening intro, while it is still scheduled or sounding. */
+  /** Only cues with a boss intro need to duck their loop separately. */
+  readonly loopGain: GainNode | null;
+  bossIntro: AudioBuffer | null;
+  /** The one-shot, while it is still scheduled or sounding. */
   intro: AudioBufferSourceNode | null;
 }
 
@@ -85,7 +88,6 @@ export class BiomeStemBackend implements MusicBackend {
   #tier: Tier = 4;
   #requestedTier: Tier = 4;
   #bossActive = false;
-  #introBuffer: AudioBuffer | null = null;
   #stopModeWatch: (() => void) | null = null;
   #stopSourceWatch: (() => void) | null = null;
   #stopNextWatch: (() => void) | null = null;
@@ -106,7 +108,7 @@ export class BiomeStemBackend implements MusicBackend {
   #progress: ProgressSource | null = null;
   /** Cues whose opening intro has played this run: it plays once, not after every boss. */
   readonly #introduced = new Set<string>();
-  /** Context time the active cue began, and its bar length — for quantizing. */
+  /** Context time the active cue began, and its bar length â€” for quantizing. */
   #activeStartedAt = 0;
   #activeSecondsPerBar = 2;
   #activeLoopSeconds = 0;
@@ -199,9 +201,10 @@ export class BiomeStemBackend implements MusicBackend {
     const wasShell = this.#onShell;
     this.#onShell = isMusicShell(snapshot.scene, snapshot.biomeId);
     this.#lastBiomeId = snapshot.biomeId;
-    this.#lastScene = snapshot.scene;
+    // Pause lowers the tier without handing a live boss encounter back to Radio.
+    this.#lastScene = snapshot.scene === "paused" && snapshot.bossActive ? "boss" : snapshot.scene;
     this.#lastBossId = snapshot.bossId;
-    const cueId = this.#routeCueId(snapshot.biomeId, snapshot.scene);
+    const cueId = this.#routeCueId(snapshot.biomeId, this.#lastScene);
     if (cueId !== this.#active?.cueId) {
       // Entering or leaving the menu is a UI swap; keep it snappy.
       const menuSwap = this.#onShell || wasShell;
@@ -381,7 +384,7 @@ export class BiomeStemBackend implements MusicBackend {
   /**
    * Absolute context time of the next phrase boundary of the playing cue, so a
    * cue swap lands in the pocket instead of cutting mid-bar. Falls back to "now"
-   * when nothing is playing yet, or when the cue's loop is not bar-aligned —
+   * when nothing is playing yet, or when the cue's loop is not bar-aligned â€”
    * waiting for a "boundary" we cannot actually locate would be worse than
    * swapping immediately.
    */
@@ -457,7 +460,7 @@ export class BiomeStemBackend implements MusicBackend {
     if (!context || !output || !loaded) return;
     // `#active` still points at the outgoing cue while this loads, so without
     // this guard every snapshot would spawn another activation that cancels the
-    // in-flight one — the music would never land.
+    // in-flight one â€” the music would never land.
     if (cueId === this.#pendingCueId) return;
     this.#pendingCueId = cueId;
     const token = ++this.#switchToken;
@@ -465,7 +468,9 @@ export class BiomeStemBackend implements MusicBackend {
     const cueGain = context.createGain();
     cueGain.gain.value = 0;
     cueGain.connect(output);
-    const backend = new WebAudioStemBackend(context, cueGain, loaded.baseUrl);
+    const loopGain = loaded.manifest.bossIntro ? context.createGain() : null;
+    loopGain?.connect(cueGain);
+    const backend = new WebAudioStemBackend(context, loopGain ?? cueGain, loaded.baseUrl);
     const player = new StemCuePlayer();
     // The first cue of the session starts as soon as its calmest layer (the
     // stems tier 0 plays) has arrived; the others fade in, in phase, as they
@@ -538,16 +543,14 @@ export class BiomeStemBackend implements MusicBackend {
         : secondsPerBar(loaded.manifest.tempo, grid.beatsPerBar);
     this.#activeBarQuantized = grid.barQuantizedCompatible !== false;
     this.#activeStartedAt = now + introSeconds;
-    this.#active = { cueId, player, cueGain, intro };
+    this.#active = { cueId, player, cueGain, loopGain, intro, bossIntro: null };
     this.#publishNowPlaying(cueId);
 
-    this.#introBuffer = null;
-    if (loaded.manifest.bossIntro) void this.#preloadIntro(loaded);
-  }
-
-  async #preloadIntro(loaded: LoadedCueRef): Promise<void> {
-    const intro = loaded.manifest.bossIntro;
-    if (intro) this.#introBuffer = await this.#decode(loaded, intro.asset);
+    const bossIntro = loaded.manifest.bossIntro;
+    if (bossIntro) {
+      const active = this.#active;
+      active.bossIntro = await this.#decode(loaded, bossIntro.asset);
+    }
   }
 
   /** Fetch and decode one of a cue's one-shot assets; null when it cannot be had. */
@@ -567,31 +570,28 @@ export class BiomeStemBackend implements MusicBackend {
   #onBossStart(): void {
     const context = this.#context;
     const active = this.#active;
-    const buffer = this.#introBuffer;
-    if (!context || !active || !buffer || !this.#output) return;
+    if (!context || !active?.bossIntro || !active.loopGain || active.intro) return;
 
     const now = context.currentTime;
     const source = context.createBufferSource();
-    source.buffer = buffer;
-    const introGain = context.createGain();
-    introGain.gain.value = this.#openGain();
-    source.connect(introGain);
-    introGain.connect(this.#output);
+    source.buffer = active.bossIntro;
+    source.connect(active.cueGain);
+    active.intro = source;
 
-    const loop = active.cueGain.gain;
+    const loop = active.loopGain.gain;
     loop.cancelScheduledValues(now);
     loop.setValueAtTime(loop.value, now);
     loop.linearRampToValueAtTime(0, now + 0.3); // duck the normal loop under the latin intro
 
     source.start(now + 0.05);
-    const duration = buffer.duration;
+    const duration = active.bossIntro.duration;
     // Bring the loop back as the intro tails out.
     loop.setValueAtTime(0, now + duration - 0.6);
-    loop.linearRampToValueAtTime(this.#openGain(), now + duration);
+    loop.linearRampToValueAtTime(1, now + duration);
     source.stop(now + duration + 0.1);
     source.onended = () => {
       source.disconnect();
-      introGain.disconnect();
+      if (active.intro === source) active.intro = null;
     };
   }
 }

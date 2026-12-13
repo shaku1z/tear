@@ -134,8 +134,6 @@ export interface EnemySoundPort {
   slam?(): void;
   rankup(): void;
   crescent(): void;
-  wardenLockClang?(): void;
-  wardenGuardBreak?(): void;
   wardenStaffWhoosh?(): void;
   wardenStaffScrape?(): void;
   aldricFireWarn?(step: number): void;

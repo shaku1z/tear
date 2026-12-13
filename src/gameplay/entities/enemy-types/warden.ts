@@ -200,7 +200,6 @@ export function createWardenType(
       this.batonAV = -11;
       this.guardMeter = Math.min(1, this.guardMeter + (perfect ? Wc.guardPerfect : Wc.guardParry));
       bossFeedback(this, "counter", { color: perfect ? CONFIG.colors.perfect : "#e0a326" });
-      if (SFX.wardenLockClang) SFX.wardenLockClang();
       if (this.guardMeter >= 1) {
         this.guardBrokenT = Wc.guardBreakDur;
         this.stun = Math.max(this.stun, Wc.guardBreakDur);
@@ -209,7 +208,6 @@ export function createWardenType(
         bossFeedback(this, "stagger", { banner: "GUARD BROKEN", color: CONFIG.colors.charger });
         FX.ring(this.x, this.y, 18, "#e0a326");
         FX.burst(this.x, this.y, 0, -1, 14, CONFIG.colors.charger);
-        if (SFX.wardenGuardBreak) SFX.wardenGuardBreak();
       }
       return true;
     }
