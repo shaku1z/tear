@@ -390,6 +390,33 @@ const wantTouch = args.includes("--touch") || !args.includes("--desktop");
     await capture(page, "desktop-codex");
     await page.keyboard.press("Escape");
     await waitScreen("menu");
+    // LEADERBOARDS and its FEED: the sheet, the rail card and the run previews keep pace with the menu. (A test build
+    // reaches no service, so the boards show their offline notice; the sheet and rail still draw every frame.)
+    await clickTarget(page, "menu", "LEADERBOARDS");
+    await waitScreen("leaderboards");
+    await keepsPace(page, menuMs, "Leaderboards");
+    await clickLabel("FEED", "leaderboards");
+    await keepsPace(page, menuMs, "the Feed");
+    await capture(page, "desktop-leaderboards");
+    await page.keyboard.press("Escape");
+    await waitScreen("menu");
+    // PROFILE, opened from the menu's profile card: the identity card, records and stats keep pace too.
+    await page.waitForFunction(() =>
+      window.__TEAR_UI_TARGETS__().some((t) => t.enabled && t.action && t.action.to === "profile"),
+    );
+    const card = await page.evaluate(() => {
+      const t = window.__TEAR_UI_TARGETS__().find((e) => e.enabled && e.action && e.action.to === "profile");
+      return { x: t.clientX, y: t.clientY };
+    });
+    await page.mouse.click(card.x, card.y);
+    await waitScreen("profile");
+    await waitText(page, "YOUR FINEST RUNS");
+    await keepsPace(page, menuMs, "Profile");
+    await clickLabel("STATS", "profile");
+    await keepsPace(page, menuMs, "Profile stats");
+    await capture(page, "desktop-profile");
+    await page.keyboard.press("Escape");
+    await waitScreen("menu");
   },
 )
   .then(() =>
