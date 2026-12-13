@@ -51,13 +51,13 @@ white sheet in mono capitals with hard black boxes, drawn by the shared page fra
 
 ## Done when
 
-- [ ] Step 1, Music in Tear's type and at the menu's frame rate: Music's titles, names, tabs and buttons
+- [x] Step 1, Music in Tear's type and at the menu's frame rate: Music's titles, names, tabs and buttons
       are in Tear's mono (the owner approved the before and after pictures, 2026-12-13), the sans is
       kept as a named font token, and every Music page draws a frame as fast as the main menu in the same
       browser (the Music journey measures Home, a stage's page and Songs against the menu). Costly canvas
       work is painted once into a shared layer cache and copied each frame; no source sets the canvas
       `letterSpacing` (a unit rule).
-- [ ] Step 2, one shared surface, with Settings as its first other user: Music's surface, rows,
+- [x] Step 2, one shared surface, with Settings as its first other user: Music's surface, rows,
       controls, focus ring and motion move into one shared module under `src/presentation/`, Music and
       Settings both draw through it, Settings keeps pace with the menu by the same measure, and the
       owner approved Settings' pictures before step 3 starts.
@@ -95,3 +95,12 @@ white sheet in mono capitals with hard black boxes, drawn by the shared page fra
 - 2026-12-13 The owner approved Music in Tear's mono, asked to keep the sans for later, and reported the Music
   screen drawing at about a tenth of the menu's rate. Step 1 now holds the type and that fix; the shared
   surface moves with Settings, its first other user, in step 2.
+- 2026-12-13 Step 1 merged in #498. Step 2 merged in #499: `src/presentation/screens/sheet/` holds the
+  surface, rail, type, motion and palette, and Settings draws through it at the menu's pace. The owner
+  asked, and approved the pictures for:
+  - square corners on the sheet itself;
+  - the original sheet's top band (a little brighter than the accent) and its corner crosses;
+  - no loss of quality for speed: cached layers now land pixel for pixel as drawing straight to the
+    screen would.
+- 2026-12-13 Step 3 begins with Achievements: its categories are the rail; the daily challenges and the
+  cards are raised tiles; the page owns its scroll.
