@@ -78,12 +78,23 @@ export function createLiveCombatFramePorts(options: LiveCombatFramePortsOptions)
     runPhase: () => RUN_LIFECYCLE.phase,
     topComboThreshold: () => CONFIG.players[0].trick.tiers.at(-1)?.at ?? 1,
   });
-  const capture = (tick: number) => {
+  /** Each blade's own pointer aim while its aim is captured ahead of the simulation. */
+  const pointers = new WeakMap<object, Readonly<{ x: number; y: number }>>();
+  /** `ahead`: captured for a tick after the one the simulation runs next (online input delay). */
+  const capture = (tick: number, ahead = false) => {
     const seat = options.online?.()?.seat ?? 0;
     const player = hostState.players()[seat] ?? livePlayer();
     const blade = hostState.blades()[seat] ?? liveBlade();
     if (inputAuthority.allowsDeviceAimCapture() && Input.aimIsLive()) {
-      const aim = blade.captureDeviceAim(blade.handPos(player));
+      const hand = blade.handPos(player);
+      let aim;
+      if (ahead) {
+        aim = blade.aheadAim(hand, pointers.get(blade) ?? null);
+        pointers.set(blade, aim);
+      } else {
+        pointers.delete(blade);
+        aim = blade.captureDeviceAim(hand);
+      }
       const radius = Math.max(1, player.tuning.blade.aimRadius);
       Input.semantic.setAimVector(aim.x / radius, aim.y / radius);
     }
@@ -127,7 +138,7 @@ export function createLiveCombatFramePorts(options: LiveCombatFramePortsOptions)
       impact.hitStop = value;
     },
     state: () => navigation.screen(),
-    canStep: (tick) => options.online?.()?.tickReady(tick, capture) ?? true,
+    canStep: (tick) => options.online?.()?.tickReady(tick, (captured) => capture(captured, captured > tick)) ?? true,
     drainActions: (tick) => options.online?.()?.actions(tick) ?? capture(tick),
     recordSealedActions: (tick, actions) => {
       options.replayTap.sealed(tick, actions);

@@ -237,19 +237,38 @@ export function createBladeCore(dependencies: BladeDependencies) {
      * pointer-lock deltas are consumed exactly once by the fixed simulation.
      */
     captureDeviceAim(hand: BladePoint): BladePoint {
-      const B = this.tuning.blade;
-      if (Input.touchAim && Input.stickAim) {
-        this.aimX = Input.stickAim.x * B.aimRadius;
-        this.aimY = Input.stickAim.y * B.aimRadius;
-      } else if (Input.locked || Input.touchAim) {
-        const d = Input.consumeDelta();
-        this.aimX += d.x * B.aimSensitivity;
-        this.aimY += d.y * B.aimSensitivity;
-      } else {
-        this.aimX = Input.mouseX - hand.x;
-        this.aimY = Input.mouseY - hand.y;
-      }
+      const aim = this.deviceAim(hand, { x: this.aimX, y: this.aimY });
+      this.aimX = aim.x;
+      this.aimY = aim.y;
       return { x: this.aimX, y: this.aimY };
+    }
+
+    /**
+     * The device's aim for a tick still ahead of the simulation (online input delay), from the player's
+     * own `pointer` aim (null at first) rather than the simulated aim, which is the one captured ticks
+     * earlier: relative movement added to that would jump back every tick. Held within the reach the
+     * blade allows now, as the simulation holds its aim. The caller keeps the result as the next pointer.
+     */
+    aheadAim(hand: BladePoint, pointer: BladePoint | null): BladePoint {
+      const { x, y } = this.deviceAim(hand, pointer ?? { x: this.aimX, y: this.aimY });
+      const reach = this.tuning.blade.aimRadius * this.tetherFactor;
+      const length = len(x, y);
+      return length > reach && length > 0 ? { x: (x / length) * reach, y: (y / length) * reach } : { x, y };
+    }
+
+    /**
+     * The physical pointing device's aim, an offset from the hand, without touching the blade: relative
+     * movement (a captured mouse, touch aim) adds to `base`, consuming the movement once.
+     */
+    deviceAim(hand: BladePoint, base: BladePoint): BladePoint {
+      const B = this.tuning.blade;
+      if (Input.touchAim && Input.stickAim)
+        return { x: Input.stickAim.x * B.aimRadius, y: Input.stickAim.y * B.aimRadius };
+      if (Input.locked || Input.touchAim) {
+        const d = Input.consumeDelta();
+        return { x: base.x + d.x * B.aimSensitivity, y: base.y + d.y * B.aimSensitivity };
+      }
+      return { x: Input.mouseX - hand.x, y: Input.mouseY - hand.y };
     }
 
     /**
