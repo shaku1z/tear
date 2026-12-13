@@ -34,7 +34,7 @@ export const NEUTRAL_PALETTE: SheetPalette = Object.freeze<SheetPalette>({
 export const css = (rgb: Rgb, alpha = 1): string =>
   `rgba(${String(Math.round(rgb[0]))}, ${String(Math.round(rgb[1]))}, ${String(Math.round(rgb[2]))}, ${String(alpha)})`;
 
-function hexRgb(hex: string): Rgb | null {
+export function hexRgb(hex: string): Rgb | null {
   const match = /^#?([0-9a-f]{6})$/iu.exec(hex.trim());
   if (!match?.[1]) return null;
   const value = Number.parseInt(match[1], 16);
@@ -161,6 +161,31 @@ const mix = (a: Rgb, b: Rgb, amount: number): Rgb => [
 
 /** `rgb` moved `amount` of the way toward white. */
 export const brighter = (rgb: Rgb, amount: number): Rgb => mix(rgb, [255, 255, 255], amount);
+
+/** `rgb` deepened in its own hue until it keeps at least `ratio`:1 on `paper` (a colour used as text). */
+export function readableOn(rgb: Rgb, paper: Rgb, ratio = 3.2): Rgb {
+  let out = rgb;
+  for (let step = 0; step < 16 && contrast(out, paper) < ratio; step += 1) out = mix(out, [0, 0, 0], 0.1);
+  return out;
+}
+
+/**
+ * The neutral paper washed with a colour: a page that belongs to something (an achievement
+ * category) keeps the light sheet and its ink, takes a faint tint of the colour toward the foot, and
+ * uses the colour itself, darkened until it reads, as its accent.
+ */
+export function tintedPaper(rgb: Rgb): SheetPalette {
+  const top = mix(NEUTRAL_PALETTE.top, rgb, 0.03),
+    bottom = mix(NEUTRAL_PALETTE.bottom, rgb, 0.1);
+  return {
+    top,
+    bottom,
+    ink: NEUTRAL_PALETTE.ink,
+    muted: NEUTRAL_PALETTE.muted,
+    accent: readableOn(rgb, bottom),
+    dark: false,
+  };
+}
 
 /** `from` blended `amount` (0..1) of the way to `to`: the crossfade between two pages' surfaces. */
 export function blendPalette(from: SheetPalette, to: SheetPalette, amount: number): SheetPalette {

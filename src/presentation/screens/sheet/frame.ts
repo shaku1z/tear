@@ -17,6 +17,8 @@ export interface SheetRailEntry {
   readonly action: ScreenAction;
   /** A glyph in the icon column, or `icon` to paint one (a cover); neither leaves it empty. */
   readonly glyph?: string;
+  /** The glyph's own colour (an achievement category's); the page accent otherwise. */
+  readonly accent?: string;
   readonly icon?: (x: number, y: number, size: number) => void;
 }
 
@@ -172,7 +174,7 @@ export function createSheetFrame(context: ScreenRenderContext, motion: SheetMoti
     else if (entry.glyph !== undefined)
       say(context, entry.glyph, iconX + 10, middle + 7, {
         size: 19,
-        color: tone.dark ? tone.ink : tone.accent,
+        color: entry.accent ?? (tone.dark ? tone.ink : tone.accent),
         align: "center",
       });
     say(context, entry.label, iconX + 36 + lift * 2, middle + 6, {
@@ -228,7 +230,8 @@ export function createSheetFrame(context: ScreenRenderContext, motion: SheetMoti
       const y = motion.rail(context, selectedY);
       canvas.save();
       roundRect(canvas, box.x + 12, y, box.w - 24, rowH - 2, 10);
-      canvas.fillStyle = tone.dark ? "rgba(255,255,255,0.16)" : "#c5dcd7";
+      // On paper, the accent washed out: teal on the neutral sheet, the category's own colour on a tinted one.
+      canvas.fillStyle = tone.dark ? "rgba(255,255,255,0.16)" : css(brighter(tone.palette.accent, 0.7));
       canvas.fill();
       canvas.restore();
     }

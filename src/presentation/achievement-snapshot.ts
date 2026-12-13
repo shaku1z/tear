@@ -10,11 +10,15 @@ export interface AchievementSource {
 export interface AchievementCategorySource {
   readonly name: string;
   readonly icon?: string;
+  readonly color?: string;
 }
 export interface AchievementRaritySource {
   readonly name: string;
   readonly color: string;
 }
+/** ALL's colour: the gold the Achievements page has always worn. */
+export const ALL_ACHIEVEMENTS_COLOR = "#e0a326";
+
 export interface AchievementSnapshotResult {
   readonly view: AchievementsScreenView;
 }
@@ -51,6 +55,7 @@ export function buildAchievementSnapshot(input: {
         String(members.length),
       selected: id === input.filter,
       glyph: id === "all" ? "★" : input.categories[id]?.icon,
+      accent: id === "all" ? ALL_ACHIEVEMENTS_COLOR : input.categories[id]?.color,
     };
   });
   const nextUp = all
@@ -87,6 +92,7 @@ export function buildAchievementSnapshot(input: {
         rewardSecondary: "◆ " + String(input.coinsFor(entry)) + " COINS",
         rarity: entry.rarity,
         accent: unlocked ? rarity.color : input.mutedColor,
+        rarityColor: rarity.color,
         ...(unlocked && entry.rarity === "legendary" ? { shimmer: (input.time * 0.35) % 1 } : {}),
         ...(unlocked ? { footer: "EARNED" } : {}),
       };
