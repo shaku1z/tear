@@ -108,13 +108,19 @@ async function openMusic(page, clickLabel) {
   );
 }
 
-/** Scrolls the list from top to bottom and collects every song title it draws. */
-async function collectTitles(page, viewport) {
+/**
+ * Scrolls the list from top to bottom and collects every song title it draws; `shown`, when given,
+ * collects every text drawn on the way, and the walk goes on until it holds `until` too.
+ */
+async function collectTitles(page, viewport, shown = new Set(), until = null) {
   const seen = new Set();
   await page.mouse.move(viewport.width / 2, viewport.height / 2);
   for (let step = 0; step < 60; step += 1) {
-    for (const text of await frameTexts(page)) if (TITLES.includes(text)) seen.add(text);
-    if (seen.size === TITLES.length) break;
+    for (const text of await frameTexts(page)) {
+      shown.add(text);
+      if (TITLES.includes(text)) seen.add(text);
+    }
+    if (seen.size === TITLES.length && (until === null || shown.has(until))) break;
     await page.mouse.wheel(0, viewport.height / 3);
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   }
@@ -156,10 +162,12 @@ const wantTouch = args.includes("--touch") || !args.includes("--desktop");
     await waitText(page, "Stages");
     await clickLabel("Songs", "music");
     await waitText(page, "TEAR: BLADE");
-    await waitText(page, "Reach The Grounds");
-    assert.ok(!(await frameTexts(page)).includes(LOCKED_BOSS_TITLE), "the locked boss title stays hidden");
     await capture(page, "desktop-songs");
-    const seen = await collectTitles(page, desktop);
+    // Over the whole list, a locked song shows its unlock hint and never its title.
+    const shown = new Set();
+    const seen = await collectTitles(page, desktop, shown, "Reach The Grounds");
+    assert.ok(shown.has("Reach The Grounds"), "a locked song shows its unlock hint");
+    assert.ok(!shown.has(LOCKED_BOSS_TITLE), "the locked boss title stays hidden");
     assert.deepEqual([...seen].sort(), [...TITLES].sort(), "the found song titles are listed");
     assert.equal(catalog.works.length, 14);
     await clickLabel("Playlists", "music");
