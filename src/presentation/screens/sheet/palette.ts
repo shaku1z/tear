@@ -187,6 +187,26 @@ export function tintedPaper(rgb: Rgb): SheetPalette {
   };
 }
 
+const papers = new Map<string, SheetPalette>();
+
+/** The tinted paper for a page's colour (hex), kept once made; the neutral paper for none. */
+export function paperFor(accent: string | undefined): SheetPalette {
+  if (accent === undefined) return NEUTRAL_PALETTE;
+  let paper = papers.get(accent);
+  if (!paper) {
+    const rgb = hexRgb(accent);
+    paper = rgb ? tintedPaper(rgb) : NEUTRAL_PALETTE;
+    papers.set(accent, paper);
+  }
+  return paper;
+}
+
+/** A colour (hex) deepened until it reads as text on `paper`; `fallback` when it is not a colour. */
+export function inkOn(hex: string | undefined, paper: Rgb, fallback: string): string {
+  const rgb = hex === undefined ? null : hexRgb(hex);
+  return rgb ? css(readableOn(rgb, paper)) : fallback;
+}
+
 /** `from` blended `amount` (0..1) of the way to `to`: the crossfade between two pages' surfaces. */
 export function blendPalette(from: SheetPalette, to: SheetPalette, amount: number): SheetPalette {
   if (amount >= 1) return to;

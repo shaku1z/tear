@@ -17,7 +17,8 @@ const KEYBOARD_GUIDE: readonly Readonly<{ action: PromptAction; description: str
 ];
 
 /** Desktop Codex browser. Scroll and drawing share the same whole-row geometry. */
-export const CODEX_BROWSER_GRID = { columns: 2, rows: 5, cardHeight: 92, rowGap: 10 } as const;
+/** The Codex browse grid on the sheet: two columns of cards, six rows in view. Renderer and scroll bounds share it. */
+export const CODEX_BROWSER_GRID = { columns: 2, rows: 6, cardHeight: 92, rowGap: 10 } as const;
 
 export const ABILITY_CATEGORY_ORDER = Object.freeze([
   "offense",
@@ -36,7 +37,7 @@ export const CODEX_TABS = Object.freeze([
 
 /** Story entries on desktop: a fixed pitch, and how many show at once. Renderer and scroll bounds share these. */
 export const STORY_ENTRY_PITCH = 92,
-  STORY_ROWS = 5;
+  STORY_ROWS = 6;
 
 /** One page of Adventure lore as the Codex's STORY tab lists it. */
 export interface StoryEntry {
@@ -90,7 +91,8 @@ export function buildCodexScreenSnapshot(input: {
   readonly abilityCards: readonly CodexAbilityView[];
   readonly selectedEntry?: string | null;
   readonly revealSelection?: boolean;
-  readonly abilityFilters: readonly (readonly [string, string])[];
+  /** Each ability category: its id, label and (when it has one) its colour. */
+  readonly abilityFilters: readonly (readonly [string, string, string?])[];
   readonly bestiaryCards: readonly CardView[];
   readonly bestiaryFilters: readonly CardView[];
   readonly bestiaryFilter: string;
@@ -100,7 +102,12 @@ export function buildCodexScreenSnapshot(input: {
   const cards = input.tab === "abilities" ? input.abilityCards : input.tab === "bestiary" ? input.bestiaryCards : [];
   const filters =
     input.tab === "abilities"
-      ? input.abilityFilters.map(([id, label]) => ({ id, label, selected: id === input.filter }))
+      ? input.abilityFilters.map(([id, label, accent]) => ({
+          id,
+          label,
+          selected: id === input.filter,
+          ...(accent === undefined ? {} : { accent }),
+        }))
       : input.tab === "bestiary"
         ? input.bestiaryFilters
         : undefined;
@@ -284,7 +291,10 @@ export function buildBestiaryView(
     ["boss", "BOSS"],
   ] as const;
   return Object.freeze({
-    filters: ids.map(([id, label]) => ({ id, label, selected: id === filter })),
+    filters: ids.map(([id, label]) => {
+      const color = id === "boss" ? danger : categoryColors[id];
+      return { id, label, selected: id === filter, ...(color === undefined ? {} : { accent: color }) };
+    }),
     cards: publishedBestiaryEntries()
       .filter((entry) => filter === "all" || entry.category === filter)
       .map((entry) => {

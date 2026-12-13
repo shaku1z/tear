@@ -122,6 +122,38 @@ export function say(context: ScreenRenderContext, text: string, x: number, y: nu
   return width;
 }
 
+/**
+ * Draws `text` wrapped to `width`, first baseline at `y`, `lineHeight` apart; the last line allowed
+ * is shortened with … when the text runs on. Returns the height the lines take.
+ */
+export function sayLines(
+  context: ScreenRenderContext,
+  text: string,
+  x: number,
+  y: number,
+  width: number,
+  o: Say & Readonly<{ lineHeight: number; maxLines?: number }>,
+): number {
+  const words = text.split(/\s+/u).filter((word) => word.length > 0),
+    lines: string[] = [];
+  let line = "";
+  for (const word of words) {
+    const next = line === "" ? word : `${line} ${word}`;
+    if (line !== "" && measure(context, next, o.size, o.weight ?? 400, o.body === true) > width) {
+      lines.push(line);
+      line = word;
+    } else line = next;
+  }
+  if (line !== "") lines.push(line);
+  const limit = o.maxLines ?? lines.length,
+    shown = lines.slice(0, limit);
+  if (lines.length > limit && shown.length > 0) shown[shown.length - 1] = lines.slice(limit - 1).join(" ");
+  shown.forEach((text, index) => {
+    say(context, text, x, y + index * o.lineHeight, { ...o, max: width });
+  });
+  return shown.length * o.lineHeight;
+}
+
 /** The width `text` takes in Tear's mono (or the sans, for `body` text) at `size`. */
 export function measure(context: ScreenRenderContext, text: string, size: number, weight = 600, body = false): number {
   const { canvas } = context;

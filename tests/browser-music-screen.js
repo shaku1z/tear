@@ -379,6 +379,17 @@ const wantTouch = args.includes("--touch") || !args.includes("--desktop");
     await capture(page, "desktop-achievements");
     await page.keyboard.press("Escape");
     await waitScreen("menu");
+    // CODEX too: its browse cards and inspector, and the bestiary's live portraits, keep pace with the menu.
+    await clickTarget(page, "menu", "CODEX");
+    await waitScreen("codex");
+    await waitText(page, "SORT: CATEGORY");
+    await keepsPace(page, menuMs, "Codex abilities");
+    await clickLabel("BESTIARY", "codex");
+    await waitText(page, "Charger");
+    await keepsPace(page, menuMs, "Codex bestiary");
+    await capture(page, "desktop-codex");
+    await page.keyboard.press("Escape");
+    await waitScreen("menu");
   },
 )
   .then(() =>
