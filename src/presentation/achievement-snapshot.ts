@@ -42,7 +42,10 @@ export function buildAchievementSnapshot(input: {
   readonly mutedColor: string;
 }): AchievementSnapshotResult {
   const all = input.achievements,
-    list = input.filter === "all" ? all : all.filter((entry) => entry.cat === input.filter);
+    list = input.filter === "all" ? all : all.filter((entry) => entry.cat === input.filter),
+    // Each achievement is measured once a frame: the NEXT UP sort compares them many times over.
+    progressOf = new Map(all.map((entry) => [entry.id, input.progress(entry)] as const)),
+    progress = (entry: AchievementSource): number => progressOf.get(entry.id) ?? 0;
   const categories = ["all", ...Object.keys(input.categories)].map((id) => {
     const members = id === "all" ? all : all.filter((entry) => entry.cat === id);
     return {
@@ -60,7 +63,7 @@ export function buildAchievementSnapshot(input: {
   });
   const nextUp = all
     .filter((entry) => !input.unlocked(entry.id))
-    .sort((left, right) => input.progress(right) - input.progress(left))
+    .sort((left, right) => progress(right) - progress(left))
     .slice(0, 2)
     .map((entry) => entry.name + "  " + input.progressText(entry))
     .join(" · ");
@@ -86,7 +89,7 @@ export function buildAchievementSnapshot(input: {
         ...(category?.icon === undefined ? {} : { glyph: category.icon }),
         badge: rarity.name,
         locked: !unlocked,
-        progress: input.progress(entry),
+        progress: progress(entry),
         progressLabel: unlocked ? "UNLOCKED" : input.progressText(entry),
         rewardPrimary: "◆ " + String(input.shardsFor(entry)) + " SHARDS",
         rewardSecondary: "◆ " + String(input.coinsFor(entry)) + " COINS",
