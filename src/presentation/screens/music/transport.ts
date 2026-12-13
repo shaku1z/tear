@@ -4,7 +4,7 @@ import { drawCover } from "./draw";
 import { clock, roundButton, roundRect, say, type Tone } from "./style";
 
 /**
- * The mini-player: one floating capsule under the page, the same on every page, so moving around
+ * The mini-player: one floating panel under the page, the same on every page, so moving around
  * MUSIC never moves it. On desktop it is the sheet's footer row and parts around `gap`, where the game's
  * own BACK sits centred as on every page: what plays to its left, the controls to its right. Cover,
  * title over where it plays, ◀◀ ▶/■ ▶▶ over the queue the preview
@@ -26,7 +26,7 @@ export function drawTransport(
     split = box.compact ? undefined : box.gap,
     leftEnd = split ? split.x - 14 : x + w,
     rightX = split ? split.x + split.w + 14 : x;
-  const capsule = (left: number, right: number): void => {
+  const panel = (left: number, right: number): void => {
     canvas.save();
     canvas.shadowColor = "rgba(8, 12, 16, 0.18)";
     canvas.shadowBlur = 24;
@@ -41,9 +41,9 @@ export function drawTransport(
     canvas.restore();
   };
   if (split) {
-    capsule(x, leftEnd);
-    capsule(rightX, x + w);
-  } else capsule(x, x + w);
+    panel(x, leftEnd);
+    panel(rightX, x + w);
+  } else panel(x, x + w);
 
   const pad = box.compact ? 6 : 12,
     cover = h - pad * 2;
@@ -66,7 +66,7 @@ export function drawTransport(
   const r = box.compact ? Math.ceil(context.ui.t.metric.minTarget / 2) : 22,
     small = box.compact ? r : 18,
     gap = box.compact ? 10 : 26;
-  // Desktop: the controls open the right capsule (or sit a little right of centre), the position line after them.
+  // Desktop: the controls open the right panel (or sit a little right of centre), the position line after them.
   const playX = box.compact
       ? x + w - pad - small * 2 - gap - r
       : split
