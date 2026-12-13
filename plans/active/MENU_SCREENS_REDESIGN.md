@@ -104,3 +104,8 @@ white sheet in mono capitals with hard black boxes, drawn by the shared page fra
     screen would.
 - 2026-12-13 Step 3 begins with Achievements: its categories are the rail; the daily challenges and the
   cards are raised tiles; the page owns its scroll.
+- 2026-12-13 The owner asked that every redesigned screen have identity colour and motion from its first
+  pass; Achievements got a second pass for it, which the owner approved. Achievements, then Codex, also
+  cut their per-frame work (progress measured once a frame, text layouts and word wraps cached), so both
+  keep the menu's pace. Codex: tabs and categories are the rail, cards and a sliding inspector on the
+  page, chapter cards for Story and raised panels for Guide; the old desktop Codex modules are removed.
