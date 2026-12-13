@@ -494,10 +494,20 @@ export class BiomeStemBackend implements MusicBackend {
       : [];
     const opening = loaded.manifest.openingIntro;
     const playOpening = opening !== undefined && !this.#introduced.has(cueId);
-    const [, openingBuffer] = await Promise.all([
-      player.load(loaded.manifest, backend, first.length > 0 ? { first } : {}),
-      playOpening ? this.#decode(loaded, opening.asset) : Promise.resolve(null),
-    ]);
+    let openingBuffer: AudioBuffer | null;
+    try {
+      [, openingBuffer] = await Promise.all([
+        player.load(loaded.manifest, backend, first.length > 0 ? { first } : {}),
+        playOpening ? this.#decode(loaded, opening.asset) : Promise.resolve(null),
+      ]);
+    } catch (error: unknown) {
+      // A cue that cannot load (a refused or dropped fetch) leaves what plays playing. It stays pending,
+      // so the snapshots that keep asking for it do not fetch it again; another cue asked for clears it.
+      player.unload();
+      cueGain.disconnect();
+      console.warn(`music cue ${cueId} unavailable; the music playing carries on`, error);
+      return;
+    }
     if (token !== this.#switchToken) {
       player.unload();
       cueGain.disconnect();
