@@ -2,7 +2,7 @@ import type { MusicCoverView, ScreenRenderContext } from "../contracts";
 import { coverPainting, noteCoverDrawn } from "../../music-cover-art";
 import type { SceneBitmap } from "../../scenes/scene-renderer";
 import { createLayerCache, type LayerContext } from "../../layer-cache";
-import { roundRect } from "./style";
+import { roundRect } from "../sheet/style";
 
 /** Covers scaled once to the size they show at; a frame copies them (a full page holds about 40). */
 const covers = createLayerCache(96);

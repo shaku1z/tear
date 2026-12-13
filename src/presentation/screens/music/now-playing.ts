@@ -1,7 +1,7 @@
 import type { MusicPlayerTab, MusicPlayerView, MusicScreenView, ScreenAction, ScreenRenderContext } from "../contracts";
-import { css } from "../../music-palette";
+import { css } from "../sheet/palette";
 import { drawCover } from "./draw";
-import type { MusicMotion } from "./motion";
+import type { SheetMotion } from "../sheet/motion";
 import { transportActions } from "./transport";
 import {
   drawRaised,
@@ -14,7 +14,7 @@ import {
   say,
   type Enqueue,
   type Tone,
-} from "./style";
+} from "../sheet/style";
 
 type Box = Readonly<{ x: number; y: number; w: number; h: number }>;
 
@@ -160,7 +160,7 @@ function tabStrip(
   player: MusicPlayerView,
   box: Box,
   tone: Tone,
-  motion: MusicMotion,
+  motion: SheetMotion,
   enqueue: Enqueue,
 ): void {
   const { canvas } = context,
@@ -286,7 +286,7 @@ function layers(
   player: MusicPlayerView,
   box: Box,
   tone: Tone,
-  motion: MusicMotion,
+  motion: SheetMotion,
   enqueue: Enqueue,
   s: Scale,
 ): number {
@@ -445,7 +445,7 @@ export function drawPlayerTab(
   view: MusicScreenView,
   box: Box,
   tone: Tone,
-  motion: MusicMotion,
+  motion: SheetMotion,
   enqueue: Enqueue,
   s: Scale,
 ): number {
@@ -466,7 +466,7 @@ export function drawNowPlaying(
   view: MusicScreenView,
   box: Box,
   tone: Tone,
-  motion: MusicMotion,
+  motion: SheetMotion,
   enqueue: Enqueue,
   settle: number,
 ): void {
@@ -533,7 +533,7 @@ export function compactNowPlayingBlocks(
   width: number,
   left: number,
   tone: Tone,
-  motion: MusicMotion,
+  motion: SheetMotion,
   enqueue: Enqueue,
   fs: (px: number) => number,
   heights: Map<string, number>,

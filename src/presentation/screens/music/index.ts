@@ -9,9 +9,7 @@ import type {
 import { createCompactPage, type CompactPage, type ScrollBlock, type ScrollView } from "../compact-page";
 import { screenFloatingSheet } from "../../../domain/screen-catalog";
 import { floatingSheetRect } from "../../shop-layout";
-import { coverPainting } from "../../music-cover-art";
-import { createLayerCache } from "../../layer-cache";
-import { coverPalette, css, NEUTRAL_PALETTE, type MusicPalette } from "../../music-palette";
+import { coverPalette, NEUTRAL_PALETTE } from "../sheet/palette";
 import { collectionBlocks, radioBlocks, settingsBlocks, type CollectionExtras } from "./pages";
 import { homeBlocks, musicPage, musicType, openCollection, type MusicMetrics } from "./shelf";
 import { playlistBlocks } from "./playlists";
@@ -20,10 +18,9 @@ import { compactNowPlayingBlocks, drawNowPlaying, PLAYER_TABS, playerTab } from 
 import { drawCover } from "./draw";
 import { placePageBlocks, soundtrackBlocks, sourcePageBlocks } from "./soundtrack";
 import { soundtrackPlace, soundtrackSource } from "../../music-soundtrack-pages";
-import { createMusicMotion } from "./motion";
-import { hovered, roundRect, say, toneOf, type Tone } from "./style";
-
-type Box = Readonly<{ x: number; y: number; w: number; h: number }>;
+import { createSheetMotion } from "../sheet/motion";
+import { createSheetFrame, type Box, type SheetRailEntry } from "../sheet/frame";
+import { roundRect, toneOf } from "../sheet/style";
 
 /** "‹ Home" over a collection opened from Home (or Songs); none on the rail's own pages. */
 function crumb(view: MusicScreenView): Readonly<{ label: string; action: ScreenAction }> | null {
@@ -55,12 +52,6 @@ function soundtrackExtras(
 const shownCollection = (view: MusicScreenView) =>
   view.page === "collection" ? view.collection : view.page === "playlists" ? (view.activePlaylist ?? null) : null;
 
-/** Room around the sheet for its shadow (blur 48, offset 18). */
-const SURFACE_SHADOW = 72;
-
-/** The sheet's painted surface: the page shown and, while a page change blends palettes, the one before. */
-const surfaces = createLayerCache(2);
-
 const RAIL_GLYPHS: Readonly<Record<string, string>> = {
   home: "⌂",
   radio: "◉",
@@ -88,7 +79,9 @@ const GROUP_TITLES: Readonly<Record<MusicRailEntry["group"], string>> = {
 export function createMusicRenderers(context: ScreenRenderContext) {
   const { ui } = context,
     kit = createCompactPage(context),
-    motion = createMusicMotion();
+    motion = createSheetMotion(),
+    { surface, rail, footerBack: sheetBack } = createSheetFrame(context, motion);
+  const footerBack = (view: MusicScreenView, sheet: Box) => sheetBack(view.back, sheet);
 
   function pageBlocks(view: MusicScreenView, m: MusicMetrics): readonly ScrollBlock[] {
     if (view.page === "settings") return settingsBlocks(context, m, view.playback);
@@ -109,178 +102,32 @@ export function createMusicRenderers(context: ScreenRenderContext) {
     return homeBlocks(context, m, view);
   }
 
-  /**
-   * The surface: a soft shadow, the palette's gradient, the drifting painting and a hairline edge.
-   * It is painted once into a layer and copied each frame; it is painted again only when the page,
-   * its palette or the painting's slow drift (in whole pixels) changes.
-   */
-  function surface(sheet: Box, palette: MusicPalette, paintingId: string | undefined, radius: number): void {
-    const painting = paintingId === undefined || !palette.dark ? null : coverPainting(paintingId, 1),
-      wide = sheet.w * 1.25,
-      wave = context.reducedMotion ? 0 : Math.sin(context.time * 0.07) * 0.03,
-      drift = Math.round((wide - sheet.w) * wave),
-      key = [
-        "surface",
-        css(palette.top),
-        css(palette.bottom),
-        css(palette.accent),
-        String(palette.dark),
-        painting === null ? "" : `${paintingId ?? ""}@${String(painting.width)}`,
-        String(drift),
-        String(radius),
-      ].join("|");
-    surfaces.draw(
-      context.canvas,
-      key,
-      sheet,
-      context.pixelScale,
-      (layer, w, h) => {
-        layer.save();
-        layer.shadowColor = "rgba(8, 12, 16, 0.32)";
-        layer.shadowBlur = 48 * Math.max(1, context.pixelScale); // shadow sizes ignore the layer scale
-        layer.shadowOffsetY = 18 * Math.max(1, context.pixelScale);
-        roundRect(layer, 0, 0, w, h, radius);
-        const fill = layer.createLinearGradient(0, 0, 0, h);
-        fill.addColorStop(0, css(palette.top));
-        fill.addColorStop(1, css(palette.bottom));
-        layer.fillStyle = fill;
-        layer.fill();
-        layer.shadowColor = "transparent";
-        layer.clip();
-        // The smallest painting stretched over the sheet: the upscale itself is the blur.
-        if (painting) {
-          const pw = w * 1.25,
-            ph = Math.max(h * 1.25, (pw * painting.height) / painting.width);
-          layer.globalAlpha = 0.55;
-          layer.imageSmoothingEnabled = true;
-          layer.drawImage(painting, -(pw - w) * 0.5 - drift, -(ph - h) * 0.4, pw, ph);
-          layer.globalAlpha = 1;
-          const veil = layer.createLinearGradient(0, 0, 0, h);
-          veil.addColorStop(0, css(palette.top, 0.62));
-          veil.addColorStop(0.55, css(palette.bottom, 0.82));
-          veil.addColorStop(1, css(palette.bottom, 0.94));
-          layer.fillStyle = veil;
-          layer.fillRect(0, 0, w, h);
-        }
-        // A low light from the top left, in the accent: the sheet reads lit rather than flat.
-        const glow = layer.createRadialGradient(0, 0, 0, 0, 0, w * 0.7);
-        glow.addColorStop(0, css(palette.accent, palette.dark ? 0.16 : 0.07));
-        glow.addColorStop(1, css(palette.accent, 0));
-        layer.fillStyle = glow;
-        layer.fillRect(0, 0, w, h);
-        layer.restore();
-        roundRect(layer, 0.5, 0.5, w - 1, h - 1, radius);
-        layer.strokeStyle = palette.dark ? "rgba(255,255,255,0.16)" : "rgba(255,255,255,0.7)";
-        layer.lineWidth = 1;
-        layer.stroke();
-      },
-      SURFACE_SHADOW,
-    );
-  }
-
-  function railEntry(entry: MusicRailEntry, box: Box, tone: Tone): void {
-    const { x, y, w, h } = box,
-      over = !entry.selected && hovered(context, x, y, w, h),
-      lift = motion.lift(context, `rail:${entry.id}`, over);
-    if (lift > 0.01) {
-      context.canvas.save();
-      context.canvas.globalAlpha = lift;
-      roundRect(context.canvas, x, y, w, h, 10);
-      context.canvas.fillStyle = tone.wash;
-      context.canvas.fill();
-      context.canvas.restore();
-    }
-    const iconX = x + 14,
-      middle = y + h / 2;
-    if (entry.cover !== undefined) {
-      context.canvas.save();
-      roundRect(context.canvas, iconX - 2, middle - 12, 24, 24, 5);
-      context.canvas.clip();
-      drawCover(context, entry.cover, iconX - 2, middle - 12, 24, 24);
-      context.canvas.restore();
-    } else
-      say(context, RAIL_GLYPHS[entry.id] ?? "♪", iconX + 10, middle + 7, {
-        size: 19,
-        color: tone.dark ? tone.ink : tone.accent,
-        align: "center",
-      });
-    say(context, entry.label, iconX + 36 + lift * 2, middle + 6, {
-      size: 17,
-      weight: entry.selected ? 700 : 500,
-      color: tone.ink,
-      max: x + w - iconX - 44,
-    });
-    const action =
-      entry.action ??
-      (entry.id.startsWith("collection:") ? openCollection(entry.id.slice("collection:".length)) : musicPage(entry.id));
-    context.enqueue({ x, y, w, h, label: "", hiddenBox: true, selected: entry.selected === true, action });
-  }
-
-  /** The rail: the pages, YOUR GAME and YOUR LIBRARY. BACK is the game's own button at the sheet's foot. */
-  function rail(view: MusicScreenView, box: Box, tone: Tone): void {
-    const { canvas } = context;
-    canvas.save();
-    roundRect(canvas, box.x, box.y, box.w, box.h, 16);
-    canvas.fillStyle = tone.dark ? "rgba(255,255,255,0.07)" : "rgba(255,255,255,0.58)";
-    canvas.fill();
-    canvas.strokeStyle = tone.dark ? "rgba(255,255,255,0.12)" : "rgba(255,255,255,0.9)";
-    canvas.stroke();
-    canvas.restore();
-    const x = box.x + 24;
-    const rowH = 42,
-      bottom = box.y + box.h - 12;
-    let rowY = box.y + 22,
-      group: MusicRailEntry["group"] = "browse",
-      selectedY: number | null = null;
-    const rows: { entry: MusicRailEntry; y: number }[] = [];
-    for (const entry of view.rail) {
-      if (entry.group !== group) {
-        group = entry.group;
-        rowY += 22;
-        if (rowY + 18 + rowH > bottom) break;
-        say(context, GROUP_TITLES[group], x, rowY + 8, {
-          size: 13,
-          weight: 700,
-          color: tone.muted,
-          track: 2,
-        });
-        rowY += 18;
-      }
-      if (rowY + rowH > bottom) break;
-      if (entry.selected) selectedY = rowY;
-      rows.push({ entry, y: rowY });
-      rowY += rowH;
-    }
-    // The highlight slides from the last selected entry to this one.
-    if (selectedY !== null) {
-      const y = motion.rail(context, selectedY);
-      canvas.save();
-      roundRect(canvas, box.x + 12, y, box.w - 24, rowH - 2, 10);
-      canvas.fillStyle = tone.dark ? "rgba(255,255,255,0.16)" : "#c5dcd7";
-      canvas.fill();
-      canvas.restore();
-    }
-    for (const row of rows) railEntry(row.entry, { x: box.x + 12, y: row.y, w: box.w - 24, h: rowH - 2 }, tone);
-  }
-
-  /**
-   * The footer row's BACK: the game's own button, centred on the sheet as on every other screen, the same
-   * on every page and in Now Playing. Escape presses it (its label carries BACK).
-   */
-  function footerBack(view: MusicScreenView, sheet: Box) {
-    const { metric } = ui.t,
-      transportH = 64,
-      transportY = sheet.y + sheet.h - 16 - transportH,
-      back = { x: Math.round(sheet.x + sheet.w / 2 - metric.backW / 2), w: metric.backW };
-    context.enqueue({
-      x: back.x,
-      y: transportY + Math.round((transportH - metric.btnH) / 2),
-      w: back.w,
-      h: metric.btnH,
-      label: "‹  BACK",
-      action: view.back,
-    });
-    return { transportH, transportY, back };
+  /** Music's rail entries as the sheet's rail draws them: a cover or a glyph, and where each goes. */
+  function railEntries(view: MusicScreenView): SheetRailEntry[] {
+    return view.rail.map((entry) => ({
+      id: entry.id,
+      label: entry.label,
+      group: entry.group,
+      selected: entry.selected === true,
+      action:
+        entry.action ??
+        (entry.id.startsWith("collection:")
+          ? openCollection(entry.id.slice("collection:".length))
+          : musicPage(entry.id)),
+      ...(entry.cover === undefined
+        ? { glyph: RAIL_GLYPHS[entry.id] ?? "♪" }
+        : {
+            icon: (x: number, y: number, size: number) => {
+              const { cover } = entry;
+              if (cover === undefined) return;
+              context.canvas.save();
+              roundRect(context.canvas, x, y, size, size, 5);
+              context.canvas.clip();
+              drawCover(context, cover, x, y, size, size);
+              context.canvas.restore();
+            },
+          }),
+    }));
   }
 
   const enqueue = (control: ScreenControl): void => {
@@ -318,7 +165,7 @@ export function createMusicRenderers(context: ScreenRenderContext) {
     const tone = toneOf(palette);
     surface(sheet, palette, shown?.cover?.art?.[0], 20);
     const railBox = { x: sheet.x + 18, y: sheet.y + 18, w: Math.round(sheet.w * 0.187), h: sheet.h - 36 };
-    rail(view, railBox, tone);
+    rail(railBox, tone, railEntries(view), GROUP_TITLES);
     const x = railBox.x + railBox.w + 26,
       right = sheet.x + sheet.w - 40,
       w = right - x;

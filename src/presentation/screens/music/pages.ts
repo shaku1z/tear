@@ -10,7 +10,7 @@ import type { ScrollBlock, ScrollView } from "../compact-page";
 import { soundtrackSource } from "../../music-soundtrack-pages";
 import { drawRoundCover } from "./draw";
 import { pageTitle, playSong, songCount, songRow, songTally, type MusicMetrics } from "./shelf";
-import { SHADE, COVER_PLATE, drawRaised, hovered, pill, roundButton, roundRect, say, into } from "./style";
+import { SHADE, COVER_PLATE, drawRaised, hovered, pill, roundButton, roundRect, say, into } from "../sheet/style";
 
 /** A small secondary button beside Play on a collection's page (a playlist's Rename, for example). */
 export type CollectionTool = Readonly<{ label: string; action: ScreenAction; confirm?: boolean }>;

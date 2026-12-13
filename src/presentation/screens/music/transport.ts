@@ -1,7 +1,7 @@
 import type { MusicScreenView, ScreenAction, ScreenControl, ScreenRenderContext } from "../contracts";
-import { css } from "../../music-palette";
+import { css } from "../sheet/palette";
 import { drawCover } from "./draw";
-import { SHADE, drawRaised, clock, hovered, roundButton, roundRect, say, type Tone } from "./style";
+import { SHADE, drawRaised, clock, hovered, roundButton, roundRect, say, type Tone } from "../sheet/style";
 
 /**
  * What ▶/■ and ▶▶ do, for the mini-player and the full Now Playing view alike: ■ stops a preview,

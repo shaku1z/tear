@@ -1,5 +1,5 @@
 import type { ScreenAction, ScreenControl, ScreenRenderContext } from "../contracts";
-import { css, type MusicPalette } from "../../music-palette";
+import { css, type SheetPalette } from "./palette";
 import { drawRaised, roundRect } from "../../layer-cache";
 
 export { drawRaised, roundRect };
@@ -25,10 +25,10 @@ export interface Tone {
   /** A soft wash for hovered and selected rows. */
   readonly wash: string;
   readonly dark: boolean;
-  readonly palette: MusicPalette;
+  readonly palette: SheetPalette;
 }
 
-export function toneOf(palette: MusicPalette): Tone {
+export function toneOf(palette: SheetPalette): Tone {
   return {
     ink: css(palette.ink),
     muted: css(palette.muted),

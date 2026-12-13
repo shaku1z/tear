@@ -9,9 +9,9 @@ import type {
   ScreenRenderContext,
 } from "../contracts";
 import type { ScrollBlock, ScrollView } from "../compact-page";
-import { coverPalette } from "../../music-palette";
+import { coverPalette } from "../sheet/palette";
 import { drawRoundCover } from "./draw";
-import type { MusicMotion } from "./motion";
+import type { SheetMotion } from "../sheet/motion";
 import {
   SHADE,
   COVER_PLATE,
@@ -25,7 +25,7 @@ import {
   toneOf,
   type Tone,
   into,
-} from "./style";
+} from "../sheet/style";
 
 /** Sizes one density hands the pages: the column, the tile/row measures, the palette and the motion. */
 export interface MusicMetrics {
@@ -41,7 +41,7 @@ export interface MusicMetrics {
   readonly rowsDeep: number;
   readonly gap: number;
   readonly tone: Tone;
-  readonly motion: MusicMotion;
+  readonly motion: SheetMotion;
   /** How much larger than the desktop this density draws (1 on a desktop; type and touch targets grow on a phone). */
   readonly k: number;
   /** A text size given in desktop px, at this density and never under the legibility floor. */

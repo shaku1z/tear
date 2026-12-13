@@ -6,7 +6,7 @@ import {
   NEUTRAL_PALETTE,
   paletteFromColour,
   type Rgb,
-} from "../../src/presentation/music-palette";
+} from "../../src/presentation/screens/sheet/palette";
 import { shuffledQueue } from "../../src/audio/music/preview";
 
 describe("MUSIC palettes", () => {
