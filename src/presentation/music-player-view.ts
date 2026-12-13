@@ -29,7 +29,7 @@ const VERSION_NAMES: Readonly<Record<string, string>> = {
 const capital = (word: string): string => (word === "" ? word : word[0]?.toUpperCase() + word.slice(1));
 
 const clock = (seconds: number): string => {
-  const whole = Math.round(seconds);
+  const whole = Math.max(0, Math.floor(seconds));
   return `${String(Math.floor(whole / 60))}:${String(whole % 60).padStart(2, "0")}`;
 };
 

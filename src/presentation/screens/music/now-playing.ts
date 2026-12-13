@@ -26,6 +26,22 @@ export function nowPlayingLine(view: MusicScreenView): string {
   return now.channel ? `Radio · ${now.channel}` : now.where || "Plays on the menu";
 }
 
+/** A downward chevron drawn as two strokes (the system fonts have no reliable glyph for it). */
+function chevron(context: ScreenRenderContext, cx: number, cy: number, half: number, color: string): void {
+  const { canvas } = context;
+  canvas.save();
+  canvas.beginPath();
+  canvas.moveTo(cx - half, cy - half / 2);
+  canvas.lineTo(cx, cy + half / 2);
+  canvas.lineTo(cx + half, cy - half / 2);
+  canvas.strokeStyle = color;
+  canvas.lineWidth = 2.5;
+  canvas.lineCap = "round";
+  canvas.lineJoin = "round";
+  canvas.stroke();
+  canvas.restore();
+}
+
 /** The large cover: it settles in with the view, and while something sounds a soft accent glow breathes under it. */
 function art(context: ScreenRenderContext, view: MusicScreenView, box: Box, tone: Tone, settle: number): void {
   const { canvas } = context,
@@ -302,8 +318,14 @@ function layers(
     canvas.fillStyle = tone.line;
     canvas.fill();
     if (fill > 0) {
+      const here = index === player.tier?.index;
+      // The tier sounding now glows softly, breathing; the ones under it are lit but quieter.
+      if (here && !context.reducedMotion) {
+        canvas.shadowColor = css(tone.palette.accent, 0.5 + 0.3 * Math.sin(context.time * 2));
+        canvas.shadowBlur = 12;
+      }
       roundRect(canvas, cx, y, cell * fill, 8, 4);
-      canvas.fillStyle = css(tone.palette.accent, index === player.tier?.index ? 1 : 0.55);
+      canvas.fillStyle = css(tone.palette.accent, here ? 1 : 0.55);
       canvas.fill();
     }
     canvas.restore();
@@ -315,7 +337,14 @@ function layers(
       max: cell,
     });
   });
-  y += s.fs(28) + s.fs(34);
+  say(context, "IN A RUN THE FIGHT SETS THE TIER · MENUS ASK FOR THE WHOLE ARRANGEMENT", box.x, y + s.fs(50), {
+    size: s.fs(11),
+    color: tone.muted,
+    mono: true,
+    track: 1,
+    max: box.w,
+  });
+  y += s.fs(50) + s.fs(36);
   say(context, "Layers", box.x, y, { size: s.fs(19), weight: 700, color: tone.ink });
   say(context, "LEVEL AT THIS TIER", box.x + box.w, y - 2, {
     size: s.fs(11),
@@ -426,10 +455,11 @@ export function drawNowPlaying(
     cx: box.x + 52,
     cy: headY,
     r: 20,
-    glyph: "⌄",
+    glyph: "",
     action: playerTab(null),
     label: "Close Now Playing",
   });
+  chevron(context, box.x + 52, headY, 8, tone.ink);
   say(context, "NOW PLAYING", box.x + box.w / 2, headY + 5, {
     size: 13,
     weight: 700,

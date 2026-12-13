@@ -60,7 +60,8 @@ export function buildMusicLibrary(
           tags: Object.freeze([...tags]),
           unlock,
           ...(typeof tempo === "number" && Number.isFinite(tempo) ? { tempo } : {}),
-          ...(typeof key === "string" && key !== "" ? { key } : {}),
+          // The catalog writes "unknown" where no key is stated: that is no fact to show.
+          ...(typeof key === "string" && key !== "" && key.toLowerCase() !== "unknown" ? { key } : {}),
           ...(available.length === 0 ? {} : { versions: Object.freeze(available) }),
           ...(mood === undefined ? {} : { mood }),
           ...(typeof stage === "string" ? { stage } : {}),
