@@ -193,7 +193,11 @@ function buildShopBrowser(
   const item = selected ? selected.id : (entries[0]?.id ?? null);
   const listHeight = cosmetic
     ? category === "collections"
-      ? SHARD_SHELF.head + shards.collections.length * (SHARD_SHELF.bar + SHARD_SHELF.gap)
+      ? SHARD_SHELF.head +
+        shards.collections.length * (SHARD_SHELF.bar + SHARD_SHELF.gap) +
+        SHARD_SHELF.shelfGap +
+        SHARD_SHELF.head +
+        Math.ceil(shards.shelves.length / SHOP_BROWSER.summaryColumns) * SHOP_BROWSER.summaryPitch
       : category === "loadouts"
         ? SHARD_SHELF.head + SHARD_SHELF.bar + SHARD_SHELF.gap
         : Math.ceil(entries.length / SHOP_BROWSER.cardColumns) * SHOP_BROWSER.cardPitch

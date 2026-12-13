@@ -1512,11 +1512,13 @@ describe("legacy screen renderer registry", () => {
     expect(rectangles.filter(([, , , h]) => h === 8)).toHaveLength(2);
   });
 
-  it("shows rank segments in the grid and details and anchors the purchase across selections", () => {
+  it("shows each upgrade's summary and rank, and anchors the purchase across selections", () => {
     const controls: ScreenControl[] = [];
     const context = createRenderContext(controls);
-    const pips = vi.spyOn(context.ui, "pips");
-    const copy = vi.spyOn(context.ui, "textBox");
+    const texts: string[] = [];
+    context.canvas.fillText = (text: string) => {
+      texts.push(text);
+    };
     const view = buildShopSnapshot({
       tab: "upgrades",
       desktopBrowser: { width: 1600, buttonHeight: 48 },
@@ -1553,22 +1555,8 @@ describe("legacy screen renderer registry", () => {
     render(view);
 
     const layout = shopBrowserLayout(1600, 900, 48);
-    const meters = pips.mock.calls.map(([, right, , count, filled, , width]) => ({ right, count, filled, width }));
-    expect(meters).toEqual([
-      expect.objectContaining({ count: 8, filled: 2 }),
-      expect.objectContaining({ count: 4, filled: 2 }),
-      {
-        right: layout.right - context.ui.t.space.lg,
-        count: 8,
-        filled: 2,
-        width: layout.inspectorWidth - 2 * context.ui.t.space.lg,
-      },
-    ]);
-    expect(meters[0]?.width).toBeCloseTo(56, 0);
-    expect(meters[1]?.width).toBe(meters[0]?.width);
-    expect(copy.mock.calls.map(([, text]) => text)).toEqual(
-      expect.arrayContaining(["+12 starting HP", "+5 HP per wave", "+36 HP"]),
-    );
+    expect(texts).toEqual(expect.arrayContaining(["+12 starting HP", "+5 HP per wave", "+24 HP", "+36 HP"]));
+    expect(texts.join("")).toContain("RANK 2 / 8");
     const buyRect = () => {
       const purchase = controls.find((control) => control.action.type === "shop.buy");
       expect(purchase).toBeDefined();

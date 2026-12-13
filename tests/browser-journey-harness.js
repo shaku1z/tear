@@ -47,15 +47,26 @@ function recordCanvasFrames() {
       const text = String(value),
         entry = { text, baseline: this.textBaseline, ...toCss(this, x, y) };
       pending.texts.push(entry);
-      const glyph = [...text].length === 1;
-      if (glyph && run && run.texts === pending.texts && Math.abs(run.entry.y - entry.y) < 0.5 && entry.x > run.lastX) {
+      const glyph = [...text].length === 1,
+        // Where this glyph's right edge is: a run breaks at a gap wider than letter spacing.
+        end = entry.x + this.measureText(text).width * entry.k;
+      if (
+        glyph &&
+        run &&
+        run.texts === pending.texts &&
+        Math.abs(run.entry.y - entry.y) < 0.5 &&
+        entry.x > run.lastX &&
+        entry.x - run.lastEnd < 6 * entry.k
+      ) {
         run.entry.text += text;
         run.lastX = entry.x;
+        run.lastEnd = end;
         if (!run.listed) {
           pending.texts.push(run.entry);
           run.listed = true;
         }
-      } else run = glyph ? { texts: pending.texts, entry: { ...entry }, lastX: entry.x, listed: false } : null;
+      } else
+        run = glyph ? { texts: pending.texts, entry: { ...entry }, lastX: entry.x, lastEnd: end, listed: false } : null;
     }
     return fillText.call(this, value, x, y, ...rest);
   };

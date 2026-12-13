@@ -5,7 +5,7 @@ import { screenFloatingSheet } from "../../domain/screen-catalog";
 import { floatingSheetRect } from "../shop-layout";
 import { createSheetFrame, type SheetRailEntry } from "./sheet/frame";
 import { createSheetMotion, type SheetMotion } from "./sheet/motion";
-import { inkOn, paperFor } from "./sheet/palette";
+import { COIN_INK, inkOn, paperFor, SHARD_HUE } from "./sheet/palette";
 import { drawRaised, easeOut, hovered, roundRect, say, SHADE, toneOf, type Tone } from "./sheet/style";
 import {
   accentChannels,
@@ -21,10 +21,8 @@ import {
   type Deal,
 } from "./sheet/juice";
 
-/** The Shards colour, as on the main menu and in the Shop. */
-const SHARD = "#0f9fb0";
-/** Coins, as on the main menu. */
-const COIN = "#b9821a";
+const SHARD = SHARD_HUE,
+  COIN = COIN_INK;
 const DONE = "#2f9e6b";
 
 const CARD_H = 118,
