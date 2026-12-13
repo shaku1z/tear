@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readTeammate } from "../../src/app/run/live-online-run";
+import { invitedRoom, roomCodeIn, roomInvite } from "../../src/online/relay-url";
 import { RoomConnection } from "../../src/online/room-connection";
-import { readRoomMessage, type RoomMessage, type Seat } from "../../src/online/wire";
+import { groupRoomCode, readRoomMessage, type RoomMessage, type Seat } from "../../src/online/wire";
 
 class RoomSocket extends EventTarget {
   static readonly OPEN = 1;
@@ -49,6 +50,25 @@ function connect(seat: Seat) {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+});
+
+describe("passing a room on", () => {
+  const code = "abcd2345efgh";
+
+  it("reads the room from its code in any case, with or without dashes, or from a whole invite link", () => {
+    const link = roomInvite(new URL("https://preview.tearblade.com/"), code);
+    expect(link.href).toBe("https://preview.tearblade.com/#coop=abcd2345efgh");
+    expect(invitedRoom(link)).toBe(code);
+    for (const text of [code, groupRoomCode(code), " ABCD-2345-EFGH ", link.href, ` ${link.href}\n`])
+      expect(roomCodeIn(text)).toBe(code);
+    // A link without a room, a short code and a letter outside the alphabet (l, o, 0, 1) name no room.
+    for (const text of ["https://preview.tearblade.com/", "abcd2345efg", "abcd2345efgl", "", "not a link"])
+      expect(roomCodeIn(text)).toBeNull();
+  });
+
+  it("shows a code as the player reads it: upper case in groups of four", () => {
+    expect(groupRoomCode(code)).toBe("ABCD-2345-EFGH");
+  });
 });
 
 describe("room availability", () => {

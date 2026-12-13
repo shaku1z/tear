@@ -53,6 +53,16 @@ export function normalizeRoomCode(value: string): string | null {
   return roomCodePattern.test(normalized) ? normalized : null;
 }
 
+/** A room code as players read it: upper case in groups of four ("ABCD-EFGH-JKLM"). */
+export function groupRoomCode(code: string): string {
+  return (
+    code
+      .toUpperCase()
+      .match(/.{1,4}/g)
+      ?.join("-") ?? code
+  );
+}
+
 export function createRoomCode(random: Pick<Crypto, "getRandomValues">): string {
   const bytes = random.getRandomValues(new Uint8Array(ROOM_CODE_LENGTH));
   return Array.from(bytes, (byte) => ROOM_ALPHABET[byte & 31]).join("");

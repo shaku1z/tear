@@ -9,6 +9,7 @@ class FakeInput {
   maxLength = MAX_PLAYER_NAME;
   readonly style: Record<string, string> = {};
   onkeydown: unknown = null;
+  onpaste: ((event: ClipboardEvent) => void) | null = null;
   readonly focus = (): void => undefined;
   readonly blur = (): void => undefined;
 }
@@ -118,5 +119,32 @@ describe("name entry", () => {
     expect(committed).toEqual(["Boss runs"]);
     expect(renamed).toEqual([]);
     expect(controller.active).toBe(false);
+  });
+
+  it("turns pasted text into the field's value when the target reads pastes, and leaves other pastes alone", () => {
+    const { controller, input } = harness();
+    const paste = (text: string) => {
+      const event = { clipboardData: { getData: () => text }, preventDefault: vi.fn() };
+      input.onpaste?.(event as unknown as ClipboardEvent);
+      return event.preventDefault;
+    };
+    controller.beginNaming({
+      subject: "room",
+      initial: "",
+      minLength: 12,
+      maxLength: 14,
+      readPaste: (text) => (text.startsWith("https://") ? "ABCD-2345-EFGH" : undefined),
+      commit: () => undefined,
+    });
+    // A link is longer than the field allows; read as its code, it fits.
+    expect(paste("https://preview.tearblade.com/#coop=abcd2345efgh")).toHaveBeenCalledOnce();
+    expect(input.value).toBe("ABCD-2345-EFGH");
+    input.value = "";
+    expect(paste("abcd")).not.toHaveBeenCalled();
+    expect(input.value).toBe("");
+    controller.cancel();
+    expect(input.onpaste).toBeNull();
+    controller.beginNaming({ subject: "loadout", initial: "", minLength: 1, maxLength: 24, commit: () => undefined });
+    expect(input.onpaste).toBeNull();
   });
 });

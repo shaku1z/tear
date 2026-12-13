@@ -25,7 +25,7 @@ export type ScreenAction =
   | { readonly type: "setup.coop" }
   | { readonly type: "multiplayer.host" }
   | { readonly type: "multiplayer.join" }
-  | { readonly type: "multiplayer.copy" }
+  | { readonly type: "multiplayer.copy"; readonly what: "link" | "code" }
   | { readonly type: "multiplayer.start" }
   | { readonly type: "multiplayer.leave" }
   | { readonly type: "codex.selectTab"; readonly id: string }
