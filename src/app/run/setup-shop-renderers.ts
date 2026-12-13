@@ -26,6 +26,11 @@ import {
 import type { NameTarget } from "../../domain/display-names";
 import type { ShopScreenView } from "../../presentation/screens/contracts";
 import type { createShopCombatPreview } from "./shop-combat-preview";
+import { getMusicLibrary } from "../../audio/music/library";
+import { getMusicPreview } from "../../audio/music/preview";
+import { refreshMusicSource, songPlayable } from "../../audio/music/music-source";
+import { songWorkId } from "../../domain/music-ownership";
+import { buildMusicSongViews } from "../../presentation/music-song-views";
 
 const collectionName = (id: string): string =>
   COSMETIC_CATALOG.collections.find((entry) => entry.id === id)?.name ?? id;
@@ -64,6 +69,7 @@ export function createLiveSetupShopRenderers(state: MenuScreenState, services: M
   };
   const shards = () => {
     const signedIn = d.Cloud.loggedIn();
+    const library = getMusicLibrary();
     return buildShardShelves({
       catalog: COSMETIC_CATALOG,
       state: d.PROFILE.cosmetics(),
@@ -81,6 +87,7 @@ export function createLiveSetupShopRenderers(state: MenuScreenState, services: M
             },
           }
         : {}),
+      ...(library ? { songs: buildMusicSongViews(library, { preview: getMusicPreview() }) } : {}),
       deleteArmed:
         loadoutSummaries(d.PROFILE.cosmetics()).find((loadout) => deleteConfirm.view(loadoutAt(loadout.id)).armed)
           ?.id ?? null,
@@ -264,7 +271,28 @@ export function createLiveSetupShopRenderers(state: MenuScreenState, services: M
       state.setShop({ ...current, browse: { ...current.browse, item: id } });
       d.SFX.ui();
     },
+    openShopAt(target: string): void {
+      const [tab, category, item] = target.split(":");
+      if (tab !== "shards" || category === undefined) return;
+      if (state.shop().tab !== "shards") void openShards();
+      deleteConfirm.cancel();
+      previewStartedAt = state.time();
+      state.setShop({ ...state.shop(), tab: "shards", browse: { category, item: item ?? null } });
+      state.setScroll(0);
+    },
     buyCosmetic(id: string): void {
+      const workId = songWorkId(id);
+      if (workId !== null) {
+        // A song is sold once, and only one the player has found that can play: asked again at commit.
+        const library = getMusicLibrary();
+        if (!library) return;
+        void d.PROFILE.buySong(workId, (facts) => songPlayable(library, workId, facts)).then((result) => {
+          if (result !== "committed") return;
+          d.SFX.ui();
+          refreshMusicSource();
+        });
+        return;
+      }
       void d.PROFILE.buyCosmetic(id).then(async (result) => {
         if (result !== "committed") return;
         d.SFX.ui();

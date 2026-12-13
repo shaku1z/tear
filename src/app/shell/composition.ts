@@ -3,7 +3,13 @@ import { createLiveTutorialCompletionPersistence } from "../progress/tutorial-co
 import { createLivePracticeEncounterPersistence } from "../progress/practice-encounter-persistence";
 import { createLegacySynthFacade } from "../../audio/legacy-synth";
 import { createBrowserAudioContextHandoff } from "../../audio/audio-context-handoff";
-import { refreshMusicSource, setMusicPlaylists, setMusicProgressFacts } from "../../audio/music/music-source";
+import {
+  refreshMusicSource,
+  setMusicPlaylists,
+  setMusicProgressFacts,
+  setOwnedSongs,
+} from "../../audio/music/music-source";
+import { ownedSongs } from "../../domain/music-ownership";
 import { A11Y, CONFIG, GFX, OVERSCAN, REMOTE, SAFE, THEME } from "../../config/game-config";
 import {
   aabbOverlap,
@@ -345,6 +351,8 @@ export function composeTearApplication(options: TearCompositionOptions): void {
   // The music pick and the Radio hear only songs this player has found.
   setMusicProgressFacts(() => PROFILE.facts());
   setMusicPlaylists((id) => PROFILE.musicPlaylists().find((list) => list.id === id) ?? null);
+  // A place's own song plays only once the player owns it (bought with Shards).
+  setOwnedSongs(() => ownedSongs(PROFILE.cosmetics()));
   const GAMEPLAY_EVENTS = new TearGameplayEventBus(() => Input.semantic.lastSealedTick);
   // What the build keeps and the player's choice about statistics. A statistic is sent only when the build
   // sends them, the player has not turned them off, and the player has seen the first-run notice.

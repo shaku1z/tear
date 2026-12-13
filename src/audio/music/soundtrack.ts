@@ -13,7 +13,17 @@
 import { isMusicId } from "../../domain/identifiers";
 import { isRecord } from "../../domain/records";
 import { getMusicMode, type MusicMode } from "../music-mode";
-import { getMusicSource, musicSourceValue, parseMusicSource, type MusicSource } from "./music-source";
+import type { MusicLibrary } from "./library";
+import {
+  DEFAULT_MUSIC_SOURCE,
+  getMusicSource,
+  heardSource,
+  musicSourceValue,
+  ownsSong,
+  parseMusicSource,
+  playlistQueue,
+  type MusicSource,
+} from "./music-source";
 
 /** The menu's place id; a stage's is its biome id, as the music snapshot reports it ("the-grounds"). */
 export const MENU_PLACE = "menu";
@@ -89,6 +99,42 @@ export function onSoundtrackChange(listener: () => void): () => void {
 export function placeSource(place: string, soundtrack: Soundtrack = current): MusicSource {
   const own = soundtrack[place]?.source;
   return own === undefined ? getMusicSource() : parseMusicSource(own);
+}
+
+/**
+ * Whether a place's own pick can play there: "plays"; "not found" (a song or playlist the player cannot hear
+ * yet, a channel gone); or "not owned" (a song they have not bought, or a playlist holding none they have).
+ */
+export type OwnPickStatus = "plays" | "not found" | "not owned";
+export function ownPickStatus(value: string, library: MusicLibrary | null): OwnPickStatus {
+  const source = parseMusicSource(value);
+  if (source.kind === "default") return "plays";
+  if (library === null || heardSource(source, library).kind === "default") return "not found";
+  if (source.kind === "song") return ownsSong(source.workId) ? "plays" : "not owned";
+  if (source.kind === "playlist")
+    return playlistQueue(library, source.playlistId).some(ownsSong) ? "plays" : "not owned";
+  return "plays";
+}
+
+/**
+ * What a place plays, as the player hears it: its own pick when that can play there; the original while it
+ * is not found yet (as before songs were sold); the default pick while it is not owned. `ownedOnly`: the
+ * pick is the place's own song or playlist, so only the songs the player owns play in it. A channel, the
+ * original and the default pick need nothing bought.
+ */
+export function heardInPlace(
+  place: string,
+  library: MusicLibrary | null,
+  soundtrack: Soundtrack = current,
+): Readonly<{ source: MusicSource; ownedOnly: boolean }> {
+  const own = soundtrack[place]?.source;
+  const status = own === undefined ? null : ownPickStatus(own, library);
+  if (own !== undefined && status === "plays") {
+    const source = parseMusicSource(own);
+    return { source, ownedOnly: source.kind === "song" || source.kind === "playlist" };
+  }
+  if (status === "not found") return { source: DEFAULT_MUSIC_SOURCE, ownedOnly: false };
+  return { source: heardSource(getMusicSource(), library), ownedOnly: false };
 }
 
 /** How the music behaves in a place: its own behavior, else the default. */

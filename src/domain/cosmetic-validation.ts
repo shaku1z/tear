@@ -16,6 +16,7 @@ import {
   MAX_LOADOUT_NAME,
   MAX_PRICE,
   SLOT_GROUPS,
+  SONG_ITEM_PREFIX,
   COSMETIC_STATE_VERSION,
   type Acquisition,
   type CosmeticCatalog,
@@ -211,7 +212,10 @@ export function validateCosmeticCatalog(catalog: CosmeticCatalog, backdrops: Rea
         problems.push(`${where}: reward must be an item of this collection acquired by "collection"`);
     }
   }
-  for (const item of catalog.items) problems.push(...itemProblems(item, catalog, backdrops));
+  for (const item of catalog.items) {
+    problems.push(...itemProblems(item, catalog, backdrops));
+    if (item.id.startsWith(SONG_ITEM_PREFIX)) problems.push(`item ${item.id}: ${SONG_ITEM_PREFIX} ids are songs`);
+  }
   return problems;
 }
 

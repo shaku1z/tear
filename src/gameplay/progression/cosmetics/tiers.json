@@ -14,5 +14,9 @@
   {
     "id": "legendary",
     "price": 900
+  },
+  {
+    "id": "song",
+    "price": 150
   }
 ]

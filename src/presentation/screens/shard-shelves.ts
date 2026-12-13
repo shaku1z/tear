@@ -39,6 +39,8 @@ export function createShardShelves(context: ScreenRenderContext, pf: Frame) {
   function cardAction(card: ShardCardView): Readonly<{ action: ScreenAction; enabled: boolean }> {
     if (card.state === "available" && card.id !== null)
       return { action: { type: "shards.buy", id: card.id }, enabled: card.affordable };
+    // An owned song is not worn: it is given a place in the Soundtrack.
+    if (card.song) return { action: card.song.use, enabled: true };
     return { action: { type: "shards.equip", slot: card.slot, id: card.id }, enabled: card.state === "owned" };
   }
 
@@ -47,7 +49,7 @@ export function createShardShelves(context: ScreenRenderContext, pf: Frame) {
       case "equipped":
         return "EQUIPPED";
       case "owned":
-        return "EQUIP";
+        return card.song ? "USE IN SOUNDTRACK" : "EQUIP";
       case "available":
         return `⬡ ${(card.price ?? 0).toLocaleString("en-US")}`;
       case "locked":

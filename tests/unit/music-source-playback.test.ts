@@ -7,6 +7,7 @@ import {
   setMusicPlaylists,
   setMusicProgressFacts,
   setMusicSource,
+  setOwnedSongs,
 } from "../../src/audio/music/music-source";
 import { getSoundtrack, setSoundtrack } from "../../src/audio/music/soundtrack";
 import { radioPlaySeconds } from "../../src/audio/music/radio";
@@ -189,11 +190,14 @@ describe("the soundtrack: a place's own choice over the default", () => {
   afterEach(() => {
     setSoundtrack({});
     setMusicPlaylists(() => null);
+    setOwnedSongs(() => new Set());
   });
 
   it("plays a stage's own song there, the default elsewhere, and the boss's music over both", async () => {
     hear({ stats: { _biomes: { [VERDANT]: 1 } }, ach: {} });
     setMusicSource("shopkeeper");
+    // A place's own song plays once the player owns it.
+    setOwnedSongs(() => new Set(["fillet"]));
     setSoundtrack({ "the-verdant-sanctum": { source: "fillet" } });
     const { backend } = await start();
     await nowPlaying("shopkeeper");
@@ -215,12 +219,15 @@ describe("the soundtrack: a place's own choice over the default", () => {
 
   it("plays a playlist's found songs as a round, named by the playlist", async () => {
     hear(FRESH);
-    setMusicPlaylists((id) => (id === "mine" ? { name: "Mine", songIds: ["spring", "shopkeeper"] } : null));
+    setMusicPlaylists((id) => (id === "mine" ? { name: "Mine", songIds: ["spring", "shopkeeper", "fillet"] } : null));
+    // A place's playlist plays the songs in it the player owns: Fillet is found but not owned.
+    setOwnedSongs(() => new Set(["spring", "shopkeeper"]));
     setSoundtrack({ menu: { source: "playlist:mine" } });
     await start();
-    // Spring is not found yet, so the round holds Shopkeeper alone.
+    // Spring is not found yet and Fillet is not owned, so the round holds Shopkeeper alone.
     await nowPlaying("shopkeeper");
     expect(getNowPlaying().channelName).toBe("Mine");
+    expect(getNowPlaying().upcoming ?? []).not.toContain("fillet");
   });
 
   it("keeps a choice the player cannot hear yet and plays the authored music meanwhile", async () => {

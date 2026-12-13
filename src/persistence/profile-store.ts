@@ -26,6 +26,7 @@ import {
 } from "../domain/tutorial-progress";
 import { asRecord, finiteOrZero, hasOwnKey, ownValue, safeEntries } from "../domain/records";
 import type { ProgressFacts } from "../domain/unlock-condition";
+import { purchaseSong } from "../domain/music-ownership";
 import type { AcknowledgedStorage } from "../platform/contracts";
 import {
   achievementOutbox,
@@ -120,6 +121,11 @@ export interface ProfileStore {
   /** Shards left to spend: earned minus the prices paid for owned cosmetics, never below zero. */
   shardBalance(): number;
   buyCosmetic(itemId: string): Promise<CompletionStatus | PurchaseRefusal>;
+  /**
+   * Buys a song with Shards, once. `playable` is asked again of the progress the purchase commits against: a
+   * song the player has not found, or that cannot play, is refused.
+   */
+  buySong(workId: string, playable: (facts: ProgressFacts) => boolean): Promise<CompletionStatus | PurchaseRefusal>;
   /** Commits a pure change to the cosmetic record (equip, a loadout change); "unknown" when it changes nothing. */
   changeCosmetics(change: CosmeticChange): Promise<CompletionStatus | "unknown">;
   /** Grants items earned without paying (an achievement, a defeated boss, a finished collection). */
@@ -614,6 +620,25 @@ export function createProfileStore(options: ProfileStoreOptions): ProfileStore {
           itemId,
           finiteOrZero(target.shards),
           progressFacts(target),
+        );
+        if (!purchase.ok) {
+          result.value = purchase.reason;
+          return;
+        }
+        target.cosmetics = purchase.state;
+        result.value = "committed";
+      });
+    },
+    async buySong(workId, playable) {
+      const catalog = options.getCosmeticCatalog?.();
+      if (!catalog) return "unknown";
+      return runCosmeticChange<PurchaseRefusal | "committed">(this, "unknown", (target, result) => {
+        const purchase = purchaseSong(
+          catalog,
+          normalizeCosmeticState(target.cosmetics),
+          workId,
+          finiteOrZero(target.shards),
+          playable(progressFacts(target)),
         );
         if (!purchase.ok) {
           result.value = purchase.reason;

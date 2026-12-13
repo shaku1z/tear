@@ -59,6 +59,8 @@ export interface ShopShardsPort {
   readonly selectShopTab: (id: string) => void;
   readonly selectShopCategory: (id: string) => void;
   readonly inspectShopItem: (id: string | null) => void;
+  /** Opens a tab, category and item named `<tab>:<category>:<item>` (a song on SHARDS' MUSIC shelf). */
+  readonly openShopAt: (target: string) => void;
   readonly buyCosmetic: (id: string) => void;
   /** Commits a pure change to the cosmetic record: equip, or a loadout operation. */
   readonly changeCosmetics: (change: CosmeticChange) => void;

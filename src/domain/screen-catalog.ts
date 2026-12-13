@@ -203,7 +203,8 @@ const CATALOG = {
     sheet: true,
     floatingSheet: { width: 1260, height: 680 },
     resetScrollOnEnter: true,
-    transitions: ["menu", "rename"],
+    // USE IN SOUNDTRACK gives a bought song a place on the MUSIC screen.
+    transitions: ["menu", "music", "rename"],
   },
   codex: { channel: "release", frame: "menu", density: "phone", sheet: true, transitions: ["menu", "rename"] },
   profile: {
@@ -228,7 +229,8 @@ const CATALOG = {
     sheet: true,
     // The approved reference sheet: 1437 x 789 at 1600 x 900, about a fifth of the live scene showing around it.
     floatingSheet: { width: 1437, height: 820, ownSurface: true },
-    transitions: ["menu", "rename"],
+    // A song's price opens it in the Shop.
+    transitions: ["menu", "shop", "rename"],
   },
   rename: { channel: "release", frame: "menu", density: "touch", transitions: "every-other-screen" },
   pgmenu: { channel: "release", frame: "world", density: "phone", transitions: ["playing", "pglab", "rename"] },

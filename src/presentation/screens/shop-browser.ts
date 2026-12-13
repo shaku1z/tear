@@ -250,7 +250,9 @@ function cosmeticInspector(
   const w = layout.inspectorWidth - space.md * 2;
   const y = layout.listTop + space.md;
   const buyY = layout.listBottom - space.lg - metric.btnH;
-  const previewHeight = Math.max(94, Math.min(260, buyY - y - 142));
+  // A song has ▶ PREVIEW over its button: the art gives up that room.
+  const listen = card.song ? metric.btnH + space.md + 8 : 0;
+  const previewHeight = Math.max(94, Math.min(260, buyY - y - 142 - listen));
   const previewBottom = y + previewHeight;
   browseSurface(
     context,
@@ -282,6 +284,18 @@ function cosmeticInspector(
       lineHeight: 18,
       maxLines: 3,
       alpha: ui.t.alpha.soft,
+    });
+  if (card.song)
+    context.enqueue({
+      x,
+      // Clear of the AFTER PURCHASE line above the button.
+      y: buyY - space.sm - 34 - metric.btnH,
+      w,
+      h: metric.btnH,
+      label: card.song.previewing ? "■  STOP" : "▶  PREVIEW",
+      accent: ui.t.color.accent,
+      size: type.body,
+      action: card.song.preview,
     });
   const { action, enabled } = shelves.cardAction(card);
   if (card.state === "available" && card.price !== undefined) {

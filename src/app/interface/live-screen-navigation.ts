@@ -59,8 +59,8 @@ export function createLiveScreenNavigation(options: LiveScreenNavigationOptions)
     if (prior === "shop" && state !== "shop") leaveShop();
     // Leaving the Multiplayer screen for anything but its run or the code entry closes the room.
     if (prior === "multiplayer" && state !== "multiplayer" && state !== "playing" && state !== "rename") leaveRoom();
-    // A song previewed on the MUSIC screen stops when the player leaves it (rename sits over it).
-    if (prior === "music" && state !== "music" && state !== "rename") setMusicPreview(null);
+    // A song previewed on the MUSIC screen or the Shop stops when the player leaves it (rename sits over MUSIC).
+    if ((prior === "music" || prior === "shop") && state !== prior && state !== "rename") setMusicPreview(null);
     // Opening it gives cover paintings that failed to load (offline, say) another try.
     else if (prior !== "music" && prior !== "rename" && state === "music") retryFailedCoverPaintings();
     input.allowLock = state === "playing";

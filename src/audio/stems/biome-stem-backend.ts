@@ -16,7 +16,7 @@ import { setNowPlaying } from "../music/now-playing";
 import { getMusicPreview, onMusicPreviewChange } from "../music/preview";
 import {
   DEFAULT_MUSIC_SOURCE,
-  heardSource,
+  ownsSong,
   musicSourceValue,
   musicUnlocked,
   onMusicSourceChange,
@@ -27,7 +27,7 @@ import {
   playlistQueue,
   type MusicSource,
 } from "../music/music-source";
-import { MENU_PLACE, onSoundtrackChange, placeBehavior, placeSource } from "../music/soundtrack";
+import { heardInPlace, MENU_PLACE, onSoundtrackChange, placeBehavior } from "../music/soundtrack";
 import type { MusicLibrary } from "../music/library";
 import { advance, currentSong, radioPlaySeconds, tuneIn, type RadioState } from "../music/radio";
 import type { MusicCatalog } from "../music/catalog";
@@ -106,6 +106,8 @@ export class BiomeStemBackend implements MusicBackend {
   #radioTimer: ReturnType<typeof setTimeout> | null = null;
   /** The player's pick as they can hear it, read again by `#retune`. */
   #pick: MusicSource = DEFAULT_MUSIC_SOURCE;
+  /** The pick is the place's own song or playlist: only the songs the player owns play in it. */
+  #ownedOnly = false;
   /** Picks from a routing pool (the Verdant Sanctum's two songs) come from the run's seed. */
   #routeSeed = 1;
   /** Saved progress at run start; null outside a run and in runs that must sound the same for everyone. */
@@ -335,7 +337,7 @@ export class BiomeStemBackend implements MusicBackend {
               (song) => song.id,
             )
           : [];
-    return songs.filter((id) => this.#cues.has(id));
+    return songs.filter((id) => this.#cues.has(id) && (!this.#ownedOnly || ownsSong(id)));
   }
 
   /**
@@ -344,7 +346,9 @@ export class BiomeStemBackend implements MusicBackend {
    * change), never per snapshot.
    */
   #retune(): void {
-    this.#pick = heardSource(placeSource(this.#place()), this.#library);
+    const heard = heardInPlace(this.#place(), this.#library);
+    this.#pick = heard.source;
+    this.#ownedOnly = heard.ownedOnly;
     const source = this.#pick;
     const library = this.#library;
     if ((source.kind !== "channel" && source.kind !== "playlist") || library === null) {
@@ -352,10 +356,11 @@ export class BiomeStemBackend implements MusicBackend {
       this.#radio = null;
       return;
     }
-    // A round is keyed by its saved value, so a channel and a playlist never share one.
-    const key = musicSourceValue(source);
-    if (this.#radio?.channelId === key) return;
+    // A round is keyed by its saved value, so a channel and a playlist never share one; a round of owned
+    // songs also by the songs in it, so buying one more starts a round that holds it.
     const songs = this.#roundSongIds(library, source);
+    const key = this.#ownedOnly ? `${musicSourceValue(source)}|${songs.join(",")}` : musicSourceValue(source);
+    if (this.#radio?.channelId === key) return;
     this.#radio = songs.length > 0 ? tuneIn(key, songs, true, Date.now() >>> 0) : null;
     this.#scheduleRadio();
   }

@@ -38,6 +38,9 @@ import type {
   ShardsView,
 } from "./screens/shard-contracts";
 import { TYPE_SCALE } from "./ui-tokens";
+import { MUSIC_SHELF, ownedSongs, songItemId, songPrice } from "../domain/music-ownership";
+import { soundtrackSource } from "./music-soundtrack-pages";
+import type { MusicSongView } from "./screens/contracts";
 
 /**
  * Shelf geometry, shared by the renderer and the desktop scroll extent so they cannot disagree. A shelf is
@@ -131,6 +134,47 @@ export interface ShardShelvesInput {
   /** The loadout whose DELETE waits for its confirming press, if any. */
   readonly deleteArmed: string | null;
   readonly preview?: Omit<NonNullable<ShardsView["preview"]>, "catalog" | "equipped">;
+  /** Every song as the player sees it (`music-song-views.ts`); the found ones are sold on the MUSIC shelf. */
+  readonly songs?: readonly MusicSongView[];
+}
+
+function songShelf(input: ShardShelvesInput, balance: number): ShardShelfView | null {
+  const owned = ownedSongs(input.state),
+    price = songPrice(input.catalog);
+  // Only songs the player has found and can hear are sold (a song whose cue is missing has no length).
+  const found = (input.songs ?? []).filter((song) => song.unlockHint === undefined && song.seconds !== null);
+  if (found.length === 0 || !Number.isFinite(price)) return null;
+  return {
+    slot: MUSIC_SHELF,
+    label: "MUSIC",
+    hookReady: true,
+    cards: found.flatMap((song): ShardCardView[] => {
+      const id = songItemId(song.id);
+      if (id === null) return [];
+      const mine = owned.has(song.id);
+      return [
+        {
+          id,
+          slot: MUSIC_SHELF,
+          label: song.title,
+          tier: "SONG",
+          state: mine ? "owned" : "available",
+          ...(mine ? {} : { price }),
+          affordable: !mine && balance >= price,
+          note: song.where ? `Plays in ${song.where}.` : "",
+          // A seen mark is kept for catalog items only, so a song would show NEW again after a merge.
+          isNew: false,
+          swatch: { colors: [...(song.art?.hues ?? [])] },
+          song: {
+            cover: song.art,
+            previewing: song.previewing,
+            preview: song.previewing ? { type: "music.stopPreview" } : { type: "music.preview", id: song.id },
+            use: soundtrackSource(song.id, true),
+          },
+        },
+      ];
+    }),
+  };
 }
 
 /** The colours and text a look is made of, read from the family's own parameter list: no per-family code. */
@@ -244,6 +288,8 @@ export function buildShardShelves(input: ShardShelvesInput): ShardsView {
       cards: [defaultCard, ...items.map((item) => itemCard(item, slot, input, balance, params))],
     });
   }
+  const music = songShelf(input, balance);
+  if (music) shelves.push(music);
   const loadouts = loadoutSummaries(input.state);
   const active = loadouts.find((loadout) => loadout.active)?.id;
   return {

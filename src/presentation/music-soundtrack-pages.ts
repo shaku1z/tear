@@ -18,11 +18,15 @@ export const soundtrackPlace = (place: string): ScreenAction => ({
   tab: `${PLACE_PAGE}${place}`,
 });
 
-/** The page that sets where one source (a saved pick value) plays, opened from anywhere. */
-export const soundtrackSource = (value: string): ScreenAction => ({
+/**
+ * The page that sets where one source (a saved pick value) plays, opened from anywhere. `fresh`: from
+ * another screen (the Shop), so it opens at the top rather than where MUSIC was left.
+ */
+export const soundtrackSource = (value: string, fresh = false): ScreenAction => ({
   type: "navigate",
   to: "music",
   tab: `${SOURCE_PAGE}${value}`,
+  ...(fresh ? { resetScroll: true } : {}),
 });
 
 /** Which Soundtrack page a music page id names, if any. */

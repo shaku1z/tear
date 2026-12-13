@@ -9,6 +9,8 @@ export const COSMETIC_STATE_VERSION = 1;
 export const MAX_PRICE = 2000;
 /** Most items a player can own and most loadouts they can keep. Applied only when buying or creating. */
 export const MAX_OWNED = 300;
+/** Ledger ids that start with this are songs bought with Shards (`music-ownership.ts`); no item may use it. */
+export const SONG_ITEM_PREFIX = "song_";
 export const MAX_LOADOUTS = 8;
 /**
  * Most loadout deletes a record remembers, the newest. Two full sets of loadouts: a device that last met the

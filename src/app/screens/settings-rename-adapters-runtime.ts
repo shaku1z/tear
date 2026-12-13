@@ -1,3 +1,5 @@
+import { COSMETIC_CATALOG } from "../../gameplay/progression/cosmetic-catalog";
+import { ownedSongs, songPrice } from "../../domain/music-ownership";
 import { createMusicPlaylistController } from "./music-playlist-controller";
 import type { ScreenAction } from "../../domain/screen-actions";
 import type { GameRuntimeDependencies } from "../shell/game-runtime-dependencies";
@@ -353,6 +355,8 @@ export function createLiveSettingsRenameAdaptersRuntime(services: SettingsRename
         queue: getMusicQueue(),
         playlists: playlists.lists(),
         deletingPlaylist: playlists.deleting(),
+        ownedSongs: ownedSongs(d.PROFILE.cosmetics()),
+        songPrice: songPrice(COSMETIC_CATALOG),
         now: performance.now(),
       }),
     );

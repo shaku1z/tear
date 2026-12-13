@@ -33,7 +33,8 @@ export interface MultiplayerRoomPorts {
 const ROOM_CODE_ENTRY = Object.freeze({ minLength: 12, maxLength: 14 });
 
 export interface ScreenActionBindingPorts {
-  readonly setScreen: (screen: AppScreen) => void;
+  /** `fresh`: a link to a part of the screen, so it starts at the top rather than where it was left. */
+  readonly setScreen: (screen: AppScreen, options?: Readonly<{ fresh?: boolean }>) => void;
   /** Returns to the screen the current one was opened from. */
   readonly back: () => void;
   readonly resetScroll: () => void;
@@ -82,12 +83,13 @@ export function createLiveScreenActionBindings(ports: ScreenActionBindingPorts) 
   };
   return createScreenActionRouter({
     navigate: (action) => {
-      ports.setScreen(action.to);
+      ports.setScreen(action.to, action.resetScroll === true ? { fresh: true } : undefined);
       if (action.resetScroll) ports.resetScroll();
       if (action.tab !== undefined) {
         if (action.to === "profile") ports.library.selectProfileTab(action.tab);
         else if (action.to === "codex") ports.library.selectCodexTab(action.tab);
         else if (action.to === "settings") ports.settings.selectSettingsTab(action.tab);
+        else if (action.to === "shop") ports.shop.openShopAt(action.tab);
       }
       // MUSIC opens on Home from outside; inside it, the tab names the page.
       if (action.to === "music") ports.settings.selectMusicPage(action.tab ?? "home");

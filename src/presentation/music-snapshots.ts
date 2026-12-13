@@ -13,23 +13,19 @@ import type {
 import { musicListener, playerChannels } from "../audio/music/music-source";
 import { MUSIC_SCREEN_TITLE } from "../audio/music/settings";
 import type { MusicLibrary } from "../audio/music/library";
-import type { MusicRoutingManifest, MusicRoutingRule } from "../audio/music/music-routing-types";
-import { conditionText } from "../domain/unlock-condition";
-import { CONDITION_NAMES } from "../gameplay/progression/condition-names";
-import { bossName } from "../gameplay/run/content-director";
 import {
   buildMusicCollections,
   buildMusicShelves,
   findMusicCollection,
-  musicRoutes,
   playlistCollection,
-  songStage,
   splitCover,
 } from "./music-collections";
-import { hasCoverPainting, stageCover } from "./music-cover-art";
+import { hasCoverPainting } from "./music-cover-art";
 import type { MusicPlaylist } from "../domain/music-playlists";
 import type { NowPlayingLayer } from "../audio/music/now-playing";
 import { buildMusicPlayerView, musicModeNote } from "./music-player-view";
+import { buildMusicSongViews } from "./music-song-views";
+export { musicWherePlays } from "./music-song-views";
 import {
   buildPlacePage,
   buildSoundtrackView,
@@ -37,39 +33,6 @@ import {
   readSoundtrackPage,
   soundtrackSources,
 } from "./music-soundtrack-view";
-
-/** "the-verdant-sanctum" reads as "The Verdant Sanctum": routing biome ids are the stage names, hyphenated. */
-const biomeLabel = (biome: string): string =>
-  biome
-    .split("-")
-    .filter(Boolean)
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(" ");
-/** Where one routing rule plays its songs, in player words. */
-function rulePlace(rule: MusicRoutingRule, names: (id: string) => string): string {
-  const { match } = rule;
-  if (match.bossId) return `Boss · ${names(match.bossId) || biomeLabel(match.bossId)}`;
-  if (match.biome) return biomeLabel(match.biome);
-  return match.scene === "menu" ? "Menu" : biomeLabel(match.scene ?? "");
-}
-
-/**
- * Where a song plays in the game, from the routing rules: the biome, "Boss · <name>", or
- * "Menu" for the menu/default song, joined with " · " when it plays in several places,
- * and empty when no rule plays it.
- */
-export function musicWherePlays(
-  workId: string,
-  routing: Pick<MusicRoutingManifest, "defaultWorkId" | "rules">,
-  names: (id: string) => string = bossName,
-): string {
-  const places: string[] = routing.defaultWorkId === workId ? ["Menu"] : [];
-  for (const rule of musicRoutes(workId, routing)) {
-    const place = rulePlace(rule, names);
-    if (place && !places.includes(place)) places.push(place);
-  }
-  return places.join(" · ");
-}
 
 export interface MusicPlaybackSettings {
   readonly menuMusic?: string;
@@ -94,13 +57,6 @@ export function buildMusicPlaybackRows(settings: MusicPlaybackSettings): readonl
   ];
 }
 
-/** A track cover can override its stage painting while retaining the stage’s hue and glyph. */
-function songArt(stage: ReturnType<typeof songStage>, cover: string | undefined): MusicCoverView {
-  const base = stage ? stageCover(stage) : null;
-  if (cover === undefined || !hasCoverPainting(cover)) return base;
-  return { hues: base?.hues ?? [], glyph: base?.glyph ?? "♪", art: [cover] };
-}
-
 export interface MusicScreenSource {
   readonly settings: MusicPlaybackSettings;
   readonly playlists?: readonly MusicPlaylist[];
@@ -119,6 +75,9 @@ export interface MusicScreenSource {
   readonly preview: string | null;
   /** The full Now Playing view's tab while it is open; null or absent while closed. */
   readonly player?: "next" | "layers" | "details" | null;
+  /** The songs the player owns (bought with Shards), and what one costs; songs are not sold without a price. */
+  readonly ownedSongs?: ReadonlySet<string>;
+  readonly songPrice?: number;
   /** Reset all was pressed once on the Soundtrack page. */
   readonly resetArmed?: boolean;
   /** The page a Soundtrack place or source page was opened from; BACK returns there. */
@@ -206,38 +165,13 @@ const musicTab = (tab: string) => ({ type: "navigate", to: "music", tab }) as co
 export function buildMusicScreenView(source: MusicScreenSource): MusicScreenView {
   const { library, nowPlaying, preview } = source;
   const found = library ? musicListener(library).found : () => false;
-  const songs: MusicSongView[] =
-    library?.songs.map((song, index) => {
-      const stage = songStage(song.id, library.routing, undefined, song.stage);
-      if (!found(song.id)) {
-        return {
-          id: song.id,
-          number: index + 1,
-          title: "",
-          where: "",
-          art: null,
-          ...(stage === null ? {} : { stageId: stage.id }),
-          seconds: null,
-          previewing: false,
-          playing: false,
-          unlockHint:
-            song.unlock.type === "unreadable"
-              ? "Unlock requirement unavailable"
-              : conditionText(song.unlock, CONDITION_NAMES),
-        };
-      }
-      return {
-        id: song.id,
-        number: index + 1,
-        title: song.title,
-        where: musicWherePlays(song.id, library.routing, source.bossName),
-        art: songArt(stage, song.cover),
-        ...(stage === null ? {} : { stageId: stage.id }),
-        seconds: song.seconds ?? null,
-        previewing: song.id === preview,
-        playing: song.id === nowPlaying.workId,
-      };
-    }) ?? [];
+  const songs: MusicSongView[] = library
+    ? buildMusicSongViews(library, {
+        preview,
+        playing: nowPlaying.workId,
+        ...(source.bossName ? { bossName: source.bossName } : {}),
+      })
+    : [];
   const collections = library ? buildMusicCollections(songs, library.routing) : null;
   const playing = songs.find((song) => song.playing) ?? null;
   const requested = source.page ?? "home";
@@ -289,7 +223,15 @@ export function buildMusicScreenView(source: MusicScreenSource): MusicScreenView
   const since = nowPlaying.since ?? 0;
   const progress =
     seconds && source.now !== undefined && since > 0 ? (((source.now - since) / 1000) % seconds) / seconds : null;
-  const facts = { library, songs, playlists: playlists ?? [], channels: radio, stages: collections?.stages ?? [] };
+  const facts = {
+    library,
+    songs,
+    playlists: playlists ?? [],
+    channels: radio,
+    stages: collections?.stages ?? [],
+    ...(source.ownedSongs ? { owned: source.ownedSongs } : {}),
+    ...(source.songPrice !== undefined && Number.isFinite(source.songPrice) ? { songPrice: source.songPrice } : {}),
+  };
   const playable = songs.filter((song) => song.unlockHint === undefined).map((song) => song.id);
   return {
     id: "music",

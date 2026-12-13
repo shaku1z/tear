@@ -92,6 +92,18 @@ describe("AppStateController transition matrix", () => {
     expect(() => controller.transition("settings")).toThrow(IllegalLegacyAppTransitionError);
   });
 
+  it("opens a linked page of a screen in the history at the top, and BACK still follows the history", () => {
+    const controller = new AppStateController(ENGINEERING);
+    controller.transition("music", { leaving: { focus: 1, scroll: 0 } });
+    controller.transition("shop", { leaving: { focus: 4, scroll: 900 } });
+    // USE IN SOUNDTRACK: a song's page on MUSIC, not a return to where MUSIC was left.
+    controller.transition("music", { fresh: true });
+    expect(controller.snapshot()).toMatchObject({ screen: "music", back: "menu", arrival: null });
+    controller.transition("shop");
+    controller.transition("music");
+    expect(controller.snapshot().arrival).toMatchObject({ screen: "music" });
+  });
+
   it("only exits replay to its captured viewer origin", () => {
     const controller = new AppStateController(ENGINEERING);
     controller.transition("profile");
