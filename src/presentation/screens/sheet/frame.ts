@@ -94,6 +94,9 @@ export function createSheetFrame(context: ScreenRenderContext, motion: SheetMoti
           layer.imageSmoothingEnabled = true;
           layer.drawImage(painting, 0, 0, lw, lh);
         },
+        0,
+        // It drifts on every frame and is all blur (the upscale is the blur): painted once, it glides.
+        true,
       );
       canvas.restore();
     }
