@@ -866,8 +866,8 @@ describe("legacy screen renderer registry", () => {
 
     controls.length = 0;
     createScreenRenderers(context).music(view("settings"));
-    // Music (the pick) and Soundtrack behavior.
-    expect(controls.filter((control) => control.action.type === "settings.activate")).toHaveLength(2);
+    // Soundtrack behavior; what plays, and where, is the Soundtrack page's.
+    expect(controls.filter((control) => control.action.type === "settings.activate")).toHaveLength(1);
   });
 
   it("draws a playlist on the same album page as a stage, with its tools and row controls beside it", () => {
@@ -905,7 +905,7 @@ describe("legacy screen renderer registry", () => {
     );
     // Shuffle and the tools follow Play on its line as outlined pills; each track row carries ↑ ↓ × as chips.
     const tools = controls.filter((control) => !control.hero && control.y === playlistPlay?.y);
-    expect(tools.map((control) => control.label)).toEqual(["⤮  Shuffle", "Cover", "Rename", "Delete"]);
+    expect(tools.map((control) => control.label)).toEqual(["⤮  Shuffle", "◎  Assign…", "Cover", "Rename", "Delete"]);
     const chips = controls.filter((control) => control.chip && control.action.type === "music.editPlaylist");
     const labels = chips.map((control) => control.label);
     expect(labels.slice(0, 9)).toEqual(["↑", "↓", "×", "↑", "↓", "×", "↑", "↓", "×"]);
@@ -943,13 +943,14 @@ describe("legacy screen renderer registry", () => {
         now: 15_001,
       });
     const context = { ...createRenderContext(controls), scroll: 0, setScroll: () => undefined };
-    const picks = () => controls.filter((control) => control.action.type === "music.pick");
+    const picks = () =>
+      controls.filter((control) => control.action.type === "music.assign" && control.action.op === "open");
 
     createScreenRenderers(context).music(view("default", null));
     expect(controls.map((control) => control.action)).toContainEqual({ type: "navigate", to: "music", tab: "radio" });
     // A new player can tune to Calm only: Bosses holds nothing found, My mix and Odd cannot be honoured.
     expect(picks().map((control) => [control.label, control.action])).toEqual([
-      ["Play in Tear", { type: "music.pick", value: "channel:calm" }],
+      ["Play in Tear", { type: "music.assign", op: "open", value: "channel:calm" }],
     ]);
     // Listen previews the channel's songs here and never changes the pick.
     const listen = controls.find((control) => control.label === "▶  Listen")?.action;
@@ -960,7 +961,7 @@ describe("legacy screen renderer registry", () => {
     controls.length = 0;
     createScreenRenderers(context).music(view("channel:calm", { channelId: "calm", channelName: "Calm" }));
     expect(picks().map((control) => [control.label, control.action])).toEqual([
-      ["✓  Plays in Tear", { type: "music.pick", value: "default" }],
+      ["✓  Plays in Tear", { type: "music.assign", op: "open", value: "channel:calm" }],
     ]);
     expect(controls.filter((control) => control.action.type === "music.next").map((control) => control.label)).toEqual([
       "▶▶",
@@ -1026,6 +1027,78 @@ describe("legacy screen renderer registry", () => {
     expect(behaviors.map((control) => control.action)).toEqual(
       ["adaptive", "full", "calm", "dynamic"].map((value) => ({ type: "music.behavior", value })),
     );
+    for (const control of controls) expect(control.y + control.h).toBeLessThanOrEqual(900);
+    setMusicProgressFacts(null);
+  });
+
+  it("lays out the Soundtrack page and Assign: each place opens Assign, ↺ resets it, Assign's controls are actions", () => {
+    const controls: ScreenControl[] = [];
+    setMusicProgressFacts(() => progressFacts({ stats: { _biomes: { "The Verdant Sanctum": 1 } }, ach: {} }));
+    const library = publishMusicLibrary(
+      parseMusicCatalog(musicIndex.catalog),
+      validateMusicRoutingManifest(musicIndex.routing),
+    );
+    const settings = { menuMusic: "shopkeeper", soundtrack: { "the-verdant-sanctum": { source: "fillet" } } };
+    const context = { ...createRenderContext(controls), scroll: 0, setScroll: () => undefined };
+    createScreenRenderers(context).music(
+      buildMusicScreenView({
+        settings,
+        library,
+        nowPlaying: { workId: "", title: "" },
+        preview: null,
+        page: "soundtrack",
+      }),
+    );
+    const opens = controls.filter((control) => control.action.type === "music.assign");
+    expect(opens.map((control) => control.action)).toEqual([
+      { type: "music.assign", op: "open", place: "default" },
+      ...["menu", "the-grounds", "the-undercroft", "the-crimson-fields", "the-verdant-sanctum"].map((place) => ({
+        type: "music.assign",
+        op: "open",
+        place,
+      })),
+      // The Pale Traverse is a preview stage, not published: no place of its own until it is.
+      ...["the-voidspire", "the-tear"].map((place) => ({
+        type: "music.assign",
+        op: "open",
+        place,
+      })),
+    ]);
+    // Only the Verdant Sanctum sets its own music, so only it (and Reset all) can be reset.
+    const resets = controls.filter((control) => control.action.type === "music.soundtrackReset" && control.enabled);
+    expect(resets.map((control) => control.action)).toEqual([
+      { type: "music.soundtrackReset", place: "the-verdant-sanctum" },
+      { type: "music.soundtrackReset", place: null },
+    ]);
+
+    controls.length = 0;
+    const assign = { source: "fillet", places: ["the-verdant-sanctum"], was: ["the-verdant-sanctum"], behavior: null };
+    createScreenRenderers(context).music(
+      buildMusicScreenView({
+        settings,
+        library,
+        nowPlaying: { workId: "", title: "" },
+        preview: null,
+        page: "soundtrack",
+        assign: { ...assign, choices: ["default", "fillet", "shopkeeper"] },
+      }),
+    );
+    const act = (op: string) =>
+      controls.filter((control) => control.action.type === "music.assign" && control.action.op === op);
+    expect(act("place")).toHaveLength(8);
+    expect(
+      act("place")
+        .filter((control) => control.selected)
+        .map((control) => control.label),
+    ).toEqual(["The Verdant Sanctum"]);
+    expect(act("behavior").map((control) => control.label)).toEqual(["Default", "Adaptive", "Full", "Calm", "Dynamic"]);
+    expect(act("apply").map((control) => control.label)).toEqual(["Assign to 1 place"]);
+    expect(act("source")).toHaveLength(2);
+    // Nothing of the page under it takes a click, and BACK closes Assign.
+    expect(controls.some((control) => control.action.type === "music.soundtrackReset")).toBe(false);
+    expect(controls.filter((control) => control.label.includes("BACK")).map((control) => control.action)).toEqual([
+      { type: "music.assign", op: "close" },
+    ]);
     for (const control of controls) expect(control.y + control.h).toBeLessThanOrEqual(900);
     setMusicProgressFacts(null);
   });

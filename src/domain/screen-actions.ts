@@ -98,14 +98,26 @@ export type ScreenAction =
     }
   | { readonly type: "music.step"; readonly delta: 1 | -1 }
   | { readonly type: "music.stopPreview" }
-  /** Make this the music pick (`default`, a song id or `channel:<id>`), as the Settings row would. */
-  | { readonly type: "music.pick"; readonly value: string }
   /** On a Radio channel: move on to its next song. */
   | { readonly type: "music.next" }
   /** Open the full Now Playing view on one of its tabs, or close it (null) back to the page under it. */
   | { readonly type: "music.player"; readonly tab: "next" | "layers" | "details" | null }
   /** Set soundtrack behavior (`adaptive`, `full`, `calm` or `dynamic`), as the Playback & mix row would. */
   | { readonly type: "music.behavior"; readonly value: string }
+  /**
+   * Assign to soundtrack: `open` on a source (`value`, a saved pick value) and/or a place (`place`:
+   * `default`, `menu` or a stage's), step the source (`delta`), tick a `place`, pick a behavior
+   * (`value`, or `inherit`), then `apply` or `close`.
+   */
+  | {
+      readonly type: "music.assign";
+      readonly op: "open" | "source" | "place" | "behavior" | "apply" | "close";
+      readonly value?: string;
+      readonly place?: string;
+      readonly delta?: 1 | -1;
+    }
+  /** Return one place to the default soundtrack, or every place (null). */
+  | { readonly type: "music.soundtrackReset"; readonly place: string | null }
   | { readonly type: "rename.submit" }
   | { readonly type: "rename.cancel" }
   | { readonly type: "draft.choose"; readonly index: number }

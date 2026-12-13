@@ -141,6 +141,18 @@ describe("SettingsController", () => {
     expect(JSON.parse(test.values.get("tear_settings") ?? "{}")).toMatchObject({ musicVolume: 0.33 });
   });
 
+  it("loads a save from before the soundtrack: the old pick is the default everywhere, and places round-trip", () => {
+    const old = fixture(JSON.stringify({ menuMusic: "shopkeeper", musicMode: "calm" }));
+    const controller = new SettingsController(old.dependencies);
+    expect(controller.settings.menuMusic).toBe("shopkeeper");
+    expect(controller.settings.soundtrack).toEqual({});
+    controller.settings.soundtrack = { "the-grounds": { source: "playlist:mine", behavior: "full" } };
+    controller.save();
+    expect(new SettingsController(old.dependencies).settings.soundtrack).toEqual({
+      "the-grounds": { source: "playlist:mine", behavior: "full" },
+    });
+  });
+
   it("applies and round-trips mouse sensitivity", () => {
     const test = fixture(JSON.stringify({ sens: 1.65 }));
     const controller = new SettingsController(test.dependencies);

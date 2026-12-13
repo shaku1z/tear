@@ -57,7 +57,12 @@ export function playlistBlocks(context: ScreenRenderContext, m: MusicMetrics, vi
     ];
   }
 
-  const tools: CollectionTool[] = [{ label: "Cover", action: edit("cover") }];
+  const tools: CollectionTool[] = [
+    ...(list.songs.length > 0
+      ? [{ label: "◎  Assign…", action: { type: "music.assign", op: "open", value: list.id } } as const]
+      : []),
+    { label: "Cover", action: edit("cover") },
+  ];
   if (list.playlistId !== "my-mix") {
     const deleting = view.deletingPlaylist === list.playlistId;
     tools.push(

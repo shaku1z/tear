@@ -22,7 +22,7 @@ import { resetProgress } from "../progress/progress-reset";
 import { createResetProgressFlow } from "../progress/progress-reset-flow";
 import { formatBuildLabel } from "../../platform/build-identity";
 import { creditsFor } from "../../platform/credits";
-import { musicPickChoices } from "../../audio/music/music-source";
+import { createMusicSoundtrackController } from "./music-soundtrack-controller";
 import { normalizeMusicSettingsTab } from "../../audio/music/settings";
 import { getMusicLibrary } from "../../audio/music/library";
 import { getNowPlaying } from "../../audio/music/now-playing";
@@ -62,11 +62,12 @@ export interface SettingsRenameAdapters {
   readonly selectSettingsTab: (id: string) => void;
   readonly selectMusicPage: (page: string) => void;
   readonly editPlaylist: (action: Extract<ScreenAction, { type: "music.editPlaylist" }>) => void;
-  readonly pickMusic: (value: string) => void;
   /** Open the full Now Playing view on a tab, or close it (null); the page under it is kept. */
   readonly openMusicPlayer: (tab: "next" | "layers" | "details" | null) => void;
   /** Set soundtrack behavior, saved like the Playback & mix row. */
   readonly chooseMusicBehavior: (value: string) => void;
+  readonly assignMusic: (action: Extract<ScreenAction, { type: "music.assign" }>) => void;
+  readonly resetSoundtrack: (place: string | null) => void;
   readonly stepSetting: (key: string, direction: number) => void;
   readonly toggleSetting: (key: string) => void;
   readonly activateSetting: (key: string) => void;
@@ -190,7 +191,6 @@ export function createLiveSettingsRenameAdaptersRuntime(services: SettingsRename
     else if (key === "controls") cycle(key, ["auto", "touch", "desktop"]);
     else if (key === "touchAim") cycle(key, ["stick", "drag"]);
     else if (key === "musicMode") cycle(key, ["adaptive", "full", "calm", "dynamic"]);
-    else if (key === "menuMusic") cycle(key, musicPickChoices(getMusicLibrary()));
     else if (key === "guide") services.setCodexGuide();
     else if (key === "install" && services.installPrompt.available) services.installPrompt.prompt();
     else if (key === "update") void d.PwaUpdate.apply();
@@ -306,7 +306,15 @@ export function createLiveSettingsRenameAdaptersRuntime(services: SettingsRename
     }
     musicPage = page;
     musicPlayer = null;
+    soundtrack.close();
   };
+  const soundtrack = createMusicSoundtrackController({
+    read: () => services.settings,
+    write: (change) => {
+      services.settingsController.setMusic(change);
+    },
+    playlistIds: () => playlists.lists().map((list) => list.id),
+  });
   const playlists = createMusicPlaylistController(
     d.PROFILE,
     (target) => {
@@ -325,6 +333,7 @@ export function createLiveSettingsRenameAdaptersRuntime(services: SettingsRename
         page: musicPage,
         openedFrom: musicOpenedFrom,
         player: musicPlayer,
+        assign: soundtrack.draft(),
         queue: getMusicQueue(),
         playlists: playlists.lists(),
         deletingPlaylist: playlists.deleting(),
@@ -351,11 +360,10 @@ export function createLiveSettingsRenameAdaptersRuntime(services: SettingsRename
       } else if (tab !== musicPlayer) services.setScroll(0);
       musicPlayer = tab;
     },
+    assignMusic: soundtrack.act,
+    resetSoundtrack: soundtrack.reset,
     chooseMusicBehavior: (value) => {
       services.settingsController.choose("musicMode", value, MUSIC_MODE_VALUES);
-    },
-    pickMusic: (value) => {
-      services.settingsController.choose("menuMusic", value, musicPickChoices(getMusicLibrary()));
     },
     stepSetting: (key, direction) => {
       services.settingsController.step(key, direction);

@@ -158,6 +158,30 @@ export function collectionBlocks(
       const textX = m.x + cover + (m.compact ? Math.round(16 * m.k) : 40),
         textW = m.x + m.w - textX;
       if (m.compact) {
+        // Play at the right; with no tools, Shuffle beside it, so the list starts one row higher.
+        const playW = pill(context, into(view), tone, {
+          x: m.x + m.w,
+          y: top + (cover - pillH) / 2,
+          h: pillH,
+          label: playLabel,
+          action: play,
+          kind: "solid",
+          hero: true,
+          align: "right",
+        });
+        const shuffleW =
+          shuffle && tools.length === 0
+            ? pill(context, into(view), tone, {
+                x: m.x + m.w - playW - 8,
+                y: top + (cover - pillH) / 2,
+                h: pillH,
+                label: "⤮",
+                action: shuffle,
+                kind: "outline",
+                align: "right",
+              }) + 8
+            : 0;
+        const textMax = textW - playW - shuffleW - Math.round(12 * m.k);
         say(context, collection.kicker.toUpperCase(), textX, top + Math.round(18 * m.k), {
           size: m.fs(11),
           weight: 700,
@@ -169,23 +193,9 @@ export function collectionBlocks(
           size: m.fs(22),
           weight: 800,
           color: tone.ink,
-          max: textW - Math.round(120 * m.k),
+          max: textMax,
         });
-        say(context, tally, textX, top + Math.round(66 * m.k), {
-          size: m.fs(13),
-          color: tone.muted,
-          max: textW - Math.round(120 * m.k),
-        });
-        pill(context, into(view), tone, {
-          x: m.x + m.w,
-          y: top + (cover - pillH) / 2,
-          h: pillH,
-          label: playLabel,
-          action: play,
-          kind: "solid",
-          hero: true,
-          align: "right",
-        });
+        say(context, tally, textX, top + Math.round(66 * m.k), { size: m.fs(13), color: tone.muted, max: textMax });
         return;
       }
       say(context, collection.kicker.toUpperCase(), textX, top + 46, {
@@ -200,7 +210,7 @@ export function collectionBlocks(
       buttons(view, textX, top + cover - pillH - 18);
     },
   });
-  if (m.compact && (shuffle || tools.length > 0))
+  if (m.compact && tools.length > 0)
     blocks.push({
       height: pillH + 12,
       draw: (y, view) => {
@@ -289,8 +299,8 @@ export function collectionBlocks(
 
 /**
  * The Radio: one card per channel the player can tune to, three to a row (a list on a phone): the
- * channel's art, name and description, ▶ Listen (preview its songs here) and, apart from it, whether
- * the channel plays in Tear (the music pick: menus and runs). Listening never changes the pick.
+ * channel's art, name and description, ▶ Listen (preview its songs here) and, apart from it, Play in
+ * Tear, which opens Assign to soundtrack on the channel. Listening never changes what plays in Tear.
  */
 export function radioBlocks(
   context: ScreenRenderContext,
@@ -300,9 +310,11 @@ export function radioBlocks(
   const { tone } = m;
   const listen = (channel: MusicChannelView): ScreenAction | null =>
     channel.queue[0] ? { type: "music.preview", id: channel.queue[0], queue: channel.queue } : null;
+  // Where a channel plays is chosen in Assign to soundtrack, like any source.
   const pick = (channel: MusicChannelView): ScreenAction => ({
-    type: "music.pick",
-    value: channel.picked ? "default" : `channel:${channel.id}`,
+    type: "music.assign",
+    op: "open",
+    value: `channel:${channel.id}`,
   });
   const pickLabel = (channel: MusicChannelView): string => (channel.picked ? "✓  Plays in Tear" : "Play in Tear");
   const title = pageTitle(context, m, "Radio", songCount(channels.length).replace("song", "channel"));

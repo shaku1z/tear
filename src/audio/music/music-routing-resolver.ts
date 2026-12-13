@@ -5,7 +5,8 @@ import type {
   MusicRoutingRule,
 } from "./music-routing-types";
 
-function normalizeBiome(value: string): string {
+/** A biome as routing and the soundtrack key it: "The Verdant Sanctum" and "verdant" are "the-verdant-sanctum". */
+export function normalizeBiome(value: string): string {
   const lower = value.trim().toLowerCase().replace(/\s+/gu, "-");
   const aliases: Readonly<Record<string, string>> = {
     grounds: "the-grounds",

@@ -16,21 +16,24 @@ import { setNowPlaying } from "../music/now-playing";
 import { getMusicPreview, onMusicPreviewChange } from "../music/preview";
 import {
   DEFAULT_MUSIC_SOURCE,
-  getMusicSource,
   heardSource,
+  musicSourceValue,
   musicUnlocked,
   onMusicSourceChange,
   onNextSongRequest,
   pickPlaysInRun,
   playerChannels,
+  playlistName,
+  playlistQueue,
   type MusicSource,
 } from "../music/music-source";
+import { MENU_PLACE, onSoundtrackChange, placeBehavior, placeSource } from "../music/soundtrack";
 import type { MusicLibrary } from "../music/library";
 import { advance, currentSong, radioPlaySeconds, tuneIn, type RadioState } from "../music/radio";
 import type { MusicCatalog } from "../music/catalog";
 import { StingerPlayer } from "../music/stingers";
 import { nextBoundaryTime, secondsPerBar } from "../music/quantize";
-import { resolveMusicRoute } from "../music/music-routing-resolver";
+import { normalizeBiome, resolveMusicRoute } from "../music/music-routing-resolver";
 import type { MusicRoutingManifest, RoutingScene } from "../music/music-routing-types";
 import { StemCuePlayer } from "./StemCuePlayer";
 import { gainToDb, loopSeconds, planTierGains } from "./tier";
@@ -90,6 +93,7 @@ export class BiomeStemBackend implements MusicBackend {
   #bossActive = false;
   #stopModeWatch: (() => void) | null = null;
   #stopSourceWatch: (() => void) | null = null;
+  #stopSoundtrackWatch: (() => void) | null = null;
   #stopNextWatch: (() => void) | null = null;
   #stopPreviewWatch: (() => void) | null = null;
   /** While paused, ignore the user's music mode and use the adaptive tier. */
@@ -145,10 +149,13 @@ export class BiomeStemBackend implements MusicBackend {
     });
     // A new pick (or newly found songs) re-tunes the Radio and re-routes both slots; a preview
     // only ever changes the menu slot.
-    this.#stopSourceWatch = onMusicSourceChange(() => {
+    const follow = (): void => {
       this.#retune();
       this.#reroute();
-    });
+      this.#applyTier(0.5);
+    };
+    this.#stopSourceWatch = onMusicSourceChange(follow);
+    this.#stopSoundtrackWatch = onSoundtrackChange(follow);
     this.#stopNextWatch = onNextSongRequest(() => {
       this.#nextOnRadio();
     });
@@ -198,9 +205,12 @@ export class BiomeStemBackend implements MusicBackend {
   updateContext(snapshot: MusicContextSnapshot): void {
     // "settings"/"shop"/etc. all resolve to the main-menu scene, so scene alone
     // would hand the menu track over mid-run. A live run always reports a biome.
-    const wasShell = this.#onShell;
+    const wasShell = this.#onShell,
+      wasPlace = this.#place();
     this.#onShell = isMusicShell(snapshot.scene, snapshot.biomeId);
     this.#lastBiomeId = snapshot.biomeId;
+    // A new place may set its own source: follow it before routing.
+    if (this.#place() !== wasPlace) this.#retune();
     // Pause lowers the tier without handing a live boss encounter back to Radio.
     this.#lastScene = snapshot.scene === "paused" && snapshot.bossActive ? "boss" : snapshot.scene;
     this.#lastBossId = snapshot.bossId;
@@ -272,6 +282,8 @@ export class BiomeStemBackend implements MusicBackend {
     this.#stopModeWatch = null;
     this.#stopSourceWatch?.();
     this.#stopSourceWatch = null;
+    this.#stopSoundtrackWatch?.();
+    this.#stopSoundtrackWatch = null;
     this.#stopNextWatch?.();
     this.#stopNextWatch = null;
     this.#stopPreviewWatch?.();
@@ -302,16 +314,28 @@ export class BiomeStemBackend implements MusicBackend {
     const cueId =
       source.kind === "song"
         ? source.workId
-        : source.kind === "channel" && this.#radio
+        : (source.kind === "channel" || source.kind === "playlist") && this.#radio
           ? currentSong(this.#radio)
           : null;
     return cueId !== null && this.#cues.has(cueId) ? cueId : null;
   }
 
-  /** The songs a channel plays for this player, among the cues this build has. */
-  #channelSongIds(library: MusicLibrary, channelId: string): readonly string[] {
-    const tuned = playerChannels(library).find(({ channel }) => channel.id === channelId);
-    return (tuned?.songs ?? []).map((song) => song.id).filter((id) => this.#cues.has(id));
+  /** Where the music is now, as the soundtrack names places: the menu, or the run's stage. */
+  #place(): string {
+    return this.#onShell ? MENU_PLACE : normalizeBiome(this.#lastBiomeId);
+  }
+
+  /** The songs a round plays for this player (a channel's or a playlist's), among the cues this build has. */
+  #roundSongIds(library: MusicLibrary, source: MusicSource): readonly string[] {
+    const songs =
+      source.kind === "playlist"
+        ? playlistQueue(library, source.playlistId)
+        : source.kind === "channel"
+          ? (playerChannels(library).find(({ channel }) => channel.id === source.channelId)?.songs ?? []).map(
+              (song) => song.id,
+            )
+          : [];
+    return songs.filter((id) => this.#cues.has(id));
   }
 
   /**
@@ -320,17 +344,19 @@ export class BiomeStemBackend implements MusicBackend {
    * change), never per snapshot.
    */
   #retune(): void {
-    this.#pick = heardSource(getMusicSource(), this.#library);
+    this.#pick = heardSource(placeSource(this.#place()), this.#library);
     const source = this.#pick;
     const library = this.#library;
-    if (source.kind !== "channel" || library === null) {
+    if ((source.kind !== "channel" && source.kind !== "playlist") || library === null) {
       this.#clearRadioTimer();
       this.#radio = null;
       return;
     }
-    if (this.#radio?.channelId === source.channelId) return;
-    const songs = this.#channelSongIds(library, source.channelId);
-    this.#radio = songs.length > 0 ? tuneIn(source.channelId, songs, true, Date.now() >>> 0) : null;
+    // A round is keyed by its saved value, so a channel and a playlist never share one.
+    const key = musicSourceValue(source);
+    if (this.#radio?.channelId === key) return;
+    const songs = this.#roundSongIds(library, source);
+    this.#radio = songs.length > 0 ? tuneIn(key, songs, true, Date.now() >>> 0) : null;
     this.#scheduleRadio();
   }
 
@@ -338,7 +364,7 @@ export class BiomeStemBackend implements MusicBackend {
   #nextOnRadio(): void {
     const library = this.#library;
     if (!this.#radio || library === null) return;
-    this.#radio = advance(this.#radio, this.#channelSongIds(library, this.#radio.channelId));
+    this.#radio = advance(this.#radio, this.#roundSongIds(library, this.#pick));
     this.#scheduleRadio();
     this.#reroute();
   }
@@ -374,7 +400,9 @@ export class BiomeStemBackend implements MusicBackend {
 
   /** Resolve the director's tier through the user's music mode, then ramp. */
   #applyTier(transitionBars = 1): void {
-    const tier = this.#modeExempt ? this.#requestedTier : applyMusicMode(this.#requestedTier);
+    const tier = this.#modeExempt
+      ? this.#requestedTier
+      : applyMusicMode(this.#requestedTier, placeBehavior(this.#place()));
     if (!this.#active || tier === this.#tier) return;
     this.#tier = tier;
     this.#active.player.setTier(tier, { transitionBars });
@@ -435,10 +463,13 @@ export class BiomeStemBackend implements MusicBackend {
   /** Publish what is sounding so the Music UI can show it. */
   #publishNowPlaying(cueId: string): void {
     const work = this.#catalog?.works.find((w) => w.id === cueId);
-    const channelId = this.#radio && currentSong(this.#radio) === cueId ? this.#radio.channelId : null;
-    const channel = this.#library
-      ? (playerChannels(this.#library).find((entry) => entry.channel.id === channelId)?.channel ?? null)
-      : null;
+    const round = this.#radio && currentSong(this.#radio) === cueId ? this.#pick : null;
+    const channel =
+      round?.kind === "channel" && this.#library
+        ? (playerChannels(this.#library).find((entry) => entry.channel.id === round.channelId)?.channel ?? null)
+        : round?.kind === "playlist"
+          ? { id: round.playlistId, name: playlistName(round.playlistId) ?? "" }
+          : null;
     // The layers as this tier mixes them, from the cue file: what Now Playing shows, never a meter.
     const manifest = this.#cues.get(cueId)?.manifest;
     const gains = manifest ? planTierGains(manifest, this.#tier) : {};
@@ -542,7 +573,9 @@ export class BiomeStemBackend implements MusicBackend {
       };
     }
     player.start({ leadSeconds: lead + introSeconds });
-    this.#tier = this.#modeExempt ? this.#requestedTier : applyMusicMode(this.#requestedTier);
+    this.#tier = this.#modeExempt
+      ? this.#requestedTier
+      : applyMusicMode(this.#requestedTier, placeBehavior(this.#place()));
     player.setTier(this.#tier);
 
     const now = at;

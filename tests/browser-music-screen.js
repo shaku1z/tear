@@ -96,6 +96,31 @@ async function nowPlayingRoundTrip(page, clickLabel, title) {
   assert.ok((await frameTexts(page)).includes(title), "closing Now Playing keeps the song playing");
 }
 
+/**
+ * Assigns the open playlist to the main menu from its page, finds it on the Soundtrack page as the
+ * menu's own choice, then Reset all puts every place back on the default.
+ */
+async function soundtrackRoundTrip(page, clickLabel) {
+  await clickLabel("◎  Assign…", "music");
+  await waitText(page, "Assign to soundtrack");
+  await waitText(page, "My Mix");
+  await clickLabel("Main Menu", "music");
+  await waitText(page, "Assign to 1 place");
+  await capture(page, "desktop-assign");
+  await clickLabel("Assign to 1 place", "music");
+  await clickLabel("Soundtrack", "music");
+  await waitText(page, "Your Soundtrack");
+  await waitText(page, "Custom assignment");
+  assert.ok((await frameTexts(page)).includes("My Mix  ›"), "the menu's row names the playlist it plays");
+  await capture(page, "desktop-soundtrack");
+  await clickLabel("Reset all", "music");
+  await page.waitForFunction(
+    () => !window.__TEAR_JOURNEY_FRAME__.texts.some((entry) => entry.text === "Custom assignment"),
+    undefined,
+    { timeout: STATE_WAIT_MS },
+  );
+}
+
 /** Waits until the last frame draws `text`. */
 const waitText = (page, text) =>
   page
@@ -226,6 +251,7 @@ const wantTouch = args.includes("--touch") || !args.includes("--desktop");
       { timeout: STATE_WAIT_MS },
     );
     await capture(page, "desktop-my-mix");
+    await soundtrackRoundTrip(page, clickLabel);
     await clickLabel("Playback & mix", "music");
     await waitText(page, "Soundtrack behavior");
     await capture(page, "desktop-settings");

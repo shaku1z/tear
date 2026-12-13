@@ -11,7 +11,6 @@ import {
   parseMusicSource,
   setMusicProgressFacts,
 } from "../../src/audio/music/music-source";
-import { musicPickLabel } from "../../src/presentation/music-snapshots";
 import { TEST_CHANNELS, index } from "./music-backend-harness";
 
 function library(): MusicLibrary {
@@ -85,15 +84,5 @@ describe("what the player can hear", () => {
       "spring",
     ]);
     expect(musicPickChoices(null)).toEqual(["default"]);
-  });
-
-  it("names the pick in player words, and a pick that cannot be heard as the default", () => {
-    hear(FRESH);
-    const songs = library();
-    expect(musicPickLabel("default", songs)).toBe("DEFAULT");
-    expect(musicPickLabel("shopkeeper", songs)).toBe("SHOPKEEPER, KEEP KEEPING");
-    expect(musicPickLabel("channel:calm", songs)).toBe("CALM · RADIO");
-    expect(musicPickLabel("spring", songs)).toBe("DEFAULT");
-    expect(musicPickLabel(undefined, null)).toBe("DEFAULT");
   });
 });

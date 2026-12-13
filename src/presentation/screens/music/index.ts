@@ -11,12 +11,13 @@ import { screenFloatingSheet } from "../../../domain/screen-catalog";
 import { floatingSheetRect } from "../../shop-layout";
 import { coverPainting } from "../../music-cover-art";
 import { coverPalette, css, NEUTRAL_PALETTE, type MusicPalette } from "../../music-palette";
-import { collectionBlocks, radioBlocks, settingsBlocks } from "./pages";
+import { collectionBlocks, radioBlocks, settingsBlocks, type CollectionExtras } from "./pages";
 import { homeBlocks, musicPage, musicType, openCollection, type MusicMetrics } from "./shelf";
 import { playlistBlocks } from "./playlists";
 import { drawTransport } from "./transport";
 import { compactNowPlayingBlocks, drawNowPlaying, PLAYER_TABS, playerTab } from "./now-playing";
 import { drawCover } from "./draw";
+import { drawAssign, soundtrackBlocks } from "./soundtrack";
 import { createMusicMotion } from "./motion";
 import { hovered, roundRect, say, toneOf, type Tone } from "./style";
 
@@ -30,6 +31,23 @@ function crumb(view: MusicScreenView): Readonly<{ label: string; action: ScreenA
   return { label: `‹ ${from?.label ?? "Music"}`, action: back };
 }
 
+/**
+ * Assign from an album page: a stage's opens on that place (what plays there), and each found song's ◎
+ * opens on that song.
+ */
+function assignExtras(collection: NonNullable<MusicScreenView["collection"]>): CollectionExtras {
+  const place = collection.id.startsWith("stage:") ? collection.id.slice("stage:".length) : null;
+  return {
+    ...(place === null
+      ? {}
+      : { tools: [{ label: "◎  Assign…", action: { type: "music.assign", op: "open", place } }] }),
+    rowControls: (song) =>
+      song.unlockHint === undefined
+        ? [{ label: "◎", action: { type: "music.assign", op: "open", value: song.id }, enabled: true }]
+        : [],
+  };
+}
+
 /** The collection a page shows, whose artwork colours the surface; null on the neutral pages. */
 const shownCollection = (view: MusicScreenView) =>
   view.page === "collection" ? view.collection : view.page === "playlists" ? (view.activePlaylist ?? null) : null;
@@ -39,6 +57,7 @@ const RAIL_GLYPHS: Readonly<Record<string, string>> = {
   radio: "◉",
   songs: "♫",
   playlists: "▤",
+  soundtrack: "◎",
   settings: "≋",
   "new-playlist": "+",
 };
@@ -64,10 +83,18 @@ export function createMusicRenderers(context: ScreenRenderContext) {
 
   function pageBlocks(view: MusicScreenView, m: MusicMetrics): readonly ScrollBlock[] {
     if (view.page === "settings") return settingsBlocks(context, m, view.playback);
+    if (view.page === "soundtrack" && view.places) return soundtrackBlocks(context, m, view.places);
     if (view.page === "playlists") return playlistBlocks(context, m, view);
     if (view.page === "radio") return radioBlocks(context, m, view.radio);
     if (view.page === "collection" && view.collection)
-      return collectionBlocks(context, m, view.collection, m.compact ? null : crumb(view));
+      return collectionBlocks(
+        context,
+        m,
+        view.collection,
+        m.compact ? null : crumb(view),
+        // A phone keeps its album page to Play and the list; it assigns places on the Soundtrack page.
+        m.compact ? {} : assignExtras(view.collection),
+      );
     return homeBlocks(context, m, view);
   }
 
@@ -228,6 +255,19 @@ export function createMusicRenderers(context: ScreenRenderContext) {
     context.enqueue(control);
   };
 
+  /** Assign to soundtrack over the sheet: the surface takes the source's colours and painting. */
+  function assignDesktop(view: MusicScreenView, sheet: Box): void {
+    const assign = view.assign;
+    if (!assign) return;
+    const cover = assign.source.cover;
+    const { settle, palette } = motion.frame(context, "assign", coverPalette(cover));
+    const tone = toneOf(palette);
+    surface(sheet, palette, cover?.art?.[0], 20);
+    const { transportY } = footerBack(view, sheet);
+    const area = { x: sheet.x, y: sheet.y, w: sheet.w, h: transportY - sheet.y };
+    drawAssign(context, assign, area, tone, settle, enqueue, musicType(context).fs);
+  }
+
   /** Now Playing over the sheet: the surface takes the playing cover's colours and painting. */
   function playerDesktop(view: MusicScreenView, sheet: Box): void {
     const cover = view.nowPlaying?.art ?? null;
@@ -249,6 +289,10 @@ export function createMusicRenderers(context: ScreenRenderContext) {
   function desktop(view: MusicScreenView): void {
     const facts = screenFloatingSheet("music") ?? { width: 1437, height: 820 };
     const sheet = floatingSheetRect(facts, context.width, context.height);
+    if (view.assign) {
+      assignDesktop(view, sheet);
+      return;
+    }
     if (view.player) {
       playerDesktop(view, sheet);
       return;
@@ -339,6 +383,13 @@ export function createMusicRenderers(context: ScreenRenderContext) {
   }
 
   function compact(view: MusicScreenView): void {
+    if (view.assign) {
+      const page = kit.header({ title: "Assign" });
+      const area = { x: page.left - 24, y: page.top, w: page.width + 48, h: page.bottom - page.top };
+      drawAssign(context, view.assign, area, toneOf(NEUTRAL_PALETTE), 1, enqueue, musicType(context).fs);
+      kit.footer(page, { canScrollUp: false, canScrollDown: false }, view.back);
+      return;
+    }
     if (view.player) {
       playerCompact(view);
       return;
