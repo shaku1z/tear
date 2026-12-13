@@ -394,18 +394,18 @@ export function createLegacySynthRuntime(options: LegacySynthRuntimeOptions = {}
     },
     hit(big?: boolean) {
       const t = this._context().currentTime;
-      this._click(t, big ? 0.26 : 0.15);
-      this._noise(0.07, t, { type: "lowpass", freq: big ? 430 : 650, vol: big ? 0.3 : 0.17 });
+      this._click(t, big ? 0.065 : 0.038);
+      this._noise(0.07, t, { type: "lowpass", freq: big ? 430 : 650, vol: big ? 0.15 : 0.085 });
       this._osc(big ? 160 : 240, 0.09, t, {
         type: "square",
-        vol: big ? 0.13 : 0.07,
+        vol: big ? 0.065 : 0.035,
         slideTo: big ? 70 : 120,
         attack: 0.001,
       });
     },
     slam() {
       const t = this._context().currentTime;
-      this._click(t, 0.3);
+      this._click(t, 0.12);
       this._noise(0.22, t, { type: "lowpass", freq: 240, vol: 0.4 });
       this._osc(120, 0.26, t, { type: "sawtooth", vol: 0.22, slideTo: 46, attack: 0.001 });
     },
@@ -745,7 +745,7 @@ export function createLegacySynthRuntime(options: LegacySynthRuntimeOptions = {}
     },
     death() {
       const t = this._context().currentTime;
-      this._click(t, 0.18);
+      this._click(t, 0.09);
       this._noise(0.3, t, { type: "lowpass", freq: 520, vol: 0.24 });
       this._osc(200, 0.3, t, { type: "sawtooth", vol: 0.12, slideTo: 40 });
     },

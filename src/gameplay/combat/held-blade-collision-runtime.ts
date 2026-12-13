@@ -241,10 +241,10 @@ export function resolveHeldBladeEnemyCollisions(input: HeldBladeCollisionInput):
     hitStop = strike.big ? t.hitStop.big : t.hitStop.small;
     fx.shake(strike.big || strike.launch ? t.juice.shakeBig : t.juice.shakeSmall);
     if (strike.big) fx.zoom(t.juice.zoomBig);
-    fx.sound("hit", strike.big);
     if (strike.slam) fx.sound("slam");
     else if (strike.empoweredLaunch) fx.sound("updraft");
     else if (strike.launch) fx.sound("launch");
+    else fx.sound("hit", strike.big);
     const weaponStyle =
       weaponEffect &&
       (weaponEffect.mechanic === "break" && !weaponEffect.broke

@@ -49,6 +49,53 @@ export interface LiveCombatActionPortsOptions {
   readonly input: () => Pick<LiveAuthoritativeInputAdapter, "consumeThrow">;
 }
 
+// Only the parameterless effects emitted by combat may be selected by name.
+const combatCues = [
+  "aldricCleaver",
+  "aldricIgnite",
+  "boom",
+  "bossDeathAldric",
+  "bossDeathColossus",
+  "bossDeathEcho",
+  "bossDeathSource",
+  "bossDeathWarden",
+  "colossusPlate",
+  "colossusServo",
+  "colossusStagger",
+  "counter",
+  "dash",
+  "death",
+  "deflect",
+  "echoResonance",
+  "hurt",
+  "land",
+  "launch",
+  "parry",
+  "platformRebuild",
+  "slam",
+  "sourceCross",
+  "sourceFracture",
+  "sourceRepel",
+  "sweeperCounter",
+  "throwBlade",
+  "updraft",
+  "voidTransfer",
+  "wardenClash",
+  "wardenGuardBreak",
+  "wardenLockdown",
+  "wardenMortarLaunch",
+] as const;
+
+export function createCombatSoundPlayer(sfx: GameRuntimeDependencies["SFX"]) {
+  const effects = new Map<string, () => void>();
+  for (const name of combatCues) effects.set(name, sfx[name]);
+  return (name: string, argument?: unknown) => {
+    if (name === "swing") sfx.swing(typeof argument === "number" ? argument : 1);
+    else if (name === "hit") sfx.hit(argument === true);
+    else effects.get(name)?.();
+  };
+}
+
 /**
  * Maps the live world, campaign, training, weapon and style runtimes onto the
  * combat action ports and the opening, collision and kill phase adapters.
@@ -332,17 +379,7 @@ export function createLiveCombatActionPorts(options: LiveCombatActionPortsOption
         restorePlatforms: (platforms) => {
           stageRuntime.platforms = platforms.filter(isCombatPlatform);
         },
-        playSound: (name, argument) => {
-          if (name === "swing") SFX.swing(typeof argument === "number" ? argument : 1);
-          else if (name === "throwBlade") SFX.throwBlade();
-          else if (name === "dash") SFX.dash();
-          else if (name === "slam") SFX.slam();
-          else if (name === "land") SFX.land();
-          else if (name === "hurt") SFX.hurt();
-          else if (name === "deflect") SFX.deflect();
-          else if (name === "boom") SFX.boom();
-          else if (name === "death") SFX.death();
-        },
+        playSound: createCombatSoundPlayer(SFX),
       },
     },
     resolveKill: (enemy, cause) => {
