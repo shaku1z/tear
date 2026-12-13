@@ -99,6 +99,22 @@ describe("HierarchicalAudioMixer", () => {
     expect(context.nodes.get("master")?.gain.value).toBe(0.6);
   });
 
+  it("ducks music for a cinematic without overwriting the player's level or mute", () => {
+    const context = new FakeContext();
+    const mixer = new HierarchicalAudioMixer(context, { musicVolume: 0.5 });
+    const music = context.nodes.get("music")?.gain;
+    mixer.setMusicDuck(0.03, 0.16);
+    expect(music?.ramps.at(-1)).toEqual({ from: 0.5, to: 0.015, end: 3.16 });
+    expect(mixer.settings.musicVolume).toBe(0.5);
+    mixer.setVolume("music", 0.8);
+    expect(music?.value).toBeCloseTo(0.024);
+    mixer.setMuted("music", true);
+    mixer.setMusicDuck(1, 1.8);
+    expect(music?.value).toBe(0);
+    mixer.setMuted("music", false);
+    expect(music?.value).toBe(0.8);
+  });
+
   it("ramps every gain change rather than assigning it abruptly", () => {
     const context = new FakeContext();
     const mixer = new HierarchicalAudioMixer(context, undefined, null, 0.025);

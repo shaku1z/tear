@@ -82,6 +82,7 @@ const combatCues = [
   "voidTransfer",
   "wardenClash",
   "wardenGuardBreak",
+  "wardenLockClang",
   "wardenLockdown",
   "wardenMortarLaunch",
 ] as const;

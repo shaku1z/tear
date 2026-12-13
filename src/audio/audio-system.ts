@@ -136,6 +136,12 @@ export class AudioSystem {
     }
   }
 
+  setMusicDuck(amount: number, seconds: number): boolean {
+    if (!this.#mixer) return false;
+    this.#mixer.setMusicDuck(amount, seconds);
+    return true;
+  }
+
   setVolume(category: AudioCategory, value: number): void {
     if (this.#mixer !== null) {
       this.#mixer.setVolume(category, value);
