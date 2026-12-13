@@ -102,7 +102,7 @@ async function clickAddSong(page) {
 async function openMusic(page, clickLabel) {
   await clickLabel("FILLET", "music");
   await page.waitForFunction(
-    () => window.__TEAR_JOURNEY_FRAME__.texts.some((entry) => entry.text === "Stages"),
+    () => window.__TEAR_JOURNEY_FRAME__.texts.some((entry) => entry.text === "Radio"),
     undefined,
     { timeout: STATE_WAIT_MS },
   );
@@ -159,7 +159,7 @@ const wantTouch = args.includes("--touch") || !args.includes("--desktop");
     await capture(page, "desktop-playing");
     // BACK goes up one level, to Home; Songs lists the whole soundtrack.
     await page.keyboard.press("Escape");
-    await waitText(page, "Stages");
+    await waitText(page, "Radio");
     await clickLabel("Songs", "music");
     await waitText(page, "TEAR: BLADE");
     await capture(page, "desktop-songs");
@@ -243,7 +243,7 @@ const wantTouch = args.includes("--touch") || !args.includes("--desktop");
         );
         await capture(page, "phone-playing");
         await page.keyboard.press("Escape");
-        await waitText(page, "Stages");
+        await waitText(page, "Radio");
         await clickLabel("Songs", "music");
         await waitText(page, "TEAR: BLADE");
         await capture(page, "phone-songs");

@@ -5,7 +5,9 @@ import { clock, roundButton, roundRect, say, type Tone } from "./style";
 
 /**
  * The mini-player: one floating capsule under the page, the same on every page, so moving around
- * MUSIC never moves it. Cover, title over where it plays, ◀◀ ▶/■ ▶▶ over the queue the preview
+ * MUSIC never moves it. On desktop it is the sheet's footer row and parts around `gap`, where the game's
+ * own BACK sits centred as on every page: what plays to its left, the controls to its right. Cover,
+ * title over where it plays, ◀◀ ▶/■ ▶▶ over the queue the preview
  * started from, and the loop's position as a line with its time (a position, not a seek bar: the
  * engine loops and does not scrub). While something sounds, a soft ring breathes around ▶/■. On a
  * phone ◀◀ and the time are dropped for width and the position runs along the top edge.
@@ -13,26 +15,35 @@ import { clock, roundButton, roundRect, say, type Tone } from "./style";
 export function drawTransport(
   context: ScreenRenderContext,
   view: MusicScreenView,
-  box: Readonly<{ x: number; y: number; w: number; h: number; compact: boolean }>,
+  box: Readonly<{ x: number; y: number; w: number; h: number; compact: boolean; gap?: { x: number; w: number } }>,
   tone: Tone,
   enqueue: (control: ScreenControl) => void,
 ): void {
   const { canvas } = context,
     now = view.nowPlaying;
   const { x, y, w, h } = box,
-    radius = box.compact ? 12 : 16;
-  canvas.save();
-  canvas.shadowColor = "rgba(8, 12, 16, 0.18)";
-  canvas.shadowBlur = 24;
-  canvas.shadowOffsetY = 8;
-  roundRect(canvas, x, y, w, h, radius);
-  canvas.fillStyle = tone.dark ? css(tone.palette.bottom, 0.72) : "rgba(255, 255, 255, 0.9)";
-  canvas.fill();
-  canvas.shadowColor = "transparent";
-  canvas.strokeStyle = tone.dark ? "rgba(255,255,255,0.14)" : "rgba(255,255,255,1)";
-  canvas.lineWidth = 1;
-  canvas.stroke();
-  canvas.restore();
+    radius = box.compact ? 12 : 16,
+    split = box.compact ? undefined : box.gap,
+    leftEnd = split ? split.x - 14 : x + w,
+    rightX = split ? split.x + split.w + 14 : x;
+  const capsule = (left: number, right: number): void => {
+    canvas.save();
+    canvas.shadowColor = "rgba(8, 12, 16, 0.18)";
+    canvas.shadowBlur = 24;
+    canvas.shadowOffsetY = 8;
+    roundRect(canvas, left, y, right - left, h, radius);
+    canvas.fillStyle = tone.dark ? css(tone.palette.bottom, 0.72) : "rgba(255, 255, 255, 0.9)";
+    canvas.fill();
+    canvas.shadowColor = "transparent";
+    canvas.strokeStyle = tone.dark ? "rgba(255,255,255,0.14)" : "rgba(255,255,255,1)";
+    canvas.lineWidth = 1;
+    canvas.stroke();
+    canvas.restore();
+  };
+  if (split) {
+    capsule(x, leftEnd);
+    capsule(rightX, x + w);
+  } else capsule(x, x + w);
 
   const pad = box.compact ? 6 : 12,
     cover = h - pad * 2;
@@ -55,8 +66,12 @@ export function drawTransport(
   const r = box.compact ? Math.ceil(context.ui.t.metric.minTarget / 2) : 22,
     small = box.compact ? r : 18,
     gap = box.compact ? 10 : 26;
-  // Desktop: the controls sit a little right of centre, the position line after them.
-  const playX = box.compact ? x + w - pad - small * 2 - gap - r : x + Math.round(w * 0.56),
+  // Desktop: the controls open the right capsule (or sit a little right of centre), the position line after them.
+  const playX = box.compact
+      ? x + w - pad - small * 2 - gap - r
+      : split
+        ? rightX + 18 + small + gap + r
+        : x + Math.round(w * 0.56),
     cy = y + h / 2;
   if (!box.compact)
     roundButton(context, enqueue, tone, {
@@ -130,7 +145,7 @@ export function drawTransport(
   }
 
   const textX = x + pad * 2 + cover,
-    textRight = box.compact ? playX - r - 14 : playX - r - gap - small - 30;
+    textRight = box.compact ? playX - r - 14 : split ? leftEnd - 18 : playX - r - gap - small - 30;
   const where = now
     ? now.previewing
       ? `Preview · ${now.where || "Tear soundtrack"}`

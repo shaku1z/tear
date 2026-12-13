@@ -209,20 +209,20 @@ export function createMusicRenderers(context: ScreenRenderContext) {
     const x = railBox.x + railBox.w + 26,
       right = sheet.x + sheet.w - 40,
       w = right - x;
-    // BACK is the game's own button, centred at the sheet's foot as on every other page; the
-    // mini-player sits above it. Escape presses it (its label carries BACK).
+    // The footer row: the game's own BACK, centred on the sheet as on every other page, with the
+    // mini-player parted around it. Escape presses BACK (its label carries it).
     const { metric } = ui.t,
-      backY = sheet.y + sheet.h - 16 - metric.btnH;
+      transportH = 64,
+      transportY = sheet.y + sheet.h - 16 - transportH,
+      back = { x: Math.round(sheet.x + sheet.w / 2 - metric.backW / 2), w: metric.backW };
     context.enqueue({
-      x: sheet.x + sheet.w / 2 - metric.backW / 2,
-      y: backY,
-      w: metric.backW,
+      x: back.x,
+      y: transportY + Math.round((transportH - metric.btnH) / 2),
+      w: back.w,
       h: metric.btnH,
       label: "‹  BACK",
       action: view.back,
     });
-    const transportH = 70,
-      transportY = backY - 14 - transportH;
     const page: CompactPage = {
       left: x,
       right,
@@ -257,7 +257,13 @@ export function createMusicRenderers(context: ScreenRenderContext) {
     const enqueue = (control: ScreenControl): void => {
       context.enqueue(control);
     };
-    drawTransport(context, view, { x: x - 8, y: transportY, w: w + 16, h: transportH, compact: false }, tone, enqueue);
+    drawTransport(
+      context,
+      view,
+      { x: x - 8, y: transportY, w: w + 16, h: transportH, compact: false, gap: back },
+      tone,
+      enqueue,
+    );
   }
 
   function compact(view: MusicScreenView): void {

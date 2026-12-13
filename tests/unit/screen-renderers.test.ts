@@ -809,6 +809,14 @@ describe("legacy screen renderer registry", () => {
       (action) => action.type === "navigate" && action.tab?.startsWith("collection:stage:"),
     );
     expect(stageOpens.length).toBeGreaterThanOrEqual(4);
+    // The footer row: the game's BACK centred on the sheet, as on every page, with the mini-player parted
+    // around it: its controls all to the right of BACK, on BACK's row, none over it.
+    const backButton = controls.find((control) => control.label === "‹  BACK");
+    expect(backButton && backButton.x + backButton.w / 2).toBeCloseTo(800, 0);
+    for (const control of controls.filter((c) => ["◀◀", "■", "▶▶"].includes(c.label))) {
+      expect(control.x).toBeGreaterThan((backButton?.x ?? 0) + (backButton?.w ?? 0));
+      expect(Math.abs(control.y + control.h / 2 - ((backButton?.y ?? 0) + (backButton?.h ?? 0) / 2))).toBeLessThan(2);
+    }
     // The mini-player's ◀◀ ■ ▶▶ while previewing.
     expect(controls.filter((control) => control.action.type === "music.stopPreview").map((c) => c.label)).toContain(
       "■",
