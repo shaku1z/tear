@@ -227,7 +227,7 @@ const CATALOG = {
     density: "phone",
     sheet: true,
     // The approved reference sheet: 1437 x 789 at 1600 x 900, about a fifth of the live scene showing around it.
-    floatingSheet: { width: 1437, height: 789, ownSurface: true },
+    floatingSheet: { width: 1437, height: 820, ownSurface: true },
     transitions: ["menu", "rename"],
   },
   rename: { channel: "release", frame: "menu", density: "touch", transitions: "every-other-screen" },

@@ -203,7 +203,7 @@ export function pageTitle(context: ScreenRenderContext, m: MusicMetrics, title: 
  * card itself opens the collection (or the Radio). Under the pointer it lifts and the art leans in.
  */
 function features(context: ScreenRenderContext, m: MusicMetrics, list: readonly MusicFeatureView[]): ScrollBlock[] {
-  const cardH = m.compact ? Math.round(150 * m.k) : 246,
+  const cardH = m.compact ? Math.round(150 * m.k) : 222,
     gap = m.compact ? m.gap : 20;
   const widths = m.compact || list.length < 2 ? list.map(() => m.w) : [(m.w - gap) * 0.587, (m.w - gap) * 0.413];
   const card = (feature: MusicFeatureView, x: number, y: number, w: number, view: ScrollView): void => {

@@ -84,6 +84,20 @@ const waitText = (page, text) =>
       throw new Error(`${text} never drawn; the frame shows: ${shown.slice(0, 40).join(" | ")}`, { cause: error });
     });
 
+/**
+ * Clicks a song row's + (add to this playlist): the rightmost +, as the rail's "+ New playlist" is
+ * also a + at its left edge.
+ */
+async function clickAddSong(page) {
+  const point = await page.evaluate(() =>
+    window.__TEAR_JOURNEY_FRAME__.texts
+      .filter((entry) => entry.text === "+")
+      .reduce((best, entry) => (best === null || entry.x > best.x ? entry : best), null),
+  );
+  assert.ok(point, "a song row shows +");
+  await page.mouse.click(point.x, point.y - 5);
+}
+
 /** Opens the MUSIC screen through the main menu's MUSIC row (it shows the playing song's title); it starts on Home. */
 async function openMusic(page, clickLabel) {
   await clickLabel("FILLET", "music");
@@ -151,9 +165,9 @@ const wantTouch = args.includes("--touch") || !args.includes("--desktop");
     await clickLabel("Playlists", "music");
     await clickLabel("My Mix", "music");
     await waitText(page, "Add songs");
-    await clickLabel("+", "music");
+    await clickAddSong(page);
     await waitText(page, "×");
-    await clickLabel("+", "music");
+    await clickAddSong(page);
     await clickLabel("Cover", "music");
     await clickLabel("Radio", "music");
     await waitText(page, "My Mix");

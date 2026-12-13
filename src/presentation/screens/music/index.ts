@@ -22,16 +22,6 @@ function crumb(view: MusicScreenView): Readonly<{ label: string; action: ScreenA
   return { label: `‹ ${from?.label ?? "Music"}`, action: back };
 }
 
-/**
- * Where the page's back goes, in words: up one level inside Music, else out to the game. The rail's foot
- * says it and is the control Escape presses (its label carries BACK, as every page's back control does).
- */
-function backWords(view: MusicScreenView): string {
-  const { back } = view;
-  if (back.type !== "navigate" || back.to !== "music") return "‹ Back to Tear";
-  return `‹ Back to ${view.rail.find((entry) => entry.id === back.tab)?.label ?? "Music"}`;
-}
-
 /** The collection a page shows, whose artwork colours the surface; null on the neutral pages. */
 const shownCollection = (view: MusicScreenView) =>
   view.page === "collection" ? view.collection : view.page === "playlists" ? (view.activePlaylist ?? null) : null;
@@ -158,7 +148,7 @@ export function createMusicRenderers(context: ScreenRenderContext) {
     context.enqueue({ x, y, w, h, label: "", hiddenBox: true, selected: entry.selected === true, action });
   }
 
-  /** The rail: TEAR MUSIC, the pages, YOUR GAME and YOUR LIBRARY, and Back to Tear at its foot. */
+  /** The rail: the pages, YOUR GAME and YOUR LIBRARY. BACK is the game's own button at the sheet's foot. */
   function rail(view: MusicScreenView, box: Box, tone: Tone): void {
     const { canvas } = context;
     canvas.save();
@@ -168,14 +158,10 @@ export function createMusicRenderers(context: ScreenRenderContext) {
     canvas.strokeStyle = tone.dark ? "rgba(255,255,255,0.12)" : "rgba(255,255,255,0.9)";
     canvas.stroke();
     canvas.restore();
-    const pad = 24,
-      x = box.x + pad,
-      w = box.w - pad * 2;
-    say(context, "TEAR", x, box.y + 64, { size: 40, weight: 700, color: tone.ink, mono: true, track: 5 });
-    say(context, "MUSIC", x + 1, box.y + 90, { size: 15, weight: 700, color: tone.muted, mono: true, track: 6 });
+    const x = box.x + 24;
     const rowH = 42,
-      bottom = box.y + box.h - 60;
-    let rowY = box.y + 118,
+      bottom = box.y + box.h - 12;
+    let rowY = box.y + 22,
       group: MusicRailEntry["group"] = "browse",
       selectedY: number | null = null;
     const rows: { entry: MusicRailEntry; y: number }[] = [];
@@ -208,25 +194,10 @@ export function createMusicRenderers(context: ScreenRenderContext) {
       canvas.restore();
     }
     for (const row of rows) railEntry(row.entry, { x: box.x + 12, y: row.y, w: box.w - 24, h: rowH - 2 }, tone);
-    canvas.save();
-    canvas.fillStyle = tone.line;
-    canvas.fillRect(x, bottom + 4, w, 1);
-    canvas.restore();
-    const over = hovered(context, x - 8, bottom + 12, w + 16, 40);
-    say(context, backWords(view), x, bottom + 38, { size: 17, color: over ? tone.ink : tone.muted, max: w });
-    context.enqueue({
-      x: x - 8,
-      y: bottom + 12,
-      w: w + 16,
-      h: 40,
-      label: "‹  BACK",
-      hiddenBox: true,
-      action: view.back,
-    });
   }
 
   function desktop(view: MusicScreenView): void {
-    const facts = screenFloatingSheet("music") ?? { width: 1437, height: 789 };
+    const facts = screenFloatingSheet("music") ?? { width: 1437, height: 820 };
     const sheet = floatingSheetRect(facts, context.width, context.height);
     const shown = shownCollection(view);
     const key = view.page === "collection" || view.page === "playlists" ? `${view.page}:${shown?.id ?? ""}` : view.page;
@@ -238,8 +209,20 @@ export function createMusicRenderers(context: ScreenRenderContext) {
     const x = railBox.x + railBox.w + 26,
       right = sheet.x + sheet.w - 40,
       w = right - x;
+    // BACK is the game's own button, centred at the sheet's foot as on every other page; the
+    // mini-player sits above it. Escape presses it (its label carries BACK).
+    const { metric } = ui.t,
+      backY = sheet.y + sheet.h - 16 - metric.btnH;
+    context.enqueue({
+      x: sheet.x + sheet.w / 2 - metric.backW / 2,
+      y: backY,
+      w: metric.backW,
+      h: metric.btnH,
+      label: "‹  BACK",
+      action: view.back,
+    });
     const transportH = 70,
-      transportY = sheet.y + sheet.h - 18 - transportH;
+      transportY = backY - 14 - transportH;
     const page: CompactPage = {
       left: x,
       right,
