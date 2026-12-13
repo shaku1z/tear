@@ -2,6 +2,7 @@ import type {
   ConfirmQuitScreenView,
   ContinueScreenView,
   GameoverScreenView,
+  OnlineNextView,
   PausedScreenView,
   ScreenAction,
   ScreenRenderContext,
@@ -345,7 +346,7 @@ export function createPauseResultRenderers(context: ScreenRenderContext) {
       { label: "RESUME", action: { type: "run.resume" } },
       ...(view.playground === true
         ? [{ label: "PLAYGROUND MENU", action: { type: "playground.action", id: "menu" } as const }]
-        : view.online !== undefined
+        : view.online?.restart === false
           ? []
           : [{ label: "RESTART", action: { type: "run.restart" } as const }]),
       { label: "SETTINGS", action: { type: "navigate", to: "settings" } },
@@ -446,15 +447,39 @@ export function createPauseResultRenderers(context: ScreenRenderContext) {
     return cursor + t.space.lg;
   }
 
+  /** Where the next online run stands: who has chosen, and what starts it. */
+  function onlineNextLine({ teammate, host, own, teammateChoice }: OnlineNextView): string {
+    const both = "ONLINE   ·   ";
+    if (teammateChoice === undefined)
+      return both + (own === "retry" ? `READY   ·   WAITING FOR ${teammate}` : `WITH ${teammate}`);
+    if (own === "retry" && (host || teammateChoice === "retry")) return both + "STARTING THE NEXT RUN";
+    if (own === "retry") return both + `READY   ·   ${teammate} STARTS IT FROM THE LOBBY`;
+    return (
+      both + (teammateChoice === "retry" ? `${teammate} IS READY FOR ANOTHER RUN` : `${teammate} WENT TO THE LOBBY`)
+    );
+  }
+
   function gameover(view: GameoverScreenView): void {
     const standing = view.isNew ? "★ NEW BEST" : view.best;
+    const { online } = view;
     const layout = overlayHeader(context, {
       title: "DEFEATED",
-      subtitle: [view.summary, ...(standing ? [standing] : []), ...(view.race === undefined ? [] : [view.race])],
+      subtitle: [
+        view.summary,
+        ...(standing ? [standing] : []),
+        ...(view.race === undefined ? [] : [view.race]),
+        ...(online ? [onlineNextLine(online)] : []),
+      ],
     });
-    const actions: { label: string; action: ScreenAction }[] = [{ label: "RETRY", action: { type: "results.retry" } }];
+    // Online the same three places: RETRY with the teammate, the replay, and the room (left from there).
+    const retry = online?.own === "retry" ? "✓  READY" : "RETRY";
+    const actions: { label: string; action: ScreenAction }[] = [{ label: retry, action: { type: "results.retry" } }];
     if (view.replayAvailable) actions.push({ label: "▶  WATCH REPLAY", action: { type: "results.watchReplay" } });
-    actions.push({ label: "MAIN MENU", action: { type: "navigate", to: "menu" } });
+    actions.push(
+      online
+        ? { label: "LOBBY", action: { type: "results.lobby" } }
+        : { label: "MAIN MENU", action: { type: "navigate", to: "menu" } },
+    );
     const columns = bodyColumns(layout);
     verticalMenu(context, actions, columns.railX, rewards(view, layout.left, layout.bodyTop), columns.railW);
     waveLogPanel(context, view.log, columns.primary);

@@ -1,3 +1,4 @@
+import type { OnlineRunView } from "../run/live-online-run";
 import type { MultiplayerRoomPorts } from "./screen-action-bindings";
 import type { OnlineRoomView } from "../../presentation/screens/contracts";
 import { NO_POINTER } from "../../domain/pointer-ownership";
@@ -58,8 +59,8 @@ export interface LiveInterfaceAssemblyOptions {
   readonly onlineReward?: ((decision: RewardDecision) => boolean) | undefined;
   /** Online, the whole seconds left on this player's reward (`RunScreenServices.rewardSeconds`). */
   readonly rewardSeconds?: () => number | undefined;
-  /** Online, the teammate's name while the run is shared (`RunScreenServices.onlineTeammate`). */
-  readonly onlineTeammate?: () => string | undefined;
+  /** Online, what the pause menu and results say about the shared run (`RunScreenServices.onlineRun`). */
+  readonly onlineRun?: () => OnlineRunView | undefined;
   readonly persistentEffects: () => boolean;
   readonly currentOutcome: () => RunResultInfo;
   readonly run: () => GameRun;
@@ -281,7 +282,7 @@ export function assembleLiveInterface(options: LiveInterfaceAssemblyOptions) {
           reward: rewardRuntime,
           onlineReward: options.onlineReward,
           ...(options.rewardSeconds === undefined ? {} : { rewardSeconds: options.rewardSeconds }),
-          ...(options.onlineTeammate === undefined ? {} : { onlineTeammate: options.onlineTeammate }),
+          ...(options.onlineRun === undefined ? {} : { onlineRun: options.onlineRun }),
           formatTime: fmtTime,
           clamp,
           trickColor,

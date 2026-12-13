@@ -113,6 +113,8 @@ export type ScreenAction =
   | { readonly type: "continue.revive" }
   | { readonly type: "continue.giveUp" }
   | { readonly type: "results.retry" }
+  /** Online, after the run: back to the room with the teammate. */
+  | { readonly type: "results.lobby" }
   | { readonly type: "results.watchReplay" }
   | { readonly type: "results.descendAgain" }
   | { readonly type: "playground.action"; readonly id: string }

@@ -227,6 +227,8 @@ export interface MultiplayerScreenView {
     readonly connection?: Readonly<{ pingMs: number; delayTicks: number }>;
     /** What went wrong, or what the room is waiting for. */
     readonly message?: string;
+    /** After a run, the teammate whose game is still on its results: the host's START waits for them. */
+    readonly waitingFor?: string;
   }>;
 }
 export interface PlayingScreenView {
@@ -613,10 +615,10 @@ export interface PausedScreenView {
   /** A paused Playground run: the pause offers the Playground menu. */
   readonly playground?: boolean;
   /**
-   * A shared online run: the teammate's game holds while this one is paused, and says so, and the run cannot
-   * restart on one device alone.
+   * A shared online run: the teammate's game holds while this one is paused, and says so. RESTART restarts it on
+   * both games when the room can (`restart`); a room that cannot offers none, since one device cannot restart it.
    */
-  readonly online?: Readonly<{ teammate: string }>;
+  readonly online?: Readonly<{ teammate: string; restart: boolean }>;
   readonly id: "paused";
   readonly runSummary?: string;
   readonly abilities: readonly CardView[];
@@ -656,7 +658,20 @@ export interface GameoverScreenView {
   readonly log: readonly ResultLogView[];
   /** In a race: the racer's totals beside the raced replay's. */
   readonly race?: string;
+  /**
+   * A shared online run whose room can carry another: RETRY starts one with the same settings once both players
+   * are ready, and LOBBY returns to the room.
+   */
+  readonly online?: OnlineNextView;
 }
+/** What each player of an online room chose after the run, and who starts the next one. */
+export type OnlineNextView = Readonly<{
+  teammate: string;
+  /** This player made the room: their game starts the next run. */
+  host: boolean;
+  own?: "retry" | "lobby";
+  teammateChoice?: "retry" | "lobby";
+}>;
 export interface WinScreenView {
   readonly id: "win";
   readonly campaign: boolean;

@@ -54,6 +54,19 @@ interface LiveOnlineRunOptions {
   readonly keepAwake: (on: boolean) => void;
 }
 
+/** What a player chose once their run was over: another run with the same settings, or the room. */
+export type NextPick = "retry" | "lobby";
+/** What the pause menu and the results say about a shared online run. */
+export type OnlineRunView = Readonly<{
+  teammate: string;
+  /** This player made the room: their game starts each run. */
+  host: boolean;
+  /** RESTART ends the run on both games and starts another (the relay forwards `next`). */
+  canRestart: boolean;
+  /** Once the run is over in a room that can go again: what each player chose so far. */
+  next?: Readonly<{ own?: NextPick; teammate?: NextPick }>;
+}>;
+
 /** Who a player is and what they wear. */
 export type PlayerLook = Readonly<{ playerName: string; cosmetics: Loadout }>;
 /**
@@ -93,6 +106,17 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
   let teammatePausedSince: number | null = null;
   /** The pause state last sent, so each change is sent once. */
   let sentPause = false;
+  /**
+   * Once a run is over: what this player and the teammate chose next. Each game says it once a run, after its last
+   * frame, so a choice never belongs to the run after it. Both reset when a run starts.
+   */
+  let ownNext: NextPick | undefined;
+  let peerNext: NextPick | undefined;
+  /** A run restarted by this player or the teammate: it holds until the new run starts. */
+  let restarting: "mine" | "theirs" | null = null;
+  /** When a run the teammate restarted began, for the line that says so. */
+  let restartedAt: number | null = null;
+  const RESTARTED_LINE_MS = 4000;
   const STALL_NOTICE_MS = 500;
   /** How long a player has on each reward screen before a card is taken for them. */
   const REWARD_LIMIT_MS = 20_000;
@@ -124,6 +148,10 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
     waitingSince = null;
     teammatePausedSince = null;
     sentPause = false;
+    ownNext = undefined;
+    peerNext = undefined;
+    restarting = null;
+    restartedAt = null;
     options.keepAwake(false);
   }
 
@@ -176,7 +204,18 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
               abort("The room could not agree on an Endless run.");
               return;
             }
+            const restartedByTeammate = restarting === "theirs";
             lockstep = ready;
+            finishTick = null;
+            departed = false;
+            rewards.length = 0;
+            rewardOpen = null;
+            waitingSince = null;
+            teammatePausedSince = null;
+            ownNext = undefined;
+            peerNext = undefined;
+            restarting = null;
+            restartedAt = restartedByTeammate ? browserWindow.performance.now() : null;
             options.start(choices);
           })
           .catch(() => {
@@ -192,10 +231,42 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
       },
       onPeerLeft: () => {
         if (room && !lockstep) room.message = "Your friend left the room.";
+        // A run held for a restart, or one already over, cannot go on together: the room closes.
+        else if (restarting !== null || finishTick !== null) abort("Your friend left the room.");
+      },
+      onNext: (choice) => {
+        if (choice === "restart" && finishTick === null && restarting === null && lockstep) {
+          // The teammate restarted the run: this game ends it too and answers that it is ready.
+          restarting = "theirs";
+          ownNext = "retry";
+          connection?.sendNext("retry");
+        }
+        // A choice may come before this game reaches the end of a run the teammate's game finished first.
+        peerNext = choice === "restart" ? "retry" : choice;
+        startWhenBothReady();
       },
       onError: abort,
     });
     connection = next;
+  }
+
+  /** The room can carry another run: the relay forwards `next`, and the teammate is still in it. */
+  function canGoAgain(): boolean {
+    return connection?.accepts("next") === true && lockstep?.remoteLeaveTick === null;
+  }
+
+  /** The host's game starts the next run once the host asked for one and the teammate is ready. */
+  function startWhenBothReady(): void {
+    if (room?.seat === 0 && ownNext === "retry" && peerNext !== undefined) startRun();
+  }
+
+  function startRun(): void {
+    if (room?.phase !== "ready" || room.seat !== 0 || !room.peer || !connection) return;
+    // After a run, another starts only once both games have said theirs is over.
+    if (lockstep && (ownNext === undefined || peerNext === undefined)) return;
+    const choices = replayStartOf({ ...options.choices(), otherPlayers: [room.peer.player] });
+    if (choices) connection.start(choices);
+    else abort("Could not prepare the Endless run.");
   }
 
   /** Each reward screen of this player's gets its own 20 seconds; at zero the game picks for them. */
@@ -214,6 +285,12 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
   function teammateName(): string | undefined {
     if (!lockstep || finishTick !== null || lockstep.remoteLeaveTick !== null) return undefined;
     return room?.peer?.look.playerName.toUpperCase() ?? "YOUR TEAMMATE";
+  }
+
+  /** The line a run the teammate restarted begins with, for a few seconds. */
+  function restartedLine(name: string, now: number): TeamNotice | undefined {
+    if (restartedAt === null || now - restartedAt >= RESTARTED_LINE_MS) return undefined;
+    return { kind: "line", text: `${name} RESTARTED THE RUN` };
   }
 
   function depart(local: Seat): void {
@@ -264,6 +341,9 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
         ...(room.connection === undefined ? {} : { connection: room.connection }),
         // The room's status and seats say where it is; a message is only for what happened (a friend left).
         ...(room.message === undefined ? {} : { message: room.message }),
+        ...(lockstep && room.peer && peerNext === undefined
+          ? { waitingFor: room.peer.look.playerName.toUpperCase() }
+          : {}),
       };
     },
     host(): void {
@@ -277,11 +357,46 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
         if (room?.invite === invite) room.copied = true;
       });
     },
-    start(): void {
-      if (room?.phase !== "ready" || room.seat !== 0 || !room.peer || !connection) return;
-      const choices = replayStartOf({ ...options.choices(), otherPlayers: [room.peer.player] });
-      if (choices) connection.start(choices);
-      else abort("Could not prepare the Endless run.");
+    start: startRun,
+    /**
+     * This player's choice once their run is over: RETRY (another run with the same settings) or LOBBY. False when
+     * the room cannot carry another run, so the caller does what a run of one device does.
+     */
+    next(choice: NextPick): boolean {
+      if (!lockstep || finishTick === null || !canGoAgain()) {
+        // The run is over and the room cannot go again: close it now, so a run of this device alone starts clean.
+        if (lockstep && finishTick !== null) leave();
+        return false;
+      }
+      if (ownNext === undefined) {
+        ownNext = choice;
+        connection?.sendNext(choice);
+      }
+      startWhenBothReady();
+      return true;
+    },
+    /** RESTART from the pause menu: ends the run on both games, and the host's game starts another. */
+    restart(): boolean {
+      if (!lockstep || finishTick !== null || restarting !== null || !canGoAgain()) return false;
+      restarting = "mine";
+      ownNext = "retry";
+      connection?.sendNext("restart");
+      startWhenBothReady();
+      return true;
+    },
+    /** What the pause menu and the results say about the shared run; undefined when there is none. */
+    get runView(): OnlineRunView | undefined {
+      if (!room?.peer || lockstep?.remoteLeaveTick !== null) return undefined;
+      const shared = { teammate: room.peer.look.playerName.toUpperCase(), host: room.seat === 0 };
+      const again = canGoAgain();
+      if (finishTick === null) return { ...shared, canRestart: again && restarting === null };
+      if (!again) return undefined;
+      const own = ownNext === undefined ? {} : { own: ownNext };
+      return {
+        ...shared,
+        canRestart: false,
+        next: { ...own, ...(peerNext === undefined ? {} : { teammate: peerNext }) },
+      };
     },
     /**
      * The HUD's word about the teammate during an online run: they left (a line), or the run is holding for them
@@ -292,6 +407,10 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
       if (lockstep.remoteLeaveTick !== null) return { kind: "line", text: "YOUR TEAMMATE LEFT · PLAYING ON" };
       const now = browserWindow.performance.now();
       const name = teammateName() ?? "YOUR TEAMMATE";
+      if (restarting !== null)
+        return restarting === "mine"
+          ? { kind: "hold", label: "RESTARTING WITH", name, detail: "THE NEW RUN STARTS WHEN THEIR GAME IS READY" }
+          : { kind: "hold", label: "RESTARTED BY", name, detail: "THE NEW RUN STARTS IN A MOMENT" };
       const held = (since: number) => clockText(now - since);
       if (teammatePausedSince !== null)
         return {
@@ -300,7 +419,7 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
           name,
           detail: `THE RUN GOES ON WHEN THEY RESUME · ${held(teammatePausedSince)}`,
         };
-      if (waitingSince === null) return undefined;
+      if (waitingSince === null) return restartedLine(name, now);
       if (options.rewardScreen(peerSeat(lockstep.seat)) !== "playing")
         return {
           kind: "hold",
@@ -308,7 +427,7 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
           name,
           detail: `THE NEXT WAVE STARTS WHEN THEY PICK · ${held(waitingSince)}`,
         };
-      if (now - waitingSince < STALL_NOTICE_MS) return undefined;
+      if (now - waitingSince < STALL_NOTICE_MS) return restartedLine(name, now);
       return { kind: "hold", label: "WAITING FOR", name, detail: `THEIR GAME · ${held(waitingSince)}` };
     },
     checkInvite(): void {
@@ -322,10 +441,6 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
     },
     get seat() {
       return lockstep?.seat;
-    },
-    /** The teammate's name while a shared run is on and they are still in it; undefined otherwise. */
-    get teammateName(): string | undefined {
-      return teammateName();
     },
     /** Who the player at `index` is and what they wear, while a room is open; undefined otherwise. */
     lookOf(index: number): PlayerLook | undefined {
@@ -343,6 +458,8 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
     tickReady(tick: number, capture: (tick: number) => readonly CommandEnvelope<GameAction>[]): boolean {
       const current = lockstep;
       if (!current) return true;
+      // A restarted run holds where it is until the new one starts.
+      if (restarting !== null) return false;
       if (current.wantsLocalInput()) {
         current.submit(
           capture(current.nextLocalTick)
@@ -383,7 +500,7 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
     },
     update(): void {
       if (!lockstep) return;
-      if (lockstep.error) {
+      if (lockstep.error && finishTick === null && restarting === null) {
         abort(lockstep.error);
         return;
       }
@@ -394,8 +511,10 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
           return;
         }
       }
-      if (finishTick !== null && (lockstep.remoteLeaveTick !== null || lockstep.matchedTick === finishTick)) {
-        leave();
+      if (finishTick !== null) {
+        // A run over in a room that can go again keeps the room for RETRY and LOBBY; otherwise it closes once
+        // both games agree on the end.
+        if (lockstep.remoteLeaveTick !== null || (!canGoAgain() && lockstep.matchedTick === finishTick)) leave();
         return;
       }
       // A teammate who leaves while their reward is open leaves the run there: the next wave need not wait.

@@ -20,6 +20,7 @@ import { bossName } from "../../gameplay/run/content-director";
 import { waveTitle } from "../../gameplay/run/wave-rules";
 import { GAUNTLET_TICKS_PER_SECOND } from "../../domain/gauntlet-records";
 import type { RunExitScreen } from "../../domain/screen-actions";
+import type { OnlineRunView } from "./live-online-run";
 import type { GauntletResultSource, RaceResultSource } from "../../presentation/run-screen-snapshots";
 
 /** A Gauntlet result in the units the result screens show. */
@@ -87,7 +88,7 @@ export interface RunScreenServices {
   /** Online, the whole seconds left on this player's reward before a card is taken for them. */
   readonly rewardSeconds?: () => number | undefined;
   /** Online, the teammate's name while the run is shared; undefined in a run of one device. */
-  readonly onlineTeammate?: () => string | undefined;
+  readonly onlineRun?: () => OnlineRunView | undefined;
   readonly renderers: ScreenRenderers;
   readonly categories: () => AbilityCategories;
   readonly fallbackCategory: () => AbilityCategory;
@@ -278,10 +279,10 @@ export function createLiveRunScreenAdapters(state: RunScreenState, services: Run
         });
         return;
       }
-      const teammate = services.onlineTeammate?.();
+      const online = services.onlineRun?.();
       renderers.paused({
         ...buildPausedSnapshot({
-          ...(teammate === undefined ? {} : { online: { teammate } }),
+          ...(online === undefined ? {} : { online: { teammate: online.teammate, restart: online.canRestart } }),
           summary:
             waveTitle(run.mode, run.wave, run.isBossWave === true, run.bossOrder.length) +
             "   ·   " +
@@ -310,8 +311,10 @@ export function createLiveRunScreenAdapters(state: RunScreenState, services: Run
     },
     renderGameover(): void {
       const outcome = state.outcome();
-      renderers.gameover(
-        buildGameoverSnapshot({
+      const online = services.onlineRun?.();
+      const next = online?.next;
+      renderers.gameover({
+        ...buildGameoverSnapshot({
           wave: outcome.wave,
           score: outcome.score,
           time: outcome.time,
@@ -327,7 +330,17 @@ export function createLiveRunScreenAdapters(state: RunScreenState, services: Run
           ...gauntletResultSource(outcome.gauntlet),
           ...raceResultSource(state.run()),
         }),
-      );
+        ...(online === undefined || next === undefined
+          ? {}
+          : {
+              online: {
+                teammate: online.teammate,
+                host: online.host,
+                ...(next.own === undefined ? {} : { own: next.own }),
+                ...(next.teammate === undefined ? {} : { teammateChoice: next.teammate }),
+              },
+            }),
+      });
     },
     renderWin(): void {
       const outcome = state.outcome();
