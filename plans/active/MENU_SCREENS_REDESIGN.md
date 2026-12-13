@@ -115,3 +115,9 @@ white sheet in mono capitals with hard black boxes, drawn by the shared page fra
   or focus. Each run takes its difficulty's colour. A short rail ends in a live card (the Feed's runs, a
   board's ranked count and your rank, Profile's achievements ring). The view's profile card field is now
   `card`, retiring the old replay name; the call-for-call test of the old desktop Profile went with it.
+- 2026-12-13 The Shop is on the sheet in the layout #458 approved: tabs and balance across the top, a row
+  of categories, the browse grid and an inspector with one action. Upgrades wash the page in the chosen
+  category's colour, Shards in the Shards colour; cards deal in and flash gold on a purchase, the
+  inspector slides in, the purchase button carries a passing sheen, and the balance glows. Look
+  previews have square corners, like run previews. Collections adds a summary of the looks owned per
+  shelf. The Shards hue and the coin golds are one constant each in the sheet palette.
