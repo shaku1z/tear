@@ -540,29 +540,23 @@ export interface MusicRailEntry extends ChoiceView {
   readonly action?: ScreenAction;
 }
 export type MusicPlayerTab = "next" | "layers" | "details";
-/**
- * The full Now Playing view, opened from the mini-player over whatever page is open. Everything in it is
- * read from what plays: the queue ▶▶ walks or the Radio's round, the cue's layers as the engine mixes them
- * at its current tier (planned levels in dB, never a measured signal), and the catalog's facts.
- */
+/** Now Playing, read from what plays: the queue, the cue's layers at the engine's tier, the catalog. */
 export interface MusicPlayerView {
   readonly tab: MusicPlayerTab;
-  /** The songs to come, found ones only, in order; empty when nothing is queued. */
+  /** Found songs to come, in order. */
   readonly upNext: readonly MusicSongView[];
-  /** Where they come from: "Radio · Late Night", "This queue", or "" when empty. */
+  /** "Radio · Calm", "This queue" or "". */
   readonly upNextFrom: string;
-  /** Soundtrack behavior: the saved setting, each value with what it does. */
   readonly behaviors: readonly Readonly<{ value: string; label: string; note: string; selected: boolean }>[];
-  /** The engine's intensity tier now (0..4) and the names of all five; null when the cue has no layers. */
+  /** The tier now (0..4) and the five names; null for a cue without layers. */
   readonly tier: Readonly<{ index: number; names: readonly string[] }> | null;
-  /** The cue's layers: its role, what it holds and its level at this tier (null: silent at this tier). */
+  /** Planned level in dB at this tier; null when silent. */
   readonly layers: readonly Readonly<{ role: string; holds: string; db: number | null }>[];
-  /** Catalog facts for the song, label and value, only those the catalog states. */
   readonly details: readonly Readonly<{ label: string; value: string }>[];
 }
 export interface MusicScreenView {
   readonly id: "music";
-  /** The full Now Playing view when it is open; the page under it stays as it was. */
+  /** Now Playing while open, over the page. */
   readonly player: MusicPlayerView | null;
   readonly page: MusicPage;
   readonly title: string;

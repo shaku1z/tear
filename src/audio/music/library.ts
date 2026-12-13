@@ -51,7 +51,7 @@ export function buildMusicLibrary(
     songs: Object.freeze(
       catalog.works.map(({ id, title, tags, mood, stage, cover, unlock, tempo, key, versions }) => {
         const length = seconds[id];
-        const available = Object.entries(versions ?? {})
+        const available = Object.entries(versions)
           .filter(([, version]) => version.available)
           .map(([name]) => name);
         return Object.freeze({

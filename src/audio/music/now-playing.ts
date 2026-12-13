@@ -55,7 +55,7 @@ export function setNowPlaying(next: Partial<NowPlaying>): void {
 }
 
 function sameLayers(a: readonly NowPlayingLayer[] = [], b: readonly NowPlayingLayer[] = []): boolean {
-  return a.length === b.length && a.every((layer, index) => layer.id === b[index]?.id && layer.db === b[index]?.db);
+  return a.length === b.length && a.every((layer, index) => layer.id === b[index]?.id && layer.db === b[index].db);
 }
 
 export function getNowPlaying(): NowPlaying {

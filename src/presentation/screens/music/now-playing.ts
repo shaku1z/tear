@@ -506,7 +506,7 @@ export function drawNowPlaying(
   canvas.restore();
 }
 
-/** How tall the phone's top row (cover beside title, position and controls) is at this density. */
+/** How tall the phone's top row (cover beside title, position and controls) is at these sizes */
 function heroHeight(context: ScreenRenderContext, s: Scale): number {
   const r = Math.ceil(context.ui.t.metric.minTarget / 2) + 2;
   return s.fs(22) + s.fs(24) + s.fs(26) + s.fs(22) + s.fs(14) + r * 2;

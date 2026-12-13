@@ -26,7 +26,7 @@ const VERSION_NAMES: Readonly<Record<string, string>> = {
   "canonical-ost": "Original mix",
 };
 
-const capital = (word: string): string => (word === "" ? word : word[0]?.toUpperCase() + word.slice(1));
+const capital = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
 
 const clock = (seconds: number): string => {
   const whole = Math.max(0, Math.floor(seconds));
@@ -77,7 +77,7 @@ export function buildMusicPlayerView(source: MusicPlayerSource): MusicPlayerView
   const shown = byId.get(playing.workId);
   const versions = (song?.versions ?? []).flatMap((id) => (VERSION_NAMES[id] ? [VERSION_NAMES[id]] : []));
   const details: [string, string | undefined][] = [
-    ["Plays", shown?.where || undefined],
+    ["Plays", shown?.where],
     ["Tempo", song?.tempo === undefined ? undefined : `${String(Math.round(song.tempo))} BPM`],
     ["Key", song?.key],
     ["Mood", song?.mood === undefined ? undefined : capital(song.mood)],
