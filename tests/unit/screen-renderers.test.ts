@@ -1945,6 +1945,51 @@ describe("legacy screen renderer registry", () => {
     expect(labels(false)).not.toContain("RESET DEFAULTS");
   });
 
+  it("draws Achievements on the floating sheet: categories as the rail, every card inspectable, a scroll it clamps", () => {
+    const controls: ScreenControl[] = [];
+    let written = -1;
+    const context = {
+      ...createRenderContext(controls),
+      scroll: 10_000,
+      setScroll: (value: number) => {
+        written = value;
+      },
+    };
+    const cards = Array.from({ length: 12 }, (_, index) => ({
+      id: `a${String(index)}`,
+      label: `Achievement ${String(index)}`,
+      description: "Do the thing.",
+      badge: "COMMON",
+      locked: index % 2 === 1,
+      progress: 0.5,
+      rewardPrimary: "◆ 5 SHARDS",
+      rewardSecondary: "◆ 50 COINS",
+    }));
+    createScreenRenderers(context).achievements({
+      id: "achievements",
+      category: "all",
+      categories: [
+        { id: "all", label: "ALL  6/12", selected: true, glyph: "★" },
+        { id: "combat", label: "COMBAT  3/6", glyph: "⚔" },
+      ],
+      unlocked: 6,
+      total: 12,
+      shards: 120,
+      cards,
+      dailies: [{ label: "Win a run", current: 0, goal: 1, reward: "◆ +5" }],
+    });
+    expect(
+      controls.filter((control) => control.action.type === "achievements.selectCategory").map((c) => c.action),
+    ).toEqual([
+      { type: "achievements.selectCategory", id: "all" },
+      { type: "achievements.selectCategory", id: "combat" },
+    ]);
+    // Scrolled to the end, the last card can be inspected; the page clamped the scroll to its cards.
+    expect(controls.map((control) => control.action)).toContainEqual({ type: "achievements.inspect", id: "a11" });
+    expect(written).toBeGreaterThan(0);
+    expect(written).toBeLessThan(10_000);
+  });
+
   it("draws Settings on the floating sheet: tabs as the rail, stepper and mute controls, a scroll the page clamps", () => {
     const controls: ScreenControl[] = [];
     let written = -1;

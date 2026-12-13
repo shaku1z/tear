@@ -10,14 +10,17 @@ export interface AchievementSource {
 export interface AchievementCategorySource {
   readonly name: string;
   readonly icon?: string;
+  readonly color?: string;
 }
 export interface AchievementRaritySource {
   readonly name: string;
   readonly color: string;
 }
+/** ALL's colour: the gold the Achievements page has always worn. */
+export const ALL_ACHIEVEMENTS_COLOR = "#e0a326";
+
 export interface AchievementSnapshotResult {
   readonly view: AchievementsScreenView;
-  readonly maximumScroll: number;
 }
 
 export function buildAchievementSnapshot(input: {
@@ -35,15 +38,14 @@ export function buildAchievementSnapshot(input: {
   readonly shards: number;
   readonly resetsIn: string;
   readonly dailies: readonly DailyChallengeView[];
-  readonly height: number;
-  readonly scroll: number;
   readonly time: number;
   readonly mutedColor: string;
 }): AchievementSnapshotResult {
   const all = input.achievements,
-    list = input.filter === "all" ? all : all.filter((entry) => entry.cat === input.filter);
-  const maximumScroll = Math.max(0, Math.ceil(list.length / 2) * 124 - (input.height - 386 - 110));
-  const scroll = Math.max(0, Math.min(maximumScroll, input.scroll));
+    list = input.filter === "all" ? all : all.filter((entry) => entry.cat === input.filter),
+    // Each achievement is measured once a frame: the NEXT UP sort compares them many times over.
+    progressOf = new Map(all.map((entry) => [entry.id, input.progress(entry)] as const)),
+    progress = (entry: AchievementSource): number => progressOf.get(entry.id) ?? 0;
   const categories = ["all", ...Object.keys(input.categories)].map((id) => {
     const members = id === "all" ? all : all.filter((entry) => entry.cat === id);
     return {
@@ -55,11 +57,13 @@ export function buildAchievementSnapshot(input: {
         "/" +
         String(members.length),
       selected: id === input.filter,
+      glyph: id === "all" ? "★" : input.categories[id]?.icon,
+      accent: id === "all" ? ALL_ACHIEVEMENTS_COLOR : input.categories[id]?.color,
     };
   });
   const nextUp = all
     .filter((entry) => !input.unlocked(entry.id))
-    .sort((left, right) => input.progress(right) - input.progress(left))
+    .sort((left, right) => progress(right) - progress(left))
     .slice(0, 2)
     .map((entry) => entry.name + "  " + input.progressText(entry))
     .join(" · ");
@@ -85,18 +89,17 @@ export function buildAchievementSnapshot(input: {
         ...(category?.icon === undefined ? {} : { glyph: category.icon }),
         badge: rarity.name,
         locked: !unlocked,
-        progress: input.progress(entry),
+        progress: progress(entry),
         progressLabel: unlocked ? "UNLOCKED" : input.progressText(entry),
         rewardPrimary: "◆ " + String(input.shardsFor(entry)) + " SHARDS",
         rewardSecondary: "◆ " + String(input.coinsFor(entry)) + " COINS",
         rarity: entry.rarity,
         accent: unlocked ? rarity.color : input.mutedColor,
+        rarityColor: rarity.color,
         ...(unlocked && entry.rarity === "legendary" ? { shimmer: (input.time * 0.35) % 1 } : {}),
         ...(unlocked ? { footer: "EARNED" } : {}),
       };
     }),
-    canScrollUp: scroll > 0,
-    canScrollDown: scroll < maximumScroll,
   };
-  return Object.freeze({ view: Object.freeze(view), maximumScroll });
+  return Object.freeze({ view: Object.freeze(view) });
 }

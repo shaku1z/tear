@@ -19,12 +19,12 @@ describe("achievement snapshot", () => {
       shards: 0,
       resetsIn: "1h",
       dailies: [],
-      height: 900,
-      scroll: 0,
       time: 0,
       mutedColor: "#777",
     });
     expect(result.view.categories[0]?.label).toBe("ALL  0/1");
     expect(result.view.cards[0]?.rewardPrimary).toBe("◆ 2 SHARDS");
+    // Each category carries its icon for the rail; ALL has the star.
+    expect(result.view.categories.map((category) => category.glyph)).toEqual(["★", undefined]);
   });
 });

@@ -2,7 +2,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { withJourney, frameIntervalMs, keepsPace, UNCAPPED_FRAMES } = require("./browser-journey-harness");
-const { STATE_WAIT_MS } = require("./browser-waits");
+const { STATE_WAIT_MS, clickTarget } = require("./browser-waits");
 const { catalog } = require("../public/audio/music.json");
 
 /**
@@ -368,6 +368,15 @@ const wantTouch = args.includes("--touch") || !args.includes("--desktop");
     await clickLabel("AUDIO", "settings");
     await waitText(page, "Master volume");
     await keepsPace(page, menuMs, "Settings' Audio tab");
+    await page.keyboard.press("Escape");
+    await waitScreen("menu");
+    // ACHIEVEMENTS is on the sheet too (step 3): its daily challenges and cards keep pace with the menu.
+    // The menu's own button, once the menu lists it as pressable (its label is drawn before it takes clicks).
+    await clickTarget(page, "menu", "ACHIEVEMENTS");
+    await waitScreen("achievements");
+    await waitText(page, "DAILY CHALLENGES");
+    await keepsPace(page, menuMs, "Achievements");
+    await capture(page, "desktop-achievements");
     await page.keyboard.press("Escape");
     await waitScreen("menu");
   },

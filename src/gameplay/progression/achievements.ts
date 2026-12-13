@@ -67,8 +67,9 @@ export interface AchievementSystem {
   totalShards(): number;
   measure(achievement: Achievement, facts: ProgressFacts): Readonly<{ current: number; goal: number }>;
   isMet(achievement: Achievement, facts: ProgressFacts): boolean;
-  progress(achievement: Achievement): number;
-  progressText(achievement: Achievement): string;
+  /** `facts`, when the caller already has them, saves rebuilding them for each achievement. */
+  progress(achievement: Achievement, facts?: ProgressFacts): number;
+  progressText(achievement: Achievement, facts?: ProgressFacts): string;
   pending: Achievement[];
   check(): void;
   unlock(id: string): boolean;
@@ -165,15 +166,15 @@ function createAchievements(dependencies: AchievementDependencies): AchievementS
       return { current: a.check?.(PROFILE) === true ? 1 : 0, goal: 1 };
     },
     // 0..1 progress toward an achievement (for the menu's bars)
-    progress(a) {
+    progress(a, facts) {
       if (PROFILE.unlocked(a.id)) return 1;
       if (a.manual) return 0;
-      const { current, goal } = this.measure(a, PROFILE.facts());
+      const { current, goal } = this.measure(a, facts ?? PROFILE.facts());
       return clamp(current / goal, 0, 1);
     },
-    progressText(a) {
+    progressText(a, facts) {
       if (a.check || (!a.condition && !a.goal)) return PROFILE.unlocked(a.id) ? "Complete" : "Locked";
-      const { current, goal } = this.measure(a, PROFILE.facts());
+      const { current, goal } = this.measure(a, facts ?? PROFILE.facts());
       return `${String(Math.min(current, goal))} / ${String(goal)}`;
     },
 

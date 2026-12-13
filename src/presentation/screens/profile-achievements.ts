@@ -1,6 +1,7 @@
 import type { AchievementsScreenView, ProfileScreenView, ScreenRenderContext } from "./contracts";
 import { chips, clipBody, page, pageFooter, replayRow, tabs } from "./screen-primitives";
 import { createCompactProfile } from "./compact-profile";
+import { createAchievementsSheet } from "./achievements-sheet";
 import {
   REPLAY_IMPORT_LABEL,
   REPLAY_TOOLBAR_HEIGHT,
@@ -36,7 +37,8 @@ export function createProfileAchievementRenderers(context: ScreenRenderContext) 
   const { ui } = context;
   // Phone landscape (compact density) composes these screens as compact pages. Only touch reaches
   // compact density, so production builds (no touch while mobile is paused) leave the layout out.
-  const compact = __TEAR_MOBILE__ ? createCompactProfile(context) : null;
+  const compact = __TEAR_MOBILE__ ? createCompactProfile(context) : null,
+    sheetAchievements = createAchievementsSheet(context);
 
   function profile(view: ProfileScreenView): void {
     if (compact !== null && ui.density.compact) {
@@ -331,6 +333,11 @@ export function createProfileAchievementRenderers(context: ScreenRenderContext) 
   }
 
   function achievements(view: AchievementsScreenView): void {
+    // Without touch, Achievements floats on the shared sheet; touch layouts keep the page below.
+    if (!ui.density.touch) {
+      sheetAchievements(view);
+      return;
+    }
     if (compact !== null && ui.density.compact) {
       compact.achievements(view);
       return;

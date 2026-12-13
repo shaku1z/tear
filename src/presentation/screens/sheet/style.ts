@@ -74,8 +74,15 @@ function trackedWidth(canvas: CanvasRenderingContext2D, text: string, track: num
  * the canvas `letterSpacing` property is never set, because Chrome rasterises text drawn with it
  * far more slowly (the Music screen fell to a few frames a second with it).
  */
-function layOut(canvas: CanvasRenderingContext2D, text: string, track: number, max: number | undefined): Laid {
-  const key = `${canvas.font}|${String(track)}|${String(Math.round(max ?? 0))}|${text}`;
+function layOut(
+  canvas: CanvasRenderingContext2D,
+  font: string,
+  text: string,
+  track: number,
+  max: number | undefined,
+): Laid {
+  // Keyed by the font as `say` wrote it: reading `canvas.font` back re-serialises it on every call.
+  const key = `${font}|${String(track)}|${String(Math.round(max ?? 0))}|${text}`;
   const known = laid.get(key);
   if (known !== undefined) return known;
   const width = (value: string) => (track === 0 ? canvas.measureText(value).width : trackedWidth(canvas, value, track));
@@ -102,9 +109,10 @@ function layOut(canvas: CanvasRenderingContext2D, text: string, track: number, m
 /** Draws one line of text at baseline `y`, shortened with … to `max`; returns the width drawn. */
 export function say(context: ScreenRenderContext, text: string, x: number, y: number, o: Say): number {
   const { canvas } = context;
+  const font = `${String(o.weight ?? 400)} ${String(Math.round(o.size))}px ${o.body === true ? context.ui.t.font.sans : context.ui.t.font.brand}`;
   canvas.save();
-  canvas.font = `${String(o.weight ?? 400)} ${String(Math.round(o.size))}px ${o.body === true ? context.ui.t.font.sans : context.ui.t.font.brand}`;
-  const { line, width, glyphs } = layOut(canvas, text, o.track ?? 0, o.max);
+  canvas.font = font;
+  const { line, width, glyphs } = layOut(canvas, font, text, o.track ?? 0, o.max);
   canvas.fillStyle = o.color;
   canvas.globalAlpha *= o.alpha ?? 1;
   canvas.textBaseline = "alphabetic";

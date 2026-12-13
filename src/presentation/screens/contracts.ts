@@ -110,6 +110,8 @@ export interface CardView extends ChoiceView {
   readonly rewardPrimary?: string;
   readonly rewardSecondary?: string;
   readonly rarity?: string;
+  /** The rarity's colour, locked or not (`accent` is muted while locked). */
+  readonly rarityColor?: string;
   readonly previewId?: string;
   readonly shimmer?: number;
   readonly flash?: number;
