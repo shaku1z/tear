@@ -119,13 +119,13 @@ export function createReplayTiles(context: ScreenRenderContext, motion: SheetMot
         playable,
         wave: replay.wave ? `WAVE ${replay.wave}` : undefined,
         time: replay.time,
-        radius: 12,
       },
     );
     if (replay.badge) {
       const label = `♛  ${replay.badge.toUpperCase()}`,
         cw = label.length * 7.4 + 22;
-      roundRect(canvas, px + pw - cw - 10, py + 10, cw, 24, 12);
+      canvas.beginPath();
+      canvas.rect(px + pw - cw - 10, py + 10, cw, 24);
       canvas.fillStyle = o.badgeColor;
       canvas.fill();
       say(context, label, px + pw - 10 - cw / 2, py + 27, {

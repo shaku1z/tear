@@ -3,6 +3,7 @@ import { createCompactPage } from "./compact-page";
 import { screenFloatingSheet } from "../../domain/screen-catalog";
 import { floatingSheetRect } from "../shop-layout";
 import { drawBannerBand, PROFILE_HUE } from "../cosmetic-banner";
+import { drawRailCard, type RailCard } from "./sheet/rail-card";
 import { createSheetFrame, type Box, type SheetRailEntry } from "./sheet/frame";
 import { createSheetMotion } from "./sheet/motion";
 import { inkOn, paperFor } from "./sheet/palette";
@@ -22,6 +23,22 @@ const COIN = "#b87a12",
 /** The identity card's height, and the gap under it. */
 const CARD_H = 132,
   CARD_GAP = 18;
+
+/** The rail's foot: achievements unlocked, a ring filling to the share of all of them. */
+function achievementsCard(view: ProfileScreenView, accent: string): RailCard {
+  const [unlocked = 0, total = 0] = (view.passport?.achievements ?? "")
+    .split("/")
+    .map((part) => Number(part.trim()) || 0);
+  return {
+    kicker: "ACHIEVEMENTS",
+    glyph: "★",
+    value: unlocked,
+    label: `OF ${String(total)} UNLOCKED`,
+    lines: total > 0 ? [`${String(Math.round((unlocked / total) * 100))}% of the blade's feats`] : [],
+    ...(total > 0 ? { progress: unlocked / total } : {}),
+    accent,
+  };
+}
 
 /**
  * PROFILE on the floating sheet (the menu screens redesign, step 3). The tabs, and REPLAYS' filters,
@@ -275,7 +292,8 @@ export function createProfileSheet(context: ScreenRenderContext) {
           action: { type: "profile.filterReplays", id: entry.id } as const,
         })),
       ];
-    rail(railBox, tone, entries, { filters: "SHOW" });
+    const free = rail(railBox, tone, entries, { filters: "SHOW" });
+    drawRailCard(context, free, tone, achievementsCard(view, tone.accent), age);
     const x = railBox.x + railBox.w + 40,
       right = sheet.x + sheet.w - 48;
     const { transportY } = footerBack({ type: "navigate.back" }, sheet);

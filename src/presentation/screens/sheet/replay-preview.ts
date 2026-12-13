@@ -1,5 +1,5 @@
 import type { ScreenRenderContext } from "../contracts";
-import { COVER_PLATE, roundRect, say } from "./style";
+import { COVER_PLATE, say } from "./style";
 import { channels, halo, phaseOf } from "./juice";
 
 export interface PreviewRect {
@@ -21,10 +21,20 @@ export interface PreviewOptions {
   readonly wave?: string | undefined;
   /** The run's length, shown as a video's duration badge. */
   readonly time?: string | undefined;
-  readonly radius?: number;
 }
 
 const TAU = Math.PI * 2;
+
+/** How long each preview has played: it advances only under the pointer or focus, so at rest a preview is a still. */
+const played = new Map<string, number>();
+function playedFor(context: ScreenRenderContext, id: string, lift: number): number {
+  const before = played.get(id) ?? 0;
+  if (context.reducedMotion || lift <= 0.01) return before;
+  if (played.size > 400 && !played.has(id)) played.clear();
+  const now = before + context.deltaSeconds * lift;
+  played.set(id, now);
+  return now;
+}
 
 /** The height of a ridge at `u` (0..1 across the preview), a sum of waves seeded by the run. */
 function ridge(u: number, seed: number, scale: number): number {
@@ -41,7 +51,8 @@ function ridge(u: number, seed: number, scale: number): number {
  * seconds, a play mark in a lit circle, the wave as a chip, the run's length as a duration badge and a scrub bar
  * that fills while the pointer rests on it. Published replays carry no captured frame (`src/replay/share.ts`
  * publishes `thumb: null`), so the preview is drawn from what each run does carry: its id, colour, wave and time.
- * Under reduced motion it holds still. A run with no replay is dimmed and says so.
+ * At rest a preview is a still frame (the blade caught mid-swing); it plays only while the pointer or focus is on it,
+ * and never under reduced motion. Square-cornered, like a frame of film. A run with no replay is dimmed and says so.
  */
 export function drawReplayPreview(context: ScreenRenderContext, rect: PreviewRect, o: PreviewOptions): void {
   const { canvas } = context,
@@ -51,11 +62,11 @@ export function drawReplayPreview(context: ScreenRenderContext, rect: PreviewRec
     // Spread over many radians, so two runs get unlike horizons.
     seed = phase * 977,
     rgb = channels(o.color, "50, 142, 145"),
-    still = context.reducedMotion,
-    t = still ? 0 : context.time,
-    drift = t * (0.025 + o.lift * 0.09);
+    t = playedFor(context, o.id, o.lift),
+    drift = t * 0.11;
   canvas.save();
-  roundRect(canvas, x, y, w, h, o.radius ?? (mini ? 8 : 12));
+  canvas.beginPath();
+  canvas.rect(x, y, w, h);
   canvas.clip();
   // Sky.
   const sky = canvas.createLinearGradient(x, y, x, y + h);
@@ -64,7 +75,14 @@ export function drawReplayPreview(context: ScreenRenderContext, rect: PreviewRec
   canvas.fillStyle = sky;
   canvas.fillRect(x, y, w, h);
   // A low sun behind the ridges, breathing.
-  halo(canvas, x + w * (0.3 + phase * 0.4), y + h * 0.62, h * 0.7, "255, 236, 200", 0.18 + Math.sin(t * 0.8) * 0.03);
+  halo(
+    canvas,
+    x + w * (0.3 + phase * 0.4),
+    y + h * 0.62,
+    h * 0.7,
+    "255, 236, 200",
+    0.18 + Math.sin(t * 0.8) * 0.03 * o.lift,
+  );
   // Two ridges, the far one paler and slower.
   const step = mini ? 8 : 6;
   [
@@ -82,7 +100,7 @@ export function drawReplayPreview(context: ScreenRenderContext, rect: PreviewRec
     canvas.fillStyle = layer.fill;
     canvas.fill();
   });
-  if (!mini && !still) {
+  if (!mini) {
     // Sparks rising off the ridge.
     canvas.fillStyle = "rgba(255, 255, 255, 0.8)";
     for (let i = 0; i < 7; i += 1) {
@@ -94,7 +112,8 @@ export function drawReplayPreview(context: ScreenRenderContext, rect: PreviewRec
     }
     canvas.globalAlpha = 1;
     // The blade: an arc that sweeps across every few seconds and fades.
-    const cycle = (t / 2.6 + phase) % 1;
+    // At rest the frame holds the blade mid-swing; playing, it sweeps every few seconds.
+    const cycle = o.lift > 0.02 ? (t / 2.6 + phase) % 1 : 0.14;
     if (cycle < 0.28) {
       const k = cycle / 0.28,
         cx = x + w * (0.2 + phase * 0.6),
@@ -139,7 +158,7 @@ export function drawReplayPreview(context: ScreenRenderContext, rect: PreviewRec
   // The play mark: a lit circle that swells under the pointer.
   const cx = x + w / 2,
     cy = y + h / 2,
-    radius = (mini ? 13 : 26) * (1 + o.lift * 0.18) + (still ? 0 : Math.sin(t * 2.2 + seed) * (mini ? 0.4 : 1));
+    radius = (mini ? 13 : 26) * (1 + o.lift * 0.18) + Math.sin(t * 2.2 + seed) * o.lift * (mini ? 0.4 : 1);
   halo(canvas, cx, cy, radius * 2.2, "255, 255, 255", 0.16 + o.lift * 0.22);
   canvas.beginPath();
   canvas.arc(cx, cy, radius, 0, TAU);
@@ -162,7 +181,8 @@ export function drawReplayPreview(context: ScreenRenderContext, rect: PreviewRec
       bh = mini ? 14 : 20,
       bx = x + w - bw - (mini ? 4 : 8),
       by = y + h - bh - (mini ? 4 : 10);
-    roundRect(canvas, bx, by, bw, bh, bh / 2);
+    canvas.beginPath();
+    canvas.rect(bx, by, bw, bh);
     canvas.fillStyle = "rgba(0, 0, 0, 0.62)";
     canvas.fill();
     say(context, label, bx + bw / 2, by + bh - (mini ? 4 : 6), {

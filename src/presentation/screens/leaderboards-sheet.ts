@@ -10,6 +10,7 @@ import { accentChannels, channels, createPageClock, dealer, glint, halo, type De
 import { createReplayTiles, REPLAY_TILE_H } from "./sheet/replay-card";
 import { drawReplayPreview } from "./sheet/replay-preview";
 import { noticeBlock, type Notice } from "./sheet/notice";
+import { drawRailCard, type RailCard } from "./sheet/rail-card";
 import { LEADERBOARD_HUE, leaderboardState } from "./leaderboard-states";
 
 type PodiumEntry = NonNullable<LeaderboardsScreenView["podium"]>[number];
@@ -36,6 +37,33 @@ const titled = (label: string): string =>
     .split(" ")
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(" ");
+
+/** The rail's foot: the feed's count of published runs, or the board's count of ranked players and your rank. */
+function railCard(view: LeaderboardsScreenView, onFeed: boolean, accent: string): RailCard {
+  if (onFeed) {
+    const ranked = view.rows.filter((row) => row.badge !== undefined).length;
+    return {
+      kicker: "THE FEED",
+      glyph: "▶",
+      value: view.rows.length,
+      label: "PUBLISHED RUNS",
+      lines: [
+        `${String(ranked)} from the leaderboards`,
+        ...(view.rows[0]?.timestamp ? [`newest ${view.rows[0].timestamp}`] : []),
+      ],
+      accent,
+    };
+  }
+  const top = view.podium?.[0];
+  return {
+    kicker: "THIS BOARD",
+    glyph: "♛",
+    value: view.rows.length + (view.podium?.length ?? 0),
+    label: "RANKED",
+    lines: [...(top ? [`first: ${top.name}`] : []), view.ownRank ?? "you are not ranked yet"],
+    accent,
+  };
+}
 
 /** The ranked board: a podium that lands second and third first, then first; the table; the player's rank. */
 function createRankedBoard(context: ScreenRenderContext, motion: SheetMotion) {
@@ -84,7 +112,6 @@ function createRankedBoard(context: ScreenRenderContext, motion: SheetMotion) {
       color: entry.color,
       lift,
       playable: entry.replayId !== undefined,
-      radius: 12,
     });
     if (entry.replayId)
       view.enqueue({
@@ -389,7 +416,8 @@ export function createLeaderboardsSheet(context: ScreenRenderContext) {
       { settle, palette } = motion.frame(context, `leaderboards:${view.tab}:${difficulty?.id ?? ""}`, paperFor(colour)),
       tone = toneOf(palette),
       state = leaderboardState(view, onFeed),
-      deal = dealer(context, clock(context, `${boardKey}:${state?.status ?? "ready"}`));
+      age = clock(context, `${boardKey}:${state?.status ?? "ready"}`),
+      deal = dealer(context, age);
     surface(sheet, palette, undefined);
     const railBox = sheetRailBox(sheet),
       entries: SheetRailEntry[] = [
@@ -419,7 +447,8 @@ export function createLeaderboardsSheet(context: ScreenRenderContext) {
           action: { type: "leaderboards.selectBoard", id: `difficulty:${entry.id}` } as const,
         })),
       ];
-    rail(railBox, tone, entries, { boards: "BOARD", difficulties: "DIFFICULTY" });
+    const free = rail(railBox, tone, entries, { boards: "BOARD", difficulties: "DIFFICULTY" });
+    drawRailCard(context, free, tone, railCard(view, onFeed, inkOn(colour, palette.bottom, tone.accent)), age);
     const x = railBox.x + railBox.w + 40,
       right = sheet.x + sheet.w - 48;
     const { transportY } = footerBack({ type: "navigate.back" }, sheet);

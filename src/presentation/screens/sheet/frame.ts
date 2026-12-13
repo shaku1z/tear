@@ -195,7 +195,10 @@ export function createSheetFrame(context: ScreenRenderContext, motion: SheetMoti
     });
   }
 
-  /** The rail: its entries in groups, each group after the first under its title, and a sliding highlight. */
+  /**
+   * The rail: its entries in groups, each group after the first under its title, and a sliding highlight. Returns
+   * the free space under the entries (for `rail-card.ts`).
+   */
   function rail(box: Box, tone: Tone, entries: readonly SheetRailEntry[], titles: Readonly<Record<string, string>>) {
     const { canvas } = context;
     canvas.save();
@@ -236,6 +239,9 @@ export function createSheetFrame(context: ScreenRenderContext, motion: SheetMoti
       canvas.restore();
     }
     for (const row of rows) railEntry(row.entry, { x: box.x + 12, y: row.y, w: box.w - 24, h: rowH - 2 }, tone);
+    // The space left under the entries, for a screen's rail card.
+    const freeY = rowY + 18;
+    return { x: box.x + 12, y: freeY, w: box.w - 24, h: Math.max(0, bottom - freeY) };
   }
 
   /**
