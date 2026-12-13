@@ -10,6 +10,7 @@ import { MENU_PLACE, MUSIC_BEHAVIORS, readSoundtrack } from "../audio/music/soun
 import type { ScreenAction } from "../domain/screen-actions";
 import { CAMPAIGN_STAGES, splitCover } from "./music-collections";
 import { stageCover } from "./music-cover-art";
+import { soundtrackPlace } from "./music-soundtrack-pages";
 import type {
   MusicChannelView,
   MusicCollectionView,
@@ -22,8 +23,8 @@ import type {
   MusicSourcePageView,
 } from "./screens/contracts";
 
-/** The default source's target: every place that sets none. */
-export const DEFAULT_PLACE = "default";
+export { DEFAULT_PLACE, readSoundtrackPage, soundtrackPlace, soundtrackSource } from "./music-soundtrack-pages";
+import { DEFAULT_PLACE } from "./music-soundtrack-pages";
 
 /** The places a soundtrack sets, as every list shows them: the menu, then the stages in campaign order. */
 export const SOUNDTRACK_PLACES: readonly Readonly<{ place: string; name: string; cover: MusicCoverView }>[] = [
@@ -38,28 +39,6 @@ export const SOUNDTRACK_PLACES: readonly Readonly<{ place: string; name: string;
     cover: stageCover(stage),
   })),
 ];
-
-const PLACE_PAGE = "soundtrack:place:",
-  SOURCE_PAGE = "soundtrack:source:";
-
-/** The page that sets one place (`default`, `menu` or a stage's), opened from anywhere. */
-export const soundtrackPlace = (place: string): ScreenAction => ({
-  type: "navigate",
-  to: "music",
-  tab: `${PLACE_PAGE}${place}`,
-});
-/** The page that sets where one source (a saved pick value) plays, opened from anywhere. */
-export const soundtrackSource = (value: string): ScreenAction => ({
-  type: "navigate",
-  to: "music",
-  tab: `${SOURCE_PAGE}${value}`,
-});
-/** Which Soundtrack page a music page id names, if any. */
-export function readSoundtrackPage(page: string): Readonly<{ kind: "place" | "source"; id: string }> | null {
-  if (page.startsWith(PLACE_PAGE)) return { kind: "place", id: page.slice(PLACE_PAGE.length) };
-  if (page.startsWith(SOURCE_PAGE)) return { kind: "source", id: page.slice(SOURCE_PAGE.length) };
-  return null;
-}
 
 /** What the pages know about sources, to name, picture and play them. */
 export type MusicSourceFacts = Readonly<{

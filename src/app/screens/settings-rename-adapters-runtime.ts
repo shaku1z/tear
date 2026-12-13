@@ -28,7 +28,7 @@ import { getMusicLibrary } from "../../audio/music/library";
 import { getNowPlaying } from "../../audio/music/now-playing";
 import { getMusicPreview, getMusicQueue } from "../../audio/music/preview";
 import { buildMusicScreenView } from "../../presentation/music-snapshots";
-import { readSoundtrackPage } from "../../presentation/music-soundtrack-view";
+import { readSoundtrackPage } from "../../presentation/music-soundtrack-pages";
 
 type Dependencies = Pick<
   GameRuntimeDependencies,

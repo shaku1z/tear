@@ -8,7 +8,7 @@ import type {
 } from "../contracts";
 import type { ScrollBlock, ScrollView } from "../compact-page";
 import { css } from "../../music-palette";
-import { soundtrackSource } from "../../music-soundtrack-view";
+import { soundtrackSource } from "../../music-soundtrack-pages";
 import { drawRoundCover } from "./draw";
 import { pageTitle, playSong, songCount, songRow, songTally, type MusicMetrics } from "./shelf";
 import { hovered, pill, roundButton, roundRect, say, into } from "./style";

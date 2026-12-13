@@ -18,7 +18,7 @@ import { drawTransport } from "./transport";
 import { compactNowPlayingBlocks, drawNowPlaying, PLAYER_TABS, playerTab } from "./now-playing";
 import { drawCover } from "./draw";
 import { placePageBlocks, soundtrackBlocks, sourcePageBlocks } from "./soundtrack";
-import { soundtrackPlace, soundtrackSource } from "../../music-soundtrack-view";
+import { soundtrackPlace, soundtrackSource } from "../../music-soundtrack-pages";
 import { createMusicMotion } from "./motion";
 import { hovered, roundRect, say, toneOf, type Tone } from "./style";
 
