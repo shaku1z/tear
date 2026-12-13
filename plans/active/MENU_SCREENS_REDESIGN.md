@@ -109,3 +109,9 @@ white sheet in mono capitals with hard black boxes, drawn by the shared page fra
   cut their per-frame work (progress measured once a frame, text layouts and word wraps cached), so both
   keep the menu's pace. Codex: tabs and categories are the rail, cards and a sliding inspector on the
   page, chapter cards for Story and raised panels for Guide; the old desktop Codex modules are removed.
+- 2026-12-13 Leaderboards, the Feed and Profile are on the sheet. On the owner's notes from the pictures,
+  every run gets a preview: large on the podium and the Feed's tiles, small in each rank row and on
+  Profile's replay cards. Previews are square, show a still frame at rest and play only under the pointer
+  or focus. Each run takes its difficulty's colour. A short rail ends in a live card (the Feed's runs, a
+  board's ranked count and your rank, Profile's achievements ring). The view's profile card field is now
+  `card`, retiring the old replay name; the call-for-call test of the old desktop Profile went with it.

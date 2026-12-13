@@ -1,13 +1,10 @@
 import type { ProfileScreenView, ReplayView, ScreenAction } from "./contracts";
 
 /**
- * The REPLAYS list as both profile layouts draw it (desktop rows in profile-achievements.ts, phone rows in
+ * The REPLAYS list as both profile layouts draw it (sheet rows in profile-sheet-pages.ts, phone rows in
  * compact-profile.ts): its empty states, its import button and each row's actions. One description, so
  * the two layouts can never offer different actions.
  */
-
-/** The desktop REPLAYS toolbar (filters and import) height; the snapshot's scroll bounds use the same value. */
-export const REPLAY_TOOLBAR_HEIGHT = 52;
 
 /** What the list says while the replays on this device are still being read. */
 export const REPLAY_LIST_OPENING = "Opening your replays…";

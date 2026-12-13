@@ -4,7 +4,6 @@ import type { DifficultyViewSource, LeaderboardRowSource } from "./profile-snaps
 
 export interface LeaderboardSnapshotResult {
   readonly view: LeaderboardsScreenView;
-  readonly maximumScroll: number;
 }
 
 interface CommonInput {
@@ -15,8 +14,6 @@ interface CommonInput {
   readonly loading: boolean;
   /** The last request failed (offline or the service is unreachable). */
   readonly failed?: boolean;
-  readonly height: number;
-  readonly scroll: number;
 }
 
 function tabViews(input: CommonInput) {
@@ -31,20 +28,12 @@ function leaderboardStatus(input: CommonInput, count: number): LeaderboardStatus
   return count === 0 ? "empty" : "ready";
 }
 
-function scrollState(maximum: number, scroll: number) {
-  const clamped = Math.max(0, Math.min(maximum, scroll));
-  return { clamped, canScrollUp: clamped > 0, canScrollDown: clamped < maximum };
-}
-
 export function buildFeedLeaderboardSnapshot(
   input: CommonInput & {
     readonly rows: readonly ReplayView[];
   },
 ): LeaderboardSnapshotResult {
-  const maximumScroll = Math.max(0, input.rows.length * 96 - (input.height - 320));
-  const state = scrollState(maximumScroll, input.scroll);
   return Object.freeze({
-    maximumScroll,
     view: Object.freeze({
       id: "leaderboards",
       tab: input.tab,
@@ -61,8 +50,6 @@ export function buildFeedLeaderboardSnapshot(
             : input.rows.length === 0
               ? "Nothing published yet — be the first."
               : ""),
-      canScrollUp: state.canScrollUp,
-      canScrollDown: state.canScrollDown,
     }),
   });
 }
@@ -105,6 +92,8 @@ export function buildRankedLeaderboardSnapshot(
     readonly board: string;
     readonly kind: LeaderboardKind;
     readonly difficulty: string;
+    /** Each difficulty's colour, the one table Profile's records use too. */
+    readonly difficultyAccent?: (difficultyId: string) => string;
     readonly currentUserId?: string;
     readonly localBest: LocalBoardBest | null;
     readonly formatTime: (seconds: number) => string;
@@ -130,8 +119,6 @@ export function buildRankedLeaderboardSnapshot(
     ...(kind.unit === "ticks" ? { time: "", score: input.formatTime(scoreSeconds(kind, row.score ?? 0)) } : {}),
     rank: index + 4,
   }));
-  const maximumScroll = Math.max(0, rows.length * 34 - (input.height - 634));
-  const state = scrollState(maximumScroll, input.scroll);
   const myIndex = input.currentUserId === undefined ? -1 : data.findIndex((row) => row.uid === input.currentUserId);
   const mine = data[myIndex];
   const ownRank =
@@ -143,7 +130,6 @@ export function buildRankedLeaderboardSnapshot(
           : "unranked · no local record yet"
         : undefined;
   return Object.freeze({
-    maximumScroll,
     view: Object.freeze({
       id: "leaderboards",
       tab: input.tab,
@@ -163,6 +149,7 @@ export function buildRankedLeaderboardSnapshot(
         id: difficulty.id,
         label: difficulty.label.toUpperCase(),
         selected: difficulty.id === input.difficulty,
+        ...(input.difficultyAccent === undefined ? {} : { accent: input.difficultyAccent(difficulty.id) }),
       })),
       message:
         input.message ||
@@ -173,8 +160,6 @@ export function buildRankedLeaderboardSnapshot(
             : data.length === 0
               ? "No runs recorded on this board yet — set the first."
               : ""),
-      canScrollUp: state.canScrollUp,
-      canScrollDown: state.canScrollDown,
     }),
   });
 }

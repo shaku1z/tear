@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
 import type { createUi } from "../../src/presentation/ui";
 import type { ScreenControl, ScreenRenderContext, ScreenUiPort } from "../../src/presentation/screens";
-import type { OnlineNextView } from "../../src/presentation/screens/contracts";
+import type { OnlineNextView, ProfileScreenView } from "../../src/presentation/screens/contracts";
 import { createScreenRenderers } from "../../src/presentation/screens";
 import { buildMusicScreenView } from "../../src/presentation/music-snapshots";
 import { validateMusicRoutingManifest } from "../../src/audio/music/music-routing-validate";
@@ -40,15 +40,12 @@ import {
 } from "../../src/app/run/run-screen-adapters";
 import { backControl, tabs, verticalMenu } from "../../src/presentation/screens/screen-primitives";
 import { keyboardLabel } from "../../src/domain/keyboard-bindings";
-import { REPLAY_ROW_ACTIONS } from "../../src/presentation/screens/profile-achievements";
+import { REPLAY_ROW_ACTIONS } from "../../src/presentation/screens/profile-sheet-pages";
 import { COSMETIC_CATALOG } from "../../src/gameplay/progression/cosmetic-catalog";
 import { drawCosmeticPreview } from "../../src/presentation/screens/cosmetic-preview";
 import type { ShardCardView } from "../../src/presentation/screens/shard-contracts";
 import { createShopCombatPreview } from "../../src/app/run/shop-combat-preview";
 import type { GameRuntimeDependencies } from "../../src/app/shell/game-runtime-dependencies";
-
-/** Where the REPLAYS row actions start at 1600 wide: the list's right edge less the actions' width. */
-const REPLAYS_ACTIONS_X = 878;
 
 class TestUi implements ScreenUiPort {
   readonly ink = "#000";
@@ -339,7 +336,7 @@ describe("legacy screen renderer registry", () => {
     expect(new Set(found).size).toBe(18);
   });
 
-  it("draws the REPLAYS filters and import above the list, and the rows below them", () => {
+  it("puts REPLAYS' filters in the sheet's rail, IMPORT above the list and each row's actions on its card", () => {
     const controls: ScreenControl[] = [],
       renderer = createScreenRenderers(createControlContext(controls));
     renderer.profile({
@@ -358,20 +355,28 @@ describe("legacy screen renderer registry", () => {
       replays: [{ id: "kept", title: "ENDLESS · NORMAL", detail: "wave 4", canDownload: true, available: true }],
     });
     const filters = controls.filter((control) => control.action.type === "profile.filterReplays");
-    expect(filters.map((control) => [control.label, control.y, control.selected])).toEqual([
-      ["ALL", 306, true],
-      ["BESTS", 306, undefined],
-      ["PINNED", 306, undefined],
+    expect(
+      filters.map((control) => [
+        control.action.type === "profile.filterReplays" && control.action.id,
+        control.selected,
+      ]),
+    ).toEqual([
+      ["all", true],
+      ["bests", false],
+      ["pinned", false],
     ]);
-    expect(controls.find((control) => control.action.type === "profile.importReplay")).toMatchObject({
-      label: "IMPORT A REPLAY FILE",
-      x: 1110,
-      y: 306,
-    });
-    // The toolbar is 52 tall, so the first row starts at 358; the actions sit on one line inside the row.
+    // The rail is the sheet's left fifth.
+    for (const filter of filters) expect(filter.x + filter.w).toBeLessThan(500);
+    const watch = controls.find((control) => control.action.type === "profile.watchReplay"),
+      importButton = controls.find((control) => control.action.type === "profile.importReplay");
+    expect(importButton).toMatchObject({ label: "IMPORT A REPLAY FILE" });
+    expect((importButton?.y ?? Infinity) + (importButton?.h ?? 0)).toBeLessThan(watch?.y ?? 0);
+    // Every action sits on the row's card, in its slot.
+    const cardTop = (watch?.y ?? 0) - REPLAY_ROW_ACTIONS.slots.watch.y;
     expect(controls.find((control) => control.label === "DOWNLOAD")).toMatchObject({
-      x: REPLAYS_ACTIONS_X + REPLAY_ROW_ACTIONS.slots.download.x,
-      y: 358 + REPLAY_ROW_ACTIONS.slots.download.y,
+      x: (watch?.x ?? 0) + REPLAY_ROW_ACTIONS.slots.download.x,
+      y: cardTop + REPLAY_ROW_ACTIONS.slots.download.y,
+      w: REPLAY_ROW_ACTIONS.slots.download.w,
       action: { type: "profile.downloadReplay", id: "kept" },
     });
   });
@@ -1760,7 +1765,7 @@ describe("legacy screen renderer registry", () => {
       name: "Guest",
       signedIn: false,
       stats: [],
-      passport: {
+      card: {
         coins: 10,
         shards: 2,
         achievements: "3 / 40",
@@ -1795,6 +1800,66 @@ describe("legacy screen renderer registry", () => {
     );
   });
 
+  it("draws a worn title on its own line under the name, and a worn banner before the name", () => {
+    const card = {
+      coins: 10,
+      shards: 2,
+      achievements: "3 / 40",
+      canRename: false,
+      canSignIn: false,
+      canSignOut: true,
+      showcases: [],
+    };
+    const profileView = (look?: NonNullable<ProfileScreenView["card"]>["look"]): ProfileScreenView => ({
+      id: "profile",
+      tab: "stats",
+      tabs: [{ id: "stats", label: "STATS", selected: true }],
+      name: "Rootcutter",
+      signedIn: true,
+      cloudStatus: "Signed in, progress synced",
+      stats: [],
+      card: look ? { ...card, look } : card,
+    });
+    // Every text drawn with its y, and every filled rectangle's colour, in order.
+    const draw = (view: ProfileScreenView) => {
+      const context = createRenderContext([]),
+        events: { kind: "text" | "fill"; value: string; y: number }[] = [];
+      context.canvas.fillText = (text: string, _x: number, y: number) => {
+        events.push({ kind: "text", value: text, y });
+      };
+      // Each filled rectangle with the colour it was filled in.
+      context.canvas.fillRect = () => {
+        const fill: unknown = context.canvas.fillStyle;
+        if (typeof fill === "string") events.push({ kind: "fill", value: fill, y: 0 });
+      };
+      createScreenRenderers(context).profile(view);
+      return events;
+    };
+    // A line's y; tracked text is drawn a glyph at a time, so consecutive glyphs at one y are read as one line.
+    const textY = (events: ReturnType<typeof draw>, text: string): number | undefined => {
+      const texts = events.filter((event) => event.kind === "text");
+      for (let start = 0; start < texts.length; start += 1) {
+        let line = "";
+        for (let at = start; at < texts.length && texts[at]?.y === texts[start]?.y; at += 1) {
+          line += texts[at]?.value ?? "";
+          if (line === text) return texts[start]?.y;
+          if (!text.startsWith(line)) break;
+        }
+      }
+      return undefined;
+    };
+    const plain = draw(profileView()),
+      titled = draw(profileView({ title: "GIANT SLAYER" }));
+    expect(textY(plain, "GIANT SLAYER")).toBeUndefined();
+    expect(textY(titled, "GIANT SLAYER")).toBeGreaterThan(textY(titled, "ROOTCUTTER") ?? Infinity);
+    expect(textY(titled, "Signed in, progress synced")).toBeGreaterThan(textY(titled, "GIANT SLAYER") ?? Infinity);
+    const banded = draw(profileView({ banner: { colors: ["#2f9e6b", "#7a4ff0"], pattern: "split" } })),
+      firstBand = banded.findIndex((event) => event.kind === "fill" && event.value.toLowerCase() === "#2f9e6b"),
+      name = banded.findIndex((event) => event.kind === "text" && event.value === "ROOTCUTTER");
+    expect(firstBand).toBeGreaterThanOrEqual(0);
+    expect(firstBand).toBeLessThan(name);
+  });
+
   it("preserves leaderboard podium/replay theatre controls and settings cycle rows", () => {
     const controls: ScreenControl[] = [];
     const context = createRenderContext(controls);
@@ -1820,9 +1885,14 @@ describe("legacy screen renderer registry", () => {
     const watches = controls.filter(({ action }) => action.type === "leaderboards.watchReplay");
     expect(scores).toHaveLength(3);
     expect(watches).toHaveLength(3);
-    scores.forEach(([, , , baseline], index) => {
-      expect(baseline + context.ui.t.space.sm).toBeLessThanOrEqual(watches[index]?.y ?? 0);
-    });
+    // Each podium card's preview is its watch control; the detail sits under it, within the card's width.
+    for (const [, text, x, y, width] of scores) {
+      const rank = text.slice(-1),
+        watch = watches.find(({ action }) => "id" in action && action.id === `r${rank}`);
+      expect(watch).toBeDefined();
+      expect(y).toBeGreaterThanOrEqual((watch?.y ?? 0) + (watch?.h ?? 0));
+      expect(x + width).toBeLessThanOrEqual((watch?.x ?? 0) + (watch?.w ?? 0) + 10);
+    }
     renderer.replay({
       id: "replay",
       title: "Player · Endless",
@@ -1882,22 +1952,12 @@ describe("legacy screen renderer registry", () => {
         "settings.activate",
       ]),
     );
-    expect(controls.find((control) => control.action.type === "leaderboards.selectTab")).toMatchObject({
-      y: 124,
-      h: 34,
-      hiddenBox: true,
-    });
-    expect(
-      controls.find(
-        (control) => control.action.type === "leaderboards.selectBoard" && control.action.id === "board:endless",
-      ),
-    ).toMatchObject({ y: 198, w: 190, h: 34, chip: true });
-    expect(controls.find((control) => control.action.type === "leaderboards.watchReplay")).toMatchObject({
-      x: 872,
-      y: 392,
-      w: 48,
-      h: 30,
-    });
+    // GLOBAL, the boards and the difficulties are the sheet's rail.
+    for (const type of ["leaderboards.selectTab", "leaderboards.selectBoard"]) {
+      const choice = controls.find((control) => control.action.type === type);
+      expect(choice).toMatchObject({ hiddenBox: true });
+      expect((choice?.x ?? Infinity) + (choice?.w ?? 0)).toBeLessThan(500);
+    }
     expect(controls.find((control) => control.action.type === "replay.togglePause")).toMatchObject({
       x: 292,
       y: 834,
@@ -2039,7 +2099,7 @@ describe("legacy screen renderer registry", () => {
     expect(written).toBeLessThan(10_000);
   });
 
-  it("puts the replay row actions on one line under the REPLAYS toolbar, with a profile-specific watch intent", () => {
+  it("puts the replay row actions on one line, in their slots, with a profile-specific watch intent", () => {
     const controls: ScreenControl[] = [];
     const renderer = createScreenRenderers(createRenderContext(controls));
     renderer.profile({
@@ -2061,16 +2121,13 @@ describe("legacy screen renderer registry", () => {
         },
       ],
     });
-    const { watch, pin } = REPLAY_ROW_ACTIONS.slots;
-    expect(controls.find((control) => control.action.type === "profile.watchReplay")).toMatchObject({
-      x: REPLAYS_ACTIONS_X + watch.x,
-      y: 358 + watch.y,
-      w: watch.w,
-      h: watch.h,
-    });
-    expect(controls.find((control) => control.action.type === "profile.pinReplay")).toMatchObject({
-      x: REPLAYS_ACTIONS_X + pin.x,
-      y: 358 + pin.y,
+    const { watch, pin } = REPLAY_ROW_ACTIONS.slots,
+      watchControl = controls.find((control) => control.action.type === "profile.watchReplay"),
+      pinControl = controls.find((control) => control.action.type === "profile.pinReplay");
+    expect(watchControl).toMatchObject({ w: watch.w, h: watch.h });
+    expect(pinControl).toMatchObject({
+      x: (watchControl?.x ?? 0) + pin.x - watch.x,
+      y: watchControl?.y,
       w: pin.w,
       h: pin.h,
     });
@@ -2111,10 +2168,17 @@ describe("legacy screen renderer registry", () => {
     ]);
   });
 
-  it("C39 review: clips scrolled row hit/focus rectangles while the toolbar stays reachable", () => {
+  it("C39 review: the sheet stops REPLAYS at its last row and keeps every row's targets inside the list", () => {
     const controls: ScreenControl[] = [],
-      context = createRenderContext(controls),
-      renderer = createScreenRenderers({ ...context, scroll: 96 });
+      context = createRenderContext(controls);
+    let rested = -1;
+    const renderer = createScreenRenderers({
+      ...context,
+      scroll: 99_999,
+      setScroll: (value: number) => {
+        rested = value;
+      },
+    });
     renderer.profile({
       id: "profile",
       tab: "replays",
@@ -2134,6 +2198,8 @@ describe("legacy screen renderer registry", () => {
         local: true,
       })),
     });
+    expect(rested).toBeGreaterThan(0);
+    expect(rested).toBeLessThan(99_999);
     const rowTypes = new Set([
       "profile.watchReplay",
       "profile.downloadReplay",
@@ -2142,11 +2208,15 @@ describe("legacy screen renderer registry", () => {
       "profile.deleteReplay",
     ]);
     const rows = controls.filter((control) => rowTypes.has(control.action.type)),
-      bottom = context.height - 110;
-    expect(rows.filter((control) => control.y < 358 || control.y + control.h > bottom)).toEqual([]);
-    expect(rows.some((control) => control.action.type === "profile.watchReplay")).toBe(true);
+      back = controls.filter((control) => control.action.type === "navigate.back").at(-1),
+      importButton = controls.find((control) => control.action.type === "profile.importReplay");
+    expect(
+      rows.filter((control) => control.y < (importButton?.y ?? 0) || control.y + control.h > (back?.y ?? 0)),
+    ).toEqual([]);
+    // Scrolled to its end, the list shows its last row's actions.
+    expect(rows.some((control) => "id" in control.action && control.action.id === "row-7")).toBe(true);
     for (const type of ["profile.filterReplays", "profile.importReplay"])
-      expect(controls.find((control) => control.action.type === type)).toMatchObject({ y: 306 });
+      expect(controls.some((control) => control.action.type === type)).toBe(true);
   });
 
   it("declares every legacy-only parity field needed before old screen ranges can be deleted", () => {
@@ -2160,7 +2230,7 @@ describe("legacy screen renderer registry", () => {
       "guide",
       "tierCount",
       "previewId",
-      "passport",
+      "card",
       "finest",
       "records",
       "journey",

@@ -39,9 +39,24 @@ function recordCanvasFrames() {
     };
   };
   const fillText = CanvasRenderingContext2D.prototype.fillText;
+  // Letter-spaced text is drawn a glyph at a time; consecutive single glyphs on one line are also recorded as
+  // that line's whole text (at its first glyph), so a journey finds "WANDERER" however it was drawn.
+  let run = null;
   CanvasRenderingContext2D.prototype.fillText = function recordText(value, x, y, ...rest) {
-    if (this.canvas.id === "game")
-      pending.texts.push({ text: String(value), baseline: this.textBaseline, ...toCss(this, x, y) });
+    if (this.canvas.id === "game") {
+      const text = String(value),
+        entry = { text, baseline: this.textBaseline, ...toCss(this, x, y) };
+      pending.texts.push(entry);
+      const glyph = [...text].length === 1;
+      if (glyph && run && run.texts === pending.texts && Math.abs(run.entry.y - entry.y) < 0.5 && entry.x > run.lastX) {
+        run.entry.text += text;
+        run.lastX = entry.x;
+        if (!run.listed) {
+          pending.texts.push(run.entry);
+          run.listed = true;
+        }
+      } else run = glyph ? { texts: pending.texts, entry: { ...entry }, lastX: entry.x, listed: false } : null;
+    }
     return fillText.call(this, value, x, y, ...rest);
   };
   const strokeRect = CanvasRenderingContext2D.prototype.strokeRect;

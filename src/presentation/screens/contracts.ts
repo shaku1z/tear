@@ -148,6 +148,8 @@ export interface ReplayView {
   readonly wave?: string;
   readonly time?: string;
   readonly score?: string;
+  /** The run's colour: its difficulty's, washing its preview. */
+  readonly accent?: string;
 }
 export interface ProgressView {
   readonly label: string;
@@ -346,7 +348,8 @@ export interface ProfileScreenView {
   readonly canImport?: boolean;
   readonly canScrollUp?: boolean;
   readonly canScrollDown?: boolean;
-  readonly passport?: {
+  /** The profile card: balances, achievements, showcase seals, account actions and what the player wears. */
+  readonly card?: {
     readonly coins: number;
     readonly shards: number;
     readonly achievements: string;
@@ -356,7 +359,7 @@ export interface ProfileScreenView {
     readonly canSignOut: boolean;
     readonly signInLabel?: string;
     readonly showcases: readonly { readonly glyph: string; readonly color: string }[];
-    /** What the player wears on the passport; a part that is absent draws today's passport. */
+    /** What the player wears on the card; a part that is absent draws the plain card. */
     readonly look?: { readonly title?: string; readonly banner?: BannerBand };
   };
   readonly finest?: { readonly headline: string; readonly detail: string };

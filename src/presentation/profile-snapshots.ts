@@ -208,6 +208,8 @@ export interface ProfileAchievementSource {
 export interface ProfileStageSource {
   readonly id?: string;
   readonly name: string;
+  /** The stage's colour, which its point on the journey takes. */
+  readonly accent?: string;
 }
 export interface ProfileBossSource {
   readonly id: string;
@@ -215,10 +217,9 @@ export interface ProfileBossSource {
 }
 export interface ProfileSnapshotResult {
   readonly view: ProfileScreenView;
-  readonly maximumScroll: number;
 }
-/** The worn parts of the passport's look, or nothing when the player wears neither. */
-function passportLook({ title, banner }: Pick<CosmeticStyles, "title" | "banner">) {
+/** The worn parts of the profile card's look, or nothing when the player wears neither. */
+function cardLook({ title, banner }: Pick<CosmeticStyles, "title" | "banner">) {
   if (!title.worn && !banner.worn) return {};
   return {
     look: {
@@ -251,11 +252,7 @@ export function buildProfileSnapshot(input: {
   readonly replays: readonly ReplayView[];
   readonly stats: readonly StatView[];
   readonly message: string;
-  readonly height: number;
-  readonly scroll: number;
   readonly achievements: readonly ProfileAchievementSource[];
-  /** REPLAYS only: the toolbar (filters and import) height above the list. */
-  readonly replayListInset?: number;
   /** REPLAYS only: the list filters as [id, label], the chosen filter, and the list's state. */
   readonly replayFilters?: readonly (readonly [string, string])[];
   readonly replayFilter?: string;
@@ -270,10 +267,6 @@ export function buildProfileSnapshot(input: {
   readonly formatTime: (seconds: number) => string;
   readonly difficultyAccent: (difficultyId: string) => string;
 }): ProfileSnapshotResult {
-  // Visible list height: page body bottom (height - 110) minus the content top (306),
-  // a possible notice line (24) and the REPLAYS toolbar inset.
-  const maximumScroll = Math.max(0, input.replays.length * 96 - (input.height - 440 - (input.replayListInset ?? 0)));
-  const scroll = Math.max(0, Math.min(maximumScroll, input.scroll));
   const rarityRank: Readonly<Record<string, number>> = { legendary: 0, epic: 1, rare: 2, uncommon: 3, common: 4 };
   const showcases = input.achievements
     .filter((entry) => input.unlocked(entry.id))
@@ -307,9 +300,7 @@ export function buildProfileSnapshot(input: {
           ...(input.replayList === undefined ? {} : { replayList: input.replayList }),
         }
       : {}),
-    canScrollUp: scroll > 0,
-    canScrollDown: scroll < maximumScroll,
-    passport: {
+    card: {
       coins: input.coins,
       shards: input.shards,
       achievements: String(input.unlockedCount) + " / " + String(input.totalAchievements),
@@ -329,7 +320,7 @@ export function buildProfileSnapshot(input: {
         ? { signInLabel: (input.authRetryPrompt ? "RETRY · " : "") + input.signInLabel.toUpperCase() }
         : {}),
       showcases,
-      ...passportLook(input.cosmetics),
+      ...cardLook(input.cosmetics),
     },
     ...(input.tab === "bests" && top !== undefined
       ? {
@@ -362,6 +353,7 @@ export function buildProfileSnapshot(input: {
               id: stage.id ?? String(index),
               label: stage.name,
               selected: index < input.stat("biomesSeen"),
+              ...(stage.accent === undefined ? {} : { accent: stage.accent }),
             })),
             bosses: input.bosses.map((boss) => ({
               id: boss.id,
@@ -378,5 +370,5 @@ export function buildProfileSnapshot(input: {
       ? { emptyMessage: "No runs recorded yet — every real run lands here automatically." }
       : {}),
   };
-  return Object.freeze({ view: Object.freeze(view), maximumScroll });
+  return Object.freeze({ view: Object.freeze(view) });
 }
