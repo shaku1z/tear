@@ -1,6 +1,14 @@
 import type { GameAction } from "../input/game-action";
 import { inputDelayTicks, OnlineLockstep } from "./lockstep";
-import { MAX_WIRE_LENGTH, readRoomMessage, ROOM_PATH, type PeerMessage, type RoomMessage, type Seat } from "./wire";
+import {
+  MAX_WIRE_LENGTH,
+  readRoomMessage,
+  ROOM_PATH,
+  type OptionalMessage,
+  type PeerMessage,
+  type RoomMessage,
+  type Seat,
+} from "./wire";
 
 const PROBE_COUNT = 5;
 const PROBE_LIMIT_MS = 8_000;
@@ -25,6 +33,8 @@ export interface RoomConnectionOptions {
   readonly onReady: (ready: RoomReady) => void;
   readonly onStart: (choices: unknown, lockstep: OnlineLockstep) => void;
   readonly onReward: (tick: number, action: GameAction) => void;
+  /** The other player's game opened (true) or closed (false) its pause menu. */
+  readonly onPause: (paused: boolean) => void;
   readonly onPeerLeft: () => void;
   readonly onError: (message: string) => void;
 }
@@ -45,6 +55,8 @@ export class RoomConnection {
   readonly #samples: number[] = [];
   #lockstep: OnlineLockstep | null = null;
   #peerLeft = false;
+  /** The optional messages this room's relay forwards. */
+  #accepts: readonly OptionalMessage[] = [];
 
   constructor(readonly options: RoomConnectionOptions) {
     const url = new URL(ROOM_PATH + options.code, options.relay);
@@ -88,6 +100,11 @@ export class RoomConnection {
     if (!this.#peerLeft) this.#send({ type: "reward", tick, action });
   }
 
+  /** Tells the other player this game paused or resumed; only through a relay that forwards it. */
+  sendPause(paused: boolean): void {
+    if (this.#lockstep && this.#accepts.includes("pause")) this.#send({ type: "pause", paused });
+  }
+
   close(): void {
     if (this.#closed) return;
     this.#closed = true;
@@ -101,6 +118,7 @@ export class RoomConnection {
       case "paired":
         if (this.#paired) return;
         this.#paired = true;
+        this.#accepts = message.accepts;
         this.#timeout = setTimeout(() => {
           this.#fail("Could not measure the connection.");
         }, PROBE_LIMIT_MS);
@@ -151,6 +169,9 @@ export class RoomConnection {
         break;
       case "reward":
         if (this.#lockstep) this.options.onReward(message.tick, message.action);
+        break;
+      case "pause":
+        if (this.#lockstep) this.options.onPause(message.paused);
         break;
       case "peer-left":
         if (this.#peerLeft) break;

@@ -16,6 +16,7 @@ import { RoomConnection } from "../../online/room-connection";
 import { invitedRoom, roomInvite } from "../../online/relay-url";
 import { createRoomCode, isCombatAction, normalizeRoomCode, type Seat } from "../../online/wire";
 import type { MultiplayerPlayerView, MultiplayerScreenView } from "../../presentation/screens/contracts";
+import type { TeamNotice } from "../../presentation/world/contracts";
 
 interface LiveOnlineRunOptions {
   readonly browserWindow: Window;
@@ -44,6 +45,8 @@ interface LiveOnlineRunOptions {
   readonly shopRanks: number;
   /** Opens the Multiplayer screen (an invite link). */
   readonly showRoom: () => void;
+  /** This device's pause menu is open. */
+  readonly paused: () => boolean;
 }
 
 /** Who a player is and what they wear. */
@@ -81,6 +84,10 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
   let problem: string | undefined;
   /** When the run started holding for the teammate's input, or null while it is not. */
   let waitingSince: number | null = null;
+  /** When the teammate's game paused, or null while it has not. */
+  let teammatePausedSince: number | null = null;
+  /** The pause state last sent, so each change is sent once. */
+  let sentPause = false;
   const STALL_NOTICE_MS = 500;
   /** How long a player has on each reward screen before a card is taken for them. */
   const REWARD_LIMIT_MS = 20_000;
@@ -110,6 +117,8 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
     rewardOpen = null;
     room = null;
     waitingSince = null;
+    teammatePausedSince = null;
+    sentPause = false;
   }
 
   function abort(message: string): void {
@@ -164,6 +173,9 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
             if (connection === next) abort("Could not load the run recorder.");
           });
       },
+      onPause: (paused) => {
+        teammatePausedSince = paused ? (teammatePausedSince ?? browserWindow.performance.now()) : null;
+      },
       onReward: (tick, action) => {
         if (rewards.length >= 16) abort("The other player sent too many reward picks.");
         else rewards.push({ tick, seat: peerSeat(seat), action });
@@ -186,6 +198,12 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
       rewardOpen = { screen, since: now };
       options.pickForMe();
     }
+  }
+
+  /** The teammate's name while a shared run is on and they are still in it; undefined otherwise. */
+  function teammateName(): string | undefined {
+    if (!lockstep || finishTick !== null || lockstep.remoteLeaveTick !== null) return undefined;
+    return room?.peer?.look.playerName.toUpperCase() ?? "YOUR TEAMMATE";
   }
 
   function depart(local: Seat): void {
@@ -255,13 +273,33 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
       if (choices) connection.start(choices);
       else abort("Could not prepare the Endless run.");
     },
-    /** The HUD's team line during an online run: the run is holding for the teammate, or they left. */
-    get teamNotice(): string | undefined {
+    /**
+     * The HUD's word about the teammate during an online run: they left (a line), or the run is holding for them
+     * (a hold, saying why and for how long).
+     */
+    get teamNotice(): TeamNotice | undefined {
       if (!lockstep || finishTick !== null) return undefined;
-      if (lockstep.remoteLeaveTick !== null) return "YOUR TEAMMATE LEFT · PLAYING ON";
-      if (options.rewardScreen(peerSeat(lockstep.seat)) !== "playing") return "YOUR TEAMMATE IS CHOOSING A REWARD…";
-      const stalled = waitingSince !== null && browserWindow.performance.now() - waitingSince >= STALL_NOTICE_MS;
-      return stalled ? "WAITING FOR YOUR TEAMMATE…" : undefined;
+      if (lockstep.remoteLeaveTick !== null) return { kind: "line", text: "YOUR TEAMMATE LEFT · PLAYING ON" };
+      const now = browserWindow.performance.now();
+      const name = teammateName() ?? "YOUR TEAMMATE";
+      const held = (since: number) => clockText(now - since);
+      if (teammatePausedSince !== null)
+        return {
+          kind: "hold",
+          label: "PAUSED BY",
+          name,
+          detail: `THE RUN GOES ON WHEN THEY RESUME · ${held(teammatePausedSince)}`,
+        };
+      if (waitingSince === null) return undefined;
+      if (options.rewardScreen(peerSeat(lockstep.seat)) !== "playing")
+        return {
+          kind: "hold",
+          label: "CHOOSING A REWARD",
+          name,
+          detail: `THE NEXT WAVE STARTS WHEN THEY PICK · ${held(waitingSince)}`,
+        };
+      if (now - waitingSince < STALL_NOTICE_MS) return undefined;
+      return { kind: "hold", label: "WAITING FOR", name, detail: `THEIR GAME · ${held(waitingSince)}` };
     },
     checkInvite(): void {
       const current = url();
@@ -274,6 +312,10 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
     },
     get seat() {
       return lockstep?.seat;
+    },
+    /** The teammate's name while a shared run is on and they are still in it; undefined otherwise. */
+    get teammateName(): string | undefined {
+      return teammateName();
     },
     /** Who the player at `index` is and what they wear, while a room is open; undefined otherwise. */
     lookOf(index: number): PlayerLook | undefined {
@@ -351,8 +393,19 @@ export function createLiveOnlineRun(options: LiveOnlineRunOptions, relay: URL) {
       if (lockstep.remoteLeaveTick !== null && options.rewardScreen(peer) !== "playing" && !departed)
         depart(lockstep.seat);
       timeRewards(lockstep.seat);
+      const paused = options.paused();
+      if (paused !== sentPause) {
+        sentPause = paused;
+        connection?.sendPause(paused);
+      }
     },
   };
+}
+
+/** Minutes and seconds, as the HUD clock shows them: 0:07. */
+function clockText(milliseconds: number): string {
+  const seconds = Math.floor(milliseconds / 1000);
+  return `${String(Math.floor(seconds / 60))}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
 /** The other player's loadout as their game sent it, or null when it is not one this game can read. */

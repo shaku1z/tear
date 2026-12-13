@@ -612,6 +612,11 @@ export interface PausedScreenView {
   readonly tutorial?: TutorialSessionView;
   /** A paused Playground run: the pause offers the Playground menu. */
   readonly playground?: boolean;
+  /**
+   * A shared online run: the teammate's game holds while this one is paused, and says so, and the run cannot
+   * restart on one device alone.
+   */
+  readonly online?: Readonly<{ teammate: string }>;
   readonly id: "paused";
   readonly runSummary?: string;
   readonly abilities: readonly CardView[];

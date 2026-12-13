@@ -86,6 +86,8 @@ export interface RunScreenServices {
   readonly onlineReward?: ((decision: RewardDecision) => boolean) | undefined;
   /** Online, the whole seconds left on this player's reward before a card is taken for them. */
   readonly rewardSeconds?: () => number | undefined;
+  /** Online, the teammate's name while the run is shared; undefined in a run of one device. */
+  readonly onlineTeammate?: () => string | undefined;
   readonly renderers: ScreenRenderers;
   readonly categories: () => AbilityCategories;
   readonly fallbackCategory: () => AbilityCategory;
@@ -276,8 +278,10 @@ export function createLiveRunScreenAdapters(state: RunScreenState, services: Run
         });
         return;
       }
+      const teammate = services.onlineTeammate?.();
       renderers.paused({
         ...buildPausedSnapshot({
+          ...(teammate === undefined ? {} : { online: { teammate } }),
           summary:
             waveTitle(run.mode, run.wave, run.isBossWave === true, run.bossOrder.length) +
             "   ·   " +

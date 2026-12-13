@@ -345,7 +345,9 @@ export function createPauseResultRenderers(context: ScreenRenderContext) {
       { label: "RESUME", action: { type: "run.resume" } },
       ...(view.playground === true
         ? [{ label: "PLAYGROUND MENU", action: { type: "playground.action", id: "menu" } as const }]
-        : [{ label: "RESTART", action: { type: "run.restart" } as const }]),
+        : view.online !== undefined
+          ? []
+          : [{ label: "RESTART", action: { type: "run.restart" } as const }]),
       { label: "SETTINGS", action: { type: "navigate", to: "settings" } },
       { label: "MAIN MENU", action: { type: "navigate", to: "confirmquit" } },
     ];
@@ -356,7 +358,11 @@ export function createPauseResultRenderers(context: ScreenRenderContext) {
       tutorialPaused(view.tutorial);
       return;
     }
-    const layout = overlayHeader(context, { title: "PAUSED", subtitle: view.runSummary ? [view.runSummary] : [] });
+    const subtitle = [
+      ...(view.runSummary ? [view.runSummary] : []),
+      ...(view.online ? [`ONLINE   ·   ${view.online.teammate}'S GAME IS PAUSED TOO`] : []),
+    ];
+    const layout = overlayHeader(context, { title: "PAUSED", subtitle });
     const actions = pauseActions(view),
       columns = bodyColumns(layout);
     verticalMenu(context, actions, columns.railX, layout.bodyTop, columns.railW);

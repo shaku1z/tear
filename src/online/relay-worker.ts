@@ -1,4 +1,4 @@
-import { MAX_WIRE_LENGTH, normalizeRoomCode, readRoomMessage, ROOM_PATH } from "./wire";
+import { MAX_WIRE_LENGTH, normalizeRoomCode, pairedMessage, readRoomMessage, ROOM_PATH } from "./wire";
 
 interface RoomNamespace {
   getByName(name: string): { fetch(request: Request): Promise<Response> };
@@ -49,8 +49,8 @@ export class EndlessRoom {
     this.state.acceptWebSocket(pair[1], [seat]);
     if (seat === "guest" && host) {
       this.#markUsed(host);
-      this.#peerSend(host, '{"type":"paired"}');
-      this.#peerSend(pair[1], '{"type":"paired"}');
+      this.#peerSend(host, pairedMessage());
+      this.#peerSend(pair[1], pairedMessage());
     }
     const upgrade: ResponseInit & { webSocket: WebSocket } = { status: 101, webSocket: pair[0] };
     return new Response(null, upgrade);
