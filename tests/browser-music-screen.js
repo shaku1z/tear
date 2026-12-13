@@ -154,8 +154,9 @@ async function buySongForPlace(page, clickLabel, clickAndWait, waitScreen) {
   await clickTextStarting(page, clickAndWait, "UNLOCK", "shop");
   await waitText(page, "USE IN SOUNDTRACK");
   const owned = await page.evaluate(() => {
-    const saved = window.__TEAR_CATALOG_DEBUG__.storage.snapshot().tear_profile_v2;
-    return JSON.parse(saved ?? "{}").profile?.cosmetics?.owned ?? {};
+    // The profile's plain mirror carries the same cosmetic record as its saved envelope.
+    const saved = window.__TEAR_CATALOG_DEBUG__.storage.snapshot().tear_profile;
+    return JSON.parse(saved ?? "{}").cosmetics?.owned ?? {};
   });
   assert.equal(owned.song_fillet, 150, "the song is owned once, for 150 Shards");
   await capture(page, "desktop-shop-owned");
