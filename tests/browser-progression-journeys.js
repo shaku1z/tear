@@ -176,7 +176,9 @@ withJourney(
     await settleInput();
     await page.mouse.wheel(0, 500);
     await settleInput();
-    await clickAndWait(800, 850, "menu");
+    // BACK on the floating sheet, wherever the sheet puts it.
+    await clickTarget(page, "achievements", "BACK");
+    await waitScreen("menu");
 
     await clickAndWait(260, 574, "leaderboards");
     await page.mouse.click(894, 143); // REPLAY FEED
@@ -316,7 +318,7 @@ withJourney(
     await waitScreen("achievements");
     // Invested is the one unlock, in the MASTERY category.
     const achievementCount = await page.evaluate(() => window.__TEAR_CATALOG_DEBUG__.achievementCount());
-    await waitDrawn(`1 / ${String(achievementCount)}`);
+    await waitDrawn(`1 / ${String(achievementCount)} UNLOCKED`);
     assert.ok(
       await page.evaluate(() =>
         window.__TEAR_JOURNEY_FRAME__.texts.some((entry) => /^MASTERY\s+1\/16$/u.test(entry.text)),
