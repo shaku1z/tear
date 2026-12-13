@@ -90,7 +90,7 @@ type Choice = Readonly<{
   cover: MusicCoverView;
   on: boolean;
   action: ScreenAction;
-  /** "◆ 150" where the mark goes: a song to buy before it can play here. */
+  /** "⬡ 150" where the mark goes: a song to buy before it can play here. */
   price?: string;
   /** A tick box (several may be on) rather than a check mark (one is). */
   box: boolean;

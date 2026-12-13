@@ -15,7 +15,8 @@ const { catalog } = require("../public/audio/music.json");
  * Mid-preview, the mini-player opens Now Playing; its tabs answer, and Escape closes it back to the same page
  * with the same song still previewing.
  */
-const PROFILE = { tear_profile: JSON.stringify({ stats: { _biomes: { "The Voidspire": 1 } } }) };
+// 200 Shards: enough for one song (150).
+const PROFILE = { tear_profile: JSON.stringify({ stats: { _biomes: { "The Voidspire": 1 } }, shards: 200 }) };
 const TITLES = catalog.works
   .filter(({ unlock }) => unlock.type === "default" || unlock.biome === "The Voidspire")
   .map((work) => work.title);
@@ -101,7 +102,67 @@ async function nowPlayingRoundTrip(page, clickLabel, title) {
  * playlist, finds the menu's own choice on the Soundtrack page, sets The Grounds to Calm on its page, then
  * Reset all, which asks once, puts every place back on the default.
  */
-async function soundtrackRoundTrip(page, clickLabel) {
+/** Clicks the last place the frame draws `text` (a Shop row and its BUY button can read the same). */
+async function clickLastText(page, clickAndWait, text, screen) {
+  await waitText(page, text);
+  const point = await page.evaluate((value) => {
+    const found = window.__TEAR_JOURNEY_FRAME__.texts.filter((entry) => entry.text === value).at(-1);
+    return found ? { x: Math.round(found.x), y: Math.round(found.y - 4) } : null;
+  }, text);
+  assert.ok(point, `${text} is drawn`);
+  await clickAndWait(point.x, point.y, screen);
+}
+
+/** Scrolls the page down until `text` is drawn inside the window. */
+async function scrollToText(page, text) {
+  for (let step = 0; step < 12; step += 1) {
+    const visible = await page.evaluate(
+      (value) =>
+        window.__TEAR_JOURNEY_FRAME__.texts.some(
+          (entry) => entry.text === value && entry.y > 80 && entry.y < window.innerHeight - 120,
+        ),
+      text,
+    );
+    if (visible) return;
+    await page.mouse.move(700, 500);
+    await page.mouse.wheel(0, 240);
+    await page.waitForFunction(() => window.__TEAR_JOURNEY_FRAME__.texts.length > 0, undefined, {
+      timeout: STATE_WAIT_MS,
+    });
+  }
+  throw new Error(`${text} never scrolled into view`);
+}
+
+/**
+ * A place's own song plays once the player owns it: the menu's playlist holds no owned song, so the page
+ * says so; its price opens the song in the Shop, a purchase there (one debit) and USE IN SOUNDTRACK bring
+ * the player back with the menu playing its pick.
+ */
+async function buySongForPlace(page, clickLabel, clickAndWait, waitScreen) {
+  await waitText(page, "Not owned yet · the default plays");
+  await clickLabel("Main Menu", "music");
+  await waitText(page, "HOW IT PLAYS");
+  await scrollToText(page, "Buy in the Shop to play it here");
+  await capture(page, "desktop-place-price");
+  await clickLabel("Buy in the Shop to play it here", "shop");
+  await waitScreen("shop");
+  await waitText(page, "Fillet");
+  await capture(page, "desktop-shop-song");
+  await clickLastText(page, clickAndWait, "⬡ 150", "shop");
+  await waitText(page, "USE IN SOUNDTRACK");
+  const owned = await page.evaluate(() => {
+    const saved = window.__TEAR_CATALOG_DEBUG__.storage.snapshot().tear_profile_v2;
+    return JSON.parse(saved ?? "{}").profile?.cosmetics?.owned ?? {};
+  });
+  assert.equal(owned.song_fillet, 150, "the song is owned once, for 150 Shards");
+  await capture(page, "desktop-shop-owned");
+  await clickLabel("USE IN SOUNDTRACK", "music");
+  await waitText(page, "PLAYS IN");
+  await page.keyboard.press("Escape");
+  await waitText(page, "Your Soundtrack");
+}
+
+async function soundtrackRoundTrip(page, clickLabel, clickAndWait, waitScreen) {
   await clickLabel("◎  Play in Tear", "music");
   await waitText(page, "PLAYS IN");
   await clickLabel("Main Menu", "music");
@@ -111,6 +172,7 @@ async function soundtrackRoundTrip(page, clickLabel) {
   await waitText(page, "◉  Plays in Tear");
   await clickLabel("Soundtrack", "music");
   await waitText(page, "Your Soundtrack");
+  await buySongForPlace(page, clickLabel, clickAndWait, waitScreen);
   await waitText(page, "Your pick");
   assert.ok((await frameTexts(page)).includes("My Mix  ›"), "the menu's row names the playlist it plays");
   await clickLabel("The Grounds", "music");
@@ -196,7 +258,7 @@ const wantTouch = args.includes("--touch") || !args.includes("--desktop");
 
 (wantDesktop ? withJourney : async () => undefined)(
   { name: "music screen journey", recordFrames: true, viewport: desktop, storage: PROFILE },
-  async ({ page, waitScreen, clickLabel }) => {
+  async ({ page, waitScreen, clickLabel, clickAndWait }) => {
     await startAudio(page);
     await openMusic(page, clickLabel);
     await paintingsShown(page);
@@ -261,7 +323,7 @@ const wantTouch = args.includes("--touch") || !args.includes("--desktop");
       { timeout: STATE_WAIT_MS },
     );
     await capture(page, "desktop-my-mix");
-    await soundtrackRoundTrip(page, clickLabel);
+    await soundtrackRoundTrip(page, clickLabel, clickAndWait, waitScreen);
     await clickLabel("Playback & mix", "music");
     await waitText(page, "Soundtrack behavior");
     await capture(page, "desktop-settings");

@@ -206,7 +206,7 @@ describe("where the player sees songs for sale", () => {
     const page = buildPlacePage("the-grounds", settings, facts([]));
     const fillet = page?.groups.flatMap((group) => group.options).find((option) => option.name === "Fillet");
     expect(fillet).toMatchObject({
-      price: "◆ 150",
+      price: "⬡ 150",
       action: { type: "navigate", to: "shop", tab: "shards:music:song_fillet" },
     });
     // The default source sells nothing: any found song can be it.

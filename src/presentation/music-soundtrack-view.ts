@@ -145,7 +145,7 @@ function ownedHere(value: string, facts: MusicSourceFacts): boolean {
 }
 /** The tag on a song to buy before a place can play it; empty when songs are not sold. */
 const priceTag = (facts: MusicSourceFacts): string =>
-  facts.songPrice === undefined ? "" : `◆ ${String(facts.songPrice)}`;
+  facts.songPrice === undefined ? "" : `⬡ ${String(facts.songPrice)}`;
 /** Opens a song on the Shop's MUSIC shelf. */
 const toShop = (workId: string): ScreenAction => ({
   type: "navigate",
