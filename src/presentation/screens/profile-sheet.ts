@@ -26,9 +26,7 @@ const CARD_H = 132,
 
 /** The rail's foot: achievements unlocked, a ring filling to the share of all of them. */
 function achievementsCard(view: ProfileScreenView, accent: string): RailCard {
-  const [unlocked = 0, total = 0] = (view.card?.achievements ?? "")
-    .split("/")
-    .map((part) => Number(part.trim()) || 0);
+  const [unlocked = 0, total = 0] = (view.card?.achievements ?? "").split("/").map((part) => Number(part.trim()) || 0);
   return {
     kicker: "ACHIEVEMENTS",
     glyph: "★",
