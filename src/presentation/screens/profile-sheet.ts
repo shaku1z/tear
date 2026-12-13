@@ -113,13 +113,13 @@ export function createProfileSheet(context: ScreenRenderContext) {
 
   /** The account actions at the card's right end; returns their column's left edge. */
   function account(view: ProfileScreenView, right: number, top: number, tone: Tone): number {
-    const passport = view.passport;
-    if (!passport) return right;
+    const card = view.passport;
+    if (!card) return right;
     const enqueue = (control: Parameters<ScreenRenderContext["enqueue"]>[0]) => {
       context.enqueue(control);
     };
     let left = right;
-    if (passport.renameLabel)
+    if (card.renameLabel)
       left = Math.min(
         left,
         right -
@@ -127,16 +127,16 @@ export function createProfileSheet(context: ScreenRenderContext) {
             x: right,
             y: top + 24,
             h: 36,
-            label: passport.renameLabel,
+            label: card.renameLabel,
             action: { type: "profile.rename" },
             kind: "outline",
             size: 13,
             align: "right",
-            enabled: passport.canRename,
+            enabled: card.canRename,
           }),
       );
-    const lower = passport.renameLabel ? top + 72 : top + 46;
-    if (passport.canSignOut)
+    const lower = card.renameLabel ? top + 72 : top + 46;
+    if (card.canSignOut)
       left = Math.min(
         left,
         right -
@@ -151,7 +151,7 @@ export function createProfileSheet(context: ScreenRenderContext) {
             align: "right",
           }),
       );
-    else if (passport.canSignIn)
+    else if (card.canSignIn)
       left = Math.min(
         left,
         right -
@@ -159,7 +159,7 @@ export function createProfileSheet(context: ScreenRenderContext) {
             x: right,
             y: lower,
             h: 40,
-            label: passport.signInLabel ?? "SIGN IN",
+            label: card.signInLabel ?? "SIGN IN",
             action: { type: "profile.signIn" },
             kind: "solid",
             size: 14,
@@ -172,8 +172,8 @@ export function createProfileSheet(context: ScreenRenderContext) {
   function identity(view: ProfileScreenView, box: Box, tone: Tone, age: number) {
     const { canvas } = context,
       landed = dealer(context, age)(0, 0.5),
-      passport = view.passport,
-      look = passport?.look;
+      card = view.passport,
+      look = card?.look;
     drawRaised(canvas, box, context.pixelScale, {
       radius: 18,
       fill: "rgba(255, 255, 255, 0.94)",
@@ -189,7 +189,7 @@ export function createProfileSheet(context: ScreenRenderContext) {
       accountLeft = account(view, box.x + box.w - 24, box.y, tone);
     // The achievements pill and the showcase seals, leftwards from the account actions.
     let zone = accountLeft - 20;
-    if (passport) {
+    if (card) {
       zone -= pill(
         context,
         (control) => {
@@ -200,7 +200,7 @@ export function createProfileSheet(context: ScreenRenderContext) {
           x: zone,
           y: box.y + 48,
           h: 40,
-          label: `★ ${passport.achievements}`,
+          label: `★ ${card.achievements}`,
           action: { type: "profile.openAchievements" },
           kind: "outline",
           size: 14,
@@ -208,7 +208,7 @@ export function createProfileSheet(context: ScreenRenderContext) {
         },
       );
       zone -= 22;
-      const seals = passport.showcases;
+      const seals = card.showcases;
       seals.forEach((seal, index) => {
         const cx = zone - (seals.length - index) * 44 + 22,
           cy = box.y + 68,
@@ -247,16 +247,16 @@ export function createProfileSheet(context: ScreenRenderContext) {
         color: tone.muted,
         max: textW,
       });
-    if (!passport) return;
+    if (!card) return;
     // The balances count up as the card lands.
     const count = (value: number) => Math.round(value * landed).toLocaleString("en-US"),
       coinY = box.y + 118,
-      coinW = say(context, `◆ ${count(passport.coins)}`, textX, coinY, {
+      coinW = say(context, `◆ ${count(card.coins)}`, textX, coinY, {
         size: 15,
         weight: 700,
         color: inkOn(COIN, tone.palette.bottom, tone.accent),
       });
-    say(context, `⬡ ${count(passport.shards)}`, textX + coinW + 22, coinY, {
+    say(context, `⬡ ${count(card.shards)}`, textX + coinW + 22, coinY, {
       size: 15,
       weight: 700,
       color: inkOn(SHARD, tone.palette.bottom, tone.accent),

@@ -218,7 +218,7 @@ export interface ProfileBossSource {
 export interface ProfileSnapshotResult {
   readonly view: ProfileScreenView;
 }
-/** The worn parts of the passport's look, or nothing when the player wears neither. */
+/** The worn parts of the profile card's look, or nothing when the player wears neither. */
 function passportLook({ title, banner }: Pick<CosmeticStyles, "title" | "banner">) {
   if (!title.worn && !banner.worn) return {};
   return {
