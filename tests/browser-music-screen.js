@@ -370,6 +370,13 @@ const wantTouch = args.includes("--touch") || !args.includes("--desktop");
     await keepsPace(page, menuMs, "Settings' Audio tab");
     await page.keyboard.press("Escape");
     await waitScreen("menu");
+    // ACHIEVEMENTS is on the sheet too (step 3): its daily challenges and cards keep pace with the menu.
+    await clickLabel("ACHIEVEMENTS", "achievements");
+    await waitText(page, "DAILY CHALLENGES");
+    await keepsPace(page, menuMs, "Achievements");
+    await capture(page, "desktop-achievements");
+    await page.keyboard.press("Escape");
+    await waitScreen("menu");
   },
 )
   .then(() =>
