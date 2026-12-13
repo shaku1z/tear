@@ -92,7 +92,8 @@ export function createMusicRenderers(context: ScreenRenderContext) {
         m,
         view.collection,
         m.compact ? null : crumb(view),
-        assignExtras(view.collection),
+        // A phone keeps its album page to Play and the list; it assigns places on the Soundtrack page.
+        m.compact ? {} : assignExtras(view.collection),
       );
     return homeBlocks(context, m, view);
   }
