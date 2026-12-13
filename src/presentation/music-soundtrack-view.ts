@@ -131,8 +131,10 @@ const unheard = (value: string, facts: MusicSourceFacts): boolean =>
   value !== "default" && heardSource(parseMusicSource(value), facts.library).kind === "default";
 /** Whether a place's own pick has what it needs: a song owned, a playlist holding one owned song. */
 function ownedHere(value: string, facts: MusicSourceFacts): boolean {
+  // Pages not told what the player owns say nothing about owning.
   const source = parseMusicSource(value),
-    owned = facts.owned ?? new Set<string>();
+    owned = facts.owned;
+  if (owned === undefined) return true;
   if (source.kind === "song") return owned.has(source.workId);
   if (source.kind === "playlist")
     return (
