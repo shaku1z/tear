@@ -1,6 +1,6 @@
 import type { ScreenAction, ScreenRenderContext } from "../contracts";
 import { coverPainting } from "../../music-cover-art";
-import { createLayerCache } from "../../layer-cache";
+import { createLayerCache, type LayerContext } from "../../layer-cache";
 import { css, type SheetPalette } from "./palette";
 import type { SheetMotion } from "./motion";
 import { hovered, roundRect, say, toneOf, type Tone } from "./style";
@@ -57,50 +57,21 @@ export function createSheetFrame(context: ScreenRenderContext, motion: SheetMoti
       look = [css(palette.top), css(palette.bottom), css(palette.accent), String(palette.dark), String(radius)].join(
         "|",
       );
-    surfaces.draw(
-      canvas,
-      `under|${look}`,
-      sheet,
-      context.pixelScale,
-      (layer, w, h) => {
-        layer.shadowColor = "rgba(8, 12, 16, 0.32)";
-        // Shadow sizes are device pixels, as they were when the sheet was drawn straight onto the screen.
-        layer.shadowBlur = 48;
-        layer.shadowOffsetY = 18;
-        roundRect(layer, 0, 0, w, h, radius);
-        const fill = layer.createLinearGradient(0, 0, 0, h);
-        fill.addColorStop(0, css(palette.top));
-        fill.addColorStop(1, css(palette.bottom));
-        layer.fillStyle = fill;
-        layer.fill();
-      },
-      SURFACE_SHADOW,
-    );
-    if (painting) {
-      const drift = context.reducedMotion ? 0 : Math.sin(context.time * 0.07) * 0.03,
-        w = sheet.w * 1.25,
-        h = Math.max(sheet.h * 1.25, (w * painting.height) / painting.width);
-      canvas.save();
-      roundRect(canvas, sheet.x, sheet.y, sheet.w, sheet.h, radius);
-      canvas.clip();
-      canvas.globalAlpha *= 0.55;
-      // The smallest painting stretched over the sheet: the upscale itself is the blur.
-      surfaces.draw(
-        canvas,
-        `painting|${paintingId ?? ""}@${String(painting.width)}`,
-        { x: sheet.x - (w - sheet.w) * (0.5 + drift), y: sheet.y - (h - sheet.h) * 0.4, w, h },
-        context.pixelScale,
-        (layer, lw, lh) => {
-          layer.imageSmoothingEnabled = true;
-          layer.drawImage(painting, 0, 0, lw, lh);
-        },
-        0,
-        // It drifts on every frame and is all blur (the upscale is the blur): painted once, it glides.
-        true,
-      );
-      canvas.restore();
-    }
-    surfaces.draw(canvas, `over|${look}|${String(painting !== null)}`, sheet, context.pixelScale, (layer, w, h) => {
+    const under = (layer: LayerContext, w: number, h: number): void => {
+      layer.save();
+      layer.shadowColor = "rgba(8, 12, 16, 0.32)";
+      // Shadow sizes are device pixels, as they were when the sheet was drawn straight onto the screen.
+      layer.shadowBlur = 48;
+      layer.shadowOffsetY = 18;
+      roundRect(layer, 0, 0, w, h, radius);
+      const fill = layer.createLinearGradient(0, 0, 0, h);
+      fill.addColorStop(0, css(palette.top));
+      fill.addColorStop(1, css(palette.bottom));
+      layer.fillStyle = fill;
+      layer.fill();
+      layer.restore();
+    };
+    const over = (layer: LayerContext, w: number, h: number): void => {
       layer.save();
       roundRect(layer, 0, 0, w, h, radius);
       layer.clip();
@@ -123,7 +94,46 @@ export function createSheetFrame(context: ScreenRenderContext, motion: SheetMoti
       layer.strokeStyle = palette.dark ? "rgba(255,255,255,0.16)" : "rgba(255,255,255,0.7)";
       layer.lineWidth = 1;
       layer.stroke();
-    });
+    };
+    // A sheet with no painting is one layer; with one, the painting slides between the two.
+    if (painting === null) {
+      surfaces.draw(
+        canvas,
+        `whole|${look}`,
+        sheet,
+        context.pixelScale,
+        (layer, w, h) => {
+          under(layer, w, h);
+          over(layer, w, h);
+        },
+        SURFACE_SHADOW,
+      );
+    } else {
+      surfaces.draw(canvas, `under|${look}`, sheet, context.pixelScale, under, SURFACE_SHADOW);
+      const drift = context.reducedMotion ? 0 : Math.sin(context.time * 0.07) * 0.03,
+        w = sheet.w * 1.25,
+        h = Math.max(sheet.h * 1.25, (w * painting.height) / painting.width);
+      canvas.save();
+      roundRect(canvas, sheet.x, sheet.y, sheet.w, sheet.h, radius);
+      canvas.clip();
+      canvas.globalAlpha *= 0.55;
+      // The smallest painting stretched over the sheet: the upscale itself is the blur.
+      surfaces.draw(
+        canvas,
+        `painting|${paintingId ?? ""}@${String(painting.width)}`,
+        { x: sheet.x - (w - sheet.w) * (0.5 + drift), y: sheet.y - (h - sheet.h) * 0.4, w, h },
+        context.pixelScale,
+        (layer, lw, lh) => {
+          layer.imageSmoothingEnabled = true;
+          layer.drawImage(painting, 0, 0, lw, lh);
+        },
+        0,
+        // It drifts on every frame and is all blur (the upscale is the blur): painted once, it glides.
+        true,
+      );
+      canvas.restore();
+      surfaces.draw(canvas, `over|${look}`, sheet, context.pixelScale, over);
+    }
     // Tear's own sheet marks, as on every page sheet: the top edge in the sheet's accent, the crosses.
     ui.sheetMarks(canvas, sheet.x, sheet.y, sheet.w, sheet.h, css(palette.accent), toneOf(palette).ink);
   }
