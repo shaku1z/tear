@@ -1,6 +1,6 @@
 import type { ScreenRenderContext } from "./contracts";
-import { roundRect, say } from "./sheet/style";
-import { channels, clamp01, glint } from "./sheet/juice";
+import { say } from "./sheet/style";
+import { channels, clamp01 } from "./sheet/juice";
 
 type Box = Readonly<{ x: number; y: number; w: number; h: number }>;
 type Point = Readonly<{ x: number; y: number }>;
@@ -34,95 +34,6 @@ export function createMoments() {
   };
 }
 export type Moments = ReturnType<typeof createMoments>;
-
-/** Embers drifting up through the sheet in the page's colour: the room is alive behind the wares. */
-export function embers(context: ScreenRenderContext, sheet: Box, hue: string, count = 30): void {
-  const { canvas } = context,
-    rgb = channels(hue, "224, 163, 38"),
-    time = context.reducedMotion ? 0 : context.time;
-  canvas.save();
-  roundRect(canvas, sheet.x, sheet.y, sheet.w, sheet.h, 24);
-  canvas.clip();
-  for (let index = 0; index < count; index += 1) {
-    const speed = 0.025 + unit(index * 3) * 0.05,
-      rise = (time * speed + unit(index * 7)) % 1,
-      sway = Math.sin(time * (0.4 + unit(index) * 0.6) + index) * 14,
-      x = sheet.x + unit(index * 11) * sheet.w + sway,
-      y = sheet.y + sheet.h - rise * sheet.h,
-      size = 1.2 + unit(index * 5) * 2.4,
-      alpha = Math.sin(rise * Math.PI) * (0.25 + unit(index * 13) * 0.45);
-    canvas.fillStyle = `rgba(${rgb}, ${alpha.toFixed(3)})`;
-    canvas.beginPath();
-    canvas.arc(x, y, size, 0, Math.PI * 2);
-    canvas.fill();
-  }
-  canvas.restore();
-}
-
-/** Light rays turning slowly about a point, fading outward: a stage light behind a hero. */
-export function rays(context: ScreenRenderContext, centre: Point, radius: number, hue: string, strength: number): void {
-  const { canvas } = context,
-    rgb = channels(hue, "224, 163, 38"),
-    turn = context.reducedMotion ? 0 : context.time * 0.12,
-    beams = 12;
-  canvas.save();
-  const light = canvas.createRadialGradient(centre.x, centre.y, 0, centre.x, centre.y, radius);
-  light.addColorStop(0, `rgba(${rgb}, ${String(0.55 * strength)})`);
-  light.addColorStop(0.45, `rgba(${rgb}, ${String(0.16 * strength)})`);
-  light.addColorStop(1, `rgba(${rgb}, 0)`);
-  canvas.fillStyle = light;
-  for (let beam = 0; beam < beams; beam += 1) {
-    const a = turn + (beam / beams) * Math.PI * 2,
-      spread = 0.09 + 0.05 * Math.sin(beam * 1.7);
-    canvas.beginPath();
-    canvas.moveTo(centre.x, centre.y);
-    canvas.arc(centre.x, centre.y, radius, a - spread, a + spread);
-    canvas.closePath();
-    canvas.fill();
-  }
-  canvas.globalAlpha = 0.9;
-  canvas.beginPath();
-  canvas.arc(centre.x, centre.y, radius * 0.42, 0, Math.PI * 2);
-  canvas.fill();
-  canvas.restore();
-}
-
-/** A coin (or a shard) turning on its edge: a disc squeezed by the turn, its glyph on the face. */
-export function spinningCoin(
-  context: ScreenRenderContext,
-  centre: Point,
-  radius: number,
-  hue: string,
-  glyph: string,
-  pop: number,
-): void {
-  const { canvas } = context,
-    turn = context.reducedMotion ? 1 : Math.cos(context.time * 1.8),
-    squeeze = Math.max(0.12, Math.abs(turn)),
-    r = radius * (1 + 0.28 * pop);
-  canvas.save();
-  canvas.translate(centre.x, centre.y);
-  canvas.scale(squeeze, 1);
-  const face = canvas.createLinearGradient(-r, -r, r, r);
-  face.addColorStop(0, "#fff4cf");
-  face.addColorStop(0.45, hue);
-  face.addColorStop(1, "#7a4d08");
-  canvas.shadowColor = `rgba(${channels(hue, "224, 163, 38")}, 0.8)`;
-  canvas.shadowBlur = 18 + pop * 20;
-  canvas.fillStyle = face;
-  canvas.beginPath();
-  canvas.arc(0, 0, r, 0, Math.PI * 2);
-  canvas.fill();
-  canvas.shadowBlur = 0;
-  canvas.strokeStyle = "rgba(255, 255, 255, 0.55)";
-  canvas.lineWidth = 1.5;
-  canvas.beginPath();
-  canvas.arc(0, 0, r * 0.74, 0, Math.PI * 2);
-  canvas.stroke();
-  if (squeeze > 0.45) say(context, glyph, 0, r * 0.36, { size: r, weight: 700, color: "#ffffff", align: "center" });
-  canvas.restore();
-  if (!context.reducedMotion) glint(canvas, centre.x + r * 0.6, centre.y - r * 0.6, 4.5, "#ffffff", Math.max(0, turn));
-}
 
 /**
  * A purchase's coins: `count` small coins leaving `from` in a spray and arcing into `to` over the
@@ -204,8 +115,8 @@ export function popText(context: ScreenRenderContext, text: string, at: Point, a
   canvas.restore();
 }
 
-/** A rank as a row of gems: lit ones in the colour, the next one breathing gold when it can be bought. */
-export function gems(
+/** A rank as a row of flat segments: lit ones in the colour, the next one breathing gold when it can be bought. */
+export function segments(
   context: ScreenRenderContext,
   box: Box,
   count: number,
@@ -214,30 +125,24 @@ export function gems(
   o: Readonly<{ next?: boolean; gold: string }>,
 ): void {
   const { canvas } = context,
-    step = box.w / Math.max(1, count),
-    size = Math.min(box.h / 2, step * 0.36),
+    gap = 3,
+    step = (box.w + gap) / Math.max(1, count),
+    w = step - gap,
     breath = context.reducedMotion ? 0.6 : 0.5 + 0.5 * Math.sin(context.time * 3.4);
   for (let index = 0; index < count; index += 1) {
-    const cx = box.x + step * (index + 0.5),
-      cy = box.y + box.h / 2,
+    const x = box.x + step * index,
       part = clamp01(lit - index),
       next = o.next === true && index === Math.floor(lit) && part === 0;
     canvas.save();
-    canvas.translate(cx, cy);
-    canvas.rotate(Math.PI / 4);
-    canvas.fillStyle = "rgba(0, 0, 0, 0.09)";
-    canvas.fillRect(-size, -size, size * 2, size * 2);
+    canvas.fillStyle = "rgba(0, 0, 0, 0.1)";
+    canvas.fillRect(x, box.y, w, box.h);
     if (part > 0) {
-      canvas.shadowColor = colour;
-      canvas.shadowBlur = 8;
       canvas.fillStyle = colour;
-      canvas.globalAlpha = part;
-      canvas.fillRect(-size, -size, size * 2, size * 2);
+      canvas.fillRect(x, box.y, w * part, box.h);
     } else if (next) {
-      canvas.strokeStyle = o.gold;
-      canvas.globalAlpha = 0.4 + 0.6 * breath;
-      canvas.lineWidth = 1.5;
-      canvas.strokeRect(-size, -size, size * 2, size * 2);
+      canvas.globalAlpha = 0.35 + 0.65 * breath;
+      canvas.fillStyle = o.gold;
+      canvas.fillRect(x, box.y, w, box.h);
     }
     canvas.restore();
   }

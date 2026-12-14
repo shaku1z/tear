@@ -9,7 +9,7 @@ import type { SheetMotion } from "./sheet/motion";
 import { COIN_GOLD, COIN_INK, inkOn, SHARD_HUE } from "./sheet/palette";
 import { hovered, measure, roundRect, say, sayLines, type Tone } from "./sheet/style";
 import { channels, glint, phaseOf, type Deal } from "./sheet/juice";
-import { burstRing, popText, rays, type Moments } from "./shop-sheet-fx";
+import { burstRing, popText, type Moments } from "./shop-sheet-fx";
 import { coins, shopCard, type Box, type createUpgradePanels, type ShopLayout } from "./shop-sheet-upgrades";
 
 type Shelves = ReturnType<typeof createShardShelves>;
@@ -109,7 +109,7 @@ export function createShardPanels(
           hue: SHARD_HUE,
           selected: chosen,
           landed,
-          radius: 14,
+          radius: 8,
         },
       );
       framed(card, { x: x + 8, y: top + 8, w: w - 16, h: 76 }, view, false);
@@ -183,24 +183,18 @@ export function createShardPanels(
       hue: SHARD_HUE,
       selected: false,
       landed: 1,
-      radius: 16,
+      radius: 10,
     });
     canvas.save();
     canvas.globalAlpha *= enter;
     canvas.translate((1 - enter) * 22, 0);
     const age = moments.age(context, `look:${card.slot}:${card.id ?? "default"}`),
       punch = context.reducedMotion ? 0 : Math.max(0, 1 - age / 0.4);
+    // The look in a frame of the Shards colour, which thickens for a moment as it is bought or worn.
     canvas.save();
-    roundRect(canvas, panel.x, panel.y, panel.w, panel.h, 16);
-    canvas.clip();
-    rays(context, { x: x + w / 2, y: y + previewHeight / 2 }, w * 0.75, SHARD_HUE, 0.8 + punch);
-    canvas.restore();
-    // The look in a lit case: a glowing frame of the Shards colour around the live preview.
-    canvas.save();
-    canvas.shadowColor = SHARD_HUE;
-    canvas.shadowBlur = 18 + punch * 24;
     canvas.fillStyle = SHARD_HUE;
-    canvas.fillRect(x - 2, y - 2, w + 4, previewHeight + 4);
+    const edge = 1 + punch * 3;
+    canvas.fillRect(x - edge, y - edge, w + edge * 2, previewHeight + edge * 2);
     canvas.restore();
     framed(card, { x, y, w, h: previewHeight }, view, true);
     popText(
@@ -230,7 +224,7 @@ export function createShardPanels(
       const box = { x, y: buyY - space.sm - 34 - metric.btnH, w, h: metric.btnH },
         on = hovered(context, box.x, box.y, box.w, box.h);
       canvas.save();
-      roundRect(canvas, box.x, box.y, box.w, box.h, box.h / 2);
+      roundRect(canvas, box.x, box.y, box.w, box.h, 8);
       canvas.strokeStyle = shard;
       canvas.lineWidth = on ? 2 : 1.5;
       canvas.stroke();
@@ -294,13 +288,10 @@ export function createShardPanels(
       solid = o.selected === true || o.danger === true;
     canvas.save();
     canvas.globalAlpha *= enabled ? 1 : 0.4;
-    roundRect(canvas, box.x, box.y - lift * 2, box.w, box.h, box.h / 2);
+    roundRect(canvas, box.x, box.y - lift * 2, box.w, box.h, 6);
     if (solid) {
-      canvas.shadowColor = colour;
-      canvas.shadowBlur = 14;
       canvas.fillStyle = o.danger ? colour : SHARD_HUE;
       canvas.fill();
-      canvas.shadowBlur = 0;
     } else {
       canvas.fillStyle = `rgba(255, 255, 255, ${String(0.7 + lift * 0.3)})`;
       canvas.fill();
@@ -395,7 +386,7 @@ export function createShardPanels(
           hue: SHARD_HUE,
           selected: false,
           landed,
-          radius: 14,
+          radius: 8,
         },
       );
       framed(entry.card, { x: x + 8, y: cardTop + 8, w: cw - 16, h: 136 }, view, false);
@@ -505,10 +496,10 @@ export function createShardPanels(
       motion,
       `set:${collection.id}`,
       { x, y, w, h },
-      { hue: SHARD_HUE, selected: false, landed, radius: h / 2 },
+      { hue: SHARD_HUE, selected: false, landed, radius: 8 },
     );
     canvas.save();
-    roundRect(canvas, x, y + (1 - landed) * 14, w, h, h / 2);
+    roundRect(canvas, x, y + (1 - landed) * 14, w, h, 8);
     canvas.clip();
     canvas.fillStyle = collection.complete
       ? `rgba(${channels(COIN_GOLD, "224, 163, 38")}, 0.22)`

@@ -4,8 +4,8 @@ import type { ScreenAction, ScreenRenderContext, ShopUpgradeView } from "./contr
 import type { SheetMotion } from "./sheet/motion";
 import { COIN_GOLD, COIN_INK, inkOn } from "./sheet/palette";
 import { hovered, roundRect, say, sayLines, type Tone } from "./sheet/style";
-import { channels, clamp01, glint, type Deal } from "./sheet/juice";
-import { burstRing, gems, popText, rays, type Moments } from "./shop-sheet-fx";
+import { channels, clamp01, type Deal } from "./sheet/juice";
+import { burstRing, popText, segments, type Moments } from "./shop-sheet-fx";
 
 export type ShopLayout = ReturnType<typeof shopBrowserLayout>;
 export type Box = Readonly<{ x: number; y: number; w: number; h: number }>;
@@ -17,8 +17,9 @@ export const upgradeColour = (item: ShopUpgradeView): string =>
   SHOP_CATEGORY_COLORS.get(item.category ?? "") ?? COIN_GOLD;
 
 /**
- * A raised card of the sheet that lifts under the pointer: a glow of its colour along the top, and when
- * chosen a ring and an outer glow in that colour. Returns the card's top after its lift and landing.
+ * A flat card of the sheet: a light tint of its colour, a coloured left edge and a thin border that
+ * darkens under the pointer; a chosen card has a full border in its colour. `glow` (0..1) washes it
+ * gold for a purchase. Returns the card's top after its lift and landing.
  */
 export function shopCard(
   context: ScreenRenderContext,
@@ -28,67 +29,32 @@ export function shopCard(
   o: Readonly<{ hue: string; selected: boolean; landed: number; radius?: number; glow?: number }>,
 ): number {
   const { canvas } = context,
-    radius = o.radius ?? 12,
+    radius = o.radius ?? 8,
     rgb = channels(o.hue, "224, 163, 38"),
     lift = motion.lift(context, key, hovered(context, box.x, box.y, box.w, box.h)),
-    top = box.y - lift * 4 + (1 - o.landed) * 16,
-    glow = Math.max(o.selected ? 1 : 0, lift, o.glow ?? 0);
+    top = box.y - lift * 2 + (1 - o.landed) * 12,
+    glow = o.glow ?? 0;
   canvas.save();
   roundRect(canvas, box.x, top, box.w, box.h, radius);
-  if (glow > 0.02) {
-    canvas.shadowColor = `rgba(${rgb}, ${String(0.55 * glow)})`;
-    canvas.shadowBlur = 22 * glow;
-  }
-  canvas.fillStyle = `rgba(255, 255, 255, ${String(0.74 + lift * 0.16 + (o.selected ? 0.1 : 0))})`;
+  canvas.fillStyle = "rgba(255, 255, 255, 0.92)";
   canvas.fill();
-  canvas.shadowBlur = 0;
+  canvas.fillStyle = `rgba(${rgb}, ${String(0.07 + lift * 0.04 + (o.selected ? 0.04 : 0))})`;
+  canvas.fill();
+  if (glow > 0.01) {
+    canvas.fillStyle = `rgba(${channels(COIN_GOLD, "224, 163, 38")}, ${String(0.28 * glow)})`;
+    canvas.fill();
+  }
   canvas.clip();
-  const shine = canvas.createLinearGradient(0, top, 0, top + box.h);
-  shine.addColorStop(0, `rgba(${rgb}, ${String(0.2 + 0.16 * glow)})`);
-  shine.addColorStop(0.55, `rgba(${rgb}, 0.04)`);
-  shine.addColorStop(1, `rgba(${rgb}, 0)`);
-  canvas.fillStyle = shine;
-  canvas.fillRect(box.x, top, box.w, box.h);
+  canvas.fillStyle = o.hue;
+  canvas.fillRect(box.x, top, 3, box.h);
   canvas.restore();
   canvas.save();
   roundRect(canvas, box.x + 0.5, top + 0.5, box.w - 1, box.h - 1, radius);
-  canvas.strokeStyle = o.selected ? `rgba(${rgb}, 1)` : `rgba(${rgb}, ${String(0.22 + lift * 0.4)})`;
+  canvas.strokeStyle = o.selected ? o.hue : `rgba(${rgb}, ${String(0.28 + lift * 0.35)})`;
   canvas.lineWidth = o.selected ? 2 : 1;
   canvas.stroke();
   canvas.restore();
   return top;
-}
-
-/**
- * An upgrade's icon: its glyph on a flat rounded square of its colour. `solid` fills the square and
- * draws the glyph in white (the inspector's emblem); otherwise a soft tint with the glyph in colour.
- */
-export function iconTile(
-  context: ScreenRenderContext,
-  box: Box,
-  hue: string,
-  glyph: string,
-  tone: Tone,
-  solid: boolean,
-) {
-  const { canvas } = context,
-    rgb = channels(hue, "224, 163, 38");
-  canvas.save();
-  roundRect(canvas, box.x, box.y, box.w, box.h, Math.round(box.w * 0.26));
-  if (solid) {
-    canvas.shadowColor = `rgba(${rgb}, 0.35)`;
-    canvas.shadowBlur = 16;
-    canvas.shadowOffsetY = 4;
-  }
-  canvas.fillStyle = solid ? hue : `rgba(${rgb}, 0.16)`;
-  canvas.fill();
-  canvas.restore();
-  say(context, glyph, box.x + box.w / 2, box.y + box.h / 2 + box.h * 0.17, {
-    size: Math.round(box.h * 0.48),
-    weight: 700,
-    color: solid ? "#ffffff" : inkOn(hue, tone.palette.bottom, tone.accent),
-    align: "center",
-  });
 }
 
 /** The Upgrades page: the grid of upgrade cards and the chosen one's stage. */
@@ -126,36 +92,37 @@ export function createUpgradePanels(context: ScreenRenderContext, motion: SheetM
         motion,
         `shop:${item.id}`,
         { x, y, w, h },
-        { hue: maxed ? COIN_GOLD : hue, selected: chosen, landed, glow: Math.max(0, 1 - age / 0.8) },
+        { hue, selected: chosen, landed, glow: Math.max(0, 1 - age / 0.8) },
       );
-      iconTile(context, { x: x + 14, y: top + 14, w: 44, h: 44 }, hue, item.glyph ?? "◆", tone, false);
-      say(context, item.label, x + 70, top + 33, { size: 16, weight: 700, color: tone.ink, max: w - 84 });
-      say(context, item.summary ?? "", x + 70, top + 52, { size: 12, color: tone.muted, max: w - 84 });
-      const price = maxed ? (maximum === 1 ? "OWNED" : "MAX") : `◆ ${coins(item.costCoins ?? 0)}`,
-        priceW = say(context, price, x + w - 14, top + h - 16, {
+      say(context, item.glyph ?? "◆", x + 22, top + 30, { size: 16, weight: 700, color: accent, align: "center" });
+      say(context, item.label, x + 38, top + 30, { size: 16, weight: 700, color: tone.ink, max: w - 52 });
+      say(context, item.summary ?? "", x + 16, top + 54, { size: 12, color: tone.muted, max: w - 30 });
+      const baseline = top + h - 16,
+        price = maxed ? (maximum === 1 ? "OWNED" : "MAX") : `◆ ${coins(item.costCoins ?? 0)}`,
+        priceW = say(context, price, x + w - 14, baseline, {
           size: 14,
           weight: 700,
           color: maxed || canBuy ? COIN_INK : tone.muted,
           align: "right",
         });
-      if (maximum > 1)
-        gems(
+      if (maximum > 1) {
+        const barW = Math.min(maximum * 14, w - 90 - priceW);
+        segments(
           context,
-          { x: x + 12, y: top + h - 30, w: Math.min(maximum * 17, w - 40 - priceW), h: 16 },
+          { x: x + 16, y: baseline - 9, w: barW, h: 7 },
           maximum,
           motion.toward(context, `shop:rank:${item.id}`, level),
           accent,
           { next: canBuy, gold: COIN_INK },
         );
-      else
-        say(context, maxed ? "UNLOCKED" : "UNLOCK", x + 14, top + h - 16, {
+        say(context, `${String(level)}/${String(maximum)}`, x + 24 + barW, baseline, { size: 12, color: tone.muted });
+      } else
+        say(context, maxed ? "OWNED" : "UNOWNED", x + 16, baseline, {
           size: 11,
           weight: 700,
           color: maxed ? accent : tone.muted,
-          track: 1.5,
+          track: 1,
         });
-      if (maxed && !context.reducedMotion)
-        glint(canvas, x + w - 14, top + 12, 4, COIN_INK, Math.max(0, Math.sin(context.time * 1.4 + index)));
       burstRing(context, { x, y: top, w, h }, age, COIN_INK);
       context.enqueue({
         x,
@@ -171,7 +138,7 @@ export function createUpgradePanels(context: ScreenRenderContext, motion: SheetM
     });
   }
 
-  /** The chosen upgrade on a lit stage: its emblem floating in turning rays, what it does, its rank and the purchase. */
+  /** The chosen upgrade: its icon and name, what it does, its rank, this rank against the next, and the purchase. */
   function inspector(layout: ShopLayout, item: ShopUpgradeView, balance: number, tone: Tone, enter: number) {
     const { canvas, ui } = context,
       { space, metric } = ui.t,
@@ -194,114 +161,103 @@ export function createUpgradePanels(context: ScreenRenderContext, motion: SheetM
       buyY = layout.listBottom - space.lg - metric.btnH,
       age = moments.age(context, `rank:${item.id}`),
       punch = context.reducedMotion ? 0 : Math.max(0, 1 - age / 0.35);
-    shopCard(context, motion, "shop:inspector", panel, { hue, selected: false, landed: 1, radius: 18 });
+    shopCard(context, motion, "shop:inspector", panel, { hue, selected: false, landed: 1, radius: 10 });
     canvas.save();
-    roundRect(canvas, panel.x, panel.y, panel.w, panel.h, 18);
-    canvas.clip();
     canvas.globalAlpha *= enter;
-    canvas.translate((1 - enter) * 24, 0);
-    // The stage: rays turning behind the emblem, which floats and swells on a purchase.
-    const stage = { x: panel.x + panel.w / 2, y: panel.y + 96 },
-      bob = context.reducedMotion ? 0 : Math.sin(context.time * 1.6) * 5;
-    rays(context, stage, 170, hue, 0.6 + punch);
-    const size = 84 * (1 + 0.2 * punch);
-    iconTile(
-      context,
-      { x: stage.x - size / 2, y: stage.y + bob - size / 2, w: size, h: size },
-      hue,
-      item.glyph ?? "◆",
-      tone,
-      true,
-    );
-    popText(context, unlock ? "UNLOCKED" : `RANK ${String(level)}!`, { x: stage.x, y: stage.y - 52 }, age, COIN_INK);
-    const category = SHOP_CATEGORIES.find(([id]) => id === item.category)?.[1] ?? "UPGRADE";
-    say(context, category, stage.x, panel.y + 194, { size: 12, weight: 700, color: accent, track: 3, align: "center" });
-    say(context, item.label.toUpperCase(), stage.x, panel.y + 224, {
+    canvas.translate((1 - enter) * 20, 0);
+    // The icon, which swells as a purchase lands, beside the category and the name.
+    const icon = 56,
+      iconTop = panel.y + space.lg,
+      grow = icon * (1 + 0.18 * punch),
+      centre = { x: x + icon / 2, y: iconTop + icon / 2 };
+    canvas.save();
+    roundRect(canvas, centre.x - grow / 2, centre.y - grow / 2, grow, grow, 8);
+    canvas.fillStyle = `rgba(${channels(hue, "224, 163, 38")}, 0.12)`;
+    canvas.fill();
+    canvas.strokeStyle = `rgba(${channels(hue, "224, 163, 38")}, 0.45)`;
+    canvas.lineWidth = 1;
+    canvas.stroke();
+    canvas.restore();
+    say(context, item.glyph ?? "◆", centre.x, centre.y + 10, {
+      size: Math.round(28 * (1 + 0.18 * punch)),
+      weight: 700,
+      color: accent,
+      align: "center",
+    });
+    popText(context, unlock ? "UNLOCKED" : `RANK ${String(level)}!`, { x: x + w / 2, y: iconTop + 40 }, age, COIN_INK);
+    const titleX = x + icon + space.md,
+      category = SHOP_CATEGORIES.find(([id]) => id === item.category)?.[1] ?? "UPGRADE";
+    say(context, category, titleX, iconTop + 18, { size: 12, weight: 700, color: accent, track: 2 });
+    say(context, item.label.toUpperCase(), titleX, iconTop + 48, {
       size: 24,
       weight: 700,
       color: tone.ink,
-      align: "center",
-      max: w,
+      max: w - icon - space.md,
     });
-    sayLines(context, item.effectDescription ?? item.description ?? "", x, panel.y + 252, w, {
+    const rule = (y: number) => {
+      canvas.save();
+      canvas.fillStyle = tone.line;
+      canvas.fillRect(x, y, w, 1);
+      canvas.restore();
+    };
+    rule(iconTop + icon + space.md);
+    sayLines(context, item.effectDescription ?? item.description ?? "", x, iconTop + icon + space.md + 30, w, {
       size: 13,
       color: tone.muted,
       lineHeight: 18,
-      maxLines: 2,
+      maxLines: 3,
       body: true,
     });
-    const compareH = 70,
-      compareY = buyY - 38 - compareH,
-      rankY = compareY - 36;
-    if (unlock)
-      say(context, maxed ? "OWNED" : "NOT OWNED", x, rankY + 10, { size: 12, weight: 700, color: accent, track: 2 });
-    else {
-      const gemsW = Math.min(w * 0.6, maximum * 22);
-      say(context, `RANK ${String(level)} / ${String(maximum)}`, x, rankY + 10, {
-        size: 12,
-        weight: 700,
-        color: accent,
-        track: 2,
-      });
-      gems(
+    const rankY = buyY - 186;
+    say(context, unlock ? (maxed ? "OWNED" : "NOT OWNED") : `RANK ${String(level)} / ${String(maximum)}`, x, rankY, {
+      size: 12,
+      weight: 700,
+      color: accent,
+      track: 2,
+    });
+    if (!unlock)
+      segments(
         context,
-        { x: x + w - gemsW, y: rankY - 2, w: gemsW, h: 18 },
+        { x, y: rankY + 12, w, h: 8 },
         maximum,
         motion.toward(context, `shop:inspect:${item.id}`, level),
         accent,
         { next: canBuy, gold: COIN_INK },
       );
-    }
-    const box = (bx: number, bw: number, label: string, text: string, ink: string, rgb: string) => {
-      canvas.save();
-      roundRect(canvas, bx, compareY, bw, compareH, 12);
-      canvas.fillStyle = `rgba(${rgb}, 0.14)`;
-      canvas.fill();
-      canvas.strokeStyle = `rgba(${rgb}, 0.35)`;
-      canvas.lineWidth = 1;
-      canvas.stroke();
-      canvas.restore();
-      say(context, label, bx + 14, compareY + 22, { size: 10, weight: 700, color: tone.muted, track: 2 });
-      sayLines(context, text, bx + 14, compareY + 48, bw - 28, {
-        size: 18,
-        weight: 700,
-        color: ink,
-        lineHeight: 20,
-        maxLines: 2,
-      });
-    };
-    const own = channels(hue, "224, 163, 38"),
-      gold = channels(COIN_GOLD, "224, 163, 38");
-    if (unlock || maxed)
-      box(
-        x,
-        w,
-        unlock ? (maxed ? "EFFECT" : "ON UNLOCK") : "MAXIMUM",
-        (unlock && !maxed ? item.nextEffect : item.currentEffect) ?? "—",
-        tone.ink,
-        own,
-      );
+    const compareY = rankY + 62,
+      half = (w - space.md) / 2,
+      effect = (label: string, text: string, at: number, width: number, colour: string) => {
+        say(context, label, at, compareY, {
+          size: 10,
+          weight: 700,
+          color: colour === tone.ink ? tone.muted : colour,
+          track: 2,
+        });
+        sayLines(context, text, at, compareY + 28, width, {
+          size: 20,
+          weight: 700,
+          color: colour,
+          lineHeight: 22,
+          maxLines: 2,
+        });
+      };
+    if (unlock)
+      effect(maxed ? "EFFECT" : "ON UNLOCK", (maxed ? item.currentEffect : item.nextEffect) ?? "—", x, w, tone.ink);
+    else if (maxed) effect("MAXIMUM", item.currentEffect ?? "—", x, w, tone.ink);
     else {
-      const half = (w - 30) / 2,
-        nudge = context.reducedMotion ? 0 : (Math.sin(context.time * 3) + 1) * 2;
-      box(x, half, "NOW", item.currentEffect ?? "—", tone.ink, own);
-      say(context, "➜", x + half + 15 + nudge, compareY + compareH / 2 + 6, {
-        size: 16,
-        weight: 700,
-        color: COIN_INK,
-        align: "center",
-      });
-      box(x + half + 30, half, "NEXT RANK", item.nextEffect ?? "—", COIN_INK, gold);
+      effect("CURRENT", item.currentEffect ?? "—", x, half, tone.ink);
+      effect("NEXT RANK", item.nextEffect ?? "—", x + half + space.md, half, COIN_INK);
     }
+    rule(buyY - 48);
     if (!maxed) {
       const affordable = balance >= cost;
-      say(context, affordable ? "AFTER PURCHASE" : "NEED", x, buyY - 14, {
+      say(context, affordable ? "AFTER PURCHASE" : "NEED", x, buyY - 16, {
         size: 11,
         weight: 700,
         color: tone.muted,
         track: 1.5,
       });
-      say(context, affordable ? `◆ ${coins(balance - cost)}` : `◆ ${coins(cost - balance)} MORE`, x + w, buyY - 14, {
+      say(context, affordable ? `◆ ${coins(balance - cost)}` : `◆ ${coins(cost - balance)} MORE`, x + w, buyY - 16, {
         size: 13,
         weight: 700,
         color: affordable ? tone.ink : tone.muted,
@@ -320,8 +276,8 @@ export function createUpgradePanels(context: ScreenRenderContext, motion: SheetM
   }
 
   /**
-   * The page's one action, glowing in its colour with a passing sheen and a pulse while it can be
-   * taken; quiet once done or out of reach. Gold for coins.
+   * The page's one action: flat in its colour with a light sheen passing while it can be taken;
+   * quiet once done or out of reach. Gold for coins.
    */
   function buyButton(
     box: Box,
@@ -335,29 +291,21 @@ export function createUpgradePanels(context: ScreenRenderContext, motion: SheetM
   ) {
     const { canvas } = context,
       lift = motion.lift(context, "shop:buy", enabled && hovered(context, box.x, box.y, box.w, box.h)),
-      pulse = context.reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(context.time * 2.6),
       rgb = channels(fill, "224, 163, 38"),
       top = box.y - lift * 2,
-      radius = box.h / 2;
+      radius = 8;
     canvas.save();
     roundRect(canvas, box.x, top, box.w, box.h, radius);
     if (enabled) {
-      const face = canvas.createLinearGradient(0, top, 0, top + box.h);
-      face.addColorStop(0, "rgba(255, 255, 255, 0.85)");
-      face.addColorStop(0.2, fill);
-      face.addColorStop(1, fill);
-      canvas.fillStyle = face;
-      canvas.shadowColor = `rgba(${rgb}, ${String(0.45 + 0.3 * pulse + lift * 0.2)})`;
-      canvas.shadowBlur = 16 + 14 * pulse + lift * 12;
+      canvas.fillStyle = fill;
       canvas.fill();
-      canvas.shadowBlur = 0;
       canvas.clip();
       if (!context.reducedMotion) {
         const cycle = (context.time * 0.4) % 1,
           sweep = box.x - box.w * 0.3 + cycle * box.w * 1.9,
           sheen = canvas.createLinearGradient(sweep, 0, sweep + box.w * 0.22, 0);
         sheen.addColorStop(0, "rgba(255, 255, 255, 0)");
-        sheen.addColorStop(0.5, "rgba(255, 255, 255, 0.6)");
+        sheen.addColorStop(0.5, "rgba(255, 255, 255, 0.35)");
         sheen.addColorStop(1, "rgba(255, 255, 255, 0)");
         canvas.fillStyle = sheen;
         canvas.fillRect(box.x, top, box.w, box.h);
