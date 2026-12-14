@@ -13,7 +13,7 @@ import {
 import { createCodexSheet } from "./codex-sheet";
 import { createPageFrame, type PageFrame, type ScrollBlock, type ScrollView } from "./page-frame";
 import { createShardShelves } from "./shard-shelves";
-import { renderShopBrowser } from "./shop-browser";
+import { createShopSheet } from "./shop-sheet";
 import { STORY_ROWS } from "../codex-snapshots";
 
 const GOLD = "#e0a326",
@@ -61,13 +61,14 @@ export function createCodexShopRenderers(context: ScreenRenderContext) {
   const { ui } = context,
     pf = createPageFrame(context),
     sheetCodex = createCodexSheet(context),
-    shardShelves = createShardShelves(context, pf);
+    shardShelves = createShardShelves(context, pf),
+    sheetShop = createShopSheet(context, shardShelves);
   const measure: Measure = { textWidth: pf.textWidth, lineCount: pf.lineCount, lineHeight: pf.lineHeight };
   const metrics = (frame: PageFrame): Metrics => codexShopMetrics(ui.t, frame, measure, context.width);
 
   function shop(view: ShopScreenView): void {
     if (!ui.density.touch && view.browser) {
-      renderShopBrowser(context, view, shardShelves);
+      sheetShop(view);
       return;
     }
     const t = ui.t,

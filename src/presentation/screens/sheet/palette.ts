@@ -21,6 +21,12 @@ export interface SheetPalette {
   readonly dark: boolean;
 }
 
+/** The Shards colour, as on the main menu, in Achievements and in the Shop. */
+export const SHARD_HUE = "#0f9fb0";
+/** Coins: the game's gold for fills and glows, and its deeper ink for figures on paper. */
+export const COIN_GOLD = "#e0a326";
+export const COIN_INK = "#b9821a";
+
 /** The approved neutral paper: #fcfcfa to #e5eae8, ink #253332, accent #328e91. */
 export const NEUTRAL_PALETTE: SheetPalette = Object.freeze<SheetPalette>({
   top: [252, 252, 250],

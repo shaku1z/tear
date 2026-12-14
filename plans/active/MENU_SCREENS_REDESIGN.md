@@ -115,3 +115,26 @@ white sheet in mono capitals with hard black boxes, drawn by the shared page fra
   or focus. Each run takes its difficulty's colour. A short rail ends in a live card (the Feed's runs, a
   board's ranked count and your rank, Profile's achievements ring). The view's profile card field is now
   `card`, retiring the old replay name; the call-for-call test of the old desktop Profile went with it.
+- 2026-12-13 The Shop is on the sheet in the layout #458 approved: tabs and balance across the top, a row
+  of categories, the browse grid and an inspector with one action. Upgrades wash the page in the chosen
+  category's colour, Shards in the Shards colour; cards deal in and flash gold on a purchase, the
+  inspector slides in, the purchase button carries a passing sheen, and the balance glows. Look
+  previews have square corners, like run previews. Collections adds a summary of the looks owned per
+  shelf. The Shards hue and the coin golds are one constant each in the sheet palette.
+- 2026-12-13 The owner found that first Shop bland and soulless ("approve with changes"). It is now a lit
+  treasury: a near-black page in the category's colour with embers rising, glass cards that glow, gem
+  ranks, the chosen entry on a stage of turning rays, and a purchase that bursts its card, pops its new
+  rank and flies coins into the balance's spinning coin. The moments are `shop-sheet-fx.ts`.
+- 2026-12-13 The owner did not like the near-black page at all: it did not match the other screens. The
+  Shop is back on the light sheet the other screens use, washed in the category's colour, and keeps all
+  of the motion. Rule for the remaining screens: soul and juice come from colour and motion on the shared
+  sheet, never from a page of a different kind.
+- 2026-12-13 The owner hated the glossy orb icons and found the upgrade tiles too small; the purchase
+  animation stays. Icons are flat rounded squares in the category colour; upgrade tiles are three to a
+  row and taller, with larger type (`SHOP_BROWSER` geometry).
+- 2026-12-13 The owner preferred the original's colour, icons and coin mark and found the pass too
+  "vintage", not clean, with tiles too round. The Shop is back on the neutral paper with the original
+  inline glyphs and the plain coin mark, on square flat cards with flat rank segments and underline
+  tabs; no gradients, glows, embers or rays. The larger tiles and the purchase moment (gold wash and
+  sparks on the card, the rank popping, coins flying to the balance) stay. Lesson for the remaining
+  screens: juice is motion at the moments that matter, on the clean flat sheet, not decoration.

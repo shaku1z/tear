@@ -1304,8 +1304,11 @@ describe("shop BUY state at both densities", () => {
     const draw = (r: ReturnType<typeof createScreenRenderers>): void => {
       r.shop(shopView);
     };
+    // The desktop sheet draws its purchase itself over a hidden control; the phone's row buttons are drawn ones.
     const check = (controls: readonly ScreenControl[], label: string): number => {
-      const buys = controls.filter((control) => control.action.type === "shop.buy" && control.hiddenBox !== true);
+      const buys = controls.filter(
+        (control) => control.action.type === "shop.buy" && (label === "desktop" || control.hiddenBox !== true),
+      );
       for (const control of buys) {
         const id = control.action.type === "shop.buy" ? control.action.id : "";
         expect(control.enabled !== false, `${label}: ${id}`).toBe(enabled.get(id));
