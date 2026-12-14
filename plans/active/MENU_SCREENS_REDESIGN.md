@@ -124,5 +124,8 @@ white sheet in mono capitals with hard black boxes, drawn by the shared page fra
 - 2026-12-13 The owner found that first Shop bland and soulless ("approve with changes"). It is now a lit
   treasury: a near-black page in the category's colour with embers rising, glass cards that glow, gem
   ranks, the chosen entry on a stage of turning rays, and a purchase that bursts its card, pops its new
-  rank and flies coins into the balance's spinning coin. The deep page and the lift of a colour to glow
-  on it are `deepPalette` and `litOn` in the sheet palette; the moments are `shop-sheet-fx.ts`.
+  rank and flies coins into the balance's spinning coin. The moments are `shop-sheet-fx.ts`.
+- 2026-12-13 The owner did not like the near-black page at all: it did not match the other screens. The
+  Shop is back on the light sheet the other screens use, washed in the category's colour, and keeps all
+  of the motion. Rule for the remaining screens: soul and juice come from colour and motion on the shared
+  sheet, never from a page of a different kind.
