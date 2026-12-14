@@ -121,3 +121,8 @@ white sheet in mono capitals with hard black boxes, drawn by the shared page fra
   inspector slides in, the purchase button carries a passing sheen, and the balance glows. Look
   previews have square corners, like run previews. Collections adds a summary of the looks owned per
   shelf. The Shards hue and the coin golds are one constant each in the sheet palette.
+- 2026-12-13 The owner found that first Shop bland and soulless ("approve with changes"). It is now a lit
+  treasury: a near-black page in the category's colour with embers rising, glass cards that glow, gem
+  ranks, the chosen entry on a stage of turning rays, and a purchase that bursts its card, pops its new
+  rank and flies coins into the balance's spinning coin. The deep page and the lift of a colour to glow
+  on it are `deepPalette` and `litOn` in the sheet palette; the moments are `shop-sheet-fx.ts`.
