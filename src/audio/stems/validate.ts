@@ -11,6 +11,60 @@ function text(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
+function validateRegions(cue: Record<string, unknown>, errors: string[]): void {
+  for (const candidate of [cue.intro, cue.outro]) {
+    if (candidate === undefined) continue;
+    if (!isRecord(candidate)) {
+      errors.push("intro/outro regions must be valid frame ranges.");
+      continue;
+    }
+    const region = candidate;
+    if (!isFrame(region.startFrame) || !isFrame(region.endFrame) || region.endFrame <= region.startFrame)
+      errors.push("intro/outro regions must be valid frame ranges.");
+  }
+}
+
+function validateSections(cue: Record<string, unknown>, loop: Record<string, unknown>, errors: string[]): void {
+  if (cue.sections !== undefined) {
+    const sections = cue.sections;
+    const grid = isRecord(cue.grid) ? cue.grid : null;
+    if (
+      !Array.isArray(sections) ||
+      sections.length < 2 ||
+      loop.mode !== "hard" ||
+      loop.startFrame !== 0 ||
+      !grid ||
+      grid.barQuantizedCompatible === false ||
+      !isFrame(grid.barsPerLoop) ||
+      !grid.barsPerLoop ||
+      !isFrame(loop.endFrame)
+    ) {
+      errors.push("Sections require a complete bar-aligned hard loop.");
+    } else {
+      const bar = loop.endFrame / grid.barsPerLoop;
+      let previous = 0;
+      let hasRepeat = false;
+      for (const section of sections) {
+        if (
+          !isRecord(section) ||
+          !isFrame(section.endFrame) ||
+          section.endFrame <= previous ||
+          Math.abs(Math.round(section.endFrame / bar) * bar - section.endFrame) > 0.5 ||
+          (section.repeatBelowTier !== undefined &&
+            (!isFrame(section.repeatBelowTier) || section.repeatBelowTier < 1 || section.repeatBelowTier > 4))
+        ) {
+          errors.push("Invalid section boundary or repeat tier.");
+          break;
+        }
+        if (section.repeatBelowTier !== undefined) hasRepeat = true;
+        previous = section.endFrame;
+      }
+      if (!hasRepeat) errors.push("Sections require at least one repeat tier.");
+      if (previous !== loop.endFrame) errors.push("Sections must cover the entire loop.");
+    }
+  }
+}
+
 /** Validate an untrusted stem-cue manifest before it reaches the runtime. */
 export function validateStemCue(value: unknown): CueValidationResult {
   const errors: string[] = [];
@@ -80,16 +134,9 @@ export function validateStemCue(value: unknown): CueValidationResult {
     }
   }
 
-  for (const candidate of [cue.intro, cue.outro]) {
-    if (candidate === undefined) continue;
-    if (!isRecord(candidate)) {
-      errors.push("intro/outro regions must be valid frame ranges.");
-      continue;
-    }
-    const region = candidate;
-    if (!isFrame(region.startFrame) || !isFrame(region.endFrame) || region.endFrame <= region.startFrame)
-      errors.push("intro/outro regions must be valid frame ranges.");
-  }
+  if (loop) validateSections(cue, loop, errors);
+
+  validateRegions(cue, errors);
   // The intro must hand off exactly at the loop start so the join is seamless.
   if (isRecord(cue.intro) && loop && cue.intro.endFrame !== loop.startFrame)
     errors.push("intro.endFrame must equal loop.startFrame for a seamless hand-off.");

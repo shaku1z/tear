@@ -23,6 +23,8 @@ export interface StemVoice {
     },
   ): void;
   start(atTime: number, offsetSeconds: number): void;
+  /** Schedule a source change on the existing gain bus, reusing the decoded buffer. */
+  startSection?(atTime: number, offsetSeconds: number): void;
   rampGain(target: number, atTime: number, rampSeconds: number): void;
   setGain(value: number): void;
   stop(atTime?: number): void;
@@ -72,6 +74,10 @@ export class StemCuePlayer {
   #generation = 0;
   #startAt = 0;
   #startOffset = 0;
+  #sectionTimer: ReturnType<typeof globalThis.setInterval> | undefined;
+  #sectionIndex = 0;
+  #cycleAt = 0;
+  #repeated = false;
   #rest: Promise<void> = Promise.resolve();
 
   /** Set the player's mix preset (applies from the next start or tier change). */
@@ -134,12 +140,13 @@ export class StemCuePlayer {
     if (!cue || !backend) return;
     this.#configure(id, voice);
     const gain = planTierGains(cue, this.#tier, this.#preset)[id] ?? 0;
+    // During a committed jump, a new voice enters at or after that boundary.
     const at = Math.max(backend.now() + 0.05, this.#startAt);
     const { startSeconds, endSeconds, lengthSeconds } = loopSeconds(cue);
     let position = this.#startOffset + (at - this.#startAt);
     if (position >= endSeconds) position = startSeconds + ((position - startSeconds) % lengthSeconds);
     voice.setGain(0);
-    voice.start(at, position);
+    this.#startVoice(voice, at, position);
     voice.rampGain(gain, at, secondsPerBar(cue));
   }
 
@@ -161,9 +168,51 @@ export class StemCuePlayer {
       this.#configure(id, voice);
       // Silent stems still start so their phase matches when they fade in later.
       voice.setGain(gains[id] ?? 0);
-      voice.start(at, introOffset);
+      this.#startVoice(voice, at, introOffset);
     }
     this.#started = true;
+    if (cue.sections) {
+      this.#sectionIndex = 0;
+      this.#cycleAt = at - introOffset;
+      this.#repeated = false;
+      this.#sectionTimer = globalThis.setInterval(() => {
+        this.#planExit();
+      }, 150);
+    }
+  }
+
+  #startVoice(voice: StemVoice, at: number, offset: number): void {
+    if (this.#cue?.sections && voice.startSection) voice.startSection(at, offset);
+    else voice.start(at, offset);
+  }
+
+  // Native looping carries every ordinary exit, even if a suspended tab misses
+  // a decision. Only a reprise schedules new sources, all on one audio clock.
+  #planExit(): void {
+    const cue = this.#cue;
+    if (!cue?.sections || !this.#backend || !this.#started) return;
+    const now = this.#backend.now();
+    const duration = cue.loop.endFrame / cue.sourceSampleRate;
+    if (now >= this.#cycleAt + duration) {
+      this.#cycleAt += Math.floor((now - this.#cycleAt) / duration) * duration;
+      this.#sectionIndex = 0;
+      this.#repeated = false;
+    }
+    const section = cue.sections[this.#sectionIndex];
+    if (!section) return;
+    const exit = this.#cycleAt + section.endFrame / cue.sourceSampleRate;
+    if (exit > now + 0.35) return;
+    const start = (cue.sections[this.#sectionIndex - 1]?.endFrame ?? 0) / cue.sourceSampleRate;
+    if (!this.#repeated && exit > now + 0.03 && this.#tier < (section.repeatBelowTier ?? 0)) {
+      for (const voice of this.#voices.values()) voice.startSection?.(exit, start);
+      this.#startAt = exit;
+      this.#startOffset = start;
+      this.#cycleAt = exit - start;
+      this.#repeated = true;
+      return;
+    }
+    this.#repeated = false;
+    this.#sectionIndex++;
   }
 
   /** Change intensity by ramping stem gains — never restart or re-seek. */
@@ -183,11 +232,18 @@ export class StemCuePlayer {
   }
 
   stop(atTime?: number): void {
+    this.#clearTimer();
     for (const voice of this.#voices.values()) voice.stop(atTime);
     this.#started = false;
   }
 
+  #clearTimer(): void {
+    if (this.#sectionTimer !== undefined) globalThis.clearInterval(this.#sectionTimer);
+    this.#sectionTimer = undefined;
+  }
+
   unload(): void {
+    this.#clearTimer();
     this.#generation += 1;
     for (const voice of this.#voices.values()) voice.dispose();
     this.#voices.clear();

@@ -49,6 +49,7 @@ export class StemCueMusicBackend implements MusicBackend {
 
     const backend = new WebAudioStemBackend(context, master, this.#baseUrl);
     await this.#player.load(this.#cue, backend);
+    this.#player.setTier(this.#tier);
     this.#player.start({ leadSeconds: 0.15 });
   }
 

@@ -2882,6 +2882,15 @@
      "apex": 0
     }
    },
+   "sections": [
+    {
+     "endFrame": 552700
+    },
+    {
+     "endFrame": 1658101,
+     "repeatBelowTier": 2
+    }
+   ],
    "openingIntro": {
     "asset": "opus/intro.ogg",
     "lengthSeconds": 23.287,
