@@ -2,7 +2,7 @@ import { SHOP_BROWSER, SHOP_CATEGORY_COLORS, type shopBrowserLayout } from "../s
 import { SHOP_CATEGORIES } from "../shop-snapshot";
 import type { ScreenAction, ScreenRenderContext, ShopUpgradeView } from "./contracts";
 import type { SheetMotion } from "./sheet/motion";
-import { COIN_GOLD, litOn } from "./sheet/palette";
+import { COIN_GOLD, COIN_INK, inkOn } from "./sheet/palette";
 import { hovered, roundRect, say, sayLines, type Tone } from "./sheet/style";
 import { channels, clamp01, glint, type Deal } from "./sheet/juice";
 import { burstRing, gems, popText, rays, type Moments } from "./shop-sheet-fx";
@@ -11,18 +11,16 @@ export type ShopLayout = ReturnType<typeof shopBrowserLayout>;
 export type Box = Readonly<{ x: number; y: number; w: number; h: number }>;
 
 export const coins = (value: number): string => value.toLocaleString("en-US");
-/** Gold that reads as light on the Shop's dark page. */
-export const BRIGHT_GOLD = "#f6c453";
 
 /** An upgrade's colour: its category's, or the coin gold. */
 export const upgradeColour = (item: ShopUpgradeView): string =>
   SHOP_CATEGORY_COLORS.get(item.category ?? "") ?? COIN_GOLD;
 
 /**
- * A card of dark glass that lifts under the pointer: a glow of its colour along the top, and when
+ * A raised card of the sheet that lifts under the pointer: a glow of its colour along the top, and when
  * chosen a ring and an outer glow in that colour. Returns the card's top after its lift and landing.
  */
-export function glassCard(
+export function shopCard(
   context: ScreenRenderContext,
   motion: SheetMotion,
   key: string,
@@ -41,12 +39,12 @@ export function glassCard(
     canvas.shadowColor = `rgba(${rgb}, ${String(0.55 * glow)})`;
     canvas.shadowBlur = 22 * glow;
   }
-  canvas.fillStyle = `rgba(255, 255, 255, ${String(0.07 + lift * 0.05 + (o.selected ? 0.05 : 0))})`;
+  canvas.fillStyle = `rgba(255, 255, 255, ${String(0.74 + lift * 0.16 + (o.selected ? 0.1 : 0))})`;
   canvas.fill();
   canvas.shadowBlur = 0;
   canvas.clip();
   const shine = canvas.createLinearGradient(0, top, 0, top + box.h);
-  shine.addColorStop(0, `rgba(${rgb}, ${String(0.3 + 0.2 * glow)})`);
+  shine.addColorStop(0, `rgba(${rgb}, ${String(0.2 + 0.16 * glow)})`);
   shine.addColorStop(0.55, `rgba(${rgb}, 0.04)`);
   shine.addColorStop(1, `rgba(${rgb}, 0)`);
   canvas.fillStyle = shine;
@@ -54,7 +52,7 @@ export function glassCard(
   canvas.restore();
   canvas.save();
   roundRect(canvas, box.x + 0.5, top + 0.5, box.w - 1, box.h - 1, radius);
-  canvas.strokeStyle = o.selected ? `rgba(${rgb}, 1)` : `rgba(255, 255, 255, ${String(0.12 + lift * 0.18)})`;
+  canvas.strokeStyle = o.selected ? `rgba(${rgb}, 1)` : `rgba(${rgb}, ${String(0.22 + lift * 0.4)})`;
   canvas.lineWidth = o.selected ? 2 : 1;
   canvas.stroke();
   canvas.restore();
@@ -108,7 +106,7 @@ export function createUpgradePanels(context: ScreenRenderContext, motion: SheetM
       if (y + h <= layout.listTop || y >= layout.listBottom) return;
       const landed = deal(0.06 + Math.min(8, row) * 0.05 + (index % layout.columns) * 0.02),
         hue = upgradeColour(item),
-        accent = litOn(hue),
+        accent = inkOn(hue, tone.palette.bottom, tone.accent),
         maximum = item.maxLevel ?? 0,
         maxed = level >= maximum,
         chosen = item.id === selected,
@@ -117,7 +115,7 @@ export function createUpgradePanels(context: ScreenRenderContext, motion: SheetM
         { canvas } = context;
       canvas.save();
       canvas.globalAlpha *= landed;
-      const top = glassCard(
+      const top = shopCard(
         context,
         motion,
         `shop:${item.id}`,
@@ -131,7 +129,7 @@ export function createUpgradePanels(context: ScreenRenderContext, motion: SheetM
         priceW = say(context, price, x + w - 12, top + 64, {
           size: 12,
           weight: 700,
-          color: maxed || canBuy ? BRIGHT_GOLD : tone.muted,
+          color: maxed || canBuy ? COIN_INK : tone.muted,
           align: "right",
         });
       if (maximum > 1)
@@ -141,7 +139,7 @@ export function createUpgradePanels(context: ScreenRenderContext, motion: SheetM
           maximum,
           motion.toward(context, `shop:rank:${item.id}`, level),
           accent,
-          { next: canBuy, gold: BRIGHT_GOLD },
+          { next: canBuy, gold: COIN_INK },
         );
       else
         say(context, maxed ? "UNLOCKED" : "UNLOCK", x + 12, top + 64, {
@@ -151,8 +149,8 @@ export function createUpgradePanels(context: ScreenRenderContext, motion: SheetM
           track: 1,
         });
       if (maxed && !context.reducedMotion)
-        glint(canvas, x + w - 14, top + 10, 4, BRIGHT_GOLD, Math.max(0, Math.sin(context.time * 1.4 + index)));
-      burstRing(context, { x, y: top, w, h }, age, BRIGHT_GOLD);
+        glint(canvas, x + w - 14, top + 10, 4, COIN_INK, Math.max(0, Math.sin(context.time * 1.4 + index)));
+      burstRing(context, { x, y: top, w, h }, age, COIN_INK);
       context.enqueue({
         x,
         y,
@@ -172,7 +170,7 @@ export function createUpgradePanels(context: ScreenRenderContext, motion: SheetM
     const { canvas, ui } = context,
       { space, metric } = ui.t,
       hue = upgradeColour(item),
-      accent = litOn(hue),
+      accent = inkOn(hue, tone.palette.bottom, tone.accent),
       panel = {
         x: layout.inspectorX,
         y: layout.bodyTop,
@@ -190,7 +188,7 @@ export function createUpgradePanels(context: ScreenRenderContext, motion: SheetM
       buyY = layout.listBottom - space.lg - metric.btnH,
       age = moments.age(context, `rank:${item.id}`),
       punch = context.reducedMotion ? 0 : Math.max(0, 1 - age / 0.35);
-    glassCard(context, motion, "shop:inspector", panel, { hue, selected: false, landed: 1, radius: 18 });
+    shopCard(context, motion, "shop:inspector", panel, { hue, selected: false, landed: 1, radius: 18 });
     canvas.save();
     roundRect(canvas, panel.x, panel.y, panel.w, panel.h, 18);
     canvas.clip();
@@ -213,7 +211,7 @@ export function createUpgradePanels(context: ScreenRenderContext, motion: SheetM
           0.5 + 0.5 * Math.sin(a * 2),
         );
       }
-    popText(context, unlock ? "UNLOCKED" : `RANK ${String(level)}!`, { x: stage.x, y: stage.y - 52 }, age, BRIGHT_GOLD);
+    popText(context, unlock ? "UNLOCKED" : `RANK ${String(level)}!`, { x: stage.x, y: stage.y - 52 }, age, COIN_INK);
     const category = SHOP_CATEGORIES.find(([id]) => id === item.category)?.[1] ?? "UPGRADE";
     say(context, category, stage.x, panel.y + 194, { size: 12, weight: 700, color: accent, track: 3, align: "center" });
     say(context, item.label.toUpperCase(), stage.x, panel.y + 224, {
@@ -249,7 +247,7 @@ export function createUpgradePanels(context: ScreenRenderContext, motion: SheetM
         maximum,
         motion.toward(context, `shop:inspect:${item.id}`, level),
         accent,
-        { next: canBuy, gold: BRIGHT_GOLD },
+        { next: canBuy, gold: COIN_INK },
       );
     }
     const box = (bx: number, bw: number, label: string, text: string, ink: string, rgb: string) => {
@@ -288,10 +286,10 @@ export function createUpgradePanels(context: ScreenRenderContext, motion: SheetM
       say(context, "➜", x + half + 15 + nudge, compareY + compareH / 2 + 6, {
         size: 16,
         weight: 700,
-        color: BRIGHT_GOLD,
+        color: COIN_INK,
         align: "center",
       });
-      box(x + half + 30, half, "NEXT RANK", item.nextEffect ?? "—", BRIGHT_GOLD, gold);
+      box(x + half + 30, half, "NEXT RANK", item.nextEffect ?? "—", COIN_INK, gold);
     }
     if (!maxed) {
       const affordable = balance >= cost;
@@ -363,9 +361,9 @@ export function createUpgradePanels(context: ScreenRenderContext, motion: SheetM
         canvas.fillRect(box.x, top, box.w, box.h);
       }
     } else {
-      canvas.fillStyle = done ? `rgba(${rgb}, 0.18)` : "rgba(255, 255, 255, 0.07)";
+      canvas.fillStyle = done ? `rgba(${rgb}, 0.18)` : "rgba(255, 255, 255, 0.6)";
       canvas.fill();
-      canvas.strokeStyle = done ? `rgba(${rgb}, 0.6)` : "rgba(255, 255, 255, 0.14)";
+      canvas.strokeStyle = done ? `rgba(${rgb}, 0.6)` : tone.line;
       canvas.lineWidth = 1.5;
       canvas.stroke();
     }
@@ -373,7 +371,7 @@ export function createUpgradePanels(context: ScreenRenderContext, motion: SheetM
     say(context, label, box.x + box.w / 2, top + box.h / 2 + 6, {
       size: 17,
       weight: 700,
-      color: enabled ? ink : done ? litOn(fill) : tone.muted,
+      color: enabled ? ink : done ? inkOn(fill, tone.palette.bottom, tone.accent) : tone.muted,
       align: "center",
       track: 1,
     });

@@ -225,7 +225,7 @@ export function gems(
     canvas.save();
     canvas.translate(cx, cy);
     canvas.rotate(Math.PI / 4);
-    canvas.fillStyle = "rgba(255, 255, 255, 0.1)";
+    canvas.fillStyle = "rgba(0, 0, 0, 0.09)";
     canvas.fillRect(-size, -size, size * 2, size * 2);
     if (part > 0) {
       canvas.shadowColor = colour;
