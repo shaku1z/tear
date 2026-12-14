@@ -4,7 +4,7 @@ import type { createShardShelves } from "./shard-shelves";
 import { createSheetFrame } from "./sheet/frame";
 import { createSheetMotion } from "./sheet/motion";
 import { COIN_GOLD, COIN_INK, css, inkOn, NEUTRAL_PALETTE, SHARD_HUE } from "./sheet/palette";
-import { hovered, roundRect, say, sayLines, toneOf, type Tone } from "./sheet/style";
+import { hovered, say, sayLines, toneOf, type Tone } from "./sheet/style";
 import { channels, createPageClock, dealer } from "./sheet/juice";
 import { coinFlight, createMoments } from "./shop-sheet-fx";
 import { createShardPanels } from "./shop-sheet-shards";
@@ -144,7 +144,8 @@ export function createShopSheet(context: ScreenRenderContext, shelves: Shelves) 
         ink = inkOn(hue, tone.palette.bottom, tone.accent),
         lift = motion.lift(context, `shop:cat:${id}`, hovered(context, x, y, w, h));
       canvas.save();
-      roundRect(canvas, x, y - lift * 2, w, h, 6);
+      canvas.beginPath();
+      canvas.rect(x, y - lift * 2, w, h);
       canvas.fillStyle = `rgba(255, 255, 255, 0.9)`;
       canvas.fill();
       canvas.fillStyle = `rgba(${channels(hue, "224, 163, 38")}, ${String(active ? 0.2 : 0.07 + lift * 0.05)})`;

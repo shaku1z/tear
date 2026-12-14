@@ -109,7 +109,6 @@ export function createShardPanels(
           hue: SHARD_HUE,
           selected: chosen,
           landed,
-          radius: 8,
         },
       );
       framed(card, { x: x + 8, y: top + 8, w: w - 16, h: 76 }, view, false);
@@ -183,7 +182,6 @@ export function createShardPanels(
       hue: SHARD_HUE,
       selected: false,
       landed: 1,
-      radius: 10,
     });
     canvas.save();
     canvas.globalAlpha *= enter;
@@ -224,7 +222,8 @@ export function createShardPanels(
       const box = { x, y: buyY - space.sm - 34 - metric.btnH, w, h: metric.btnH },
         on = hovered(context, box.x, box.y, box.w, box.h);
       canvas.save();
-      roundRect(canvas, box.x, box.y, box.w, box.h, 8);
+      canvas.beginPath();
+      canvas.rect(box.x, box.y, box.w, box.h);
       canvas.strokeStyle = shard;
       canvas.lineWidth = on ? 2 : 1.5;
       canvas.stroke();
@@ -288,7 +287,8 @@ export function createShardPanels(
       solid = o.selected === true || o.danger === true;
     canvas.save();
     canvas.globalAlpha *= enabled ? 1 : 0.4;
-    roundRect(canvas, box.x, box.y - lift * 2, box.w, box.h, 6);
+    canvas.beginPath();
+    canvas.rect(box.x, box.y - lift * 2, box.w, box.h);
     if (solid) {
       canvas.fillStyle = o.danger ? colour : SHARD_HUE;
       canvas.fill();
@@ -386,7 +386,6 @@ export function createShardPanels(
           hue: SHARD_HUE,
           selected: false,
           landed,
-          radius: 8,
         },
       );
       framed(entry.card, { x: x + 8, y: cardTop + 8, w: cw - 16, h: 136 }, view, false);
@@ -491,15 +490,10 @@ export function createShardPanels(
       shown = motion.toward(context, `set:${collection.id}`, share * landed);
     canvas.save();
     canvas.globalAlpha *= landed;
-    shopCard(
-      context,
-      motion,
-      `set:${collection.id}`,
-      { x, y, w, h },
-      { hue: SHARD_HUE, selected: false, landed, radius: 8 },
-    );
+    shopCard(context, motion, `set:${collection.id}`, { x, y, w, h }, { hue: SHARD_HUE, selected: false, landed });
     canvas.save();
-    roundRect(canvas, x, y + (1 - landed) * 14, w, h, 8);
+    canvas.beginPath();
+    canvas.rect(x, y + (1 - landed) * 14, w, h);
     canvas.clip();
     canvas.fillStyle = collection.complete
       ? `rgba(${channels(COIN_GOLD, "224, 163, 38")}, 0.22)`

@@ -3,7 +3,7 @@ import { SHOP_CATEGORIES } from "../shop-snapshot";
 import type { ScreenAction, ScreenRenderContext, ShopUpgradeView } from "./contracts";
 import type { SheetMotion } from "./sheet/motion";
 import { COIN_GOLD, COIN_INK, inkOn } from "./sheet/palette";
-import { hovered, roundRect, say, sayLines, type Tone } from "./sheet/style";
+import { hovered, say, sayLines, type Tone } from "./sheet/style";
 import { channels, clamp01, type Deal } from "./sheet/juice";
 import { burstRing, popText, segments, type Moments } from "./shop-sheet-fx";
 
@@ -17,7 +17,7 @@ export const upgradeColour = (item: ShopUpgradeView): string =>
   SHOP_CATEGORY_COLORS.get(item.category ?? "") ?? COIN_GOLD;
 
 /**
- * A flat card of the sheet: a light tint of its colour, a coloured left edge and a thin border that
+ * A flat, square card of the sheet: a light tint of its colour, a coloured left edge and a thin border that
  * darkens under the pointer; a chosen card has a full border in its colour. `glow` (0..1) washes it
  * gold for a purchase. Returns the card's top after its lift and landing.
  */
@@ -26,16 +26,16 @@ export function shopCard(
   motion: SheetMotion,
   key: string,
   box: Box,
-  o: Readonly<{ hue: string; selected: boolean; landed: number; radius?: number; glow?: number }>,
+  o: Readonly<{ hue: string; selected: boolean; landed: number; glow?: number }>,
 ): number {
   const { canvas } = context,
-    radius = o.radius ?? 8,
     rgb = channels(o.hue, "224, 163, 38"),
     lift = motion.lift(context, key, hovered(context, box.x, box.y, box.w, box.h)),
     top = box.y - lift * 2 + (1 - o.landed) * 12,
     glow = o.glow ?? 0;
   canvas.save();
-  roundRect(canvas, box.x, top, box.w, box.h, radius);
+  canvas.beginPath();
+  canvas.rect(box.x, top, box.w, box.h);
   canvas.fillStyle = "rgba(255, 255, 255, 0.92)";
   canvas.fill();
   canvas.fillStyle = `rgba(${rgb}, ${String(0.07 + lift * 0.04 + (o.selected ? 0.04 : 0))})`;
@@ -49,7 +49,8 @@ export function shopCard(
   canvas.fillRect(box.x, top, 3, box.h);
   canvas.restore();
   canvas.save();
-  roundRect(canvas, box.x + 0.5, top + 0.5, box.w - 1, box.h - 1, radius);
+  canvas.beginPath();
+  canvas.rect(box.x + 0.5, top + 0.5, box.w - 1, box.h - 1);
   canvas.strokeStyle = o.selected ? o.hue : `rgba(${rgb}, ${String(0.28 + lift * 0.35)})`;
   canvas.lineWidth = o.selected ? 2 : 1;
   canvas.stroke();
@@ -161,7 +162,7 @@ export function createUpgradePanels(context: ScreenRenderContext, motion: SheetM
       buyY = layout.listBottom - space.lg - metric.btnH,
       age = moments.age(context, `rank:${item.id}`),
       punch = context.reducedMotion ? 0 : Math.max(0, 1 - age / 0.35);
-    shopCard(context, motion, "shop:inspector", panel, { hue, selected: false, landed: 1, radius: 10 });
+    shopCard(context, motion, "shop:inspector", panel, { hue, selected: false, landed: 1 });
     canvas.save();
     canvas.globalAlpha *= enter;
     canvas.translate((1 - enter) * 20, 0);
@@ -171,7 +172,8 @@ export function createUpgradePanels(context: ScreenRenderContext, motion: SheetM
       grow = icon * (1 + 0.18 * punch),
       centre = { x: x + icon / 2, y: iconTop + icon / 2 };
     canvas.save();
-    roundRect(canvas, centre.x - grow / 2, centre.y - grow / 2, grow, grow, 8);
+    canvas.beginPath();
+    canvas.rect(centre.x - grow / 2, centre.y - grow / 2, grow, grow);
     canvas.fillStyle = `rgba(${channels(hue, "224, 163, 38")}, 0.12)`;
     canvas.fill();
     canvas.strokeStyle = `rgba(${channels(hue, "224, 163, 38")}, 0.45)`;
@@ -292,10 +294,10 @@ export function createUpgradePanels(context: ScreenRenderContext, motion: SheetM
     const { canvas } = context,
       lift = motion.lift(context, "shop:buy", enabled && hovered(context, box.x, box.y, box.w, box.h)),
       rgb = channels(fill, "224, 163, 38"),
-      top = box.y - lift * 2,
-      radius = 8;
+      top = box.y - lift * 2;
     canvas.save();
-    roundRect(canvas, box.x, top, box.w, box.h, radius);
+    canvas.beginPath();
+    canvas.rect(box.x, top, box.w, box.h);
     if (enabled) {
       canvas.fillStyle = fill;
       canvas.fill();
