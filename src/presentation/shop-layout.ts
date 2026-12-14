@@ -1,18 +1,30 @@
 import { SCREEN_CATALOG } from "../domain/screen-catalog";
 
+/** Each upgrade category's colour: the chips, the cards' spines and the page's wash. */
+export const SHOP_CATEGORY_COLORS: ReadonlyMap<string, string> = new Map([
+  ["vit", "#527f60"],
+  ["blade", "#4d789a"],
+  ["tempo", "#876ca5"],
+  ["fortune", "#a88435"],
+]);
+
 /** Desktop Shop geometry shared by the live backdrop, snapshot scroll extent and renderer. */
 export const SHOP_BROWSER = Object.freeze({
   inset: 38,
-  slotPitch: 78,
-  slotGap: 8,
-  slotMinWidth: 174,
-  slotMaxColumns: 4,
+  /** Upgrade tiles: three to a row on a wide sheet, tall enough for a clear icon, name and rank. */
+  slotPitch: 112,
+  slotGap: 12,
+  slotMinWidth: 200,
+  slotMaxColumns: 3,
   cardPitch: 152,
   cardColumns: 2,
   gap: 20,
   filterHeight: 40,
   footerInset: 12,
   footerGap: 14,
+  /** Collections' summary of the looks owned: one card per shelf, three to a row. */
+  summaryColumns: 3,
+  summaryPitch: 78,
 });
 
 /**
