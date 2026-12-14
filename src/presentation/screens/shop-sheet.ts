@@ -3,7 +3,7 @@ import type { ScreenRenderContext, ShopScreenView } from "./contracts";
 import type { createShardShelves } from "./shard-shelves";
 import { createSheetFrame } from "./sheet/frame";
 import { createSheetMotion } from "./sheet/motion";
-import { COIN_GOLD, css, hexRgb, inkOn, paletteFromColour, SHARD_HUE, type SheetPalette } from "./sheet/palette";
+import { COIN_GOLD, css, deepPalette, hexRgb, litOn, SHARD_HUE, type SheetPalette } from "./sheet/palette";
 import { hovered, measure, roundRect, say, sayLines, toneOf, type Tone } from "./sheet/style";
 import { channels, createPageClock, dealer, halo } from "./sheet/juice";
 import { coinFlight, createMoments, embers, spinningCoin } from "./shop-sheet-fx";
@@ -22,8 +22,7 @@ const pages = new Map<string, SheetPalette>();
 function treasury(hue: string): SheetPalette {
   let palette = pages.get(hue);
   if (!palette) {
-    const rgb = hexRgb(hue) ?? [224, 163, 38];
-    palette = { ...paletteFromColour(rgb), accent: rgb };
+    palette = deepPalette(hexRgb(hue) ?? [224, 163, 38]);
     pages.set(hue, palette);
   }
   return palette;
@@ -171,7 +170,7 @@ export function createShopSheet(context: ScreenRenderContext, shelves: Shelves) 
       const x = layout.left + index * (w + gap),
         active = selected === true,
         hue = shards ? SHARD_HUE : id === "all" ? COIN_GOLD : (SHOP_CATEGORY_COLORS.get(id) ?? COIN_GOLD),
-        ink = inkOn(hue, paper, tone.accent),
+        ink = litOn(hue),
         lift = motion.lift(context, `shop:cat:${id}`, hovered(context, x, y, w, h));
       canvas.save();
       roundRect(canvas, x, y - lift * 2, w, h, h / 2);

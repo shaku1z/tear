@@ -6,7 +6,7 @@ import { drawCosmeticPreview } from "./cosmetic-preview";
 import type { createShardShelves } from "./shard-shelves";
 import type { ShardCardView, ShardCollectionView, ShardsView } from "./shard-contracts";
 import type { SheetMotion } from "./sheet/motion";
-import { COIN_GOLD, inkOn, SHARD_HUE } from "./sheet/palette";
+import { COIN_GOLD, litOn, SHARD_HUE } from "./sheet/palette";
 import { hovered, measure, roundRect, say, sayLines, type Tone } from "./sheet/style";
 import { channels, glint, phaseOf, type Deal } from "./sheet/juice";
 import { burstRing, popText, rays, type Moments } from "./shop-sheet-fx";
@@ -95,7 +95,7 @@ export function createShardPanels(
       w = (layout.browseWidth - gap) / SHOP_BROWSER.cardColumns,
       h = SHOP_BROWSER.cardPitch - 8,
       paper = tone.palette.bottom,
-      shard = inkOn(SHARD_HUE, paper, tone.accent);
+      shard = litOn(SHARD_HUE);
     list.forEach((card, index) => {
       const row = Math.floor(index / SHOP_BROWSER.cardColumns),
         x = layout.left + (index % SHOP_BROWSER.cardColumns) * (w + gap),
@@ -174,7 +174,7 @@ export function createShardPanels(
     const { canvas, ui } = context,
       { space, metric } = ui.t,
       paper = tone.palette.bottom,
-      shard = inkOn(SHARD_HUE, paper, tone.accent),
+      shard = litOn(SHARD_HUE),
       panel = {
         x: layout.inspectorX,
         y: layout.listTop,
@@ -299,7 +299,7 @@ export function createShardPanels(
         `loadout:${label}:${String(box.x)}`,
         enabled && hovered(context, box.x, box.y, box.w, box.h),
       ),
-      colour = o.danger ? "#c2453a" : inkOn(SHARD_HUE, tone.palette.bottom, tone.accent),
+      colour = o.danger ? "#c2453a" : litOn(SHARD_HUE),
       solid = o.selected === true || o.danger === true;
     canvas.save();
     canvas.globalAlpha *= enabled ? 1 : 0.4;
@@ -386,7 +386,7 @@ export function createShardPanels(
       layout,
       tone,
     );
-    const shard = inkOn(SHARD_HUE, tone.palette.bottom, tone.accent);
+    const shard = litOn(SHARD_HUE);
     view.shelves.forEach((shelf, index) => {
       const entry = worn.find((item) => item.shelf === shelf);
       if (!entry) return;
@@ -447,7 +447,7 @@ export function createShardPanels(
       gap = 12,
       w = (layout.contentWidth - gap * (columns - 1)) / columns,
       h = pitch - gap,
-      shard = inkOn(SHARD_HUE, tone.palette.bottom, tone.accent),
+      shard = litOn(SHARD_HUE),
       { canvas } = context;
     view.shelves.forEach((shelf, index) => {
       const x = layout.left + (index % columns) * (w + gap),
@@ -565,7 +565,7 @@ export function createShardPanels(
   function head(label: string, y: number, note: string | undefined, layout: ShopLayout, tone: Tone) {
     const { canvas } = context;
     canvas.save();
-    canvas.fillStyle = inkOn(SHARD_HUE, tone.palette.bottom, tone.accent);
+    canvas.fillStyle = litOn(SHARD_HUE);
     canvas.fillRect(layout.left, y + 8, 3, 12);
     canvas.restore();
     say(context, label, layout.left + 12, y + 19, { size: 12, weight: 700, color: tone.muted, track: 2 });

@@ -170,10 +170,8 @@ export const brighter = (rgb: Rgb, amount: number): Rgb => mix(rgb, [255, 255, 2
 
 /** `rgb` deepened in its own hue until it keeps at least `ratio`:1 on `paper` (a colour used as text). */
 export function readableOn(rgb: Rgb, paper: Rgb, ratio = 3.2): Rgb {
-  // Deepened on light paper, lifted on dark paper (a tinted page such as the Shop's).
-  const toward: Rgb = contrast(paper, [0, 0, 0]) > contrast(paper, [255, 255, 255]) ? [0, 0, 0] : [255, 255, 255];
   let out = rgb;
-  for (let step = 0; step < 16 && contrast(out, paper) < ratio; step += 1) out = mix(out, toward, 0.1);
+  for (let step = 0; step < 16 && contrast(out, paper) < ratio; step += 1) out = mix(out, [0, 0, 0], 0.1);
   return out;
 }
 
@@ -232,4 +230,25 @@ export function blendPalette(from: SheetPalette, to: SheetPalette, amount: numbe
 /** Forgets sampled palettes (tests). */
 export function resetCoverPalettes(): void {
   sampled.clear();
+}
+
+/**
+ * A deep, dark page in `rgb` (the Shop's treasury): near-black in its hue, light ink, and the colour
+ * itself as the accent, so gold and colour glow out of it.
+ */
+export function deepPalette(rgb: Rgb): SheetPalette {
+  return {
+    top: mix(rgb, [8, 8, 10], 0.7),
+    bottom: mix(rgb, [6, 6, 8], 0.88),
+    ink: [246, 244, 238],
+    muted: mix(rgb, [236, 234, 228], 0.72),
+    accent: rgb,
+    dark: true,
+  };
+}
+
+/** `hex` lifted toward white to glow as text or light on a dark page; `fallback` when it is not a colour. */
+export function litOn(hex: string, fallback = "#ffffff"): string {
+  const rgb = hexRgb(hex);
+  return rgb ? css(brighter(rgb, 0.42)) : fallback;
 }

@@ -2,7 +2,7 @@ import { SHOP_BROWSER, SHOP_CATEGORY_COLORS, type shopBrowserLayout } from "../s
 import { SHOP_CATEGORIES } from "../shop-snapshot";
 import type { ScreenAction, ScreenRenderContext, ShopUpgradeView } from "./contracts";
 import type { SheetMotion } from "./sheet/motion";
-import { COIN_GOLD, inkOn } from "./sheet/palette";
+import { COIN_GOLD, litOn } from "./sheet/palette";
 import { hovered, roundRect, say, sayLines, type Tone } from "./sheet/style";
 import { channels, clamp01, glint, type Deal } from "./sheet/juice";
 import { burstRing, gems, popText, rays, type Moments } from "./shop-sheet-fx";
@@ -109,7 +109,7 @@ export function createUpgradePanels(context: ScreenRenderContext, motion: SheetM
       if (y + h <= layout.listTop || y >= layout.listBottom) return;
       const landed = deal(0.06 + Math.min(8, row) * 0.05 + (index % layout.columns) * 0.02),
         hue = upgradeColour(item),
-        accent = inkOn(hue, paper, tone.accent),
+        accent = litOn(hue),
         maximum = item.maxLevel ?? 0,
         maxed = level >= maximum,
         chosen = item.id === selected,
@@ -174,7 +174,7 @@ export function createUpgradePanels(context: ScreenRenderContext, motion: SheetM
       { space, metric } = ui.t,
       paper = tone.palette.bottom,
       hue = upgradeColour(item),
-      accent = inkOn(hue, paper, tone.accent),
+      accent = litOn(hue),
       panel = {
         x: layout.inspectorX,
         y: layout.bodyTop,
@@ -375,7 +375,7 @@ export function createUpgradePanels(context: ScreenRenderContext, motion: SheetM
     say(context, label, box.x + box.w / 2, top + box.h / 2 + 6, {
       size: 17,
       weight: 700,
-      color: enabled ? ink : done ? inkOn(fill, tone.palette.bottom, tone.ink) : tone.muted,
+      color: enabled ? ink : done ? litOn(fill) : tone.muted,
       align: "center",
       track: 1,
     });
