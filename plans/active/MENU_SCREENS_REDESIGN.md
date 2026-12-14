@@ -132,3 +132,9 @@ white sheet in mono capitals with hard black boxes, drawn by the shared page fra
 - 2026-12-13 The owner hated the glossy orb icons and found the upgrade tiles too small; the purchase
   animation stays. Icons are flat rounded squares in the category colour; upgrade tiles are three to a
   row and taller, with larger type (`SHOP_BROWSER` geometry).
+- 2026-12-13 The owner preferred the original's colour, icons and coin mark and found the pass too
+  "vintage", not clean, with tiles too round. The Shop is back on the neutral paper with the original
+  inline glyphs and the plain coin mark, on square flat cards with flat rank segments and underline
+  tabs; no gradients, glows, embers or rays. The larger tiles and the purchase moment (gold wash and
+  sparks on the card, the rank popping, coins flying to the balance) stay. Lesson for the remaining
+  screens: juice is motion at the moments that matter, on the clean flat sheet, not decoration.
