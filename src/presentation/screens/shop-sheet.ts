@@ -164,8 +164,7 @@ export function createShopSheet(context: ScreenRenderContext, shelves: Shelves) 
       width = shards ? layout.contentWidth : layout.browseWidth,
       w = (width - gap * (browser.categories.length - 1)) / browser.categories.length,
       h = 40,
-      y = layout.bodyTop,
-      paper = tone.palette.bottom;
+      y = layout.bodyTop;
     browser.categories.forEach(({ id, label, selected, count }, index) => {
       const x = layout.left + index * (w + gap),
         active = selected === true,

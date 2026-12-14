@@ -98,8 +98,7 @@ export function createUpgradePanels(context: ScreenRenderContext, motion: SheetM
   ) {
     const { slotPitch, slotGap } = SHOP_BROWSER,
       w = (layout.browseWidth - slotGap * (layout.columns - 1)) / layout.columns,
-      h = slotPitch - slotGap,
-      paper = tone.palette.bottom;
+      h = slotPitch - slotGap;
     items.forEach((item, index) => {
       const row = Math.floor(index / layout.columns),
         x = layout.left + (index % layout.columns) * (w + slotGap),
@@ -172,7 +171,6 @@ export function createUpgradePanels(context: ScreenRenderContext, motion: SheetM
   function inspector(layout: ShopLayout, item: ShopUpgradeView, balance: number, tone: Tone, enter: number) {
     const { canvas, ui } = context,
       { space, metric } = ui.t,
-      paper = tone.palette.bottom,
       hue = upgradeColour(item),
       accent = litOn(hue),
       panel = {

@@ -94,7 +94,6 @@ export function createShardPanels(
     const gap = 12,
       w = (layout.browseWidth - gap) / SHOP_BROWSER.cardColumns,
       h = SHOP_BROWSER.cardPitch - 8,
-      paper = tone.palette.bottom,
       shard = litOn(SHARD_HUE);
     list.forEach((card, index) => {
       const row = Math.floor(index / SHOP_BROWSER.cardColumns),
@@ -173,7 +172,6 @@ export function createShardPanels(
   function inspector(layout: ShopLayout, card: ShardCardView, view: ShardsView, tone: Tone, enter: number) {
     const { canvas, ui } = context,
       { space, metric } = ui.t,
-      paper = tone.palette.bottom,
       shard = litOn(SHARD_HUE),
       panel = {
         x: layout.inspectorX,
