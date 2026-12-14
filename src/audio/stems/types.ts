@@ -84,6 +84,8 @@ export interface StemCueManifest {
   readonly key?: string;
   readonly grid: CueGrid;
   readonly loop: LoopRegion;
+  /** Contiguous source phrases. A low tier may reprise one phrase once at its exit. */
+  readonly sections?: readonly { readonly endFrame: number; readonly repeatBelowTier?: Tier }[];
   readonly intro?: CueRegion;
   readonly outro?: CueRegion;
   readonly stems: readonly StemAsset[];

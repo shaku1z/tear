@@ -40,6 +40,7 @@ function equalPowerCurve(direction: "in" | "out", from: number): Float32Array {
 class WebAudioStemVoice implements StemVoice {
   readonly #gain: GainNode;
   readonly #panner: StereoPannerNode;
+  #section: { source: AudioBufferSourceNode; gain: GainNode } | undefined;
   #hardSource: AudioBufferSourceNode | null = null;
   readonly #segments = new Set<{
     readonly source: AudioBufferSourceNode;
@@ -140,6 +141,37 @@ class WebAudioStemVoice implements StemVoice {
     }
   }
 
+  // One native loop per layer keeps every bar aligned. Taper the outgoing
+  // phrase into the new attack without shortening the transport period.
+  startSection(atTime: number, offsetSeconds: number): void {
+    const previous = this.#section;
+    const source = this.context.createBufferSource();
+    source.buffer = this.buffer;
+    source.loop = true;
+    source.loopStart = this.#loopStart;
+    source.loopEnd = this.#loopEnd;
+    const gain = this.context.createGain();
+    source.connect(gain);
+    gain.connect(this.#gain);
+    if (previous) {
+      const fade = Math.min(0.03, this.#crossfadeSeconds || 0.004);
+      previous.gain.gain.setValueAtTime(1, atTime);
+      previous.gain.gain.linearRampToValueAtTime(0, atTime + fade);
+      previous.source.stop(atTime + fade);
+      gain.gain.setValueAtTime(0, atTime);
+      gain.gain.linearRampToValueAtTime(1, atTime + fade);
+    }
+    const segment = { source, gain };
+    this.#segments.add(segment);
+    this.#section = segment;
+    source.onended = () => {
+      this.#segments.delete(segment);
+      source.disconnect();
+      gain.disconnect();
+    };
+    source.start(atTime, offsetSeconds);
+  }
+
   start(atTime: number, offsetSeconds: number): void {
     this.#disposed = false;
     if (!this.#usesScheduledSeam()) {
@@ -176,6 +208,7 @@ class WebAudioStemVoice implements StemVoice {
   }
 
   stop(atTime?: number): void {
+    this.#section = undefined;
     if (this.#scheduler !== null) globalThis.clearInterval(this.#scheduler);
     this.#scheduler = null;
     try {
