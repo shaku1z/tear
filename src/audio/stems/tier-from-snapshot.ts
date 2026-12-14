@@ -13,7 +13,7 @@ export function tierFromSnapshot(snapshot: MusicContextSnapshot): Tier {
   const scene = snapshot.scene;
   // The menu is a showcase, not a lull: play the complete arrangement there.
   if (isMusicShell(scene, snapshot.biomeId)) return 4;
-  if (scene === "main-menu") return 0;
+  if (scene === "main-menu" || scene === "defeat") return 0;
   if (scene === "preparation" || scene === "paused" || scene === "draft") {
     return 0;
   }
@@ -51,4 +51,33 @@ export function tierFromSnapshot(snapshot: MusicContextSnapshot): Tier {
     if (score >= threshold) tier = level + 1;
   }
   return tier as Tier;
+}
+
+/** Let brief pressure dips pass without reversing a gain ramp. Only active waves hold. */
+export class CombatTiers {
+  #tier: Tier = 0;
+  #wave: number | null = null;
+  #releaseAt: number | null = null;
+
+  reset(): void {
+    this.#wave = null;
+    this.#releaseAt = null;
+  }
+
+  read(snapshot: MusicContextSnapshot): Tier {
+    const requested = tierFromSnapshot(snapshot);
+    if (snapshot.scene !== "combat" || !snapshot.waveActive) {
+      this.reset();
+      return snapshot.scene === "combat" && snapshot.runPhase === "reward-pending" ? 0 : requested;
+    }
+
+    if (this.#wave === snapshot.wave && requested < this.#tier) {
+      this.#releaseAt ??= snapshot.timeMs + 1000;
+      if (snapshot.timeMs < this.#releaseAt) return this.#tier;
+    }
+    this.#wave = snapshot.wave;
+    this.#releaseAt = null;
+    this.#tier = requested;
+    return requested;
+  }
 }

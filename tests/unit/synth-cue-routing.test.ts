@@ -33,7 +33,13 @@ it("delivers combat contacts and every authored boss cue through the live sound 
   for (const profile of Object.values(BOSS_PRESENTATION)) {
     for (const event of Object.values(profile)) if (event.cue) names.add(event.cue);
   }
-  const play = createCombatSoundPlayer(sfx);
+  let weapon = "hammer";
+  const play = createCombatSoundPlayer(sfx, () => weapon);
+  play("swing", 3200);
+  expect(sfx.swing).toHaveBeenCalledWith(3200, expect.objectContaining({ duration: 0.285 }));
+  weapon = "chainblade";
+  play("swing", 2300);
+  expect(sfx.swing).toHaveBeenLastCalledWith(2300, expect.objectContaining({ doublePulse: true }));
   play("hit", true);
   expect(sfx.hit).toHaveBeenCalledWith(true);
   for (const name of names) {

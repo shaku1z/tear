@@ -7,6 +7,7 @@ import type {
   LegacyMusicGraph,
   LegacyNoiseOptions,
   LegacyOscillatorOptions,
+  SwingSound,
 } from "./legacy-synth-contracts";
 import type { MusicContextSnapshot, MusicEvent, MusicRunSessionMetadata } from "./music-contracts";
 import type { SfxRoute } from "./mixer";
@@ -355,20 +356,20 @@ export function createLegacySynthRuntime(options: LegacySynthRuntimeOptions = {}
 
     // ---- events (crisp: sharp transient click + body) ----
     // a crisp air "swish": white noise through a bandpass that sweeps high->low
-    swing(speed: number) {
+    swing(speed: number, sound?: SwingSound) {
       if (!this.ctx) return;
       const v = clamp((speed - 1100) / 2600, 0, 1);
       if (v <= 0) return;
       const t = this._context().currentTime,
-        dur = 0.19;
+        dur = sound?.duration ?? 0.19;
       const buf = this._noiseBuffer(dur);
       const src = this.ctx.createBufferSource();
       src.buffer = buf;
       const f = this.ctx.createBiquadFilter();
       f.type = "bandpass";
-      f.Q.value = 1.1;
-      f.frequency.setValueAtTime(2600 + v * 1400, t);
-      f.frequency.exponentialRampToValueAtTime(650, t + dur);
+      f.Q.value = sound?.resonance ?? 1.1;
+      f.frequency.setValueAtTime((sound?.startHz ?? 4000) * (0.65 + v * 0.35), t);
+      f.frequency.exponentialRampToValueAtTime(sound?.endHz ?? 650, t + dur);
       const g = this.ctx.createGain();
       if (!this._takeVoice(src, [f, g])) {
         src.disconnect();
@@ -376,9 +377,13 @@ export function createLegacySynthRuntime(options: LegacySynthRuntimeOptions = {}
         g.disconnect();
         return;
       }
-      const vol = 0.07 + v * 0.13;
+      const vol = (0.07 + v * 0.13) * (sound?.level ?? 1);
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(vol, t + 0.02);
+      g.gain.linearRampToValueAtTime(vol, t + (sound?.attack ?? 0.02));
+      if (sound?.doublePulse) {
+        g.gain.exponentialRampToValueAtTime(0.003, t + 0.034);
+        g.gain.linearRampToValueAtTime(vol * 0.86, t + 0.081);
+      }
       g.gain.exponentialRampToValueAtTime(0.0006, t + dur);
       src.connect(f).connect(g).connect(this._effectsOutput());
       src.start(t);
@@ -747,7 +752,7 @@ export function createLegacySynthRuntime(options: LegacySynthRuntimeOptions = {}
       this._noise(0.12, t, { type: "lowpass", freq: 320, vol: 0.16 });
     },
     dash() {
-      this._noise(0.16, this._context().currentTime, { type: "highpass", freq: 1500, q: 0.7, vol: 0.16 });
+      this._noise(0.16, this._context().currentTime, { type: "highpass", freq: 1500, q: 0.7, vol: 0.08 });
     },
     land() {
       const t = this._context().currentTime;

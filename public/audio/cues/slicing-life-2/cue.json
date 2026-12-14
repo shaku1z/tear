@@ -95,22 +95,25 @@
   ],
   "tiers": {
     "0": {
-      "foundation": -7
+      "foundation": -2,
+      "melody": -12
     },
     "1": {
-      "foundation": -4,
-      "pulse": -7
+      "foundation": -1,
+      "pulse": -9,
+      "melody": -8
     },
     "2": {
-      "foundation": -2,
-      "pulse": -3,
-      "rhythm": -1
+      "foundation": 0,
+      "pulse": -4,
+      "rhythm": -7,
+      "melody": -6
     },
     "3": {
-      "foundation": -1,
-      "pulse": -1,
-      "rhythm": 0,
-      "melody": -2
+      "foundation": 0,
+      "pulse": -2,
+      "rhythm": -3,
+      "melody": -4
     },
     "4": {
       "foundation": 0,

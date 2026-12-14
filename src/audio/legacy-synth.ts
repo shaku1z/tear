@@ -1,3 +1,4 @@
+import type { SwingSound } from "./legacy-synth-contracts";
 import { asRecord } from "../domain/records";
 import { migrateAudioSettings } from "../persistence/audio-settings";
 import type { MusicContextSnapshot, MusicEvent, MusicRunSessionMetadata } from "./music-contracts";
@@ -343,9 +344,9 @@ export function createLegacySynthFacade(options: LegacySynthFacadeOptions) {
         audio.setMusicTheme(name, boss);
       });
     },
-    swing(speed: number) {
+    swing(speed: number, sound?: SwingSound) {
       cue((audio) => {
-        audio.swing(speed);
+        audio.swing(speed, sound);
       });
     },
     hit(big?: boolean) {

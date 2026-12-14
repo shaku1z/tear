@@ -1,3 +1,5 @@
+import type { SwingSound } from "../../audio/legacy-synth-contracts";
+import { isWeaponId, type WeaponId } from "../../gameplay/weapon-selection";
 import { releasePointerLock } from "../../platform/browser-pointer-lock";
 import type { AttackPresentationCueSink } from "../../gameplay/combat/attack-presentation-cue";
 import type { LiveCampaignTrainingAssembly } from "../campaign/live-campaign-training-assembly";
@@ -87,12 +89,31 @@ const combatCues = [
   "wardenMortarLaunch",
 ] as const;
 
-export function createCombatSoundPlayer(sfx: GameRuntimeDependencies["SFX"]) {
+// The live port knows the equipped weapon. Mirror and unassigned swings keep the neutral sound.
+const swingSounds: Readonly<Record<WeaponId, SwingSound>> = {
+  sword: { duration: 0.148, resonance: 1.65, startHz: 5250, endHz: 1100, attack: 0.012, level: 1.06 },
+  hammer: { duration: 0.285, resonance: 2.4, startHz: 3200, endHz: 610, attack: 0.046, level: 1.02 },
+  greatsword: { duration: 0.245, resonance: 1.5, startHz: 4650, endHz: 650, attack: 0.031, level: 0.96 },
+  chainblade: {
+    duration: 0.185,
+    resonance: 3.1,
+    startHz: 5850,
+    endHz: 1470,
+    attack: 0.01,
+    level: 1.2,
+    doublePulse: true,
+  },
+  riftlock: { duration: 0.14, resonance: 1.3, startHz: 4300, endHz: 790, attack: 0.016, level: 0.64 },
+};
+
+export function createCombatSoundPlayer(sfx: GameRuntimeDependencies["SFX"], weapon: () => string) {
   const effects = new Map<string, () => void>();
   for (const name of combatCues) effects.set(name, sfx[name]);
   return (name: string, argument?: unknown) => {
-    if (name === "swing") sfx.swing(typeof argument === "number" ? argument : 1);
-    else if (name === "hit") sfx.hit(argument === true);
+    if (name === "swing") {
+      const id = weapon();
+      sfx.swing(typeof argument === "number" ? argument : 1, isWeaponId(id) ? swingSounds[id] : undefined);
+    } else if (name === "hit") sfx.hit(argument === true);
     else effects.get(name)?.();
   };
 }
@@ -380,7 +401,7 @@ export function createLiveCombatActionPorts(options: LiveCombatActionPortsOption
         restorePlatforms: (platforms) => {
           stageRuntime.platforms = platforms.filter(isCombatPlatform);
         },
-        playSound: createCombatSoundPlayer(SFX),
+        playSound: createCombatSoundPlayer(SFX, () => liveRun().weaponId),
       },
     },
     resolveKill: (enemy, cause) => {

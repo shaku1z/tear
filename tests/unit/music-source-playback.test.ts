@@ -52,6 +52,16 @@ const nowPlaying = (workId: string) =>
   });
 
 describe("the player's pick in menus", () => {
+  it("keeps the current song when a preview is dismissed before it loads", async () => {
+    hear(FRESH);
+    await start();
+    await nowPlaying("fillet");
+    setMusicPreview("spring");
+    setMusicPreview(null);
+    await settle();
+    expect(playing()).toBe("fillet");
+  });
+
   it("plays the picked song, and a MUSIC preview over it only while the preview is set", async () => {
     hear(FRESH);
     setMusicSource("shopkeeper");
@@ -110,7 +120,7 @@ describe("a Radio channel", () => {
     hear(FRESH);
     const timers = vi.spyOn(globalThis, "setTimeout");
     setMusicSource("channel:calm");
-    const { backend } = await start();
+    const { backend, context } = await start();
     // Calm holds five songs; a new player has found two of them.
     await vi.waitFor(() => {
       expect(["fillet", "shopkeeper"]).toContain(playing());
@@ -129,8 +139,14 @@ describe("a Radio channel", () => {
     await settle();
     expect(playing()).toBe(first);
 
+    context.currentTime += 1;
     requestNextSong();
     await nowPlaying(first === "fillet" ? "shopkeeper" : "fillet");
+    // Check the audible start. Now Playing can update before the song begins.
+    const starts = context.sources
+      .filter((source) => source.buffer?.url.includes("/audio/cues/" + playing() + "/"))
+      .flatMap((source) => source.starts);
+    expect(Math.min(...starts) - context.currentTime).toBeLessThan(0.3);
   });
 
   it("costs nothing per frame: a minute of run frames on a channel schedules no timer and changes no song", async () => {

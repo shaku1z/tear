@@ -1,6 +1,17 @@
 import type { MusicContextSnapshot, MusicEvent, MusicRunSessionMetadata } from "./music-contracts";
 import type { SfxRoute } from "./mixer";
 
+/** One filtered noise voice. Frequency is in Hz and envelope times are seconds. */
+export interface SwingSound {
+  readonly duration: number;
+  readonly resonance: number;
+  readonly startHz: number;
+  readonly endHz: number;
+  readonly attack: number;
+  readonly level: number;
+  readonly doublePulse?: boolean;
+}
+
 export interface LegacyEffectsGraph {
   readonly context: AudioContext;
   readonly effectsInputs: Readonly<Record<SfxRoute, GainNode>>;

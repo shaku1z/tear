@@ -112,29 +112,34 @@
   ],
   "tiers": {
     "0": {
-      "foundation": -7
+      "foundation": -3,
+      "melody": -9
     },
     "1": {
-      "foundation": -4,
-      "pulse": -7
+      "foundation": -2,
+      "pulse": -9,
+      "melody": -7,
+      "apex": -14
     },
     "2": {
-      "foundation": -2,
-      "pulse": -3,
-      "rhythm": -1
+      "foundation": -1,
+      "pulse": -5,
+      "melody": -4,
+      "rhythm": -10,
+      "apex": -9
     },
     "3": {
-      "foundation": -1,
-      "pulse": -1,
-      "rhythm": 0,
+      "foundation": 0,
+      "pulse": -2,
       "melody": -2,
-      "apex": -4
+      "rhythm": -4,
+      "apex": -6
     },
     "4": {
       "foundation": 0,
       "pulse": 0,
-      "rhythm": 0,
       "melody": 0,
+      "rhythm": 0,
       "apex": 0
     }
   },
