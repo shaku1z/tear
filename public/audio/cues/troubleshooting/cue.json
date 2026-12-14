@@ -13,14 +13,14 @@
   "grid": {
     "downbeatFrame": 0,
     "beatsPerBar": 4,
-    "barsPerLoop": 12,
+    "barsPerLoop": 16,
     "secondsPerBar": 1.498681,
     "approvedBpm": 160.140865,
     "barQuantizedCompatible": true
   },
   "loop": {
     "startFrame": 0,
-    "endFrame": 863240,
+    "endFrame": 1150987,
     "mode": "hard"
   },
   "assetNote": "Pre-cut loop; frames file-relative.",
@@ -105,10 +105,10 @@
     "sourceSha256": "e4a4b1e06ec5568a02ba698b0b67ee72addca181eb0166bfc86eb979b4346ca3"
   },
   "analysis": {
-    "seamExcessDb": -3.3,
+    "seamExcessDb": -6.1,
     "loopLufs": -16,
     "loopTruePeakDb": -3.5,
-    "trimDb": 1.5,
-    "inputHash": "182b6ca377d2c64c"
+    "trimDb": 1,
+    "inputHash": "17bf071c88b2c0ac"
   }
 }

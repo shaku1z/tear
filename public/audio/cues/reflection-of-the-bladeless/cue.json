@@ -77,21 +77,23 @@
   ],
   "tiers": {
     "0": {
-      "melody": -7
+      "melody": -5,
+      "pulse": -12
     },
     "1": {
       "melody": -4,
-      "pulse": -7
+      "pulse": -8,
+      "rhythm": -14
     },
     "2": {
       "melody": -2,
-      "pulse": -3,
-      "rhythm": -1
+      "pulse": -4,
+      "rhythm": -8
     },
     "3": {
       "melody": -1,
-      "pulse": -1,
-      "rhythm": 0
+      "pulse": -2,
+      "rhythm": -4
     },
     "4": {
       "melody": 0,

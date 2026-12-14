@@ -32,6 +32,50 @@ async function enterVerdant(progress: ProgressSource | undefined) {
   return run;
 }
 
+it("lands a cold boss intro on the loop downbeat and releases it on early recovery", async () => {
+  const { backend, context } = await musicBackend();
+  const boss = snapshot("The Crimson Fields", "boss", "aldric");
+  backend.updateContext(boss);
+  const intros = () => context.sources.filter((source) => source.buffer?.url.endsWith("/beserker/opus/intro.ogg"));
+  await vi.waitFor(() => {
+    expect(intros()).toHaveLength(1);
+  });
+  const intro = intros()[0];
+  if (intro?.starts[0] === undefined) throw new Error("Missing cold intro start");
+  const starts = () =>
+    context.sources.filter((s) => s.loop && s.buffer?.url.includes("/beserker/")).flatMap((s) => s.starts);
+  expect(starts()).toContain(intro.starts[0] + INTRO_SECONDS);
+  const stop = vi.spyOn(intro, "stop");
+  backend.updateContext({ ...boss, scene: "paused" });
+  backend.updateContext(boss);
+  expect(intros()).toHaveLength(1);
+  expect(stop).not.toHaveBeenCalled();
+  context.currentTime += 2;
+  backend.updateContext({ ...boss, scene: "defeat", runPhase: "terminated" });
+  expect(stop).toHaveBeenCalledOnce();
+  expect(starts()).toContain(context.currentTime + 0.05);
+  await backend.dispose();
+});
+
+it("keeps the loop playing when the intro misses the first bar", async () => {
+  const { backend, context } = await musicBackend();
+  const decode = context.decodeAudioData.bind(context);
+  vi.spyOn(context, "decodeAudioData").mockImplementation((bytes) => {
+    if (bytes.url?.endsWith("/beserker/opus/intro.ogg")) context.currentTime += 10;
+    return decode(bytes);
+  });
+  const boss = snapshot("The Crimson Fields", "boss", "aldric");
+  backend.updateContext(boss);
+  await vi.waitFor(() => {
+    expect(context.currentTime).toBe(20);
+  });
+  await settle();
+  backend.updateContext(boss);
+  expect(context.sources.some((s) => s.buffer?.url.endsWith("/beserker/opus/intro.ogg"))).toBe(false);
+  expect(context.sources.some((s) => s.loop && s.buffer?.url.includes("/beserker/"))).toBe(true);
+  await backend.dispose();
+});
+
 it("stops the boss intro when the next encounter replaces its cue", async () => {
   const { backend, context } = await musicBackend();
   backend.updateContext(snapshot("The Crimson Fields", "combat"));

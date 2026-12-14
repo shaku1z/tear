@@ -11,7 +11,7 @@ import type {
 import { applyMusicMode } from "../music-mode";
 import { StemCuePlayer } from "./StemCuePlayer";
 import { assertValidStemCue } from "./validate";
-import { tierFromSnapshot } from "./tier-from-snapshot";
+import { CombatTiers } from "./tier-from-snapshot";
 import { WebAudioStemBackend } from "./web-audio-backend";
 import type { StemCueManifest, Tier } from "./types";
 
@@ -29,6 +29,7 @@ export class StemCueMusicBackend implements MusicBackend {
   #master: GainNode | null = null;
   /** Pre-gameplay (menu) plays the complete arrangement. */
   #tier: Tier = 4;
+  readonly #combatTiers = new CombatTiers();
 
   constructor(cue: StemCueManifest, baseUrl: string) {
     assertValidStemCue(cue);
@@ -52,12 +53,13 @@ export class StemCueMusicBackend implements MusicBackend {
   }
 
   beginRun(_metadata: MusicRunSessionMetadata): Promise<void> {
+    this.#combatTiers.reset();
     void _metadata;
     return Promise.resolve();
   }
 
   updateContext(snapshot: MusicContextSnapshot): void {
-    const requested = tierFromSnapshot(snapshot);
+    const requested = this.#combatTiers.read(snapshot);
     // Pause always uses the plain adaptive reading, whatever the music mode is.
     const tier = snapshot.scene === "paused" ? requested : applyMusicMode(requested);
     if (tier === this.#tier) return;

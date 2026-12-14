@@ -13,14 +13,14 @@
   "grid": {
     "downbeatFrame": 0,
     "beatsPerBar": 4,
-    "barsPerLoop": 8,
+    "barsPerLoop": 16,
     "secondsPerBar": 1.887375,
     "approvedBpm": 127.160739,
     "barQuantizedCompatible": true
   },
   "loop": {
     "startFrame": 0,
-    "endFrame": 724752,
+    "endFrame": 1449504,
     "mode": "hard"
   },
   "assetNote": "Pre-cut loop; frames file-relative.",
@@ -94,7 +94,8 @@
   ],
   "tiers": {
     "0": {
-      "foundation": -7
+      "foundation": -7,
+      "pulse": -12
     },
     "1": {
       "foundation": -4,
@@ -129,10 +130,10 @@
     "sourceSha256": "edb51fca4ee5b5b64087b6f8607052d0d7cdf50b46e9df523fb3e40c8c3f76ca"
   },
   "analysis": {
-    "seamExcessDb": -17.6,
+    "seamExcessDb": -14.8,
     "loopLufs": -16,
-    "loopTruePeakDb": -4.9,
+    "loopTruePeakDb": -4.2,
     "trimDb": -1.5,
-    "inputHash": "f4441fe7aeb27286"
+    "inputHash": "f1b225b284af5e08"
   }
 }
