@@ -129,3 +129,6 @@ white sheet in mono capitals with hard black boxes, drawn by the shared page fra
   Shop is back on the light sheet the other screens use, washed in the category's colour, and keeps all
   of the motion. Rule for the remaining screens: soul and juice come from colour and motion on the shared
   sheet, never from a page of a different kind.
+- 2026-12-13 The owner hated the glossy orb icons and found the upgrade tiles too small; the purchase
+  animation stays. Icons are flat rounded squares in the category colour; upgrade tiles are three to a
+  row and taller, with larger type (`SHOP_BROWSER` geometry).
