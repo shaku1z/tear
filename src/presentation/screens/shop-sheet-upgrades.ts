@@ -59,30 +59,36 @@ export function shopCard(
   return top;
 }
 
-/** A gem: the glyph on a lit disc of its colour, glowing. */
-export function gemBadge(
+/**
+ * An upgrade's icon: its glyph on a flat rounded square of its colour. `solid` fills the square and
+ * draws the glyph in white (the inspector's emblem); otherwise a soft tint with the glyph in colour.
+ */
+export function iconTile(
   context: ScreenRenderContext,
-  x: number,
-  y: number,
-  r: number,
+  box: Box,
   hue: string,
   glyph: string,
-  glow: number,
+  tone: Tone,
+  solid: boolean,
 ) {
   const { canvas } = context,
-    face = canvas.createRadialGradient(x - r * 0.4, y - r * 0.5, 1, x, y, r);
-  face.addColorStop(0, "rgba(255, 255, 255, 0.9)");
-  face.addColorStop(0.35, hue);
-  face.addColorStop(1, `rgba(${channels(hue, "224, 163, 38")}, 0.75)`);
+    rgb = channels(hue, "224, 163, 38");
   canvas.save();
-  canvas.shadowColor = hue;
-  canvas.shadowBlur = 8 + glow * 18;
-  canvas.fillStyle = face;
-  canvas.beginPath();
-  canvas.arc(x, y, r, 0, Math.PI * 2);
+  roundRect(canvas, box.x, box.y, box.w, box.h, Math.round(box.w * 0.26));
+  if (solid) {
+    canvas.shadowColor = `rgba(${rgb}, 0.35)`;
+    canvas.shadowBlur = 16;
+    canvas.shadowOffsetY = 4;
+  }
+  canvas.fillStyle = solid ? hue : `rgba(${rgb}, 0.16)`;
   canvas.fill();
   canvas.restore();
-  say(context, glyph, x, y + r * 0.38, { size: r * 1.05, weight: 700, color: "#ffffff", align: "center" });
+  say(context, glyph, box.x + box.w / 2, box.y + box.h / 2 + box.h * 0.17, {
+    size: Math.round(box.h * 0.48),
+    weight: 700,
+    color: solid ? "#ffffff" : inkOn(hue, tone.palette.bottom, tone.accent),
+    align: "center",
+  });
 }
 
 /** The Upgrades page: the grid of upgrade cards and the chosen one's stage. */
@@ -122,12 +128,12 @@ export function createUpgradePanels(context: ScreenRenderContext, motion: SheetM
         { x, y, w, h },
         { hue: maxed ? COIN_GOLD : hue, selected: chosen, landed, glow: Math.max(0, 1 - age / 0.8) },
       );
-      gemBadge(context, x + 22, top + 23, 12, hue, item.glyph ?? "◆", chosen ? 1 : 0);
-      say(context, item.label, x + 42, top + 27, { size: 14, weight: 700, color: tone.ink, max: w - 50 });
-      say(context, item.summary ?? "", x + 12, top + 48, { size: 11, color: tone.muted, max: w - 22 });
+      iconTile(context, { x: x + 14, y: top + 14, w: 44, h: 44 }, hue, item.glyph ?? "◆", tone, false);
+      say(context, item.label, x + 70, top + 33, { size: 16, weight: 700, color: tone.ink, max: w - 84 });
+      say(context, item.summary ?? "", x + 70, top + 52, { size: 12, color: tone.muted, max: w - 84 });
       const price = maxed ? (maximum === 1 ? "OWNED" : "MAX") : `◆ ${coins(item.costCoins ?? 0)}`,
-        priceW = say(context, price, x + w - 12, top + 64, {
-          size: 12,
+        priceW = say(context, price, x + w - 14, top + h - 16, {
+          size: 14,
           weight: 700,
           color: maxed || canBuy ? COIN_INK : tone.muted,
           align: "right",
@@ -135,21 +141,21 @@ export function createUpgradePanels(context: ScreenRenderContext, motion: SheetM
       if (maximum > 1)
         gems(
           context,
-          { x: x + 8, y: top + 54, w: Math.min(maximum * 13, w - 30 - priceW), h: 12 },
+          { x: x + 12, y: top + h - 30, w: Math.min(maximum * 17, w - 40 - priceW), h: 16 },
           maximum,
           motion.toward(context, `shop:rank:${item.id}`, level),
           accent,
           { next: canBuy, gold: COIN_INK },
         );
       else
-        say(context, maxed ? "UNLOCKED" : "UNLOCK", x + 12, top + 64, {
-          size: 10,
+        say(context, maxed ? "UNLOCKED" : "UNLOCK", x + 14, top + h - 16, {
+          size: 11,
           weight: 700,
-          color: tone.muted,
-          track: 1,
+          color: maxed ? accent : tone.muted,
+          track: 1.5,
         });
       if (maxed && !context.reducedMotion)
-        glint(canvas, x + w - 14, top + 10, 4, COIN_INK, Math.max(0, Math.sin(context.time * 1.4 + index)));
+        glint(canvas, x + w - 14, top + 12, 4, COIN_INK, Math.max(0, Math.sin(context.time * 1.4 + index)));
       burstRing(context, { x, y: top, w, h }, age, COIN_INK);
       context.enqueue({
         x,
@@ -197,20 +203,16 @@ export function createUpgradePanels(context: ScreenRenderContext, motion: SheetM
     // The stage: rays turning behind the emblem, which floats and swells on a purchase.
     const stage = { x: panel.x + panel.w / 2, y: panel.y + 96 },
       bob = context.reducedMotion ? 0 : Math.sin(context.time * 1.6) * 5;
-    rays(context, stage, 170, hue, 0.9 + punch);
-    gemBadge(context, stage.x, stage.y + bob, 40 * (1 + 0.22 * punch), hue, item.glyph ?? "◆", 1 + punch);
-    if (!context.reducedMotion)
-      for (let orbit = 0; orbit < 3; orbit += 1) {
-        const a = context.time * (0.9 + orbit * 0.3) + (orbit * Math.PI * 2) / 3;
-        glint(
-          canvas,
-          stage.x + Math.cos(a) * 62,
-          stage.y + bob + Math.sin(a) * 22,
-          3.5,
-          "#ffffff",
-          0.5 + 0.5 * Math.sin(a * 2),
-        );
-      }
+    rays(context, stage, 170, hue, 0.6 + punch);
+    const size = 84 * (1 + 0.2 * punch);
+    iconTile(
+      context,
+      { x: stage.x - size / 2, y: stage.y + bob - size / 2, w: size, h: size },
+      hue,
+      item.glyph ?? "◆",
+      tone,
+      true,
+    );
     popText(context, unlock ? "UNLOCKED" : `RANK ${String(level)}!`, { x: stage.x, y: stage.y - 52 }, age, COIN_INK);
     const category = SHOP_CATEGORIES.find(([id]) => id === item.category)?.[1] ?? "UPGRADE";
     say(context, category, stage.x, panel.y + 194, { size: 12, weight: 700, color: accent, track: 3, align: "center" });

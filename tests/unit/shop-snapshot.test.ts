@@ -94,13 +94,13 @@ describe("shop snapshot", () => {
       canBuy: () => false,
     });
     const layout = shopBrowserLayout(width, height, 48);
-    expect(layout.columns).toBe(3);
+    expect(layout.columns).toBe(2);
     expect(result.view.browser?.categories.map(({ count }) => count)).toEqual([20, 5, 5, 5, 5]);
     expect(result.view.browser?.selection).toEqual({ category: "all", item: "fortune-4" });
     expect(result.view.browser?.upgrades.map(({ id }) => id)).toEqual(
       [...items.slice(10, 15), ...items.slice(5, 10), ...items.slice(15), ...items.slice(0, 5)].map(({ id }) => id),
     );
-    expect(result.scroll).toBe(shopUpgradeGridHeight(20, 3) - (layout.listBottom - layout.listTop));
+    expect(result.scroll).toBe(shopUpgradeGridHeight(20, 2) - (layout.listBottom - layout.listTop));
     expect(result.scroll).toBe(result.maximumScroll);
   });
 });

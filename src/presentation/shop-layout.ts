@@ -11,10 +11,11 @@ export const SHOP_CATEGORY_COLORS: ReadonlyMap<string, string> = new Map([
 /** Desktop Shop geometry shared by the live backdrop, snapshot scroll extent and renderer. */
 export const SHOP_BROWSER = Object.freeze({
   inset: 38,
-  slotPitch: 78,
-  slotGap: 8,
-  slotMinWidth: 174,
-  slotMaxColumns: 4,
+  /** Upgrade tiles: three to a row on a wide sheet, tall enough for a clear icon, name and rank. */
+  slotPitch: 112,
+  slotGap: 12,
+  slotMinWidth: 200,
+  slotMaxColumns: 3,
   cardPitch: 152,
   cardColumns: 2,
   gap: 20,
