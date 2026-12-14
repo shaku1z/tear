@@ -184,7 +184,6 @@ export function createUpgradePanels(context: ScreenRenderContext, motion: SheetM
       color: accent,
       align: "center",
     });
-    popText(context, unlock ? "UNLOCKED" : `RANK ${String(level)}!`, { x: x + w / 2, y: iconTop + 40 }, age, COIN_INK);
     const titleX = x + icon + space.md,
       category = SHOP_CATEGORIES.find(([id]) => id === item.category)?.[1] ?? "UPGRADE";
     say(context, category, titleX, iconTop + 18, { size: 12, weight: 700, color: accent, track: 2 });
@@ -209,6 +208,7 @@ export function createUpgradePanels(context: ScreenRenderContext, motion: SheetM
       body: true,
     });
     const rankY = buyY - 186;
+    popText(context, unlock ? "UNLOCKED" : `RANK ${String(level)}!`, { x: x + w / 2, y: rankY - 30 }, age, COIN_INK);
     say(context, unlock ? (maxed ? "OWNED" : "NOT OWNED") : `RANK ${String(level)} / ${String(maximum)}`, x, rankY, {
       size: 12,
       weight: 700,

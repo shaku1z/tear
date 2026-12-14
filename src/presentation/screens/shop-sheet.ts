@@ -13,8 +13,8 @@ import { coins, createUpgradePanels, inspectorEntrance, type ShopLayout } from "
 type Shelves = ReturnType<typeof createShardShelves>;
 
 const TAGLINES = { upgrades: "COINS INTO LASTING POWER", shards: "LOOKS FOR THE BLADE, NEVER POWER" } as const;
-/** ALL is no one category: it wears the page's own grey. */
-const ALL_HUE = css(NEUTRAL_PALETTE.muted);
+/** ALL is no one category: it wears the neutral paper's grey ink. */
+const ALL_HUE = "#586862";
 /**
  * THE SHOP on the floating sheet (the menu screens redesign, step 3), in the layout approved in #458:
  * the two tabs and the balance across the top, a row of categories, the browse grid and the chosen
